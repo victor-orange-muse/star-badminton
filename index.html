@@ -307,7 +307,7 @@ var ART = {
    面板显示/复制的是实际俯仰角 = 瞄准角 + 偏移，这样单独拖高度或距离时
    画面仍以球场为中心展开/缩放，不会把球场拖出框。默认标准机位比上一版
    转播低机位略高（5.2m）、略宽（0.72），四角边线完整在框内。 */
-var DEFAULTS = { playerSpeed: 7.1, ballSpeed: 1.0, aiSpeed: 6.0, aiError: 10, aiReact: 250, hitRadius: 1.50, swingWindow: 0.45, scatter: 1.0, camHeight: 5.4, camPitchOff: 0.51, camDist: 9.0, camWidth: 0.75, camX: 0, clearDur: 2.31, flatDur: 1.00, dropDur: 0.95, smashDur: 0.34, netDur: 0.85, pushDur: 1.18, liftDur: 2.28, driveDur: 0.88, dragScale: 1.0, downDragScale: 1.0, playerHeight: 1.78, aiHeight: 1.78};
+var DEFAULTS = { playerSpeed: 7.1, ballSpeed: 1.0, aiSpeed: 6.0, aiError: 10, aiReact: 250, hitRadius: 1.50, swingWindow: 0.45, scatter: 1.0, camHeight: 5.4, camPitchOff: 0.51, camDist: 9.0, camWidth: 0.75, camX: 0, clearDur: 2.31, flatDur: 0.94, dropDur: 0.95, smashDur: 0.34, netDur: 0.85, pushDur: 1.14, liftDur: 2.32, driveDur: 0.88, dragScale: 1.0, downDragScale: 1.0, playerHeight: 1.78, aiHeight: 1.78};
 var CAM_PRESETS = {
 broadcast: { label: "转播低机位", camHeight: 4.2, pitch: 15, camDist: 8.4, camWidth: 0.68, camX: 0},
 standard: { label: "标准机位", camHeight: 5.4, pitch: 19.5, camDist: 9.0, camWidth: 0.75, camX: 0},
@@ -326,7 +326,9 @@ var TUNING = {
   hopMult: 1.28, hopAccel: 150, hopRampUp: 9, hopRampDown: 6, overspeedDecay: 16,
   balancePerJump: 0.12, balanceRecover: 0.30,
   serveShortTrigger: 0.90, serveShortReachBonus: 0.35, flatTrigger: 1.00, lunge: 0.20,
-  flatIntercept: { minDepth: 1.70, maxDepth: 3.55, minZ: 2.25, maxZ: 2.88, maxDxy: 1.15, minJump: 0.16 },
+  flatIntercept: { minDepth: 1.70, maxDepth: 3.55, minZ: 2.25, maxZ: 2.92, maxDxy: 1.15, minJump: 0.18 },
+  chargeFull: 0.42, // 杀球蓄力满格时长(s)：重杀门槛约0.27s按住即可实战打出，旧0.62s基本蓄不满
+  jumpAmp: 0.56, jumpDur: 0.52, hopBoost: 0.46, hopCd: 0.58, // 弹跳更高：站立击球点2.36m→起跳约2.92m
   aiFlatJumpMaxDepth0: 4.20,
   terminalVz: 6.7 // 羽毛球下坠终端速度(m/s)：高弧下坠被阻力封顶，陡直但不加速坠落
 };
@@ -383,18 +385,18 @@ var lastReason = ""; // 上一拍判定原因（抢点平高/身后高远/低手
 
 function makeActor(isPlayer) {
 return { x: 0, y: isPlayer? 3.55: -3.55, vx: 0, vy: 0, swing: 0, swingKind: "", recover: 0, recoverTotal: 0, whiffCd: 0, face: 1, charge: 0, charging: false, lunge: 0,
-height: 1.78, balance: 1, lastHand: "正手", crouch: 0.45, turn: 0, turnTarget: 0, jumpT: -1, jumpDur: 0.42, jumpAmp: 0.38, landSquashT: 0, hopBoostT: 0, hopCd: 0, boost: 0 };
+height: 1.78, balance: 1, lastHand: "正手", crouch: 0.45, turn: 0, turnTarget: 0, jumpT: -1, jumpDur: TUNING.jumpDur, jumpAmp: TUNING.jumpAmp, landSquashT: 0, hopBoostT: 0, hopCd: 0, boost: 0 };
 }
 function startJump(a) { // Shift跳跃加速：短促弹跳，无复杂判定
 if ((a.jumpT === undefined ? -1 : a.jumpT) >= 0 || (a.hopCd || 0) > 0) return false;
-a.jumpT = 0; a.jumpDur = 0.42; a.jumpAmp = 0.38; a.hopBoostT = 0.38; a.hopCd = 0.55;
+a.jumpT = 0; a.jumpDur = TUNING.jumpDur; a.jumpAmp = TUNING.jumpAmp; a.hopBoostT = TUNING.hopBoost; a.hopCd = TUNING.hopCd;
 a.balance = Math.max(0.45, (a.balance === undefined ? 1 : a.balance) - TUNING.balancePerJump); // 每跳扣重心，连跳有代价（恢复速率见 moveActor）
 return true;
 }
 function jumpHeightOf(a) {
 if (a.jumpT === undefined || a.jumpT < 0) return 0;
-var u = clamp(a.jumpT / Math.max(0.1, a.jumpDur || 0.42), 0, 1);
-return 4 * (a.jumpAmp || 0.38) * u * (1 - u);
+var u = clamp(a.jumpT / Math.max(0.1, a.jumpDur || TUNING.jumpDur), 0, 1);
+return 4 * (a.jumpAmp || TUNING.jumpAmp) * u * (1 - u);
 }
 function reachOf(a) { return (a.height || 1.78) + 0.58; }      // 站立击球点：1.78m→2.36m
 function effReachOf(a) { return reachOf(a) + jumpHeightOf(a); } // 起跳才抬高击球点：站立够不着平高弧顶，跳起来才够
@@ -578,24 +580,25 @@ var SHOT_DEFS = {
    速度冲到13-18m/s，像自由落体。真实羽毛球阻力∝速度²：前段快衰减、
    到后场失速，下坠被终端速度约6.7m/s封顶，陡直但不越落越快。高弧
    (高远/挑球/高远发球)改按时间构造(buildHighArcTrajectory)：上升约1.0s
-   到弧顶(高远底线前约5.65m深/高约5.70m)，下坠按τ=vt/g缓加速到终端
-   速度封顶(峰值约6.4m/s)，下坠约1.31s、总飞行约2.31s；挑球约2.28s
-   (下坠约1.25s)、高远发球约2.34s。平高/推挑/吊球/小球等其余球种由
-   capDescentVz 全球种封顶下坠vz≤6.7m/s(杀球/扑球下压除外)，飞行随之
-   变长(平高约1.23s、推挑约1.33s、吊球约0.95s)。平高弧顶在对方中后场
-   约4.65m深/高约3.08m，杀球分档(重杀深沉/点杀尖浅)与移速本轮冻结。
+   到弧顶(高远底线前约5.72m深/高约5.75m)，下坠按τ=vt/g缓加速到终端
+   速度封顶，下坠缓落、总飞行约2.31s；挑球弧顶约5.45m落底线两角约2.32s。
+   平高/推挑/吊球/小球等其余球种由 capDescentVz 全球种封顶下坠vz≤6.7m/s
+   (杀球/扑球下压除外)。现实落点口径：深球落底线0.3-0.5m内两角(离单打
+   边线约0.45m)、吊落网前约0.55m、小球贴网约0.42m、杀落中场边线/追身。
+   平高低平快压底线：弧顶对方中后场约4.95m深/高约3.00m刚过伸拍，前段
+   近直线；弱球/被动球才不到位。移速冻结。
    面板速度仍=v0h×3.6×3.35统一常数，与画面水平速度逐帧同源。 */
-clear: { name: "高远球", depth: 6.35, laneX: 1.82, peak: 5.70, apexDepth: 5.65, dur: 2.31, pace: 18.8, sigmaX: 0.15, sigmaY: 0.17, netFault: 0.002, recover: 0.30, color: "#37e0ff", tag: "前段快送后场·底线前到顶·终端速度陡直下落", intercept: 5.95, jitter: 0.10, decayK: 1.89, physK: 0.17, vz0: 10},
-flatClear: { name: "平高球", depth: 6.20, laneX: 1.85, peak: 3.08, apexDepth: 4.65, dur: 1.00, pace: 21.4, sigmaX: 0.15, sigmaY: 0.16, netFault: 0.004, recover: 0.38, color: "#ffb340", tag: "弧顶在对方中后场·站立够不着·预判起跳才截", intercept: 3.25, jitter: 0.10, decayK: 1.05, physK: 0.11, netTarget: 2.72, vz0: 4.5},
-drop: { name: "吊球", depth: 0.60, laneX: 1.52, peak: 0, apexCap: 2.78, dur: 0.95, pace: 9.15, sigmaX: 0.13, sigmaY: 0.19, netFault: 0.004, recover: 0.34, color: "#51ff9e", tag: "初速约110·低平快送·到网失速缓落约0.95s", intercept: 0.72, jitter: 0.18, decayK: 1.35, physK: 0.22, netTarget: 1.60, vz0: 1.4, netSpeedRatio: 0.34, vertDragScale: 0.30},
-smash: { name: "杀球", depth: 3.05, laneX: 1.92, peak: 0, dur: 0.34, pace: 29.2, sigmaX: 0.15, sigmaY: 0.24, netFault: 0.004, recover: 0.55, color: "#ff5e3a", tag: "下压出手·重杀深沉·点杀尖浅", intercept: 2.35, jitter: 0.20, decayK: 1.15, physK: 0.15, netTarget: 1.66, angle: -7, vz0: -4},
-drive: { name: "抽球", depth: 4.95, laneX: 1.85, peak: 1.92, dur: 0.88, pace: 17.6, sigmaX: 0.16, sigmaY: 0.30, netFault: 0.006, recover: 0.40, color: "#ff9f43", tag: "后场低手位平抽/高抽过渡", intercept: 4.15, jitter: 0.22, decayK: 0.95, physK: 0.086, netTarget: 1.86, vz0: 2.5},
-lift: { name: "挑球", depth: 6.38, laneX: 1.78, peak: 5.30, apexDepth: 5.55, dur: 2.28, pace: 11.0, sigmaX: 0.17, sigmaY: 0.20, netFault: 0.002, recover: 0.36, color: "#37e0ff", tag: "挑深到底线附近·后场到顶·终端速度陡直下落解围", intercept: 5.85, jitter: 0.10, decayK: 1.51, physK: 0.125, vz0: 12},
-net: { name: "小球", depth: 0.72, laneX: 1.42, peak: 0, apexCap: 1.90, dur: 0.85, pace: 3.8, sigmaX: 0.10, sigmaY: 0.15, netFault: 0.012, recover: 0.28, color: "#51ff9e", tag: "贴网低弧·失速慢落·斗网有来回", intercept: 0.45, jitter: 0.12, decayK: 0.52, physK: 0.20, netTarget: 1.58, vz0: 3.2},
-push: { name: "推挑球", depth: 5.65, laneX: 1.62, peak: 3.15, apexDepth: 4.45, dur: 1.18, pace: 11.0, sigmaX: 0.15, sigmaY: 0.24, netFault: 0.005, recover: 0.36, color: "#ffd23f", tag: "网前推球·推后场安全回高·给喘息", intercept: 5.2, jitter: 0.22, decayK: 0.95, physK: 0.145, netTarget: 2.35, vz0: 7},
-netKill: { name: "扑球", depth: 1.70, laneX: 1.35, peak: 0, dur: 0.32, pace: 12.5, sigmaX: 0.13, sigmaY: 0.22, netFault: 0.018, recover: 0.42, color: "#ff5e3a", tag: "网前高点扑压下压·近距离抢时间", intercept: 1.30, jitter: 0.16, decayK: 1.45, physK: 0.16, netTarget: 1.60, angle: -11, vz0: -3},
+clear: { name: "高远球", depth: 6.38, laneX: 2.14, peak: 5.75, apexDepth: 5.72, dur: 2.31, pace: 18.8, sigmaX: 0.13, sigmaY: 0.14, netFault: 0.002, recover: 0.30, color: "#37e0ff", tag: "前段快送后场·底线前到顶·落底线两角·终端速度陡直下落", intercept: 5.95, jitter: 0.10, decayK: 1.89, physK: 0.17, vz0: 10},
+flatClear: { name: "平高球", depth: 6.32, laneX: 2.16, peak: 3.00, apexDepth: 4.95, dur: 0.94, pace: 22.6, sigmaX: 0.13, sigmaY: 0.14, netFault: 0.004, recover: 0.38, color: "#ffb340", tag: "低平快压底线两角·前段近直线·弧顶对方中后场刚过伸拍", intercept: 3.25, jitter: 0.10, decayK: 1.05, physK: 0.11, netTarget: 2.62, vz0: 4.5},
+drop: { name: "吊球", depth: 0.55, laneX: 1.90, peak: 0, apexCap: 2.78, dur: 0.95, pace: 9.15, sigmaX: 0.13, sigmaY: 0.16, netFault: 0.004, recover: 0.34, color: "#51ff9e", tag: "初速约110·低平快送·落网前两角·到网失速缓落", intercept: 0.65, jitter: 0.18, decayK: 1.35, physK: 0.22, netTarget: 1.60, vz0: 1.4, netSpeedRatio: 0.34, vertDragScale: 0.30},
+smash: { name: "杀球", depth: 3.15, laneX: 2.08, peak: 0, dur: 0.34, pace: 29.2, sigmaX: 0.15, sigmaY: 0.24, netFault: 0.004, recover: 0.55, color: "#ff5e3a", tag: "下压出手·重杀深沉·点杀尖浅", intercept: 2.35, jitter: 0.20, decayK: 1.15, physK: 0.15, netTarget: 1.66, angle: -7, vz0: -4},
+drive: { name: "抽球", depth: 5.15, laneX: 2.10, peak: 1.92, dur: 0.88, pace: 17.6, sigmaX: 0.16, sigmaY: 0.30, netFault: 0.006, recover: 0.40, color: "#ff9f43", tag: "后场低手位平抽/高抽过渡", intercept: 4.15, jitter: 0.22, decayK: 0.95, physK: 0.086, netTarget: 1.86, vz0: 2.5},
+lift: { name: "挑球", depth: 6.38, laneX: 2.10, peak: 5.45, apexDepth: 5.72, dur: 2.32, pace: 11.0, sigmaX: 0.15, sigmaY: 0.14, netFault: 0.002, recover: 0.36, color: "#37e0ff", tag: "高弧挑深底线两角·后场到顶·终端速度陡直下落争取回位", intercept: 5.85, jitter: 0.10, decayK: 1.51, physK: 0.125, vz0: 12},
+net: { name: "小球", depth: 0.42, laneX: 1.55, peak: 0, apexCap: 1.90, dur: 0.85, pace: 4.3, sigmaX: 0.10, sigmaY: 0.13, netFault: 0.012, recover: 0.28, color: "#51ff9e", tag: "贴网低弧·失速慢落·斗网有来回", intercept: 0.45, jitter: 0.12, decayK: 0.52, physK: 0.20, netTarget: 1.58, vz0: 3.2},
+push: { name: "推挑球", depth: 6.22, laneX: 2.08, peak: 3.28, apexDepth: 4.78, dur: 1.14, pace: 11.4, sigmaX: 0.14, sigmaY: 0.20, netFault: 0.005, recover: 0.36, color: "#ffd23f", tag: "网前推球·推压底线两角·安全回高给喘息", intercept: 5.9, jitter: 0.22, decayK: 0.95, physK: 0.145, netTarget: 2.32, vz0: 7},
+netKill: { name: "扑球", depth: 1.55, laneX: 1.60, peak: 0, dur: 0.32, pace: 12.5, sigmaX: 0.13, sigmaY: 0.22, netFault: 0.018, recover: 0.42, color: "#ff5e3a", tag: "网前高点扑压下压·近距离抢时间", intercept: 1.30, jitter: 0.16, decayK: 1.45, physK: 0.16, netTarget: 1.60, angle: -11, vz0: -3},
 serveShort: { name: "网前短球发球", depth: 2.42, laneX: 1.0, peak: 1.68, dur: 1.00, pace: 5.8, sigmaX: 0.1, sigmaY: 0.12, netFault: 0, recover: 0.3, color: "#ffe45e", tag: "对角网前", intercept: 2.2, jitter: 0.15, decayK: 0.41, physK: 0.089, netTarget: 1.64, vz0: 3.2},
-serveFlick: { name: "高远发球", depth: 6.05, laneX: 1.2, peak: 5.30, apexDepth: 5.35, dur: 2.34, pace: 9.6, sigmaX: 0.14, sigmaY: 0.22, netFault: 0, recover: 0.32, color: "#37e0ff", tag: "对角底线·底线前到顶·终端速度陡直下落", intercept: 5.5, jitter: 0.25, decayK: 1.53, physK: 0.101, vz0: 11}
+serveFlick: { name: "高远发球", depth: 6.22, laneX: 1.35, peak: 5.40, apexDepth: 5.60, dur: 2.34, pace: 9.6, sigmaX: 0.14, sigmaY: 0.22, netFault: 0, recover: 0.32, color: "#37e0ff", tag: "对角底线·底线前到顶·终端速度陡直下落", intercept: 5.5, jitter: 0.25, decayK: 1.53, physK: 0.101, vz0: 11}
 };
 var KEYMAP = {
 back: { z: "clear", x: "drop", c: "smash", labels: ["高远/平高", "吊球", "杀球"], subs: ["短按平高·长按高远", "单峰落网前", "杀球蓄力·低点抽球"], zone: "中后场"},
@@ -648,7 +651,7 @@ var d = Math.abs(actor.y);
 if (d > 4.95 || contact.z < 1.68 || contact.rel < 0.08) return false;
 if (incoming.type === "flatClear") {
 /* 平高弧顶约3m：站立击球点2.36m够不着，站着截不了。必须提前站到线路上
-   预判起跳，腾空后在2.25-2.88m截（base位深3.55也在窗口内）；站位再靠后就来不及
+   预判起跳，腾空后在2.25-2.92m截（base位深3.55也在窗口内）；站位再靠后就来不及
    起跳拦截，只能退到底线等球下落。弱平高弧更高更慢，也一样要跳。 */
 var FI = TUNING.flatIntercept;
 if (d < FI.minDepth || d > FI.maxDepth || contact.z < FI.minZ || contact.z > FI.maxZ || contact.rel < 0.05) return false;
@@ -673,8 +676,8 @@ var behind = rel < -0.25, overTopLate = rel < -0.55 || (rel < -0.30 && z < 1.70)
 var low = z < 1.30, midLow = z >= 1.30 && z < 1.85;
 var frontHigh = rel >= 0.10 && z >= 2.00 && contact.score >= 0.48;
 var behindHigh = behind && z >= 1.92;
-var canFlat = d > 2.45 && frontHigh && !overTopLate && contact.hand !== "反手"; // 平高必须正手身前高点抢到，反手打不出
-var canHeavy = frontHigh && z >= reachOf(actor) - 0.24 && rel >= 0.16 && contact.score >= 0.66 && d <= 5.35 && !overTopLate && contact.hand !== "反手"; // 重杀击球点要高
+var canFlat = d > 2.45 && rel >= 0.02 && z >= 1.92 && contact.score >= 0.42 && !overTopLate && contact.hand !== "反手"; // 平高要正手身前抢点，但门槛别卡太死：Z短按意图基本能兑现，身后/低点仍打不出
+var canHeavy = frontHigh && z >= reachOf(actor) - 0.34 && rel >= 0.10 && contact.score >= 0.58 && d <= 5.45 && !overTopLate && contact.hand !== "反手"; // 重杀击球点要高身前，但别苛刻到实战打不出来
 var canSmash = !low && !overTopLate && z >= 1.82 && rel >= -0.12 && contact.hand !== "反手"; // 反手不杀，改抽/吊过渡
 var canPoint = behindHigh && !overTopLate && contact.hand !== "反手"; // 身后高点只能点杀；反手不点杀（改抽/高远）
 var canNetKill = d <= 2.95 && rel >= 0.05 && z >= (incoming && incoming.punishable ? 1.72 : 1.82); // 弱吊回高：扑球门槛降低
@@ -750,14 +753,14 @@ function profileEndRatio(type, smashClass, quality) {
 if (type === "smash") return ({ heavy: 0.52, half: 0.42, point: 0.57, passive: 0.42 }[smashClass] || 0.45);
 if (type === "clear") return 0.02;
 if (type === "lift") return 0.045;
-if (type === "flatClear") return quality === "weak" ? 0.20 : 0.23;
+if (type === "flatClear") return quality === "weak" ? 0.20 : 0.26;
 if (type === "push") return 0.25;
 if (type === "serveFlick") return 0.04;
 return 0.30;
 }
 function profileEarlyK(type, smashClass) { // 前段阻力：杀球克制保沉重，高远/挑球前段也衰减不假直
 if (type === "smash") return ({ heavy: 0.22, half: 0.42, point: 0.14, passive: 0.30 }[smashClass] || 0.35);
-return ({ clear: 0.55, lift: 0.60, flatClear: 0.45, push: 0.45, serveFlick: 0.55 }[type] || 0.40);
+return ({ clear: 0.55, lift: 0.60, flatClear: 0.38, push: 0.42, serveFlick: 0.55 }[type] || 0.40); // 平高前段近直线：前段衰减克制，压着底线过去
 }
 function profileIntegral(a, b, p) { // ∫0..1 exp(a·u+b·u^p) du，Simpson
 var n = 48, sum = 0;
@@ -792,10 +795,10 @@ if (type === "smash") {
 if (opts.smashCap === "point") smashClass = "point";
 else if (passive) smashClass = "passive";
 else if (charge < 0.25) smashClass = "point";
-else if (charge >= 0.72 && cs >= 0.68 && contact.z >= 2.05 && opts.smashCap !== "half") smashClass = "heavy";
+else if (charge >= 0.65 && cs >= 0.60 && contact.z >= 1.98 && opts.smashCap !== "half") smashClass = "heavy"; // 蓄力0.42s满：按住约0.27s+高点身前=重杀，实战打得出
 else smashClass = "half";
 }
-var laneTargetX = dirLane === 0? rand(-0.35, 0.35): dirLane * (def.laneX + rand(-0.18, 0.18));
+var laneTargetX = dirLane === 0? rand(-0.30, 0.30): dirLane * (def.laneX + rand(-0.12, 0.12)); // 两角离单打边线(2.59)约0.3-0.55m
 if (opts.hand === "反手") laneTargetX *= 0.62; // 反手线路受限，打不到大角度
 var depth = def.depth + rand(-(def.jitter || 0.15), def.jitter || 0.15), peak = def.peak;
 var DUR_PARAM = { clear: "clearDur", flatClear: "flatDur", drop: "dropDur", smash: "smashDur", lift: "liftDur", net: "netDur", push: "pushDur", drive: "driveDur"};
@@ -812,37 +815,37 @@ var vz0 = null; // 求解器垂直初速初值(高抽/弱球等需要更高出�
 var variant = null;
 var recover = def.recover;
 if (type === "smash") {
-if (smashClass === "heavy") { pace = 34.0; depth = 3.55 + rand(-0.18, 0.18); recover = 0.75; netTarget = 1.70; angleTarget = (contact.jumpH || 0) > 0.15 ? -13 : -9; durTarget = 0.315; } // 重杀：初速最高、落点深、衰减克制更沉
-else if (smashClass === "half") { pace = 29.2; depth = 3.05 + rand(-0.20, 0.20); recover = 0.55; netTarget = 1.66; angleTarget = -7; durTarget = 0.385; }
-else if (smashClass === "point") { pace = 24.0; depth = 2.38 + rand(-0.16, 0.16); recover = 0.34; netTarget = 1.58; angleTarget = -10; durTarget = 0.36; } // 点杀：角度尖、落点浅、出手快
-else { pace = 15.5; depth = 3.75 + rand(-0.25, 0.25); recover = 0.68; netTarget = 1.72; angleTarget = 1; durTarget = 0.78; }
+if (smashClass === "heavy") { pace = 34.0; depth = 3.65 + rand(-0.18, 0.18); recover = 0.75; netTarget = 1.70; angleTarget = (contact.jumpH || 0) > 0.15 ? -13 : -9; durTarget = 0.315; } // 重杀：初速最高、落点深、衰减克制更沉
+else if (smashClass === "half") { pace = 29.2; depth = 3.15 + rand(-0.20, 0.20); recover = 0.55; netTarget = 1.66; angleTarget = -7; durTarget = 0.385; }
+else if (smashClass === "point") { pace = 24.0; depth = 2.55 + rand(-0.16, 0.16); recover = 0.34; netTarget = 1.58; angleTarget = -10; durTarget = 0.36; } // 点杀：角度尖、落点浅、出手快
+else { pace = 15.5; depth = 3.65 + rand(-0.25, 0.25); recover = 0.68; netTarget = 1.72; angleTarget = 1; durTarget = 0.78; }
 paceRef = pace;
 peak = 0; apexTarget = null;
 pace *= def.dur / Math.max(0.2, durNom); // 节奏滑杆只改初速，不固定飞行时间
 if (q === "weak") netTarget += 0.04;
 }
 if ((type === "clear" || type === "lift")) {
-if (type === "clear" && q === "perfect") { depth += 0.08; peak += 0.10; apexDepth = 5.80; }
-if (type === "lift" && q === "perfect") { depth += 0.07; peak += 0.15; apexDepth = 5.72; }
+if (type === "clear" && q === "perfect") { depth = 6.42; peak = 5.85; apexDepth = 5.82; }
+if (type === "lift" && q === "perfect") { depth = 6.42; peak = 5.60; apexDepth = 5.80; }
 if (q === "weak") {
-  if (type === "clear") { depth -= rand(0.45, 0.75); peak += 0.15; apexDepth = 5.00; durTarget = 2.35; }
-  else { depth -= 0.28; peak += 0.20; apexDepth = 5.25; durTarget = 2.37; } // 弱挑仍挑深，不只到半场
+  if (type === "clear") { depth -= rand(0.55, 0.80); peak += 0.15; apexDepth = 4.95; durTarget = 2.35; } // 弱高远不到位落中后场，被抓杀
+  else { depth -= 0.30; peak += 0.20; apexDepth = 5.35; durTarget = 2.37; } // 弱挑仍挑深到后场，不只到半场
   pace *= 0.94; paceRef = pace;
 }
 apexTarget = peak;
 if (contact.rel < -0.32) { depth -= type === "lift" ? 0.15 : 0.35; if (apexDepth) apexDepth -= 0.35; }
 }
 if (type === "flatClear") {
-/* 平高弧顶在对方中后场（好球深约4.65m/高约3.08m），不是网前到顶再一路下落。
-   过网约2.72m，前段近直线压过去；站立击球点2.36m够不着，提前站线路预判
-   起跳在深约2.4-3.0m、高约2.8m处才截得到，退深等末端陡落。弱球弧顶更靠前
-   (深约4.05m)且更慢，给预判起跳留窗口。 */
-if (q === "perfect") { depth = 6.36 + rand(-0.10, 0.10); pace = 22.0; peak = 3.02; apexDepth = 4.90; netTarget = 2.68; durTarget = 0.94; }
-else if (q === "weak") { depth = 5.78 + rand(-0.15, 0.15); pace = 17.4; peak = 3.12; apexDepth = 4.05; netTarget = 2.78; durTarget = 1.10; }
-else { depth = 6.20 + rand(-0.10, 0.10); pace = 21.4; peak = 3.08; apexDepth = 4.65; netTarget = 2.72; durTarget = 1.00; }
+/* 平高低平快压底线两角：弧顶对方中后场深约4.95m/高约3.00m，不是网前到顶
+   再一路下落，也不是高飘。过网约2.62m，前段近直线压过去，落深6.32m；
+   站立击球点2.36m够不着，提前站线路预判起跳(击球点约2.92m)在深约2.4m、
+   高约2.7m处才截得到，退深等末端陡落。弱球弧顶更靠前(深约4.35m)更慢更短。 */
+if (q === "perfect") { depth = 6.40 + rand(-0.06, 0.06); pace = 23.0; peak = 2.96; apexDepth = 5.12; netTarget = 2.58; durTarget = 0.90; }
+else if (q === "weak") { depth = 5.85 + rand(-0.15, 0.15); pace = 18.2; peak = 3.10; apexDepth = 4.35; netTarget = 2.74; durTarget = 1.06; }
+else { depth = 6.32 + rand(-0.08, 0.08); pace = 22.6; peak = 3.00; apexDepth = 4.95; netTarget = 2.62; durTarget = 0.94; } // 低平快压底线两角：弧顶对方中后场深处约3.0m，刚过伸拍够不到，前段近直线
 paceRef = pace;
 apexTarget = peak;
-if (contact.rel < -0.32) { depth -= 0.45; apexDepth -= 0.45; apexTarget += 0.06; peak = apexTarget; netTarget += 0.04; pace *= 0.95; paceRef = pace; }
+if (contact.rel < -0.32) { depth -= 0.35; apexDepth -= 0.35; apexTarget += 0.06; peak = apexTarget; netTarget += 0.04; pace *= 0.95; paceRef = pace; }
 }
 var netHigh = false, punishable = false; // punishable=弱吊/低点吊回高，对手可抢扑（惩罚是被扑，不是确定性下网）
 if (type === "drop") {
@@ -851,44 +854,44 @@ if (type === "drop") {
    弱吊球不能确定性下网：改成更高(过网约1.85m)更慢(约1.05s)更深(落深约1.5m)
    过网并标记 punishable，对手上网抢高点扑杀——质量惩罚落在被扑上。 */
 apexCap = contact.z + 0.30; netTarget = 1.60; durTarget = durNom;
-if (q === "perfect") { depth -= 0.10; netTarget = 1.58; pace *= 0.98; apexCap = contact.z + 0.24; durTarget = 0.90; } // 完美吊约116，仍在初版110-118层级内
+if (q === "perfect") { depth = 0.45; netTarget = 1.58; pace *= 0.98; apexCap = contact.z + 0.24; durTarget = 0.90; } // 完美吊贴网落网前0.45m，初速约116仍在初版层级内
 if (q === "weak") { punishable = true; depth += 0.35; netTarget = 1.84; pace *= 0.95; apexCap = contact.z + 0.62; durTarget = 1.10; vz0 = 2.6; }
 if (contact.z < 1.30) { punishable = true; netTarget = Math.max(netTarget, 1.78); durTarget = Math.max(durTarget, 1.10); } // 低点吊被迫挑高过网，同样会被扑，不硬下网
 }
 if (type === "net") {
-if (q === "perfect" && netPressure === 0) { depth = 0.58; netTarget = 1.62; }
-if (q === "weak") { depth += 0.45; netTarget += 0.08; }
+if (q === "perfect" && netPressure === 0) { depth = 0.34; netTarget = 1.60; } // 完美小球贴网落0.34m
+if (q === "weak") { depth += 0.38; netTarget += 0.08; } // 弱小球落深约0.8m被扑
 depth += netPressure * 0.07; netTarget += netPressure * 0.02;
 var highP = 0.05 + netPressure * 0.075 + (contact.z < 1.35 ? 0.10 : 0) + (q === "weak" ? 0.12 : 0);
 if (Math.random() < highP) { netHigh = true; depth += rand(0.30, 0.55); netTarget += rand(0.16, 0.30); }
-if (opts.crossNet) { depth = Math.max(0.55, depth - 0.06); }
+if (opts.crossNet) { depth = Math.max(0.36, depth - 0.06); }
 apexCap = contact.z + (q === "perfect" ? 0.28 : q === "weak" ? 0.48 : 0.36) + (netHigh ? 0.22 : 0); // 小球低弧贴网，弧顶约1.88封顶
 netTarget = q === "weak" || netHigh ? Math.max(netTarget, 1.66) : 1.58;
 }
 if (type === "netKill") { peak = 0; apexTarget = null; angleTarget = -11; durTarget = 0.32; netTarget = q === "weak" ? 1.64 : 1.60; if (q === "weak") { depth += 0.35; pace *= 0.92; } if (q === "perfect") { depth -= 0.15; pace *= 1.06; } }
 if (type === "push") {
 variant = contact.z >= 1.55 ? "push" : "pushLift";
-if (variant === "push") { depth = 5.35; peak = 2.70; apexDepth = 4.15; pace = 12.2; netTarget = 2.15; durTarget = 1.02; } // 推压弧更平更快，推挑弧顶在后场安全回高
-else { depth = 5.65; peak = 3.15; apexDepth = 4.45; pace = 11.0; netTarget = 2.35; durTarget = 1.18; }
+if (variant === "push") { depth = 6.02; peak = 2.62; apexDepth = 4.35; pace = 12.6; netTarget = 2.08; durTarget = 0.98; } // 推压低平快推底线两角，推挑高弧落底线
+else { depth = 6.22; peak = 3.28; apexDepth = 4.78; pace = 11.4; netTarget = 2.32; durTarget = 1.14; }
 paceRef = pace;
-if (q === "perfect") depth += 0.15; if (q === "weak") { depth -= 0.35; peak += 0.30; apexDepth -= 0.35; pace *= 0.94; paceRef = pace; }
+if (q === "perfect") depth += 0.10; if (q === "weak") { depth -= 0.40; peak += 0.30; apexDepth -= 0.35; pace *= 0.94; paceRef = pace; }
 apexTarget = peak; }
 if (type === "drive") {
 variant = (contact.z >= 1.35 && contact.rel >= -0.15) ? "flat" : "high"; // 身位够中点=平抽压中场；低点/身后=高抽回深过渡
-if (variant === "flat") { depth = 4.95 + rand(-0.2, 0.2); peak = 1.92; pace = 17.6; netTarget = 1.86; durTarget = 0.88; }
-else { depth = 5.25 + rand(-0.2, 0.2); peak = 2.50; pace = 13.8; netTarget = null; durTarget = 1.02; vz0 = 6.5; }
-if (q === "perfect") { depth += 0.15; pace *= 1.04; }
-if (q === "weak") { depth -= rand(0.3, 0.6); peak += 0.28; pace *= 0.94; }
+if (variant === "flat") { depth = 5.15 + rand(-0.2, 0.2); peak = 1.92; pace = 17.6; netTarget = 1.86; durTarget = 0.88; } // 平抽压中后场边线
+else { depth = 5.95 + rand(-0.2, 0.2); peak = 2.60; pace = 14.2; netTarget = null; durTarget = 1.04; vz0 = 6.5; } // 高抽回深到底线附近过渡
+if (q === "perfect") { depth += 0.12; pace *= 1.04; }
+if (q === "weak") { depth -= rand(0.35, 0.65); peak += 0.28; pace *= 0.94; }
 apexTarget = peak;
 }
 if ((type === "push" || type === "drive") && contact.z < 1.0) { peak += (1.0 - contact.z) * 0.55; apexTarget = peak; }
 if ((type === "drop" || type === "net") && contact.z < 1.0 && apexCap) apexCap += (1.0 - contact.z) * 0.45; // 低点被迫挑高过网，弧线变高
 if (intercept && (type === "smash" || type === "drop" || type === "push" || type === "flatClear" || type === "netKill")) {
 pace *= type === "smash" ? 1.10 : 1.07; // 拦截抢时间靠初速，不靠压缩固定飞行时间
-if (type === "smash") { depth = (smashClass === "heavy" ? 2.78 : 2.42) + rand(-0.16, 0.16); durTarget = Math.min(durTarget, smashClass === "heavy" ? 0.295 : 0.34); recover = Math.min(recover, 0.40); } // 抢点杀更尖浅
-if (type === "drop") { depth = 0.52; netTarget = 1.58; apexCap = contact.z + 0.26; durTarget = 0.88; punishable = false; }
-if (type === "push") { depth = 4.60; peak = 2.55; apexDepth = 3.75; apexTarget = peak; variant = "push"; pace = 12.4; paceRef = pace; netTarget = 2.10; durTarget = 0.95; }
-if (type === "flatClear") { depth = Math.max(depth, 6.18); peak = Math.max(3.02, Math.min(peak, 3.08)); apexDepth = Math.max(apexDepth || 4.5, 4.50); apexTarget = peak; netTarget = 2.70; } // 拦截续压平高：弧顶仍在对方中后场
+if (type === "smash") { depth = (smashClass === "heavy" ? 2.88 : 2.55) + rand(-0.16, 0.16); durTarget = Math.min(durTarget, smashClass === "heavy" ? 0.295 : 0.34); recover = Math.min(recover, 0.40); } // 抢点杀更尖浅
+if (type === "drop") { depth = 0.48; netTarget = 1.58; apexCap = contact.z + 0.26; durTarget = 0.88; punishable = false; }
+if (type === "push") { depth = 5.90; peak = 2.60; apexDepth = 4.25; apexTarget = peak; variant = "push"; pace = 12.8; paceRef = pace; netTarget = 2.08; durTarget = 0.95; }
+if (type === "flatClear") { depth = Math.max(depth, 6.30); peak = Math.max(2.94, Math.min(peak, 3.00)); apexDepth = Math.max(apexDepth || 4.85, 4.85); apexTarget = peak; netTarget = 2.60; } // 拦截续压平高：低平快压底线，弧顶对方中后场
 }
 if (opts.hand === "反手") { // 反手出球受限：慢、散、线路收向中路
 pace *= 0.86; paceRef = pace;
@@ -898,21 +901,23 @@ if (type === "flatClear" && netTarget) netTarget += 0.04;
 else if (netTarget && type !== "smash") netTarget += 0.05;
 }
 if (passive) { // 被动接球回球不到位：短/高/慢，给对方下一拍机会
-if (type === "clear") { depth -= 0.40; peak += 0.25; apexDepth = Math.min(apexDepth || 5.2, 5.15); apexTarget = peak; pace *= 0.93; paceRef = pace; }
-if (type === "lift") { depth -= 0.18; peak += 0.25; apexDepth = Math.min(apexDepth || 5.3, 5.30); apexTarget = peak; pace *= 0.95; paceRef = pace; } // 被动挑仍到底线附近
+if (type === "clear") { depth -= 0.45; peak += 0.25; apexDepth = Math.min(apexDepth || 5.2, 5.15); apexTarget = peak; pace *= 0.93; paceRef = pace; }
+if (type === "lift") { depth -= 0.22; peak += 0.25; apexDepth = Math.min(apexDepth || 5.3, 5.35); apexTarget = peak; pace *= 0.95; paceRef = pace; } // 被动挑仍到底线附近
 if (type === "drop") { depth += 0.20; if (netTarget) netTarget = Math.max(netTarget + 0.04, 1.84); punishable = true; durTarget = Math.max(durTarget, 1.10); } // 被动吊回高更慢，被扑而非下网
-if (type === "flatClear") { depth -= 0.40; apexDepth = Math.min(apexDepth || 4.1, 4.10); apexTarget += 0.06; peak = apexTarget; netTarget = (netTarget || 2.72) + 0.05; pace *= 0.94; paceRef = pace; }
+if (type === "flatClear") { depth -= 0.35; apexDepth = Math.min(apexDepth || 4.3, 4.30); apexTarget += 0.06; peak = apexTarget; netTarget = (netTarget || 2.72) + 0.05; pace *= 0.94; paceRef = pace; }
 }
-/* 击球点决定落点深浅：跳起来接触更高(站立约2.36m→起跳约2.88m)，能压得更深，
+/* 击球点决定落点深浅：跳起来接触更高(站立约2.36m→起跳约2.92m)，能压得更深，
    深球/杀球落点随接触高加深；低点接触落点变浅。吊/小球只微加深(仍以贴网为主)。 */
 var heightBonus = clamp(contact.z - 2.36, 0, 0.60);
 var depthFactor = { clear: 0.45, flatClear: 0.45, lift: 0.40, push: 0.40, drive: 0.40, smash: 0.38, netKill: 0.25, drop: 0.12, net: 0.08 }[type] || 0;
 depth += heightBonus * depthFactor;
 if (type !== "lift" && contact.z < 1.60 && depthFactor >= 0.40) depth -= (1.60 - contact.z) * 0.30; // 低点打深球不到位（挑球本就是低点解围，不罚深度）
-var depthCap = { clear: 6.45, flatClear: 6.45, lift: 6.45, push: 6.30, drive: 6.30, smash: 4.00, netKill: 2.30, drop: 2.10, net: 1.80 }[type];
+var depthCap = { clear: 6.44, flatClear: 6.44, lift: 6.44, push: 6.40, drive: 6.35, smash: 3.95, netKill: 2.15, drop: 1.95, net: 1.55 }[type]; // 目标落点封顶在底线内0.26m，散布才偶尔出界
 if (depthCap) depth = Math.min(depth, depthCap);
-if (type === "lift") depth = Math.max(depth, passive || opts.hand === "反手" ? 5.72 : (q === "weak" ? 5.88 : 6.08)); // 挑球目标至少后场深处，不只到半场
-if (type === "clear" && q !== "weak" && !passive) depth = Math.max(depth, 6.05);
+if (type === "lift") depth = Math.max(depth, passive || opts.hand === "反手" ? 5.85 : (q === "weak" ? 5.95 : 6.18)); // 挑球目标压底线附近，不只到半场
+if (type === "clear" && q !== "weak" && !passive) depth = Math.max(depth, 6.18); // 好高远必压底线0.5m内
+if (type === "flatClear" && q !== "weak" && !passive) depth = Math.max(depth, 6.18); // 好平高必压底线，不落半场
+if (type === "push" && q !== "weak" && !passive) depth = Math.max(depth, 5.95); // 推球推到底线附近
 var sigmaMul = qFactor * params.scatter * (opts.hand === "反手" ? 1.35 : 1) * (passive? 1.3: 1) * (intercept? 0.85: 1) * (smashClass === "heavy"? 1.35: 1) * (1 + Math.abs(dirLane) * 0.12) * (hitter === "cpu"? (type === "net" ? 0.92 : 0.72): 1) * (type === "net" ? (1 + netPressure * 0.30 + (opts.crossNet ? 0.35 : 0)) : 1);
 var sigmaX = def.sigmaX * sigmaMul, sigmaY = def.sigmaY * sigmaMul;
 var actualX = laneTargetX + randn() * sigmaX;
@@ -932,11 +937,11 @@ var speedCap = (SPEED_CAP[type] || 0) * params.ballSpeed; // 初速倍率滑杆�
 if (type === "smash") speedCap = Math.min(speedCap, ({ heavy: 419, half: 355, point: 304, passive: 205 }[smashClass] || 420) * params.ballSpeed); // 分档封顶保层级，完美半杀不窜到重杀区
 if (speedCap > 0 && speedKmh > speedCap) { pace *= speedCap / speedKmh; speedKmh = speedCap; }
 var rangeEst = Math.max(0.4, actualDepth + (ORIGIN_DEPTH[type] || 4.5));
-var nominalRangeEst = (ORIGIN_DEPTH[type] || 4.5) + (type === "smash" ? ({ heavy: 3.55, half: 3.05, point: 2.38, passive: 3.75 }[smashClass] || def.depth) : def.depth);
+var nominalRangeEst = (ORIGIN_DEPTH[type] || 4.5) + (type === "smash" ? ({ heavy: 3.65, half: 3.15, point: 2.55, passive: 3.65 }[smashClass] || def.depth) : def.depth);
 var durEst = durTarget * Math.pow(rangeEst / nominalRangeEst, 0.55) * Math.pow(paceRef / Math.max(1, pace), 0.9);
 if (type === "drop") durEst = durTarget * Math.pow((def.pace || pace) / Math.max(1, pace), 0.65); // 吊球估计与实测同口径(好球约0.95s)
-if (type === "flatClear") durEst *= q === "perfect" ? 1.27 : q === "weak" ? 1.15 : 1.23; // 下坠封顶拉伸后实测：好平高约1.23s(durTarget是封顶前构造目标)
-if (type === "push") durEst *= 1.13; // 同上：推挑实测约1.33s、推压约1.12s
+if (type === "flatClear") durEst *= q === "perfect" ? 1.24 : q === "weak" ? 1.14 : 1.20; // 下坠封顶拉伸后估计(durTarget是封顶前构造目标，实测见采样表)
+if (type === "push") durEst *= 1.12; // 同上：推球下坠封顶后飞行拉长
 if (type === "net") durEst *= 1.12; // 小球求解器实测约0.95s(durTarget是构造目标0.85s)
 var endRatioEst = profileEndRatio(type, smashClass, q);
 var profileKEst = -Math.log(clamp(endRatioEst, 0.03, 0.9));
@@ -1176,7 +1181,7 @@ var shaped = { smash: 1, flatClear: 1, push: 1 };
 if (!shaped[s.type] || s.fault === "net" || netDist === null) return null;
 var landDepth = Math.abs(s.toY), fromDepth = Math.abs(s.fromY);
 var nominalRange = s.type === "smash"
-  ? fromDepth + ({ heavy: 3.55, half: 3.05, point: 2.38, passive: 3.75 }[s.smashClass] || 3.05)
+  ? fromDepth + ({ heavy: 3.65, half: 3.15, point: 2.55, passive: 3.65 }[s.smashClass] || 3.05)
   : (ORIGIN_DEPTH[s.type] || 4.5) + (def.depth || landDepth);
 var durTarget = (s.durTarget || def.dur || 1) * Math.pow(range / Math.max(1, nominalRange), 0.55) *
   Math.pow((s.paceRef || def.pace || vh) / Math.max(1, vh), 0.9);
@@ -1238,11 +1243,11 @@ var netM = { flatClear: 0.055, clear: 0.30, lift: 0.46, push: 0.16, serveFlick: 
 addPt(0, s.fromZ, startM);
 addPt(netDist, netZ, netM);
 if (s.type === "flatClear" && apexDepth > 3.4 && landDepth > 3.2)
-  addPt(depthToDist(2.40), apexZ - 0.27, 0.075); // 对方中场上方约2.8m：预判起跳窗口，站立仍够不着
+  addPt(depthToDist(2.40), apexZ - 0.30, 0.06); // 对方中场上方约2.7m：刚过站立伸拍，预判起跳才截
 addPt(apexDist, apexZ, 0);
 var descent = Math.max(0.25, range - apexDist);
 var midDepth = apexDepth + 0.52 * (landDepth - apexDepth);
-addPt(depthToDist(midDepth), apexZ * (s.type === "flatClear" ? 0.62 : 0.60),
+addPt(depthToDist(midDepth), apexZ * (s.type === "flatClear" ? 0.58 : 0.60),
   -clamp(apexZ / descent * 0.68, 0.8, 5.5));
 addPt(range, 0, -clamp(apexZ / descent * 1.00, 1.0, 7.5));
 }
@@ -1375,6 +1380,53 @@ return dist2(lerp(pa.x, pb.x, pf), lerp(pa.y, pb.y, pf), s.fromX, s.fromY) / ran
 return 1;
 }
 s.frac12 = dropDistFrac(0.12); s.frac50 = dropDistFrac(0.50);
+return s;
+}
+if (s.type === "net" && s.fault !== "net" && crossesNet) {
+/* 小球专用贴网轨迹：落点贴网(约0.42m)后耦合求解器弧顶在自己半场、过网
+   只有约1.46m穿网。显式构造：弧顶在网前上方、贴网约1.58m过(弱球/回高
+   约1.66m+被扑)、过网后陡落到贴网落点，水平速度到网失速。 */
+var netZt2 = Math.max(s.netTarget || def.netTarget || 1.58, COURT.netH + 0.04);
+var apexZ2 = Math.min(s.apexCap || (s.fromZ + 0.36), s.fromZ + (s.netHigh ? 0.55 : 0.38));
+apexZ2 = Math.max(apexZ2, netZt2 + 0.10, s.fromZ + 0.06);
+var apexDist2 = netDist * 0.62;
+function netSpeedAt(d) {
+var logistic = 0.30 + 0.70 / (1 + Math.exp((d - (netDist - 0.12)) / 0.30));
+return vh * logistic * (1 - 0.08 * clamp(d / range, 0, 1));
+}
+function netZAt(d) {
+if (d <= apexDist2) { var w1 = clamp(d / Math.max(0.1, apexDist2), 0, 1); return s.fromZ + (apexZ2 - s.fromZ) * (2 * w1 - w1 * w1); }
+if (d <= netDist) { var w2 = clamp((d - apexDist2) / Math.max(0.1, netDist - apexDist2), 0, 1); return apexZ2 - (apexZ2 - netZt2) * (0.30 * w2 + 0.70 * w2 * w2); }
+var w3 = clamp((d - netDist) / Math.max(0.1, range - netDist), 0, 1);
+return Math.max(0, netZt2 * (1 - 0.48 * w3 - 0.52 * Math.pow(w3, 2.1))); // 过网陡落贴网
+}
+s.path = [];
+var NPT2 = 90, netT2 = 0, prevD2 = 0, prevInv2 = 1 / Math.max(0.5, netSpeedAt(0));
+for (var npi = 0; npi <= NPT2; npi++) {
+var dd3 = range * npi / NPT2;
+var hs3 = netSpeedAt(dd3);
+if (npi > 0) { var inv2 = 1 / Math.max(0.5, hs3); netT2 += (dd3 - prevD2) * (prevInv2 + inv2) / 2; prevInv2 = inv2; prevD2 = dd3; }
+var zz3 = npi === NPT2 ? 0 : netZAt(dd3);
+var dzdd2 = (netZAt(Math.min(range, dd3 + 0.03)) - netZAt(Math.max(0, dd3 - 0.03))) / 0.06;
+s.path.push({ t: netT2, x: s.fromX + ux * dd3, y: s.fromY + uy * dd3, z: zz3,
+vx: ux * hs3, vy: uy * hs3, vz: dzdd2 * hs3, hSpeed: hs3,
+speed: Math.sqrt(hs3 * hs3 + Math.pow(dzdd2 * hs3, 2)) });
+}
+var nlast = s.path[s.path.length - 1];
+nlast.x = s.toX; nlast.y = s.toY; nlast.z = 0;
+s.dur = netT2; s.physK = def.physK || 0.20; s.physG = 9.8; s.v0h = vh; s.v0z = s.path[0].vz; s.solveErr = 0;
+s.v0Visual = s.path[0].speed * 3.6; s.vArrVisual = nlast.speed * 3.6;
+function netDistFrac(tf) {
+var tt3 = tf * s.dur;
+for (var ni2 = 1; ni2 < s.path.length; ni2++) {
+if (s.path[ni2].t >= tt3) {
+var pa2 = s.path[ni2 - 1], pb2 = s.path[ni2], pf2 = (tt3 - pa2.t) / ((pb2.t - pa2.t) || 1);
+return dist2(lerp(pa2.x, pb2.x, pf2), lerp(pa2.y, pb2.y, pf2), s.fromX, s.fromY) / range;
+}
+}
+return 1;
+}
+s.frac12 = netDistFrac(0.12); s.frac50 = netDistFrac(0.50);
 return s;
 }
 var cfg = {
@@ -1821,9 +1873,9 @@ serveInfo.type = type; lastServe = serveInfo;
 state = "rally"; el.serveTip.textContent = "";
 var recvSign = serveInfo.recvSign;
 // 落点必在对角发球区内：x 与接发区同号、深度在短发球线与底线之间，深浅有变化
-var actualX = recvSign * (kind === "short"? rand(0.50, 1.40): rand(0.3, 2.15)); // 短球落点收窄，离接发站位横向≤0.55m
-var actualDepth = kind === "short"? rand(2.24, 2.60): rand(5.55, 6.38); // 落在接发站位前后0.2m内
-var targetX = recvSign * 0.95, targetDepth = kind === "short"? 2.42: 5.98;
+var actualX = recvSign * (kind === "short"? rand(0.45, 1.30): rand(0.35, 2.05)); // 短球落发球区前部，高远发球压底线角
+var actualDepth = kind === "short"? rand(2.12, 2.42): rand(6.00, 6.42); // 短球刚过短发球线(1.98)，高远发球落底线0.3-0.7m内
+var targetX = recvSign * 0.95, targetDepth = kind === "short"? 2.28: 6.22;
 var sign = server === "you"? -1: 1;
 var c = {
 type: type, name: (server === "you"? "你": "AI") + "发球·" + (kind === "short"? "网前短球": "高远"),
@@ -2152,7 +2204,7 @@ if (type === "flatClear" && !cls.canFlat) type = "clear";
 if (type === "netKill" && !cls.canNetKill) type = contact.z >= 1.55 ? "push" : "net";
 var incomingShortHigh = cls.canHeavy;
 var bestLane = choice.lane; // 线路由候选打分一并选出
-var charge = type === "smash"? (incomingShortHigh? rand(0.72, 1): rand(0.05, 0.45)): 0;
+var charge = type === "smash"? (incomingShortHigh? rand(0.68, 1): rand(0.05, 0.45)): 0;
 // AI 质量受失误率影响：偶尔把好击球点打成勉强
 if (Math.random() * 100 < aiErrorNow() * 0.55 && contact.quality!== "weak") {
 contact = Object.assign({}, contact, { quality: "weak", score: Math.min(contact.score, 0.44)});
@@ -2230,13 +2282,13 @@ a.hopBoostT = Math.max(0, (a.hopBoostT || 0) - dt);
 var boostTarget = (a.hopBoostT || 0) > 0 ? 1 : 0; // Shift加速斜坡：渐入~0.11s/渐出~0.17s
 a.boost = clamp((a.boost || 0) + clamp(boostTarget - (a.boost || 0), -TUNING.hopRampDown * dt, TUNING.hopRampUp * dt), 0, 1);
 a.landSquashT = Math.max(0, (a.landSquashT || 0) - dt);
-if (a.jumpT !== undefined && a.jumpT >= 0) { a.jumpT += dt; if (a.jumpT >= (a.jumpDur || 0.42)) { a.jumpT = -1; a.landSquashT = 0.20; } }
+if (a.jumpT !== undefined && a.jumpT >= 0) { a.jumpT += dt; if (a.jumpT >= (a.jumpDur || TUNING.jumpDur)) { a.jumpT = -1; a.landSquashT = 0.20; } }
 a.whiffCd = Math.max(0, a.whiffCd - dt);
 a.lunge = Math.max(0, (a.lunge || 0) - dt);
 a.turn = 0; a.turnTarget = 0; // 不做转身：海星始终正对网
 });
 if (player.charging) {
-player.charge = Math.min(1.15, player.charge + dt / 0.62); // 约0.62s蓄满，过蓄力后击球点自然变差
+player.charge = Math.min(1.15, player.charge + dt / TUNING.chargeFull); // 约0.42s蓄满、约0.27s过重杀门槛，过蓄力后击球点自然变差
 }
 if (zHold && !zHold.fired) {
 if (timeNow - zHold.at >= Z_LONG_PRESS) fireZHold("long");
@@ -2252,7 +2304,7 @@ if (kmag > 1) { kx /= kmag; ky /= kmag; kmag = 1;}
 input.mx = kx; input.my = ky;
 if (Math.abs(kx) > 0.32) { input.lastDirX = kx < 0? -1: 1; input.lastDirAt = timeNow;}
 if (Math.abs(ky) > 0.32) { input.lastDirY = ky < 0? -1: 1; input.lastDirYAt = timeNow;}
-var pSpeed = params.playerSpeed * (player.recover > 0? 0.82: 1) * (player.charging? 0.45: 1);
+var pSpeed = params.playerSpeed * (player.recover > 0? 0.82: 1) * (player.charging? 0.60: 1); // 蓄力时还能小步调整站位，重杀才打得出来
 if (state === "serveWait" && server === "you") {
 player.vx = player.vy = 0; input.dragTarget = null; // 你发球锁定站位；接发可提前移动
 } else if (kmag > 0.08) {
@@ -2308,7 +2360,7 @@ else if (!cpu.leaveIt) {
    击球瞬间）、重心稳，才跳一次。没计划/还在跑位/救球都不跳，不没脑子乱跳。 */
 if (cpu.jumpPlan && cpu.intercept) {
 var tToContact = (cpu.intercept.t - shot.t) * shot.dur;
-if (tToContact >= 0.16 && tToContact <= 0.30 && dist2(cpu.x, cpu.y, cpu.targetX, cpu.targetY) < 0.90 &&
+if (tToContact >= 0.18 && tToContact <= 0.36 && dist2(cpu.x, cpu.y, cpu.targetX, cpu.targetY) < 0.90 &&
 cpu.recover <= 0.05 && (cpu.balance === undefined || cpu.balance > 0.62)) startJump(cpu);
 }
 moveActor(cpu, cpu.targetX, cpu.targetY, Math.min(cpu.moveSpeed * (cpu.recover > 0? 0.8: 1), aiSpeedNow()), dt, false);
@@ -2376,7 +2428,7 @@ var renderer3 = null, scene3 = null, camera3 = null, fxCanvas = null, fxCtx = nu
 var starYou = null, starCpu = null, shuttle3 = null, shuttleShadow = null;
 var landRing = null, landBeam = null, serveZoneA = null, serveZoneB = null, chargeRing = null, windowRing = null;
 var trailSprites = [], scoreTex = null, scoreCanvas = null, lastScoreDrawn = "";
-var STAR_H = 1.78; // 星星标注身高1.78m与真实场地同比例：网高1.524在头顶以下，站立击球点约2.36m、起跳约2.88m
+var STAR_H = 1.78; // 星星标注身高1.78m与真实场地同比例：网高1.524在头顶以下，站立击球点约2.36m、起跳约2.92m
 var MODEL_RAW_H = 1.729; // 几何原始高度(Box3实测1.729)：渲染时按标注身高/MODEL_RAW_H缩放，模型与标注对齐到1.78
 var reducedMotion = !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
 
@@ -2955,10 +3007,11 @@ if (!sub || !grid) return;
 var FI = TUNING.flatIntercept;
 sub.textContent = "真实单打场 13.40×5.18m，网高" + COURT.netH + "m，海星高" + fmt(params.playerHeight) + "m圆润可爱。平高弧顶约" + fmt(SHOT_DEFS.flatClear.peak) + "m在对方中后场约" + fmt(SHOT_DEFS.flatClear.apexDepth) + "m深（Z短按身前高点）、高远弧顶约" + fmt(SHOT_DEFS.clear.peak, 1) + "m在底线前约" + fmt(SHOT_DEFS.clear.apexDepth) + "m深（Z长按），挑球落深约" + fmt(SHOT_DEFS.lift.depth) + "m。常速" + fmt(params.playerSpeed, 1) + "，Shift跳跃加速×" + TUNING.hopMult.toFixed(2) + "斜坡渐入渐出，爽优先；无步法术语无复杂判定，只拼球路落点。短球发球 pace" + SHOT_DEFS.serveShort.pace + "/飞行约" + fmt(SHOT_DEFS.serveShort.dur) + "s，提前按键缓冲到球进" + fmt(TUNING.serveShortTrigger) + "m触发圈才出拍，站着也能接且不勉强。反手只看接触点一侧，不转身。AI选球分布见统计。";
 var rows = [
-["移速", "玩家常速" + fmt(params.playerSpeed, 1) + "/AI" + fmt(params.aiSpeed, 1) + "m/s，Shift跳跃加速×" + TUNING.hopMult.toFixed(2) + "≈" + fmt(params.playerSpeed * TUNING.hopMult, 1) + "（斜坡渐入渐出+加速" + TUNING.hopAccel + "+超速衰减，无1帧硬切，冷却0.55s）；玩家启动加速度" + PLAYER_ACCEL + "/刹车115（0→" + fmt(params.playerSpeed, 1) + "约" + fmt(params.playerSpeed / PLAYER_ACCEL) + "s、松手即停、无变向惩罚），AI启动" + AI_ACCEL + "保留惯性；常速跑不晃重心，每跳扣" + TUNING.balancePerJump + "、恢复" + TUNING.balanceRecover + "/s，连跳有代价"],
+["移速", "玩家常速" + fmt(params.playerSpeed, 1) + "/AI" + fmt(params.aiSpeed, 1) + "m/s，Shift跳跃加速×" + TUNING.hopMult.toFixed(2) + "≈" + fmt(params.playerSpeed * TUNING.hopMult, 1) + "（斜坡渐入渐出+加速" + TUNING.hopAccel + "+超速衰减，无1帧硬切，冷却" + TUNING.hopCd + "s、弹跳" + TUNING.jumpAmp + "m起跳击球点约" + fmt(reachOf(player)+TUNING.jumpAmp) + "m）；玩家启动加速度" + PLAYER_ACCEL + "/刹车115（0→" + fmt(params.playerSpeed, 1) + "约" + fmt(params.playerSpeed / PLAYER_ACCEL) + "s、松手即停、无变向惩罚），AI启动" + AI_ACCEL + "保留惯性；常速跑不晃重心，每跳扣" + TUNING.balancePerJump + "、恢复" + TUNING.balanceRecover + "/s，连跳有代价"],
 ["判定/挥拍", "玩家半径" + fmt(params.hitRadius) + "m宽容判定(AI固定1.12m不跟着涨)、接短发判定" + fmt(params.hitRadius + TUNING.serveShortReachBonus) + "m只管能不能接到、缓冲出拍半径接短球" + fmt(TUNING.serveShortTrigger) + "m/平高Z" + fmt(TUNING.flatTrigger) + "m、扑救伸拍+" + fmt(TUNING.lunge) + "m不瞬移、窗口" + Math.round(params.swingWindow * 1000) + "ms缓冲、早挥也缓冲"],
 ["AI反应", "默认" + Math.round(params.aiReact) + "ms±随机，预判拦截点跑位；平高起跳拦截站位上限深" + fmt(TUNING.aiFlatJumpMaxDepth0, 1) + "m，base位也能预判起跳"],
-["面板速度", "speedKmh=v0h×3.6×" + TUNING.speedScale + "（全表统一常数，无球种系数），实时面板=画面水平速度×同一常数；初版高速层级 重杀约410/半杀约352/点杀约289/平高约260/高远约228/吊约111km/h（好球口径，分档封顶保层级）；杀球画面飞行重杀约0.32s落深3.55m、半杀约0.39s落深3.05m、点杀约0.36s落深2.38m尖浅"],
+["面板速度", "speedKmh=v0h×3.6×" + TUNING.speedScale + "（全表统一常数，无球种系数），实时面板=画面水平速度×同一常数；初版高速层级 重杀约410/半杀约352/点杀约289/平高约272/高远约228/吊约111km/h（好球口径，分档封顶保层级）；杀球画面飞行重杀约0.32s落深3.65m、半杀约0.39s落深3.15m、点杀约0.36s落深2.55m尖浅；蓄力" + TUNING.chargeFull + "s满、按住约0.27s过重杀门槛"],
+["落点口径", "现实落点：高远/平高/挑球/推球落底线0.3-0.5m内两角（离单打边线约0.45m）、吊球落网前约0.55m两角、小球贴网约0.42m、杀球落中场边线/追身深2.55-3.65m；弱球/被动球才不到位被抓"],
 ["发球节奏", "短球 pace" + SHOT_DEFS.serveShort.pace + "/飞行约" + fmt(SHOT_DEFS.serveShort.dur) + "s，高远发球 pace" + SHOT_DEFS.serveFlick.pace + "/飞行约" + fmt(SHOT_DEFS.serveFlick.dur) + "s；接发靠落点+站位+缓冲触发，不靠放慢短球"],
 ["平高拦截", "窗口：站位深" + fmt(FI.minDepth) + "-" + fmt(FI.maxDepth) + "m（含base位）、球高" + fmt(FI.minZ) + "-" + fmt(FI.maxZ) + "m、横向距≤" + fmt(FI.maxDxy) + "m、腾空≥" + fmt(FI.minJump) + "m；站着截不了约" + fmt(SHOT_DEFS.flatClear.peak, 2) + "m平高，预判起跳才截"],
 ["飞行时间", "由初速+强阻力推出（不固定），节奏滑杆只改初速：高远约" + fmt(params.clearDur) + "s/平高约" + fmt(params.flatDur) + "s/吊球约" + fmt(params.dropDur) + "s/小球约" + fmt(params.netDur) + "s/网前推球约" + fmt(params.pushDur) + "s/挑球约" + fmt(params.liftDur) + "s/抽球约" + fmt(params.driveDur) + "s（名义值，实测见自动统计采样表）"],
@@ -3004,23 +3057,23 @@ el.infoGrid.innerHTML = rows.map(function (r) { return '<div><span class="k">' +
 
 /* ============ 场景 ============ */
 var SCENARIOS = [
-{ id: "deep-clear", label: "六米高远压底线", note: "预期：高远前段近直线冲后场，弧顶约5.7m在底线前约5.65m深处，终端速度陡直下落压底线，飞约2.31s（上升约1.0s到顶、下坠约1.31s缓加速被终端速度约6.7m/s封顶，不越落越快）。身后按 Z 短按也只能防守高远（打不出平高），C 只能点杀/抽球过渡；长按 Z 回六米高远买回位。面板会写明原因。"},
-{ id: "flat-clear", label: "平高快压", note: "预期：对方好平高过网约2.72m，弧顶约3.08m在对方中后场约4.65m深处，落深6.20m，站立够不着：提前预判+起跳在中场上方才能截，base位跳起来也能截、站着截不住，退深等末端陡落。反过来你抢身前高点 Z 短按也能打出平高（只由 Z 短按触发），Z 长按六米高远。" },
+{ id: "deep-clear", label: "六米高远压底线", note: "预期：高远前段近直线冲后场，弧顶约5.75m在底线前约5.72m深处落底线两角，终端速度陡直下落压底线，飞约2.31s（上升约1.0s到顶、下坠约1.31s缓加速被终端速度约6.7m/s封顶，不越落越快）。身后按 Z 短按也只能防守高远（打不出平高），C 只能点杀/抽球过渡；长按 Z 回六米高远买回位。面板会写明原因。"},
+{ id: "flat-clear", label: "平高快压", note: "预期：对方好平高低平快压底线两角，过网约2.62m，弧顶约3.00m在对方中后场约4.95m深处，落深6.32m，前段近直线刚过伸拍够不到：提前预判+起跳在中场上方才能截，base位跳起来也能截、站着截不住，退深等末端陡落。反过来你抢身前高点 Z 短按也能打出平高（只由 Z 短按触发），Z 长按六米高远。" },
 { id: "serve-short", label: "短发球接发", note: "预期：AI 短球发到你对角网前，落点就在接发站位附近、飞行约1.05s。站着提前按 Z 挑球/X 小球/C 推球都能接，按早了会缓冲到球进0.90m触发圈才出拍，不再外圈勉强；也可以先移动站位再接。" },
 { id: "intercept", label: "中场抢点", note: "预期：这是弱平高（弧顶更靠前、变慢），中前场预判起跳身前高点可抢击：C=抢点杀（C 不打平高）、X=劈吊、Z短按=平高续压。好平高弧顶在中后场，不会这样送。"},
-{ id: "short-high", label: "短高球主动杀", note: "预期：来球偏短、击球点高且在身前。按住 C 蓄满松开=主动重杀，初速最高、落点深更沉；轻点 C=点杀，角度尖落点浅恢复快。"},
+{ id: "short-high", label: "短高球主动杀", note: "预期：来球偏短、击球点高且在身前。按住 C 约0.3秒松开=主动重杀，初速最高、落点深更沉；轻点 C=点杀，角度尖落点浅恢复快。"},
 { id: "net-shot", label: "网前小球", note: "预期：球贴网落网前。Z 挑球解围、X 小球（左右方向勾对角）、C 低点推球/高点扑球。连续斗网失误率累积，别一直斗。"},
 { id: "contact-judge", label: "击球点判定", note: "预期：深高远到你身后。Z短按=身后高远（非平高）、C=身后点杀或抽球过渡，蓄满也变不成重杀；下一轮提前抢身前高点，Z短按=抢点平高、Z长按=高远、C蓄满=重杀。对比面板原因。"},
 { id: "net-duel", label: "斗网失误累积", note: "预期：已连续斗网3拍。继续 X 放小球失误率明显上升（下网/出界/回高被扑），Z 挑球或左右+X 勾对角可脱离；AI 回高时 C 扑球。"},
 { id: "ai-tactic", label: "AI拉吊/控网", note: "预期：AI 先吊网前控网，你挑球不到位它抢点/扑球，挑深它拉吊压底线再吊网前。看顶部 AI 战术标签和它的站位（控网时压网前）。"},
-{ id: "lift-out", label: "挑球解围", note: "预期：你在网前被动低点，按 Z 挑球弧顶约5.3m在对方后场约5.55m深处，落深约6.38m到底线附近，飞约2.28s买回位（下坠约1.25s、终端速度约6.7m/s封顶缓落）；低点弱挑仍挑深，不只到半场。"},
-{ id: "push", label: "网前推球", note: "预期：对方放网，你在近网按 C 推球，低点推挑弧顶约3.15m在对方后场，飞约1.33s落深约5.65m（下坠封顶缓落），安全回高买回位；初速约133km/h（统一口径）。推球只在网前/中前场，后场低手位请看抽球场景。配合左右方向打空当。"},
+{ id: "lift-out", label: "挑球解围", note: "预期：你在网前被动低点，按 Z 挑球弧顶约5.45m在对方后场约5.72m深处，落底线两角深约6.38m，飞约2.32s买回位（终端速度约6.7m/s封顶缓落）；低点弱挑仍挑深，不只到半场。"},
+{ id: "push", label: "网前推球", note: "预期：对方放网，你在近网按 C 推球：高点推压低平快推底线两角，低点推挑弧顶约3.28m在对方后场落深约6.22m（下坠封顶缓落），安全回高买回位。推球只在网前/中前场，后场低手位请看抽球场景。配合左右方向打空当。"},
 { id: "drive", label: "后场抽球过渡", note: "预期：深高远压到你后场低手位，按 C 不是推球而是抽球：中点平抽压中后场（飞约0.82s）、低点/身后高抽回深过渡（飞约1.1s）。左右方向选线路，面板写明平抽/高抽与原因。"},
 { id: "corners", label: "四角调动", note: "预期：来球轮流打四角。看你从 base 到角落的距离、迟到时击球质量和可选球路怎么变。"},
 { id: "lanes", label: "左/中/右三路", note: "预期：中路高远来球。击球前按住左=左路、右=右路、不按=中路追身；方向在击球瞬间采样锁定。"},
-{ id: "point-smash", label: "点杀", note: "预期：短高球来得快，轻点 C 点杀：角度尖、落点浅约2.38m深、飞约0.36s、恢复快。"},
-{ id: "half-smash", label: "半杀", note: "预期：按住 C 到中段（黄区）松开=半杀/控制杀，落深约3.05m、飞约0.39s，速度角度落点平衡。"},
-{ id: "heavy-smash", label: "主动重杀", note: "预期：按住 C 蓄满（红区）且高点身前松开=重杀，初速约410km/h、落深约3.55m、飞约0.32s更沉，但恢复最慢、失误率上升。"},
+{ id: "point-smash", label: "点杀", note: "预期：短高球来得快，轻点 C 点杀：角度尖、落点浅约2.55m深、飞约0.36s、恢复快。"},
+{ id: "half-smash", label: "半杀", note: "预期：按住 C 到中段（黄区）松开=半杀/控制杀，落深约3.15m、飞约0.39s，速度角度落点平衡。"},
+{ id: "heavy-smash", label: "主动重杀", note: "预期：按住 C 约0.3秒蓄到红区且高点身前松开=重杀，初速约410km/h、落深约3.65m、飞约0.32s更沉，但恢复最慢、失误率上升。"},
 { id: "passive-smash", label: "被动杀", note: "预期：深高远压底线，即使蓄满上限也被压低，被动杀更平更慢、飞约0.85s、散布大、恢复慢，面板标被动杀。"},
 { id: "scatter", label: "随机落点分布", note: "预期：自动跑模型采样统计，看同球种落点散布、完美/好/勉强失误率递增、AI 同样有波动。"},
 { id: "backhand", label: "反手被针对", note: "预期：深高远压你反手后场角，顶部按预计接触点亮「预计接触·你反手位」，站到落点内侧(x≈-1.45)站位对，接触点仍在反手侧>0.15m照样反手；C 只能平抽/高抽、Z 反手高远，不能杀/点杀/平高。头顶高点异侧不大是头顶正手。" },
@@ -3056,34 +3109,34 @@ player.x = -0.3; player.y = 3.9; cpu.x = 0.5; cpu.y = -4.6;
 scenarioShot("clear", 0.5, -4.6, 2.3, -0.55, 4.35, 1.18, 3.5);// 偏短高球
 } else if (id === "net-shot" || id === "push") {
 player.x = 0.2; player.y = 2.9; cpu.x = -0.4; cpu.y = -1.5;
-scenarioShot("net", -0.4, -1.5, 1.62, 0.55, 0.66, params.netDur, 1.90);
+scenarioShot("net", -0.4, -1.5, 1.62, 0.55, 0.48, params.netDur, 1.90);
 } else if (id === "lift-out") {
 player.x = -0.7; player.y = 1.65; cpu.x = 0.6; cpu.y = -3.8;
-scenarioShot("drop", 0.6, -3.8, 2.35, -0.95, 0.60, params.dropDur, 2.65);
+scenarioShot("drop", 0.6, -3.8, 2.35, -1.55, 0.55, params.dropDur, 2.65);
 } else if (id === "corners") {
-var corners = [[-1.95, 6.05], [1.95, 0.85], [1.95, 6.05], [-1.95, 0.85]];
+var corners = [[-2.05, 6.25], [2.05, 0.60], [2.05, 6.25], [-2.05, 0.60]];
 var cn = corners[(scenarioCount - 1) % 4];
 player.x = 0; player.y = 3.55; cpu.x = -cn[0] * 0.4; cpu.y = -4.4;
 var isDeep = cn[1] > 3;
 scenarioShot(isDeep? "clear": "drop", cpu.x, -4.4, 2.4, cn[0], cn[1], isDeep? params.clearDur: params.dropDur, isDeep? 5.70: 2.70);
 } else if (id === "flat-clear") {
 player.x = 0.3; player.y = 4.6; cpu.x = -0.5; cpu.y = -4.9;
-scenarioShot("flatClear", -0.5, -4.9, 2.45, 0.9, 6.20, params.flatDur, 3.08);
+scenarioShot("flatClear", -0.5, -4.9, 2.45, 1.55, 6.32, params.flatDur, 3.00);
 } else if (id === "intercept") {
 player.x = -0.2; player.y = 3.7; cpu.x = 0.6; cpu.y = -5.0;
-scenarioShot("flatClear", 0.6, -5.0, 2.3, -0.85, 5.78, params.flatDur * 1.10, 3.12, { quality: "weak", apexDepth: 4.05, netTarget: 2.78, paceVh: 17.4 });// 弱平高弧顶更靠前更慢才送拦截;
+scenarioShot("flatClear", 0.6, -5.0, 2.3, -1.45, 5.85, params.flatDur * 1.10, 3.10, { quality: "weak", apexDepth: 4.35, netTarget: 2.74, paceVh: 18.2 });// 弱平高弧顶更靠前更慢才送拦截;
 } else if (id === "contact-judge") {
 player.x = 0.4; player.y = 5.3; cpu.x = -0.6; cpu.y = -5.5;
 scenarioShot("clear", -0.6, -5.5, 2.5, 0.85, 6.40, params.clearDur, 5.70);
 } else if (id === "net-duel") {
 player.x = 0.3; player.y = 2.2; cpu.x = -0.3; cpu.y = -1.6;
 netDuel.streak = 3; netDuel.lastHitter = "cpu";
-scenarioShot("net", -0.3, -1.6, 1.66, 0.45, 0.68, params.netDur, 1.90);
+scenarioShot("net", -0.3, -1.6, 1.66, 0.45, 0.50, params.netDur, 1.90);
 netDuel.streak = 3; // 场景预置连续斗网（launch 会清零，恢复为3）
 } else if (id === "ai-tactic") {
 player.x = 0; player.y = 3.55; cpu.x = 0.5; cpu.y = -4.8;
 aiTactic.mode = "控网抢攻"; aiTactic.phase = "吊网前控网";
-scenarioShot("drop", 0.5, -4.8, 2.45, -0.8, 0.60, params.dropDur, 2.75);
+scenarioShot("drop", 0.5, -4.8, 2.45, -1.45, 0.55, params.dropDur, 2.75);
 } else if (id === "drive") {
 player.x = 0.4; player.y = 5.35; cpu.x = -0.6; cpu.y = -5.5;
 scenarioShot("clear", -0.6, -5.5, 2.5, 0.85, 6.05, 1.55, 4.9);// 深高远压后场低手位，C=抽球过渡
@@ -3094,15 +3147,15 @@ scenarioShot("clear", 0, -5.2, 2.5, 0.1, 5.9, 1.58, 4.7);
 else if (id === "backhand") {
 player.x = -1.15; player.y = 5.55; cpu.x = 0.4; cpu.y = -5.2;
 aiTactic.intent = { kind: "针对反手", stepsLeft: 2 };
-scenarioShot("clear", 0.4, -5.2, 2.5, -1.85, 6.15, params.clearDur, 5.70);// 深压反手角：站内侧站位对仍是反手
+scenarioShot("clear", 0.4, -5.2, 2.5, -2.05, 6.30, params.clearDur, 5.75);// 深压反手角：站内侧站位对仍是反手
 } else if (id === "serve-short") {
 var sSide = scenarioCount % 2 === 0 ? 1 : -1;
 player.x = sSide * 0.85; player.y = 2.42; cpu.x = -sSide * 0.95; cpu.y = -2.5;
-scenarioShot("serveShort", cpu.x + 0.22, -2.18, 1.15, sSide * rand(0.55, 1.35), rand(2.26, 2.58), SHOT_DEFS.serveShort.dur, SHOT_DEFS.serveShort.peak);
+scenarioShot("serveShort", cpu.x + 0.22, -2.18, 1.15, sSide * rand(0.55, 1.35), rand(2.14, 2.42), SHOT_DEFS.serveShort.dur, SHOT_DEFS.serveShort.peak);
 } else if (id === "inertia") {
 var side = scenarioCount % 2 === 0 ? 1 : -1;
 player.x = -side * 1.55; player.y = 3.7; cpu.x = side * 0.5; cpu.y = -4.6;
-scenarioShot("drop", side * 0.5, -4.6, 2.45, side * 1.85, 0.60, params.dropDur, 2.75);
+scenarioShot("drop", side * 0.5, -4.6, 2.45, side * 1.95, 0.55, params.dropDur, 2.75);
 }
 ball.visible = true;
 updateHud(); refreshInfo();
@@ -3153,7 +3206,7 @@ px += vx * dt; py += vy * dt;
 var bp = trajectoryPoint(shotSim, clamp(t / shotSim.dur, 0, 1));
 var dd = dist2(bp.x, bp.y, px, py);
 if (dd < minD) minD = dd;
-if (hitAt < 0 && dd <= reachR && bp.y > -0.3 && bp.z >= 0.08 && bp.z <= 2.95) hitAt = t;
+if (hitAt < 0 && dd <= reachR && bp.y > -0.3 && bp.z >= 0.08 && bp.z <= 2.98) hitAt = t;
 }
 return { ok: hitAt >= 0, hitAt: hitAt, dur: shotSim.dur, maxZ: shotSim.maxZ, netZ: shotSim.netZ, minD: minD, runDist: dist2(0, 3.55, tx, ty)};
 }
@@ -3172,30 +3225,30 @@ return worst;
    采样点 t=0/12.5%/…/100%，列：时间s 纵深y 高度z 面板速 视觉速 水平速(km/h)。 */
 function trajectoryTable() {
 var cases = [
-["高远", { type: "clear", quality: "good", fromX: 0, fromY: 5.0, fromZ: 2.45, toX: 1.82, toY: -6.35, peak: SHOT_DEFS.clear.peak, apexDepth: SHOT_DEFS.clear.apexDepth, durTarget: SHOT_DEFS.clear.dur, paceVh: SHOT_DEFS.clear.pace, paceRef: SHOT_DEFS.clear.pace }],
-["平高(好)", { type: "flatClear", quality: "good", fromX: 0, fromY: 5.0, fromZ: 2.45, toX: 1.85, toY: -6.20, peak: SHOT_DEFS.flatClear.peak, apexDepth: SHOT_DEFS.flatClear.apexDepth, netTarget: SHOT_DEFS.flatClear.netTarget, durTarget: SHOT_DEFS.flatClear.dur, paceVh: SHOT_DEFS.flatClear.pace, paceRef: SHOT_DEFS.flatClear.pace }],
-["平高(弱)", { type: "flatClear", quality: "weak", fromX: 0, fromY: 5.0, fromZ: 2.30, toX: 1.85, toY: -5.78, peak: 3.12, apexDepth: 4.05, netTarget: 2.78, durTarget: 1.10, paceVh: 17.4, paceRef: 17.4 }],
-["吊球(好)", { type: "drop", quality: "good", fromX: 0, fromY: 4.9, fromZ: 2.45, toX: 1.52, toY: -0.60, apexCap: 2.75, netTarget: 1.60, durTarget: 0.85, paceVh: 9.20 }],
-["吊球(弱·可扑)", { type: "drop", quality: "weak", punishable: true, fromX: 0, fromY: 5.2, fromZ: 2.30, toX: 1.52, toY: -1.15, apexCap: 2.92, netTarget: 1.84, durTarget: 0.98, paceVh: 8.06 }],
-["吊球(跳)", { type: "drop", quality: "good", fromX: 0, fromY: 4.9, fromZ: 2.88, toX: 1.52, toY: -0.66, apexCap: 3.18, netTarget: 1.60, durTarget: 0.85, paceVh: 9.20 }],
-["重杀", { type: "smash", smashClass: "heavy", quality: "perfect", fromX: 0, fromY: 4.2, fromZ: 2.55, toX: 1.9, toY: -3.55, peak: 0, netTarget: 1.70, angleTarget: -9, durTarget: 0.315, paceVh: 34.0, paceRef: 34.0 }],
-["重杀(跳)", { type: "smash", smashClass: "heavy", quality: "perfect", fromX: 0, fromY: 4.2, fromZ: 2.88, toX: 1.9, toY: -3.75, peak: 0, netTarget: 1.70, angleTarget: -13, durTarget: 0.315, paceVh: 34.0, paceRef: 34.0 }],
-["半杀", { type: "smash", smashClass: "half", quality: "good", fromX: 0, fromY: 4.4, fromZ: 2.40, toX: 1.9, toY: -3.05, peak: 0, netTarget: 1.66, angleTarget: -7, durTarget: 0.385, paceVh: 29.2, paceRef: 29.2 }],
-["点杀", { type: "smash", smashClass: "point", quality: "good", fromX: 0, fromY: 4.6, fromZ: 2.30, toX: 1.9, toY: -2.38, peak: 0, netTarget: 1.58, angleTarget: -10, durTarget: 0.36, paceVh: 24.0, paceRef: 24.0 }],
-["被动杀", { type: "smash", smashClass: "passive", quality: "weak", fromX: 0, fromY: 5.8, fromZ: 2.00, toX: 1.9, toY: -3.75, peak: 0, netTarget: 1.72, angleTarget: 1, durTarget: 0.78, paceVh: 15.5, paceRef: 15.5 }],
-["平抽", { type: "drive", variant: "flat", fromX: 0, fromY: 4.8, fromZ: 1.60, toX: 1.85, toY: -4.95, peak: 1.92, netTarget: 1.86, paceVh: 17.6 }],
-["高抽", { type: "drive", variant: "high", fromX: 0, fromY: 5.2, fromZ: 1.05, toX: 1.85, toY: -5.25, peak: 2.50, durTarget: 1.02, paceVh: 13.8 }],
-["挑球", { type: "lift", quality: "good", fromX: 0, fromY: 1.4, fromZ: 1.30, toX: 1.78, toY: -6.38, peak: SHOT_DEFS.lift.peak, apexDepth: SHOT_DEFS.lift.apexDepth, durTarget: SHOT_DEFS.lift.dur, paceVh: SHOT_DEFS.lift.pace, paceRef: SHOT_DEFS.lift.pace }],
-["挑球(弱低点)", { type: "lift", quality: "weak", fromX: 0, fromY: 1.6, fromZ: 0.80, toX: 1.78, toY: -6.10, peak: 5.50, apexDepth: 5.25, durTarget: 2.13, paceVh: 10.3, paceRef: 10.3 }],
-["网前推球", { type: "push", variant: "pushLift", quality: "good", fromX: 0, fromY: 1.35, fromZ: 1.45, toX: 1.62, toY: -5.65, peak: 3.15, apexDepth: 4.45, netTarget: 2.35, durTarget: 1.18, paceVh: SHOT_DEFS.push.pace, paceRef: SHOT_DEFS.push.pace }],
-["小球", { type: "net", fromX: 0, fromY: 1.5, fromZ: 1.55, toX: 1.42, toY: -0.72, apexCap: 1.90, netTarget: 1.58, paceVh: SHOT_DEFS.net.pace }],
-["扑球z1.5", { type: "netKill", quality: "good", fromX: 0, fromY: 1.2, fromZ: 1.50, toX: 1.35, toY: -1.70, peak: 0, netTarget: 1.60, angleTarget: -11, durTarget: 0.32, paceVh: 12.5 }],
-["扑球z2.0", { type: "netKill", quality: "good", fromX: 0, fromY: 1.2, fromZ: 2.00, toX: 1.35, toY: -1.70, peak: 0, netTarget: 1.60, angleTarget: -11, durTarget: 0.32, paceVh: 12.5 }],
-["扑球z2.4", { type: "netKill", quality: "good", fromX: 0, fromY: 1.2, fromZ: 2.40, toX: 1.35, toY: -1.70, peak: 0, netTarget: 1.60, angleTarget: -11, durTarget: 0.32, paceVh: 12.5 }],
+["高远", { type: "clear", quality: "good", fromX: 0, fromY: 5.0, fromZ: 2.45, toX: SHOT_DEFS.clear.laneX, toY: -SHOT_DEFS.clear.depth, peak: SHOT_DEFS.clear.peak, apexDepth: SHOT_DEFS.clear.apexDepth, durTarget: SHOT_DEFS.clear.dur, paceVh: SHOT_DEFS.clear.pace, paceRef: SHOT_DEFS.clear.pace }],
+["平高(好)", { type: "flatClear", quality: "good", fromX: 0, fromY: 5.0, fromZ: 2.45, toX: SHOT_DEFS.flatClear.laneX, toY: -SHOT_DEFS.flatClear.depth, peak: SHOT_DEFS.flatClear.peak, apexDepth: SHOT_DEFS.flatClear.apexDepth, netTarget: SHOT_DEFS.flatClear.netTarget, durTarget: SHOT_DEFS.flatClear.dur, paceVh: SHOT_DEFS.flatClear.pace, paceRef: SHOT_DEFS.flatClear.pace }],
+["平高(弱)", { type: "flatClear", quality: "weak", fromX: 0, fromY: 5.0, fromZ: 2.30, toX: 2.16, toY: -5.85, peak: 3.10, apexDepth: 4.35, netTarget: 2.74, durTarget: 1.06, paceVh: 18.2, paceRef: 18.2 }],
+["吊球(好)", { type: "drop", quality: "good", fromX: 0, fromY: 4.9, fromZ: 2.45, toX: 1.90, toY: -0.55, apexCap: 2.75, netTarget: 1.60, durTarget: 0.85, paceVh: 9.20 }],
+["吊球(弱·可扑)", { type: "drop", quality: "weak", punishable: true, fromX: 0, fromY: 5.2, fromZ: 2.30, toX: 1.90, toY: -0.95, apexCap: 2.92, netTarget: 1.84, durTarget: 0.98, paceVh: 8.06 }],
+["吊球(跳)", { type: "drop", quality: "good", fromX: 0, fromY: 4.9, fromZ: 2.92, toX: 1.90, toY: -0.55, apexCap: 3.22, netTarget: 1.60, durTarget: 0.85, paceVh: 9.20 }],
+["重杀", { type: "smash", smashClass: "heavy", quality: "perfect", fromX: 0, fromY: 4.2, fromZ: 2.55, toX: 2.08, toY: -3.65, peak: 0, netTarget: 1.70, angleTarget: -9, durTarget: 0.315, paceVh: 34.0, paceRef: 34.0 }],
+["重杀(跳)", { type: "smash", smashClass: "heavy", quality: "perfect", fromX: 0, fromY: 4.2, fromZ: 2.92, toX: 2.08, toY: -3.85, peak: 0, netTarget: 1.70, angleTarget: -13, durTarget: 0.315, paceVh: 34.0, paceRef: 34.0 }],
+["半杀", { type: "smash", smashClass: "half", quality: "good", fromX: 0, fromY: 4.4, fromZ: 2.40, toX: 2.08, toY: -3.15, peak: 0, netTarget: 1.66, angleTarget: -7, durTarget: 0.385, paceVh: 29.2, paceRef: 29.2 }],
+["点杀", { type: "smash", smashClass: "point", quality: "good", fromX: 0, fromY: 4.6, fromZ: 2.30, toX: 2.08, toY: -2.55, peak: 0, netTarget: 1.58, angleTarget: -10, durTarget: 0.36, paceVh: 24.0, paceRef: 24.0 }],
+["被动杀", { type: "smash", smashClass: "passive", quality: "weak", fromX: 0, fromY: 5.8, fromZ: 2.00, toX: 2.08, toY: -3.65, peak: 0, netTarget: 1.72, angleTarget: 1, durTarget: 0.78, paceVh: 15.5, paceRef: 15.5 }],
+["平抽", { type: "drive", variant: "flat", fromX: 0, fromY: 4.8, fromZ: 1.60, toX: 2.10, toY: -5.15, peak: 1.92, netTarget: 1.86, paceVh: 17.6 }],
+["高抽", { type: "drive", variant: "high", fromX: 0, fromY: 5.2, fromZ: 1.05, toX: 2.10, toY: -5.95, peak: 2.60, durTarget: 1.04, paceVh: 14.2 }],
+["挑球", { type: "lift", quality: "good", fromX: 0, fromY: 1.4, fromZ: 1.30, toX: SHOT_DEFS.lift.laneX, toY: -SHOT_DEFS.lift.depth, peak: SHOT_DEFS.lift.peak, apexDepth: SHOT_DEFS.lift.apexDepth, durTarget: SHOT_DEFS.lift.dur, paceVh: SHOT_DEFS.lift.pace, paceRef: SHOT_DEFS.lift.pace }],
+["挑球(弱低点)", { type: "lift", quality: "weak", fromX: 0, fromY: 1.6, fromZ: 0.80, toX: 2.10, toY: -6.08, peak: 5.65, apexDepth: 5.35, durTarget: 2.37, paceVh: 10.3, paceRef: 10.3 }],
+["网前推球", { type: "push", variant: "pushLift", quality: "good", fromX: 0, fromY: 1.35, fromZ: 1.45, toX: SHOT_DEFS.push.laneX, toY: -SHOT_DEFS.push.depth, peak: SHOT_DEFS.push.peak, apexDepth: SHOT_DEFS.push.apexDepth, netTarget: SHOT_DEFS.push.netTarget, durTarget: SHOT_DEFS.push.dur, paceVh: SHOT_DEFS.push.pace, paceRef: SHOT_DEFS.push.pace }],
+["小球", { type: "net", fromX: 0, fromY: 1.5, fromZ: 1.55, toX: 1.55, toY: -0.42, apexCap: 1.90, netTarget: 1.58, paceVh: SHOT_DEFS.net.pace }],
+["扑球z1.5", { type: "netKill", quality: "good", fromX: 0, fromY: 1.2, fromZ: 1.50, toX: 1.60, toY: -1.55, peak: 0, netTarget: 1.60, angleTarget: -11, durTarget: 0.32, paceVh: 12.5 }],
+["扑球z2.0", { type: "netKill", quality: "good", fromX: 0, fromY: 1.2, fromZ: 2.00, toX: 1.60, toY: -1.55, peak: 0, netTarget: 1.60, angleTarget: -11, durTarget: 0.32, paceVh: 12.5 }],
+["扑球z2.4", { type: "netKill", quality: "good", fromX: 0, fromY: 1.2, fromZ: 2.40, toX: 1.60, toY: -1.55, peak: 0, netTarget: 1.60, angleTarget: -11, durTarget: 0.32, paceVh: 12.5 }],
 ["短球发球", { type: "serveShort", fromX: -0.73, fromY: -2.18, fromZ: 1.15, toX: 0.95, toY: 2.42, peak: SHOT_DEFS.serveShort.peak, paceVh: SHOT_DEFS.serveShort.pace }],
-["高远发球", { type: "serveFlick", quality: "good", fromX: -0.73, fromY: -2.18, fromZ: 1.15, toX: 0.95, toY: 6.05, peak: SHOT_DEFS.serveFlick.peak, apexDepth: SHOT_DEFS.serveFlick.apexDepth, durTarget: SHOT_DEFS.serveFlick.dur, paceVh: SHOT_DEFS.serveFlick.pace, paceRef: SHOT_DEFS.serveFlick.pace }]
+["高远发球", { type: "serveFlick", quality: "good", fromX: -0.73, fromY: -2.18, fromZ: 1.15, toX: 1.35, toY: 6.22, peak: SHOT_DEFS.serveFlick.peak, apexDepth: SHOT_DEFS.serveFlick.apexDepth, durTarget: SHOT_DEFS.serveFlick.dur, paceVh: SHOT_DEFS.serveFlick.pace, paceRef: SHOT_DEFS.serveFlick.pace }]
 ];
-var lines = ["轨迹采样表（弧顶高度+弧顶深度+过网+飞行+下坠封顶全目标；面板速=画面水平速度×3.6×" + TUNING.speedScale + "统一常数，视觉速=画面合速度km/h）全球种下坠vz封顶终端速度约" + fmt(TUNING.terminalVz, 1) + "m/s(杀球/扑球下压除外，vz峰+下坠时长列逐球种验证)：平高弧顶在对方中后场约4.65m深、高远弧顶在底线前约5.65m深、挑球落深约6.38m下坠约1.25s缓落、重杀深沉/点杀尖浅、好吊贴网快送缓落"];
+var lines = ["轨迹采样表（弧顶高度+弧顶深度+过网+飞行+下坠封顶全目标；面板速=画面水平速度×3.6×" + TUNING.speedScale + "统一常数，视觉速=画面合速度km/h）全球种下坠vz封顶终端速度约" + fmt(TUNING.terminalVz, 1) + "m/s(杀球/扑球下压除外，vz峰+下坠时长列逐球种验证)：平高弧顶在对方中后场约4.95m深低平快压底线两角、高远弧顶在底线前约5.72m深、挑球落底线两角深约6.38m缓落、重杀深沉/点杀尖浅、好吊贴网快送缓落"];
 cases.forEach(function (cs) {
 var sim = cs[1];
 sim.speedKmh = Math.round(speedKmhOf(sim.paceVh)); // 面板初速=v0h×3.6×统一常数，与画面同源
@@ -3322,7 +3375,7 @@ var dist = Math.abs(pp.x - startX);
 var need = params.aiReact / 1000 + travelTime(Math.max(0, dist - 0.35), aiSpeedNow(), AI_ACCEL);
 if (need > t * sim.dur) continue;
 var contact = { z: pp.z, rel: pp.y + stanceY, dxy: Math.abs(pp.y + stanceY) };
-var actorSim = jumping ? { x: pp.x, y: -stanceY, jumpT: 0.21, jumpDur: 0.42, jumpAmp: 0.38 } : { x: pp.x, y: -stanceY, jumpT: -1 };
+var actorSim = jumping ? { x: pp.x, y: -stanceY, jumpT: TUNING.jumpDur / 2, jumpDur: TUNING.jumpDur, jumpAmp: TUNING.jumpAmp } : { x: pp.x, y: -stanceY, jumpT: -1 };
 if (isInterceptContact(sim, actorSim, contact)) can = true;
 }
 if (can) hit++;
@@ -3331,15 +3384,15 @@ return hit / N * 100;
 }
 ["perfect", "good", "weak"].forEach(function (q) {
 var st = sampleStats("flatClear", q, { score: q === "perfect" ? 0.86 : q === "good" ? 0.72 : 0.40, rel: 0.35, z: q === "weak" ? 2.30 : 2.45 }, 0, 200);
-lines.push("平高(" + (q === "perfect" ? "完美" : q === "good" ? "好球" : "弱球") + ")出界率 " + fmt(st.outRate, 1) + "% · 总失误 " + fmt(st.faultRate, 1) + "% · 落深均值 " + fmt(st.depth) + "m（落点6.20/σy0.16，目标出界≤5%，旧版12-18%）");
+lines.push("平高(" + (q === "perfect" ? "完美" : q === "good" ? "好球" : "弱球") + ")出界率 " + fmt(st.outRate, 1) + "% · 总失误 " + fmt(st.faultRate, 1) + "% · 落深均值 " + fmt(st.depth) + "m（好球落点约6.32/σy0.14压底线，弱球约5.85不到位）");
 });
 lines.push("平高可截率(isInterceptContact统一口径，窗口深" + fmt(TUNING.flatIntercept.minDepth) + "-" + fmt(TUNING.flatIntercept.maxDepth) + "m/球高" + fmt(TUNING.flatIntercept.minZ) + "-" + fmt(TUNING.flatIntercept.maxZ) + "m/横向≤" + fmt(TUNING.flatIntercept.maxDxy) + "m/腾空≥" + fmt(TUNING.flatIntercept.minJump) + "m)：站立截好平高 ~" + fmt(interceptRate("good", 2.6, false), 0) + "%、base位站立 ~" + fmt(interceptRate("good", 3.55, false), 0) + "%（站着截不了约3m平高）；预判起跳 站前(深2.6m) ~" + fmt(interceptRate("good", 2.6, true), 0) + "% · 中场base(深3.55m) ~" + fmt(interceptRate("good", 3.55, true), 0) + "% · 退深(深4.6m) ~" + fmt(interceptRate("good", 4.6, true), 0) + "%；弱平高预判起跳站前 ~" + fmt(interceptRate("weak", 2.6, true), 0) + "%（退太深截不了，只能退底线接）");
 (function () {
-var simF = { type: "flatClear", quality: "good", fromX: 0, fromY: 5.0, fromZ: 2.45, toX: 1.85, toY: -6.20, peak: SHOT_DEFS.flatClear.peak, apexDepth: SHOT_DEFS.flatClear.apexDepth, netTarget: SHOT_DEFS.flatClear.netTarget, durTarget: SHOT_DEFS.flatClear.dur, paceVh: SHOT_DEFS.flatClear.pace * params.ballSpeed, paceRef: SHOT_DEFS.flatClear.pace, speedKmh: speedKmhOf(SHOT_DEFS.flatClear.pace * params.ballSpeed) };
+var simF = { type: "flatClear", quality: "good", fromX: 0, fromY: 5.0, fromZ: 2.45, toX: SHOT_DEFS.flatClear.laneX, toY: -SHOT_DEFS.flatClear.depth, peak: SHOT_DEFS.flatClear.peak, apexDepth: SHOT_DEFS.flatClear.apexDepth, netTarget: SHOT_DEFS.flatClear.netTarget, durTarget: SHOT_DEFS.flatClear.dur, paceVh: SHOT_DEFS.flatClear.pace * params.ballSpeed, paceRef: SHOT_DEFS.flatClear.pace, speedKmh: speedKmhOf(SHOT_DEFS.flatClear.pace * params.ballSpeed) };
 measureTrajectory(simF);
 var z23 = null, z32 = null, midZ = null;
 for (var t = 0.05; t <= 0.98; t += 0.01) { var pp = trajectoryPoint(simF, t); if (z23 === null && -pp.y >= 2.3) z23 = pp.z; if (z32 === null && -pp.y >= 3.2) z32 = pp.z; if (midZ === null && -pp.y >= 3.9) midZ = pp.z; }
-lines.push("平高高度实测(好球，击球点2.45m)：弧顶" + fmt(simF.maxZ) + "m@对方深" + fmt(simF.apexDepthActual) + "m(中后场到顶) · 过网" + fmt(simF.netZ) + "m · 对方深2.3m处" + fmt(z23) + "m · 深3.2m处" + fmt(z32) + "m · 深3.9m处" + fmt(midZ) + "m · 飞行" + fmt(simF.dur) + "s落深6.20m；站立击球点" + fmt(reachOf(player)) + "m够不着，预判起跳才可截（含base位），退太深只能退底线。AI起跳只按计划(站位深≤" + fmt(TUNING.aiFlatJumpMaxDepth0, 1) + "m+线路预判+腾空对准击球点)，跑位救球不乱跳。");
+lines.push("平高高度实测(好球，击球点2.45m)：弧顶" + fmt(simF.maxZ) + "m@对方深" + fmt(simF.apexDepthActual) + "m(中后场到顶) · 过网" + fmt(simF.netZ) + "m · 对方深2.3m处" + fmt(z23) + "m · 深3.2m处" + fmt(z32) + "m · 深3.9m处" + fmt(midZ) + "m · 飞行" + fmt(simF.dur) + "s落深" + fmt(SHOT_DEFS.flatClear.depth) + "m压底线两角；站立击球点" + fmt(reachOf(player)) + "m够不着，预判起跳才可截（含base位），退太深只能退底线。AI起跳只按计划(站位深≤" + fmt(TUNING.aiFlatJumpMaxDepth0, 1) + "m+线路预判+腾空对准击球点)，跑位救球不乱跳。");
 })();
 lines.push("AI选球分布(顺序采样含连打惩罚/配额) 后场可平高·你站中场：" + aiDist({ ctx: "back", incomingType: "clear", incomingDepth: 5.4, cpuY: -4.8, rel: 0.3, z: 2.3, intercept: false, playerX: 0, playerY: 3.55, canFlat: true, tactic: "拉吊", intent: { kind: "调动", stepsLeft: 2 } }) + "（旧版平高85%）");
 lines.push("AI选球分布 你退深时：" + aiDist({ ctx: "back", incomingType: "lift", incomingDepth: 5.4, cpuY: -4.8, rel: 0.3, z: 2.3, intercept: false, playerX: 0, playerY: 5.6, canFlat: true, tactic: "拉吊", intent: { kind: "调动", stepsLeft: 2 } }) + "（旧版吊球95%）");
@@ -3386,7 +3439,7 @@ lines.push("接球可达性（从 base 出发，含反应延迟，移速/判定�
 ["玩家接平高(左/中/右)", "flatClear", 0.40, params.playerSpeed, params.hitRadius, PLAYER_ACCEL],
 ["玩家接抽球(左/中/右)", "drive", 0.40, params.playerSpeed, params.hitRadius, PLAYER_ACCEL],
 ["AI 接抽球(左/中/右)", "drive", params.aiReact / 1000, params.aiSpeed, params.hitRadius - 0.12, AI_ACCEL]].forEach(function (r) {
-var parts = [-1.52, 0, 1.52].map(function (lx) {
+var parts = [-1.95, 0, 1.95].map(function (lx) {
 var sim = simulateReceive(r[1], lx, r[2], r[3], r[4], r[5]);
 return (lx < 0? "左": lx > 0? "右": "中") + (sim.ok? "接到@" + fmt(sim.hitAt) + "s": "没接到(最近" + fmt(sim.minD) + "m)") + "/飞行" + fmt(sim.dur) + "s 跑" + fmt(sim.runDist) + "m";
 });
