@@ -1,0 +1,370 @@
+import { prepPose33 } from "../game/contact.js";
+import { clamp, lerp, sstep } from "../game/math.js";
+import { jumpHeightOf } from "../game/movement.js";
+import { ball, gameState } from "../game/state.js";
+import { canvasTex, mat3 } from "./materials.js";
+
+/* 原创星星角色：圆润五角星身体（挤压+倒角）、小手持拍、脚、脸、头带。
+   本地朝向 +Z 为正面，持拍手在本地 -X（右手）。 */
+function starShape(R, r) {
+  var shape = new THREE.Shape(),
+    pts = [];
+  for (var i = 0; i < 10; i++) {
+    var ang = Math.PI / 2 + (i * Math.PI) / 5,
+      rad = i % 2 === 0 ? R : r;
+    pts.push([Math.cos(ang) * rad, Math.sin(ang) * rad]);
+  }
+  shape.moveTo((pts[9][0] + pts[0][0]) / 2, (pts[9][1] + pts[0][1]) / 2);
+  for (var j = 0; j < 10; j++) {
+    var p = pts[j],
+      n = pts[(j + 1) % 10];
+    shape.quadraticCurveTo(p[0], p[1], (p[0] + n[0]) / 2, (p[1] + n[1]) / 2);
+  }
+  return shape;
+}
+function makeRacket3(frameColor) {
+  var g = new THREE.Group();
+  var handle = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.028, 0.46, 8), mat3(frameColor, 0.7));
+  handle.position.y = 0.23;
+  g.add(handle); // 柄+杆合并一根，少2 draw call/拍
+  var head = new THREE.Mesh(new THREE.TorusGeometry(0.155, 0.018, 10, 36), mat3(frameColor, 0.35, 0.35));
+  head.position.y = 0.6;
+  head.scale.y = 1.28;
+  head.castShadow = true;
+  g.add(head);
+  var stringTex = canvasTex(96, 128, function (c, w, h) {
+    c.clearRect(0, 0, w, h);
+    c.strokeStyle = "rgba(255,255,255,0.85)";
+    c.lineWidth = 1.6;
+    for (var x = 6; x < w; x += 11) {
+      c.beginPath();
+      c.moveTo(x, 0);
+      c.lineTo(x, h);
+      c.stroke();
+    }
+    for (var y = 6; y < h; y += 11) {
+      c.beginPath();
+      c.moveTo(0, y);
+      c.lineTo(w, y);
+      c.stroke();
+    }
+  });
+  var strings = new THREE.Mesh(
+    new THREE.CircleGeometry(0.15, 28),
+    new THREE.MeshBasicMaterial({
+      map: stringTex,
+      transparent: true,
+      side: THREE.DoubleSide,
+      alphaTest: 0.05,
+      depthWrite: false,
+    }),
+  );
+  strings.position.y = 0.6;
+  strings.scale.y = 1.28;
+  g.add(strings);
+  return g;
+}
+// Local +Z faces the net. All joints are render-only.
+function makeStar3(team, trim, band) {
+  const T = THREE,
+    root = new T.Group(),
+    bodyG = new T.Group(),
+    armG = new T.Group(),
+    skin = 0xf1ae80,
+    navy = 0x182542,
+    white = 0xf6faff;
+  root.add(bodyG);
+  bodyG.add(armG);
+  function mesh(geo, col, parent = bodyG) {
+    const m = new T.Mesh(geo, mat3(col));
+    parent.add(m);
+    return m;
+  }
+  function oval(col, w, h, d, parent, x = 0, y = 0, z = 0) {
+    const m = mesh(new T.IcosahedronGeometry(1, 1), col, parent);
+    m.scale.set(w, h, d);
+    m.position.set(x, y, z);
+    return m;
+  }
+  const tube = (col, r, t, parent) => mesh(new T.CylinderGeometry(t, r, 1, 8), col, parent);
+  const torso = tube(team, 0.17, 0.234);
+  torso.scale.z = 0.63;
+  const shorts = oval(navy, 0.209, 0.148, 0.139);
+  const neck = tube(skin, 0.076, 0.065),
+    head = new T.Group();
+  bodyG.add(head);
+  oval(skin, 0.135, 0.165, 0.137, head);
+  oval(0x161d33, 0.15, 0.124, 0.156, head, 0, 0.086, -0.018);
+  oval(0x273252, 0.12, 0.072, 0.107, head, -0.042, 0.142, 0.021).rotation.z = 0.3;
+  oval(band, 0.152, 0.039, 0.156, head, 0, 0.053, 0);
+  const limbs = [];
+  for (const side of [-1, 1]) {
+    oval(navy, 0.014, 0.023, 0.012, head, side * 0.052, 0.002, 0.125);
+    const g = side < 0 ? armG : bodyG;
+    limbs.push({
+      side,
+      thigh: tube(skin, 0.09, 0.071),
+      hem: tube(navy, 0.117, 0.105),
+      shin: tube(skin, 0.072, 0.047),
+      sock: tube(white, 0.064, 0.05),
+      shoe: oval(white, 0.081, 0.069, 0.155),
+      sole: oval(trim, 0.085, 0.031, 0.16),
+      upper: tube(skin, 0.065, 0.053, g),
+      sleeve: tube(team, 0.093, 0.079, g),
+      fore: tube(skin, 0.055, 0.036, g),
+      hand: oval(skin, 0.049, 0.061, 0.05, g),
+      wrist: tube(trim, 0.047, 0.048, g),
+    });
+  }
+  const racket = makeRacket3(trim);
+  armG.add(racket);
+  const blob = new T.Mesh(
+    new T.CircleGeometry(0.38, 18),
+    new T.MeshBasicMaterial({ color: 0x071226, transparent: true, opacity: 0.34, depthWrite: false }),
+  );
+  blob.rotation.x = -Math.PI / 2;
+  blob.position.y = 0.018;
+  root.add(blob);
+  return { root, bodyG, armG, limbs, torso, shorts, head, neck, racket, blob };
+}
+function animateStar3(m, a, me, dt) {
+  const V = (x, y, z) => new THREE.Vector3(x, y, z),
+    up = V(0, 1, 0),
+    sign = me ? -1 : 1,
+    scale = (a.height || 1.78) / 1.78;
+  function link(o, p, q) {
+    const axis = q.clone().sub(p);
+    o.position.lerpVectors(p, q, 0.5);
+    o.scale.y = axis.length() + 0.024;
+    o.quaternion.setFromUnitVectors(up, axis.normalize());
+  }
+  function joint(p, q, pole, len) {
+    const axis = q.clone().sub(p),
+      half = axis.length() * 0.5;
+    axis.normalize();
+    pole.addScaledVector(axis, -pole.dot(axis)).normalize();
+    return p
+      .clone()
+      .lerp(q, 0.5)
+      .addScaledVector(pole, Math.sqrt(Math.max(0.0004, len * len - half * half)));
+  }
+  m.root.position.set(a.x, 0, a.y);
+  m.root.rotation.y = me ? Math.PI : 0;
+  const jump = jumpHeightOf(a),
+    air = sstep(0, 0.23, jump),
+    speed = Math.hypot(a.vx, a.vy),
+    run = sstep(0.15, 4, speed) * (1 - air);
+  const mirror = a.left372 ? -1 : 1;
+  const facing = V(mirror * sign * a.vx, 0, sign * a.vy).normalize(),
+    phase = gameState.timeNow * 15;
+  const receiving = gameState.shot && (gameState.shot.hitter === "cpu") === me;
+  const left = gameState.shot?.pred?.t - gameState.shot?.t * gameState.shot?.dur;
+  const split =
+    !receiving && gameState.state === "rally" && left > 0 && left < 0.16
+      ? Math.sin((Math.PI * left) / 0.16) * (1 - run)
+      : 0;
+  const land = receiving ? 1 - sstep(0, 0.095, gameState.shot.t * gameState.shot.dur) : 0;
+  const age = gameState.timeNow - (a.strikeTime30 ?? -1),
+    pose = a.step372;
+  const dive = !!pose?.diving,
+    hold = dive ? 0.23 : pose?.pose > 0.22 ? 0.105 : 0.042,
+    release = dive ? 0.63 : pose?.pose > 0.22 ? 0.415 : 0.32;
+  const brace = a.brace374,
+    poseEnd = brace ? brace.release + 0.045 : release;
+  const follow =
+    brace && age >= 0 && age < poseEnd
+      ? 1 - sstep(brace.hold, poseEnd, age)
+      : a.impact37 &&
+          age >= 0 &&
+          age < release &&
+          !brace &&
+          (a.swing > 0 || a.plant373 > 0 || (gameState.state === "rally" && pose?.pose > 0.22))
+        ? 1 - sstep(hold, release, age)
+        : 0;
+  const prep = follow ? null : prepPose33(a, me);
+  const span372 = receiving ? Math.hypot(ball.x - a.x, ball.y - a.y) : 0;
+  const anticipate =
+    receiving &&
+    gameState.state === "rally" &&
+    ball.y * sign < 0 &&
+    left < 0.24 &&
+    span372 < 2.75 &&
+    ball.z < 2.36
+      ? sstep(2.75, 1.73, span372) * sstep(0.24, -0.01, left) * 0.87
+      : 0;
+  const mix = follow || Math.max(anticipate, prep?.mix || 0);
+  const target = follow ? a.impact37 : anticipate ? ball : prep ? gameState.shot.pred : null;
+  const origin = follow && brace ? a.impact37.pivot : a;
+  const at = target
+    ? V(mirror * sign * (target.x - origin.x), target.z - jump, sign * (target.y - origin.y)).multiplyScalar(
+        1 / scale,
+      )
+    : V(-0.46, 1.46, 0.7);
+  const receive =
+    gameState.state === "serveWait" && (me ? gameState.server === "cpu" : gameState.server === "you");
+  const diveMix = dive ? follow : 0;
+  const low = mix * (1 - sstep(0.35, 1.44, at.y)),
+    high = mix * sstep(1.5, 2.24, at.y),
+    turn = (follow && a.stroke30 === "反手" ? 1 : 0) * follow;
+  const span = Math.hypot(at.x, at.z),
+    ux = at.x / (span || 1),
+    uz = at.z / (span || 1);
+  const extend = (1 - air) * mix * sstep(0.43, 1.44, span) * (1 - sstep(1.66, 2.36, at.y));
+  const step = Math.max(extend, low * sstep(0.26, 1.04, span) * (1 - air), follow * (pose?.pose || 0));
+  const lunge = clamp(step, 0, 1),
+    side = ux,
+    front = uz;
+  const back = sstep(0.08, -0.93, at.z) * mix;
+  const overhead = high * (1 - lunge);
+  const wind = overhead * (follow ? lerp(-0.46, 0.62, sstep(0, 0.14, age)) : -1.04);
+  const yaw = Math.atan2(ux, uz) * (0.72 * lunge + 0.19 * back) + 0.68 * wind;
+  const chestYaw = yaw + 0.32 * wind;
+  const shoulderAxis = V(Math.cos(chestYaw), 0, -Math.sin(chestYaw));
+  const forward = V(ux, 0, uz),
+    cross = V(uz, 0, -ux);
+  const hipAxis = V(Math.cos(yaw), 0, -Math.sin(yaw));
+  const stride = clamp(0.28 + 0.35 * span, 0.25, 0.98) * lunge;
+  const sink =
+    0.09 * (a.crouch || 0) + 0.06 * land + 0.07 * (a.landSquashT > 0 ? 1 : 0) + (receive ? 0.085 : 0);
+  m.bodyG.position.y = jump + 0.044 * split;
+  m.bodyG.scale.set(mirror * scale, scale, scale);
+  m.blob.material.opacity = 0.34 - 0.16 * air;
+  const h =
+    0.87 +
+    0.012 * Math.cos(gameState.timeNow * 3) -
+    0.22 * lunge -
+    0.19 * lunge * low -
+    sink -
+    0.04 * run +
+    0.055 * high;
+  const pelvis = V(0, lerp(h, 0.205, diveMix), 0).addScaledVector(forward, 0.37 * stride + 0.17 * diveMix);
+  const tilt = clamp(0.12 + 0.76 * lunge * low + 0.22 * lunge + 0.34 * diveMix, 0, 1.42);
+  const shoulder = pelvis
+    .clone()
+    .add(
+      V(
+        0.065 * facing.x * run,
+        0.49 * Math.cos(tilt),
+        0.07 * (1 - lunge) + 0.05 * facing.z * run - 0.09 * high,
+      ),
+    )
+    .addScaledVector(forward, 0.49 * Math.sin(tilt));
+  m.shorts.position.copy(pelvis);
+  m.shorts.rotation.y = yaw;
+  link(m.torso, pelvis, shoulder);
+  m.torso.rotateY(chestYaw);
+  const chin = shoulder
+    .clone()
+    .add(V(0, 0.215 - 0.095 * lunge, 0.047))
+    .addScaledVector(forward, 0.11 * lunge);
+  link(m.neck, shoulder, chin);
+  m.head.position.copy(chin);
+  m.head.rotation.set(-0.33 * high + 0.22 * low, yaw + 0.38 * turn + 0.22 * side * mix, 0);
+  for (const l of m.limbs) {
+    const s = l.side,
+      r = s < 0,
+      step = s * Math.sin(phase) * run;
+    const hip = pelvis.clone().addScaledVector(hipAxis, 0.103 * s);
+    const foot = V(
+      s * (0.245 + 0.09 * split + 0.052 * land),
+      0.078 + 0.145 * run * Math.max(0, s * Math.cos(phase)) + (r ? 0.04 : 0.2) * air,
+      -s * (0.078 + 0.19 * air),
+    ).addScaledVector(facing, 0.32 * step);
+    // Non-racket foot supports the first push; weight transfers to the lead foot.
+    const racketLead = !(Math.abs(ux) > 0.69 && ux > 0 && uz > -0.35);
+    const lead = r === racketLead;
+    const plant = forward
+      .clone()
+      .multiplyScalar(lead ? clamp(0.42 + 0.34 * span, 0.63, 1.04) : -0.28)
+      .addScaledVector(cross, 0.108 * s);
+    if (receive) foot.z += s * 0.18;
+    foot.z -= s * wind * 0.19 * (1 - air);
+    if (diveMix)
+      plant.lerp(
+        forward
+          .clone()
+          .multiplyScalar(lead ? -0.04 : -0.24)
+          .addScaledVector(cross, 0.2 * s),
+        diveMix,
+      );
+    plant.y = 0.08;
+    if (follow && !brace && a.impact37.pivot) {
+      const anchor = a.impact37.pivot;
+      const delta = V(
+        ((anchor.x - a.x) * sign * mirror) / scale,
+        0,
+        ((anchor.y - a.y) * sign) / scale,
+      ).clampLength(0, 0.24);
+      plant.addScaledVector(delta, 1 - sstep(0.05, 0.19, age));
+    }
+    foot.lerp(plant, lunge);
+    if (follow && brace) {
+      // Pin shoes to court coordinates. Unload the back foot first, lift to recover.
+      const b = brace,
+        off = sstep(b.hold + (lead ? 0.032 : 0), poseEnd - (lead ? 0 : 0.03), age);
+      if (m.anchor374 !== a.impact37) {
+        m.anchor374 = a.impact37;
+        m.plants374 = [];
+      }
+      if (!m.plants374[+r])
+        m.plants374[+r] = V(a.x + foot.x * sign * mirror * scale, 0.078, a.y + foot.z * sign * scale);
+      const q = m.plants374[+r];
+      foot.lerp(V(((q.x - a.x) * sign * mirror) / scale, q.y, ((q.z - a.y) * sign) / scale), 1 - off);
+      foot.y += Math.sin(off * Math.PI) * (lead ? 0.103 : 0.071);
+    }
+    l.shoe.rotation.y = l.sole.rotation.y = yaw + (lead ? 0 : 0.56 * lunge);
+    const knee = joint(hip, foot, V(0.26 * s, 0, 1).lerp(forward, lunge * 0.93), 0.43);
+    link(l.thigh, hip, knee);
+    link(l.hem, hip, hip.clone().lerp(knee, 0.52));
+    link(l.shin, knee, foot);
+    link(l.sock, knee.clone().lerp(foot, 0.61), foot);
+    l.shoe.position.copy(foot);
+    l.shoe.position.z += 0.041;
+    l.sole.position.copy(l.shoe.position);
+    l.sole.position.y -= 0.043;
+    const sh = shoulder
+      .clone()
+      .addScaledVector(shoulderAxis, 0.182 * s)
+      .add(V(0, -0.02, 0.085 * s * high))
+      .addScaledVector(forward, -s * 0.13 * lunge);
+    const hand = sh.clone().add(V(s * 0.235, -0.29 + 0.12 * high, 0.34 - 0.16 * step));
+    if (r) {
+      const swing = follow * sstep(0.03, 0.18, age) * (1 - 0.78 * lunge);
+      if (receive) hand.add(V(0.09, 0.24, 0.08));
+      if (!follow) hand.add(V(-0.14, 0.58, -0.55).multiplyScalar(overhead));
+      const dir = at.clone().sub(sh),
+        dist = dir.length();
+      dir.normalize();
+      // Aim the string bed at the measured point with a bent elbow when close.
+      const length = clamp(dist - 0.59, 0.26, 0.68);
+      const cos = clamp((dist * dist + 0.36 - length * length) / (1.2 * Math.max(0.001, dist)), -1, 1);
+      const bend = V(0.27, 1, 0.07);
+      bend.addScaledVector(dir, -bend.dot(dir)).normalize();
+      const axis = dir
+        .clone()
+        .multiplyScalar(cos)
+        .addScaledVector(bend, Math.sqrt(Math.max(0, 1 - cos * cos)))
+        .normalize();
+      const hit = at.clone().addScaledVector(axis, -0.6);
+      hand.lerp(hit, mix).lerp(sh.clone().add(V(0.43, -0.21, 0.29)), swing);
+      hand.sub(sh).clampLength(0.12, 0.685).add(sh);
+      const rod = V(-0.18, 0.79, 0.54)
+        .lerp(axis, mix)
+        .lerp(V(0.59, -0.73, 0.37), swing)
+        .normalize();
+      m.racket.position.copy(hand);
+      m.racket.quaternion.setFromUnitVectors(up, rod);
+    } else {
+      hand.add(V(0.17 * mix, 0.38 * high, -0.41 * mix)).addScaledVector(forward, -0.19 * lunge);
+      if (diveMix) hand.lerp(sh.clone().addScaledVector(cross, 0.24).setY(0.072), diveMix);
+    }
+    const elbow = joint(sh, hand, V(s * 0.64, -1 + 1.18 * overhead, -0.6), 0.335);
+    link(l.upper, sh, elbow);
+    link(l.sleeve, sh, sh.clone().lerp(elbow, 0.53));
+    link(l.fore, elbow, hand);
+    link(l.wrist, elbow.clone().lerp(hand, 0.72), elbow.clone().lerp(hand, 0.9));
+    l.hand.position.copy(hand);
+  }
+}
+
+export { animateStar3, makeStar3 };

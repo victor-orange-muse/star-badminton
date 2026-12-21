@@ -1,0 +1,24 @@
+#aim[data-tip]:not([data-tip=""])::after{content:attr(data-tip);position:absolute;left:50%;transform:translateX(-50%);bottom:120%;color:white;font:bold 11px system-ui;white-space:nowrap;padding:3px 6px;border-radius:5px;background:#101631e6}
+#aim.risk33{background:#ffb3449c;box-shadow:0 0 12px orange}
+#lab #open33,#lab #focus33{color:#9dffdc;border-color:#478f8b;background:#13334a}
+#lab #focus33.active{background:#7aefcb;color:#10192b}
+#review33{box-sizing:border-box;width:min(780px,96vw);max-height:94dvh;overflow:auto;overscroll-behavior:contain;border-radius:18px;border:1px solid #486281;background:#0b1328;color:#edf5ff;margin:auto;padding:0;font:14px/1.55 system-ui;text-align:left;touch-action:pan-y}
+#review33::backdrop{background:#04041ad9}
+#review33 header,#review33 nav,#review33 .track{display:flex;align-items:center;justify-content:space-between;gap:8px}
+#review33 header{position:sticky;top:0;z-index:2;background:#15233d;border-bottom:1px solid #304362;padding:10px 16px;font-size:17px;font-weight:700}
+#review33 button{border:1px solid #4d6484;background:#1a2b49;color:#dbeaff;font:bold 13px system-ui;padding:7px 12px;cursor:pointer;border-radius:9px}
+#review33 button:disabled{opacity:.4;cursor:default}
+#review33 button.accent{color:#082334;background:#7bf3cd;border-color:transparent}
+#review33 article{padding:14px 18px}
+#review33 .row{display:flex;gap:10px;flex-wrap:wrap;margin:12px 0}
+#review33 .row div{flex:1;min-width:102px;padding:9px 12px;border-radius:10px;background:#15233d}
+#review33 b{font-size:18px;color:#8ef7d3;display:block;white-space:nowrap}
+#review33 small,#review33 p{color:#afc2dd;font-size:13px}
+#review33 p{margin:8px 0 4px}
+#review33 svg{display:block;width:100%;background:#081023;border-radius:12px}
+#review33 input{flex:1;min-width:0;accent-color:#73f5cf}
+#review33 .track{margin:10px 0;font-variant-numeric:tabular-nums}
+#review33 .key{display:flex;gap:14px;font-size:12px;flex-wrap:wrap;margin:6px 0}
+#review33 #notice33{border-left:3px solid #ffbd69;background:#1c2940;padding:8px 12px}
+@media(orientation:landscape) and (max-height:500px){#lab{margin-top:49px;gap:3px}#lab button{font-size:11px;padding:3px 0}.joy{margin-bottom:2vh;width:min(88%,31dvh)}}
+@media(max-width:550px){#review33 article{padding:10px}#review33 .row{gap:5px}#review33 .row div{padding:6px;min-width:40%}#review33 small{font-size:11px}#review33 b{font-size:15px}#review33 button{font-size:12px;padding:6px}#lab{gap:3px}#lab button{font-size:11px;padding:5px 4px}}

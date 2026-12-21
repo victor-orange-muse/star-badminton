@@ -1,12 +1,12 @@
 // audit374.cjs —— 星星羽毛球 V37.4 独立审计脚本（不修改 Star374.html，只读加载 + 注入探针）
-// 用法：node audit374.cjs [htmlPath]   （需要 playwright 或 playwright-core；默认取同目录 Star374.html）
+// 用法：node audit374.cjs [htmlPath]   （需要 playwright 或 playwright-core；默认取同目录 index.html）
 // 输出：每节一行 JSON；全部数据来自无头 Edge 实测，未做任何真机/小程序容器验证。
 const fs = require('fs');
 const path = require('path');
 let pw;
 try { pw = require('playwright'); } catch (e) { pw = require('playwright-core'); }
 const EDGE = process.env.EDGE_PATH || 'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe';
-const HTML = process.argv[2] || path.join(__dirname, 'Star374.html');
+const HTML = process.argv[2] || path.join(__dirname, 'index.html');
 
 const SHIM = `<script>
 window.__rafQ=[];
@@ -50,11 +50,23 @@ window.__k = function(k, d){ window.dispatchEvent(new KeyboardEvent(d === false 
 
 (async () => {
   const b = await pw.chromium.launch({ executablePath: EDGE, args: ['--enable-unsafe-swiftshader'] });
-  const p = await b.newPage({ viewport: { width: 900, height: 950 } });
+  try { const p = await b.newPage({ viewport: { width: 900, height: 950 } });
   const errs = []; p.on('pageerror', e => errs.push(String(e.message).slice(0, 200)));
   let html = fs.readFileSync(HTML, 'utf8');
   html = html.replace('<script src="data:application/javascript;base64,', SHIM + '<script src="data:application/javascript;base64,');
-  html = html.replace('window.__gameTest = {', INJECT + 'window.__gameTest = {');
+  if (html.includes('__installMotionAudit')) {
+    const install = `<script>window.__installMotionAudit = ({
+      player, cpu, ball, input, gameState, view3, animateStar3, planted374,
+      step372, reachOf, effReachOf, reachTolOf, playerReachFor, evaluateContact,
+      tryPlayerHit, launchComputed, jumpHeightOf, playerJumpInput, startJump
+    }) => {
+      ${INJECT.replace(/\b(shot|timeNow|state|rally|starYou|starCpu)\b(?![:(])/g,
+        name => (name.startsWith('star') ? 'view3.' : 'gameState.') + name)}
+    };</script>`;
+    html = html.replace('<head>', () => '<head>' + install);
+  } else {
+    html = html.replace('window.__gameTest = {', INJECT + 'window.__gameTest = {');
+  }
   await p.setContent(html); await p.waitForTimeout(350);
   const out = {};
   const D3 = (a, b2) => Math.hypot(a[0] - b2[0], a[1] - b2[1], a[2] - b2[2]);
@@ -273,6 +285,7 @@ window.__k = function(k, d){ window.dispatchEvent(new KeyboardEvent(d === false 
   });
   console.log('Q8', JSON.stringify(out.q8));
   console.log('pageErrors', JSON.stringify(errs));
+  if (errs.length) process.exitCode=1;
   fs.writeFileSync(path.join(__dirname, 'audit374-result.json'), JSON.stringify(out, null, 1));
-  await b.close();
+  } finally { await b.close(); }
 })().catch(e => { console.error(e.stack ? e.stack.slice(0, 600) : e); process.exitCode = 1; });

@@ -1,0 +1,25 @@
+#lab #hub34{background:#584321;color:#ffe79b;border-color:#d2a347}
+#lab #hub34.active{background:#ffce70;color:#1d1932}
+#tactics34{margin:auto;padding:0;width:min(746px,96vw);max-height:94dvh;overflow:auto;overscroll-behavior:contain;touch-action:pan-y;border-radius:20px;color:#eef6ff;background:#0d162c;border:1px solid #3c5278;text-align:left;font:14px/1.55 system-ui}
+#tactics34::backdrop{background:#05081cde}
+#tactics34 header{position:sticky;top:0;background:#14223d;padding:12px 16px;display:flex;justify-content:space-between;align-items:center;z-index:1}
+#tactics34 header strong{font-size:18px}
+#tactics34 article{padding:14px 18px 18px}
+#tactics34 button{cursor:pointer;min-width:0;background:#1b2c49;color:#f4f7ff;font:inherit;border-radius:10px;border:1px solid #466185;padding:7px 12px}
+#tactics34 button:hover,#tactics34 button:focus-visible{border-color:#87ffdd}
+#tactics34 #close34{background:#7bf4ce;color:#07243a;font-weight:bold}
+#tactics34 .cards34{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:12px 0}
+#tactics34 .cards34 button{padding:10px;display:flex;flex-direction:column;text-align:left;gap:5px}
+#tactics34 svg{display:block;width:100%;border-radius:7px;background:#0c2032}
+#tactics34 small{color:#adc1dd;font-size:13px}
+#tactics34 b{font-size:16px}
+#tactics34 em{font:600 13px system-ui;color:#ffdc8c}
+#tactics34 .cards34 span{margin-top:auto;padding-top:7px;color:#76f4cc;font-weight:bold}
+#tactics34 footer{padding-top:12px;display:flex;justify-content:space-between;align-items:center;gap:12px;border-top:1px solid #354963;margin-top:10px}
+#stats34{margin-top:12px;color:#9cf7d9}
+#chain34{font-size:13px;margin:8px 0;padding:10px 12px;border-radius:10px;background:#142e3c;color:#b9f1eb}
+#chain34 strong{color:#ffd77e}
+#tip34{position:absolute;left:50%;transform:translateX(-50%);top:8.5%;background:#0a132ee3;color:#92ffe2;font:600 clamp(11px,1.8vh,14px) system-ui;white-space:nowrap;border-radius:12px;padding:3px 9px;max-width:98%;pointer-events:none;z-index:4}
+#tip34[hidden],#chain34[hidden]{display:none}
+@media(max-width:560px){#tactics34 .cards34{grid-template-columns:1fr}#tactics34 .cards34 button{display:grid;grid-template-columns:94px 1fr;gap:2px 10px}#tactics34 svg{grid-row:1/5;align-self:center}#tactics34 .cards34 span{padding:0}}
+@media(max-height:470px) and (min-width:561px){#tactics34 svg{height:69px}#tactics34 article{padding:8px 12px}#tactics34 .cards34{margin:6px 0}#tactics34 header{padding:6px 12px}#tactics34 .cards34 button{padding:6px}#tactics34 .cards34 span{padding:0}}

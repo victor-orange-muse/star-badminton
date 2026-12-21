@@ -1,0 +1,122 @@
+import { refreshInfo } from "./dev/monitor.js";
+import { initPanel, refreshProfileControls } from "./dev/panel.js";
+import { initPhysicsPanel } from "./dev/physicsPanel.js";
+import { initTestApi } from "./dev/testApi.js";
+import { initTrainingPanel, syncTrainUI, trainingState } from "./dev/trainingPanel.js";
+import { onProfileChanged } from "./game/ai/profile.js";
+import { lerp } from "./game/math.js";
+import { prewarmTrajectories } from "./game/physics/trajectory.js";
+import { ball, gameState } from "./game/state.js";
+import { update } from "./game/update.js";
+import { initControls } from "./input/controls.js";
+import { initShotPad, refresh26 } from "./input/shotPad.js";
+import { frameClock } from "./platform/clock.js";
+import { draw, resize } from "./render/scene.js";
+import { frameTiming, view3 } from "./render/state.js";
+import { initDrills } from "./ui/battle/drills.js";
+import { updateChargeBar, updateHud } from "./ui/battle/hud.js";
+import { initLessons } from "./ui/battle/lessons.js";
+import { initReview } from "./ui/battle/review.js";
+import { initStart } from "./ui/lobby/start.js";
+import { initResult } from "./ui/result/result.js";
+import { initCamera } from "./ui/settings/camera.js";
+import { initOptions } from "./ui/settings/options.js";
+
+let infoTimer = 0;
+function frame(ts) {
+  var rawDt = Math.min(0.1, (ts - frameClock.lastTs) / 1000 || 0.016); // 掉帧也按真实时间推进（子步模拟），不慢动作跳变
+  frameClock.lastTs = ts;
+  /* 训练狂跑时暂停游戏画面渲染（每0.5s刷一帧）：CPU 全给训练，速度差一个量级。
+   训练结束/暂停后自动恢复，游戏状态不推进不丢分。 */
+  if (
+    typeof trainingState.T !== "undefined" &&
+    trainingState.T &&
+    trainingState.T.running &&
+    !trainingState.T.paused
+  ) {
+    if (ts - (frame._trainDrawAt || 0) > 500) {
+      frame._trainDrawAt = ts;
+      draw();
+    }
+    requestAnimationFrame(frame);
+    return;
+  }
+  if (rawDt > 0) gameState.fps = lerp(gameState.fps, 1 / Math.max(rawDt, 0.001), 0.06);
+  var dt = rawDt * gameState.timeScale;
+  if (gameState.paused && !gameState.stepOnce) dt = 0;
+  if (gameState.stepOnce) {
+    dt = 1 / 30;
+    gameState.stepOnce = false;
+  }
+  var _t0 = performance.now();
+  if (dt > 0) {
+    var sub = Math.min(6, Math.max(1, Math.ceil(dt / (1 / 60))));
+    for (var si = 0; si < sub; si++) update(dt / sub);
+  }
+  var _t1 = performance.now();
+  frameTiming._hudTimer = (frameTiming._hudTimer || 0) + rawDt;
+  if (frameTiming._hudTimer >= 0.08) {
+    frameTiming._hudTimer = 0;
+    updateHud();
+  } // HUD 12.5fps 足够，省 DOM
+  updateChargeBar();
+  var _t2 = performance.now();
+  draw();
+  var _t3 = performance.now();
+  frameTiming.updateMs = lerp(frameTiming.updateMs, _t1 - _t0, 0.08);
+  frameTiming.hudMs = lerp(frameTiming.hudMs, _t2 - _t1, 0.08);
+  frameTiming.drawMs = lerp(frameTiming.drawMs, _t3 - _t2, 0.08);
+  frameTiming.maxMs = Math.max(frameTiming.maxMs * 0.995, _t3 - _t0);
+  frameTiming.frames++;
+  if (_t3 - _t0 > 25) frameTiming.longFrames++;
+  infoTimer -= rawDt;
+  if (infoTimer <= 0) {
+    infoTimer = 0.16;
+    refreshInfo();
+  }
+  /* dpr自适应：持续掉帧自动降像素比(1.5→1.25→1.0)，流畅后缓慢恢复；
+   渲染占帧时98%，降dpr是真机最有效的止卡手段。 */
+  frameTiming._dprTimer = (frameTiming._dprTimer || 0) + rawDt;
+  if (frameTiming._dprTimer > 2.0 && frameTiming.frames > 90) {
+    frameTiming._dprTimer = 0;
+    if (gameState.fps < 42 && view3.adaptiveDpr > 1.0) {
+      view3.adaptiveDpr = Math.max(1.0, view3.adaptiveDpr - 0.25);
+      resize();
+    } else if (gameState.fps > 57 && view3.adaptiveDpr < 1.5) {
+      view3.adaptiveDpr = Math.min(1.5, view3.adaptiveDpr + 0.25);
+      resize();
+    }
+  }
+  frameTiming.dpr = view3.adaptiveDpr;
+  frameTiming.shadow = view3.shadowOn;
+  requestAnimationFrame(frame);
+}
+
+window.addEventListener("resize", resize);
+
+initResult();
+initControls();
+initStart();
+initOptions();
+initPanel();
+initCamera();
+onProfileChanged(() => {
+  refreshProfileControls();
+  syncTrainUI();
+});
+initTrainingPanel();
+initTestApi();
+initShotPad();
+initDrills();
+initLessons();
+initReview();
+initPhysicsPanel();
+refresh26();
+resize();
+prewarmTrajectories(); // 菜单空闲分片预制常用轨迹表，开打查表插值
+ball.visible = true;
+ball.x = 0.45;
+ball.y = -1.1;
+ball.z = 2.3;
+updateHud();
+requestAnimationFrame(frame);

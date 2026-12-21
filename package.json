@@ -1,0 +1,17 @@
+{
+  "name": "star-badminton",
+  "version": "37.4.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite --host 127.0.0.1",
+    "build": "vite build",
+    "test": "npm run build && node --test tests/*.test.js",
+    "check:motion": "node check374.cjs",
+    "audit:motion": "node audit374.cjs"
+  },
+  "devDependencies": {
+    "playwright": "1.58.2",
+    "vite": "7.3.0"
+  }
+}

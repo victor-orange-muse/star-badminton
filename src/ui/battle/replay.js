@@ -1,0 +1,260 @@
+import { COURT, speedKmhOf } from "../../game/config/defaults.js";
+import { clamp, lerp } from "../../game/math.js";
+import { aiReachEllipse, effReachOf, reachTolOf, step372 } from "../../game/movement.js";
+import { isPush36 } from "../../game/physics/solver.js";
+import { trajectoryPoint } from "../../game/physics/trajectory.js";
+import { cpu, gameState, player } from "../../game/state.js";
+import { stop33 } from "./review.js";
+
+const replay37 = (() => {
+  let live = [],
+    last,
+    src,
+    part,
+    elapsed = 0;
+  function reset() {
+    live = [];
+    src = part = null;
+    elapsed = 0;
+  }
+  function begin(s, c, feed = false) {
+    const a = s.hitter === "you" ? player : cpu,
+      r = s.record32;
+    src = s;
+    part = {
+      brace: a.brace374?.hold,
+      start: elapsed,
+      name: (feed ? "喂球" : s.hitter === "you" ? "我方" : "对手") + " · " + (r?.label36 || s.name || s.type),
+      detail372:
+        c?.ext372?.pose > 0.22
+          ? c.ext372.name +
+            " · 人球距 " +
+            c.dxy.toFixed(2) +
+            " m · 延展负荷 " +
+            Math.round(100 * c.ext372.effort) +
+            "%" +
+            (c.ext372.turn > 0.15 ? " · 转身 +" + Math.round(124 * c.ext372.turn) + " ms" : "") +
+            " · 回位 " +
+            s.recover.toFixed(2) +
+            " s"
+          : "",
+      z: s.fromZ,
+      rel: feed ? null : (c?.rel ?? (s.fromY - a.y) * (s.hitter === "you" ? -1 : 1)),
+      frames: [],
+    };
+    live.push(part);
+    sample(s, trajectoryPoint(s, 0), 0);
+  }
+  function sample(s, p, t) {
+    if (s !== src) begin(s, null, true);
+    elapsed = part.start + t * s.dur;
+    const f = part.frames,
+      n = f.length;
+    const frame = [elapsed, p.y, p.z, speedKmhOf(p.speed), player.y, cpu.y];
+    if (n >= 2 && f[n - 1][0] - f[n - 2][0] < 1 / 60) f[n - 1] = frame;
+    else f.push(frame);
+  }
+  function finish(w) {
+    if (live.length)
+      last = {
+        list: live,
+        duration: elapsed,
+        result:
+          (gameState.scenario ? "练习 · " : gameState.scoreYou + " ∶ " + gameState.scoreCpu + "　") +
+          (w === "you" ? "我方得分" : "对手得分") +
+          "　" +
+          gameState.lastVerdict,
+      };
+    reset();
+  }
+  const d = document.getElementById("point37"),
+    get = (s) => d.querySelector(s),
+    bar = get("input"),
+    toggle = get("#toggle37"),
+    nav = get("nav"),
+    ctx = get("canvas").getContext("2d");
+  let raf = 0,
+    stamp,
+    pos,
+    index,
+    top;
+  function stop() {
+    cancelAnimationFrame(raf);
+    raf = 0;
+    toggle.textContent = "播放";
+  }
+  function paint(t) {
+    pos = Math.min(t, last.duration);
+    bar.value = pos;
+    let i = 0;
+    while (i + 1 < last.list.length && last.list[i + 1].start <= pos) i++;
+    const s = last.list[i],
+      f = s.frames;
+    if (index !== i) {
+      if (index >= 0) nav.children[index].classList.remove("active");
+      index = i;
+      const b = nav.children[i];
+      b.classList.add("active");
+      nav.scrollTop = b.offsetTop - nav.children[0].offsetTop;
+    }
+    let j = 1;
+    while (j < f.length - 1 && f[j][0] < pos) j++;
+    const a = f[j - 1],
+      b = f[j] || a,
+      u = clamp((pos - a[0]) / (b[0] - a[0] || 1), 0, 1),
+      v = (k) => lerp(a[k], b[k], u);
+    const side =
+      s.rel == null
+        ? "无站位数据"
+        : Math.abs(s.rel) < 0.005
+          ? "身侧"
+          : (s.rel > 0 ? "身前 " : "身后 ") + Math.abs(s.rel).toFixed(2) + " m";
+    get("summary").textContent =
+      "第 " +
+      (i + 1) +
+      " / " +
+      last.list.length +
+      " 拍　" +
+      s.name +
+      "　接触高度 " +
+      f[0][2].toFixed(2) +
+      " m　" +
+      side +
+      "\n初速 " +
+      f[0][3].toFixed(1) +
+      " km/h　当前 " +
+      v(3).toFixed(1) +
+      " km/h";
+    if (s.detail372)
+      get("summary").textContent +=
+        "\n" + s.detail372 + (s.brace ? " · 支撑 " + Math.round(s.brace * 1000) + " ms" : "");
+    if (s.gap != null) {
+      const hit = i < last.list.length - 1;
+      const status = hit
+        ? "已接球"
+        : s.letGo
+          ? "判断出界"
+          : s.tried
+            ? "挥空"
+            : s.inRange
+              ? "曾进水平接球范围，未出拍"
+              : "未进入接球窗口";
+      get("summary").textContent +=
+        "\nAI " +
+        status +
+        "　" +
+        (hit ? "接球深度 " : "落点深度 ") +
+        s.depth.toFixed(2) +
+        " m　末帧人球水平距 " +
+        s.gap.toFixed(2) +
+        " m　AI 目标深度 " +
+        s.aimY.toFixed(2) +
+        " m";
+    }
+    get("span").textContent = pos.toFixed(2) + " / " + last.duration.toFixed(2) + " s";
+    const X = (y) => 360 - y * 44,
+      Y = (z) => 235 - (208 * z) / top,
+      c = ctx;
+    c.setTransform(2, 0, 0, 2, 0, 0);
+    c.fillStyle = "#081629";
+    c.fillRect(0, 0, 720, 270);
+    c.font = (get("canvas").clientWidth < 485 ? "22px" : "14px") + " system-ui";
+    c.textAlign = "center";
+    const line = (x, y, r, h, color, width = 1) => {
+      c.beginPath();
+      c.moveTo(x, y);
+      c.lineTo(r, h);
+      c.strokeStyle = color;
+      c.lineWidth = width;
+      c.stroke();
+    };
+    for (let h = 0; h <= top; h += 2) {
+      line(50, Y(h), 670, Y(h), "#263a52");
+      c.fillStyle = "#92aac2";
+      c.fillText(h + "m", 24, Y(h) + 4);
+    }
+    for (let y of [-6.7, -5.94, 5.94, 6.7]) line(X(y), 225, X(y), 238, "#94adc4", 2);
+    line(360, 235, 360, Y(COURT.netH), "white", 3);
+    for (let k of [4, 5]) {
+      const color = k === 4 ? "#ffca5e" : "#ae9aff";
+      line(X(v(k)), 235, X(v(k)), Y(1.5), color, 9);
+      c.fillStyle = color;
+      c.fillText(k === 4 ? "我方" : "对手", k === 4 ? 185 : 535, 262);
+    }
+    for (let n = 1; n < f.length; n++)
+      line(X(f[n - 1][1]), Y(f[n - 1][2]), X(f[n][1]), Y(f[n][2]), n < j ? "#72ecdd" : "#426176", 2);
+    line(X(a[1]), Y(a[2]), X(v(1)), Y(v(2)), "#72ecdd", 2);
+    c.fillStyle = "#ffd575";
+    c.fillRect(X(f[0][1]) - 4, Y(f[0][2]) - 4, 8, 8);
+    c.beginPath();
+    c.arc(X(v(1)), Y(v(2)), 6, 0, 7);
+    c.fillStyle = "white";
+    c.fill();
+  }
+  function tick(now) {
+    paint(pos + Math.max(0, now - stamp) * 0.001 * Number(get("select").value));
+    stamp = now;
+    if (pos >= last.duration) stop();
+    else raf = requestAnimationFrame(tick);
+  }
+  function play() {
+    stop();
+    if (pos >= last.duration) paint(0);
+    stamp = performance.now();
+    toggle.textContent = "暂停";
+    raf = requestAnimationFrame(tick);
+  }
+  toggle.onclick = () => (raf ? stop() : play());
+  bar.oninput = () => {
+    stop();
+    paint(+bar.value);
+  };
+  get("#start37").onclick = () => {
+    paint(0);
+    play();
+  };
+  get("#close37").onclick = () => d.close();
+  d.onclose = () => {
+    if (!d.open) stop();
+  };
+  document.getElementById("dev37").onclick = () => {
+    stop33();
+    d.showModal();
+    get("section").hidden = !last;
+    get("output").textContent = last?.result || "还没有结束的分。请先完成一分，再来查看。";
+    if (!last) return;
+    index = -1;
+    top = 4;
+    bar.max = last.duration;
+    nav.replaceChildren();
+    last.list.forEach((s, i) => {
+      for (const f of s.frames) top = Math.max(top, Math.ceil(f[2]));
+      const b = document.createElement("button");
+      b.textContent = i + 1 + " " + s.name;
+      b.onclick = () => {
+        stop();
+        paint(s.start);
+      };
+      nav.append(b);
+    });
+    paint(0);
+    play();
+  };
+  function watch(s, p) {
+    if (s !== src || s.hitter !== "you" || (!isPush36(s) && s.type !== "flatClear") || p.y >= 0) return;
+    const dx = p.x - cpu.x,
+      rel = p.y - cpu.y,
+      dist = Math.hypot(dx, rel),
+      reach = aiReachEllipse(s, { dx, rel, ext372: step372(cpu, false, dx, rel, p.z, s.type) });
+    if (p.z >= 0.05 && p.z <= effReachOf(cpu) + reachTolOf(cpu, s.type) && cpu.react <= 0 && dist <= reach)
+      part.inRange = true;
+    part.gap = dist;
+    part.letGo = cpu.leaveIt;
+    part.tried = cpu.tried;
+    part.depth = Math.abs(p.y);
+    part.aimY = Math.abs(cpu.targetY);
+  }
+  return { reset, begin, sample, finish, watch };
+})();
+
+export { replay37 };
