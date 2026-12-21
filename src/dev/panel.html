@@ -1,0 +1,38 @@
+<section class="dev" id="devPanel" hidden>
+<h2>测试模式 · 可观测面板</h2>
+<p class="sub" id="devSub"></p>
+<h3>与参考参数对照（由当前参数实时生成）</h3>
+<div class="info-grid" id="devGrid"></div>
+<div class="info-grid" id="infoGrid" style="margin-top:10px"></div>
+
+<h3>一键场景（自动重复，点「重开一局」退出）</h3>
+<div class="btn-row" id="scenarioRow"></div>
+<p class="sub" id="scenarioNote">选一个场景：站位和来球会重置，看预期结果对照面板数据。</p>
+
+<h3>播放控制</h3>
+<div class="btn-row">
+<button class="scen-btn" id="pauseBtn" type="button">暂停</button>
+<button class="scen-btn" id="stepBtn" type="button">单步</button>
+<button class="scen-btn speed-btn" data-speed="0.25" type="button">0.25x</button>
+<button class="scen-btn speed-btn" data-speed="0.5" type="button">0.5x</button>
+<button class="scen-btn speed-btn on" data-speed="1" type="button">1x</button>
+<button class="scen-btn on" id="trailBtn" type="button">轨迹残影</button>
+</div>
+
+<h3>自动统计（模型采样，仅作参考）</h3>
+<div class="btn-row">
+<button class="scen-btn" id="statsBtn" type="button">跑自动统计</button>
+<button class="scen-btn" id="copyReportBtn" type="button">复制完整报告</button>
+<span class="status" id="reportStatus"></span>
+</div>
+<textarea id="reportText" rows="9" readonly aria-label="测试报告文本" placeholder="自动统计结果会出现在这里，可一键复制发回分析。"></textarea>
+
+<h3>参数滑杆（实时生效）</h3>
+<div id="sliders"></div>
+<textarea id="paramText" rows="2" readonly aria-label="当前参数文本"></textarea>
+<div class="btn-row">
+<button class="tool-btn" id="copyBtn" type="button">复制参数</button>
+<button class="tool-btn" id="resetParamsBtn" type="button">恢复默认</button>
+<span class="status" id="copyStatus"></span>
+</div>
+</section>

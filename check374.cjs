@@ -1,6 +1,18 @@
 const fs=require('fs'),{chromium}=require('playwright');
-(async()=>{let b=await chromium.launch({executablePath:'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe',args:['--enable-unsafe-swiftshader']});try{let p=await b.newPage();p.on("pageerror",e=>console.log(e.message.slice(0,180)));p.on('console',m=>{if(m.type()==='error')console.log(m.text().slice(0,160))});for(let ver of process.argv.slice(2)){
-await p.setContent(fs.readFileSync('Star'+ver+'.html','utf8').replace('window.__gameTest = {', 'window.track374=()=>{animateStar3(starYou,player,true,.01);starYou.root.updateMatrixWorld(true);return [player.x,player.y,...starYou.limbs.flatMap(l=>{let a=l.shoe.getWorldPosition(new THREE.Vector3());return [a.x,a.z]})]};window.d373=()=>({lock:player.jumpLock,ext:player.step372,px:player.x,shot:shot?.toX});window.resume=()=>paused=false;window.freeze=()=>{paused=true;draw()};window.__gameTest = {'));
+(async()=>{let b=await chromium.launch({executablePath:process.env.EDGE_PATH||'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe',args:['--enable-unsafe-swiftshader']});try{let p=await b.newPage();p.on("pageerror",e=>console.log(e.message.slice(0,180)));p.on('console',m=>{if(m.type()==='error')console.log(m.text().slice(0,160))});for(let ver of (process.argv.length>2?process.argv.slice(2):["index.html"])){
+const file=fs.existsSync(ver)?ver:'Star'+ver+'.html';
+const html=fs.readFileSync(file,'utf8');
+if(html.includes('__installMotionAudit')){
+
+  const probe=`<script>window.__installMotionAudit=({gameState, view3, player, animateStar3, draw})=>{
+    window.track374=()=>{const model=view3.starYou;animateStar3(model,player,true,.01);model.root.updateMatrixWorld(true);return [player.x,player.y,...model.limbs.flatMap(l=>{let a=l.shoe.getWorldPosition(new THREE.Vector3());return [a.x,a.z]})]};
+    window.d373=()=>({lock:player.jumpLock,ext:player.step372,px:player.x,shot:gameState.shot?.toX});
+    window.resume=()=>gameState.paused=false;window.freeze=()=>{gameState.paused=true;draw()};
+  }</script>`;
+  await p.setContent(html.replace('<head>',()=>'<head>'+probe));
+}else{
+await p.setContent(html.replace('window.__gameTest = {', 'window.track374=()=>{animateStar3(starYou,player,true,.01);starYou.root.updateMatrixWorld(true);return [player.x,player.y,...starYou.limbs.flatMap(l=>{let a=l.shoe.getWorldPosition(new THREE.Vector3());return [a.x,a.z]})]};window.d373=()=>({lock:player.jumpLock,ext:player.step372,px:player.x,shot:shot?.toX});window.resume=()=>paused=false;window.freeze=()=>{paused=true;draw()};window.__gameTest = {'));
+}
 await p.waitForTimeout(200);
 console.log(ver,await p.evaluate(()=>{
  let g=__gameTest;g.start();

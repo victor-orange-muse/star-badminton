@@ -1,0 +1,4 @@
+* text=auto eol=lf
+*.rar binary
+index.html linguist-generated=true
+src/vendor/* linguist-vendored=true

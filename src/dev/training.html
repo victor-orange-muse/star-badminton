@@ -1,0 +1,67 @@
+<section class="train" id="trainPanel" hidden>
+<h2>AI 训练室 · 本地狂跑</h2>
+<p class="sub">完整回合模拟（站位/跑位/回位/对手回球/失误/优劣势转换）+ 十种对手池（拉吊均衡、突击杀手、控网抢攻、防守反击、反手弱、退深等杀、贴网压迫、新手、高手、镜像自对弈）做强化学习，奖励来自<b>整回合输赢</b>，不是只看一拍。输给哪种对手多就自动多练哪种，基准评测只留最佳权重，训过头也不会变笨。<b>AI 反应封顶人类水平</b>（标准约300ms、职业约225ms；接杀靠读蓄力/起跳提前退深架拍，出手后只剩方向二选一），强弱主要靠选球、站位和预判，不靠非人反应。训练在你这台设备上跑，权重只在内存里，关页面前记得导出。</p>
+
+<h3>AI 流派（游戏里立刻切换）</h3>
+<div class="seg" id="styleSeg"></div>
+<h3>AI 强度（反应/移速/失误，封顶人类）</h3>
+<div class="seg" id="strengthSeg"></div>
+<p class="sub" id="aiProfileNote" style="margin-top:8px"></p>
+
+<h3>训练规模</h3>
+<div class="seg" id="durSeg">
+<button type="button" data-dur="60">1 分钟试跑</button>
+<button type="button" data-dur="300" class="on">5 分钟</button>
+<button type="button" data-dur="900">15 分钟</button>
+<button type="button" data-dur="0">无限狂跑</button>
+</div>
+<h3>训练范围 / 对手池</h3>
+<div class="seg" id="scopeSeg">
+<button type="button" data-scope="one" class="on">只训当前流派×强度</button>
+<button type="button" data-scope="all">五流派轮训</button>
+</div>
+<div class="seg" id="poolSeg" style="margin-top:6px">
+<button type="button" data-pool="adaptive" class="on">对手池·针对弱点</button>
+<button type="button" data-pool="selfplay">自对弈为主</button>
+<button type="button" data-pool="pro">高手池</button>
+</div>
+<div class="btn-row" style="margin-top:12px">
+<button class="scen-btn" id="trainStartBtn" type="button">开始狂跑</button>
+<button class="scen-btn" id="trainPauseBtn" type="button" disabled>暂停</button>
+<button class="scen-btn" id="trainStopBtn" type="button" disabled>停止</button>
+<button class="scen-btn on" id="trainApplyBtn" type="button">训出最佳自动应用到游戏</button>
+</div>
+<div class="train-bar"><i id="trainBarFill"></i></div>
+<div class="train-stats">
+<div><div class="k">状态</div><div class="v" id="tsState">未开始</div></div>
+<div><div class="k">已跑回合 / 拍</div><div class="v" id="tsShots">0 / 0</div></div>
+<div><div class="k">速度</div><div class="v" id="tsSpeed">-- 拍/s</div></div>
+<div><div class="k">用时 / 剩余</div><div class="v" id="tsTime">0s</div></div>
+<div><div class="k">基准胜率（起点）</div><div class="v" id="tsBench0">--</div></div>
+<div><div class="k">基准胜率（最佳）</div><div class="v" id="tsBenchBest">--</div></div>
+<div><div class="k">滚动胜率</div><div class="v" id="tsRoll">--</div></div>
+<div><div class="k">当前目标</div><div class="v" id="tsTarget">--</div></div>
+</div>
+<h3>对各对手基准胜率（最佳权重）</h3>
+<div class="arch-bars" id="archBars"></div>
+<p class="sub" id="trainDist" style="margin-top:8px"></p>
+
+<h3>导出 / 导入权重包</h3>
+<div class="btn-row">
+<button class="tool-btn" id="exportWeightsBtn" type="button">下载权重包 JSON</button>
+<button class="tool-btn" id="copyWeightsBtn" type="button">复制权重包</button>
+<button class="tool-btn" id="importWeightsBtn" type="button">导入粘贴的权重包</button>
+<label class="tool-btn" for="importFile" style="display:inline-flex;align-items:center">导入权重文件</label>
+<input id="importFile" type="file" accept=".json,application/json" hidden>
+<button class="tool-btn" id="factoryWeightsBtn" type="button">恢复出厂权重</button>
+<span class="status" id="trainStatus"></span>
+</div>
+<textarea id="weightsText" rows="4" aria-label="权重包文本，可粘贴导入" placeholder="权重包 JSON 会出现在这里；也可以把本地训练导出的 ai_weights.json 内容粘贴进来，点「导入粘贴的权重包」。"></textarea>
+
+<h3>电脑本地多核狂跑（更快，推荐挂机跑）</h3>
+<p class="sub">下载单文件 Python 训练器（零依赖），在电脑上跑：<code>python train_star_badminton_ai.py --minutes 30 --workers 8</code>（五流派全训；<code>--styles netAttack</code> 只训一个；<code>--resume</code> 断点续训；<code>--init ai_weights.json</code> 在已有权重上继续）。跑完把 <code>ai_weights.json</code> 导入上面即可。</p>
+<div class="btn-row">
+<button class="tool-btn" id="downloadPyBtn" type="button">下载 Python 本地狂跑训练器</button>
+<span class="status" id="pyStatus"></span>
+</div>
+</section>

@@ -1,0 +1,19 @@
+#lab #open32{color:#88fff0;border-color:#51b7c1;background:#103145}
+#lab #bet32{color:#ffdf87}
+@media(orientation:landscape) and (max-height:410px){#lab{margin-top:52px;gap:3px}#lab button{padding:4px 1px}.joy{margin-bottom:3vh}}
+#physics32{width:min(840px,96vw);max-height:94dvh;overflow:auto;overscroll-behavior:contain;background:#10152c;color:#e6edff;border:1px solid #475680;border-radius:18px;margin:auto;padding:0;text-align:left;font:14px/1.55 system-ui,sans-serif;touch-action:pan-y}
+#physics32::backdrop{background:#040519cf}
+#physics32 header{display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:2;background:#151c39;padding:10px 18px;border-bottom:1px solid #344268}
+#physics32 strong{font-size:18px}#physics32 button{cursor:pointer;color:#10152c;background:#88fff0;border:0;border-radius:8px;padding:7px 16px;font-weight:bold}
+#physics32 article{padding:14px 18px 20px}
+#physics32 label{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+#physics32 input{width:auto;flex:1;min-width:120px;accent-color:#77ebda;touch-action:pan-y}
+#physics32 svg{width:100%;display:block;margin:8px 0 4px;background:#090f23;border-radius:10px}
+#physics32 h3{font-size:14px;margin:15px 0 6px;color:#e5eaff}
+#physics32 p{font-size:12px;color:#adbbd8;margin:6px 0}
+#physics32 table{border-collapse:collapse;width:100%;font:13px/1.45 system-ui;font-variant-numeric:tabular-nums;white-space:nowrap}
+#physics32 td,#physics32 th{text-align:right;padding:6px 5px;border-bottom:1px solid #293653}
+#physics32 th{font-weight:400;color:#aab9d9}#physics32 :is(td,th):first-child{text-align:left}
+#physics32 .scroll32{overflow-x:auto;touch-action:auto}
+#physics32 .legend32{display:flex;flex-wrap:wrap;gap:15px;font-weight:600}
+@media(max-width:560px){#physics32 article{padding:10px}#physics32 table{font-size:11px}#physics32 :is(td,th){padding:4px 2px}}

@@ -1,0 +1,211 @@
+import { ensureAudio } from "../audio/sound.js";
+import {
+  clearAtkInput,
+  playerHit,
+  pressShotKey,
+  releaseCharge,
+  releaseShotKey,
+  startCharge,
+} from "../game/actions.js";
+import { motionConfig } from "../game/config/defaults.js";
+import { startMatch } from "../game/match.js";
+import { clamp } from "../game/math.js";
+import { playerJumpInput, release361, step361 } from "../game/movement.js";
+import { gameState, input, player } from "../game/state.js";
+import { proj } from "../render/camera.js";
+import { view3 } from "../render/state.js";
+import { canvas } from "../ui/components/elements.js";
+
+/* ============ 输入 ============ */
+function pressKey(key) {
+  ensureAudio();
+  if (key === "c" && gameState.state === "rally")
+    startCharge(); // C 点按点杀/按住蓄力，不参与长按定版
+  else if (key === "z" || key === "x")
+    pressShotKey(key); // 点按快球 / 长按控节奏
+  else {
+    gameState.pendingHit = null;
+    if (player.charging) {
+      player.charging = false;
+      player.charge = 0;
+    }
+    playerHit(key, 0);
+  }
+}
+function releaseKey(key) {
+  if (key === "c") releaseCharge();
+  else if (key === "z" || key === "x") releaseShotKey(key); // 松手=点按快球定版（长按已定版的不翻回）
+}
+function bindShotButton(id, key) {
+  var btn = document.getElementById(id);
+  btn.addEventListener("pointerdown", function (e) {
+    e.preventDefault();
+    btn.classList.add("held");
+    pressKey(key);
+  });
+  ["pointerup", "pointerleave", "pointercancel"].forEach(function (ev) {
+    btn.addEventListener(ev, function (e) {
+      e.preventDefault();
+      btn.classList.remove("held");
+      releaseKey(key);
+    });
+  });
+  btn.addEventListener("contextmenu", function (e) {
+    e.preventDefault();
+  });
+}
+
+var joy = document.getElementById("joy"),
+  joyNub = document.getElementById("joyNub"),
+  joyId = null;
+function joyMove(e) {
+  var r = joy.getBoundingClientRect();
+  var dx = (e.clientX - (r.left + r.width / 2)) / (r.width / 2);
+  var dy = (e.clientY - (r.top + r.height / 2)) / (r.height / 2);
+  var m = Math.sqrt(dx * dx + dy * dy);
+  if (m > 1) {
+    dx /= m;
+    dy /= m;
+  }
+  if (m < (motionConfig.quick28 ? 0.14 : 0.22)) {
+    dx = 0;
+    dy = 0;
+  } else if (motionConfig.quick28 && m < 1) {
+    const gain = Math.min(1, m * 1.25) / m;
+    dx *= gain;
+    dy *= gain;
+  }
+  input.joyX = dx;
+  input.joyY = dy;
+  joyNub.style.transform = "translate(" + dx * 32 + "px," + dy * 32 + "px)";
+}
+
+// 画布拖动到点（四向跑位）
+var dragId = null;
+function canvasToCourt(clientX, clientY) {
+  var r = canvas.getBoundingClientRect();
+  var px = ((clientX - r.left) / r.width) * view3.W,
+    py = ((clientY - r.top) / r.height) * view3.H;
+  var best = null,
+    bestD = 1e18;
+  for (var yy = 0.3; yy <= 6.9; yy += 0.22) {
+    var p = proj(0, yy, 0);
+    var d = Math.abs(p.groundY - py);
+    if (d < bestD) {
+      bestD = d;
+      best = { y: yy, unit: p.xUnit };
+    }
+  }
+  return { x: clamp((px - view3.W / 2) / best.unit - motionConfig.params.camX, -3.0, 3.0), y: best.y };
+}
+
+var KEY_DIRS = { a: "left", d: "right", w: "up", s: "down" };
+
+function initControls() {
+  bindShotButton("btnZ", "z");
+  bindShotButton("btnX", "x");
+  bindShotButton("btnC", "c");
+  joy.addEventListener("pointerdown", function (e) {
+    e.preventDefault();
+    ensureAudio();
+    joyId = e.pointerId;
+    joy.setPointerCapture(joyId);
+    joyMove(e);
+  });
+  joy.addEventListener("pointermove", function (e) {
+    if (e.pointerId === joyId) joyMove(e);
+  });
+  ["pointerup", "pointercancel"].forEach(function (ev) {
+    joy.addEventListener(ev, function (e) {
+      if (e.pointerId === joyId) {
+        joyId = null;
+        input.joyX = 0;
+        input.joyY = 0;
+        joyNub.style.transform = "";
+      }
+    });
+  });
+  canvas.addEventListener("pointerdown", function (e) {
+    e.preventDefault();
+    ensureAudio();
+    dragId = e.pointerId;
+    canvas.setPointerCapture(dragId);
+    input.dragTarget = canvasToCourt(e.clientX, e.clientY);
+  });
+  canvas.addEventListener("pointermove", function (e) {
+    if (e.pointerId === dragId) input.dragTarget = canvasToCourt(e.clientX, e.clientY);
+  });
+  ["pointerup", "pointercancel"].forEach(function (ev) {
+    canvas.addEventListener(ev, function (e) {
+      if (e.pointerId === dragId) {
+        dragId = null;
+        input.dragTarget = null;
+      }
+    });
+  });
+  window.addEventListener("keydown", function (e) {
+    if (
+      /INPUT|SELECT|TEXTAREA/.test(e.target.tagName) ||
+      e.metaKey ||
+      e.ctrlKey ||
+      e.altKey ||
+      document.querySelector("dialog[open]")
+    )
+      return;
+    if (e.key === "Shift") {
+      if (!e.repeat) step361(player, "keyboard");
+      return;
+    }
+    if (e.key === " " && gameState.state === "rally") {
+      e.preventDefault();
+      if (!gameState.paused && !e.repeat) playerJumpInput();
+      return;
+    }
+    var k = e.key.toLowerCase();
+    if (KEY_DIRS[k]) {
+      input.keys[KEY_DIRS[k]] = true;
+      e.preventDefault();
+      return;
+    }
+    if (k === " ") {
+      e.preventDefault();
+      if (!e.repeat && gameState.state === "menu") {
+        ensureAudio();
+        startMatch();
+      }
+      return;
+    } // 空格只在菜单开打，选球靠点按/长按 Z/X
+    if (e.repeat) return;
+  });
+  window.addEventListener("blur", function () {
+    // 切后台/失焦清掉所有输入，防按键卡住角色自己跑
+    input.keys = {};
+    input.joyX = 0;
+    input.joyY = 0;
+    input.dragTarget = null;
+    if (player.charging) {
+      player.charging = false;
+      player.charge = 0;
+    }
+    gameState.pendingHit = null;
+    clearAtkInput();
+    player.vx = 0;
+    player.vy = 0;
+  });
+  window.addEventListener("keyup", function (e) {
+    if (e.key === "Shift") {
+      release361(player, "keyboard");
+      return;
+    }
+    var k = e.key.toLowerCase();
+    if (k === " ") {
+      e.preventDefault();
+      return;
+    }
+    if (KEY_DIRS[k]) {
+      input.keys[KEY_DIRS[k]] = false;
+      return;
+    }
+  });
+}
+export { initControls, pressKey, releaseKey };

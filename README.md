@@ -30,3 +30,11 @@
 ## 当前版本
 
 V37.4（2026-12-21）：人体运动系统阶段，支撑脚/弓步/鱼跃/侧身后退。独立审计报告见 `V37.4-独立审计报告.md`，审计脚本 `audit374.cjs`，原测试 `check374.cjs`。
+
+## 模块化开发
+
+本分支基于 V37.4。玩家可以直接双击根目录的 index.html，单文件自带 Three.js 和离线训练脚本。
+
+开发时修改 src/，根目录 index.html 由构建生成。建议使用 Node.js 22.12+ 或 24，首次运行 npm ci，再用 npm run dev 开发。提交前运行 npm test，并将更新后的 index.html 与源码一起提交。
+
+[架构、协作与复测记录](docs/architecture.md)

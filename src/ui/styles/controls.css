@@ -1,0 +1,35 @@
+#sixpad{gap:5px}
+@media(orientation:portrait){
+ #tips,#numbers{display:none}
+ #game{height:min(53dvh,calc(100dvh - 366px),124vw)}
+ .controls{margin-top:2px}
+ #feedback{min-height:44px;font-size:12px;line-height:1.2;margin:4px 0 0}
+ #rightHand #sixpad .six{min-height:clamp(39px,5.6dvh,53px);padding:1px;font-size:14px}
+ #rightHand #jump,#rightHand #switch26{padding:5px;margin:3px 0}
+ #lab button{padding:5px 3px;font-size:11px}
+ .wrap{max-width:100vw;width:min(100vw,54dvh)}
+}
+@media(orientation:portrait) and (max-height:720px){
+ #game{height:47dvh}#lab{gap:2px;margin:2px 0}
+ .wrap{padding:2px 5px;width:100vw}.hud .mid{font-size:10px}
+ #rightHand #sixpad .six{min-height:37px}
+ #feedback{font-size:11px;min-height:32px}
+ #rightHand #sixpad .six small{display:none}
+}
+@media(pointer:coarse){#pad3 .six small{display:block}#pad3 .six small:first-child{display:none}}
+#sixpad .six:nth-child(3n+1){--tone:#89e7ff;--base:#134166}
+#sixpad .six:nth-child(3n+2){--tone:#84f4d2;--base:#10473f}
+#sixpad .six:nth-child(3n){--tone:#ffb795;--base:#712f47}
+#sixpad .six:not(.down){color:#fff;background:linear-gradient(150deg,var(--base),#171632);border-color:var(--tone);box-shadow:0 2px 0 #09091e}
+#sixpad .six:not(.down) small{color:var(--tone);font:bold 13px system-ui;margin-top:2px}
+#sixpad .six{min-height:clamp(41px,8.7vh,70px);font-size:clamp(13px,2vh,17px)}
+#sixpad .six.down{background:#ffda81;color:#1b1b29}
+@media(max-height:470px){#sixpad .six{min-height:36px;padding:1px;font-size:12px}#sixpad .six:not(.down) small{margin:0;font-size:11px}#rightHand #compare27{display:none}}
+#pad3 .six{min-width:0;position:relative;overflow:hidden}
+#pad3 .six:not(.down){color:white}
+#pad3 .six:first-child:not(.down){background:#143c60;border-color:#64c9fc}
+#pad3 .six:nth-child(2):not(.down){background:#0e4947;border-color:#76e3c5}
+#pad3 .six.long36{background:#77f6d4;color:#0a2033}
+#pad3 .six.down:not(:last-child):after{content:"";position:absolute;bottom:0;left:0;height:5px;background:#106660;width:var(--press36,0%)}
+#pad3 .long36 small:last-child{font-weight:bold}
+@media(max-height:470px){#pad3 .six{min-height:55px;font-size:13px}#pad3 .six small{font-size:10px}}
