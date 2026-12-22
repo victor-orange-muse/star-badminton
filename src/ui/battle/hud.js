@@ -84,6 +84,7 @@ function updateSpeedPanel() {
 }
 function updateHud() {
   updateSpeedPanel();
+  setTxt(el.matchGoal, gameState.scenario ? "练习模式" : "抢 7 分");
   setTxt(el.scoreYou, String(gameState.scoreYou));
   setTxt(el.scoreCpu, String(gameState.scoreCpu));
   setTxt(el.chipRally, gameState.rally + " 拍");

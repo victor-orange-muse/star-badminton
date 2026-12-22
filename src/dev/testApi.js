@@ -77,6 +77,7 @@ function initTestApi() {
     getState: function () {
       return {
         state: gameState.state,
+        paused: gameState.paused,
         scoreYou: gameState.scoreYou,
         scoreCpu: gameState.scoreCpu,
         rally: gameState.rally,

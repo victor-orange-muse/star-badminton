@@ -73,7 +73,6 @@ function startMatch() {
   gameState.server = "you";
   gameState.scenario = null;
   gameState.lastPointReason = "无";
-  feedback26.textContent = "发长球 Z · 发短球 X";
   numbers26.textContent = "";
   // 重开必须清掉上一局的播放状态与面板残留：暂停/慢速后重开不卡住，球速面板不显示上一局
   gameState.paused = false;
@@ -193,7 +192,8 @@ function beginServe() {
   ball.z = 1.15;
   if (gameState.server === "you") {
     gameState.stateTimer = 999; // 等玩家选 Z/X，不自动发
-    el.serveTip.textContent = "Z 发长球 · X 发短球";
+    el.serveTip.textContent = "轮到你发球";
+    feedback26.textContent = matchMedia("(pointer: coarse)").matches ? "点击发长或发短开始" : "Z 发长球 · X 发短球";
   } else {
     gameState.stateTimer = 1.0;
     el.serveTip.textContent = "AI 发球 · 准备接！";
@@ -212,6 +212,7 @@ function launchServe(kind) {
   gameState.lastServe = gameState.serveInfo;
   gameState.state = "rally";
   el.serveTip.textContent = "";
+  if (gameState.server === "you") feedback26.textContent = "";
   var recvSign = gameState.serveInfo.recvSign;
   // 落点必在对角发球区内：x 与接发区同号、深度在短发球线与底线之间，深浅有变化
   var actualX = recvSign * (kind === "short" ? rand(0.45, 1.3) : rand(0.35, 2.05)); // 短球落发球区前部，高远发球压底线角

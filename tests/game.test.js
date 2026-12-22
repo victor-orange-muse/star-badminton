@@ -75,6 +75,40 @@ test("离线单文件与 Vite 开发版行为一致", { timeout: 60000 }, async 
         await p.tap("#courtHome");
       }
       await p.tap("#startBtn");
+      await p.setViewportSize({ width: 667, height: 375 });
+      await p.waitForFunction(() => document.querySelector("#game").clientWidth === 667);
+      assert.equal(await p.locator("#game").evaluate((canvas) => canvas.clientHeight), 375);
+      for (const selector of ["#pad3", "#sixpad"]) {
+        const keys = p.locator(selector + " button");
+        assert.equal(await keys.nth(2).isDisabled(), true);
+        assert.equal(
+          await keys.evaluateAll((buttons) =>
+            buttons.every((button) => {
+              const r = button.getBoundingClientRect();
+              return (
+                r.y + r.height / 2 > innerHeight / 2 &&
+                r.bottom <= innerHeight &&
+                button.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2))
+              );
+            }),
+          ),
+          true,
+        );
+        await p.tap("#switch26");
+      }
+      await p.tap("#battlePause");
+      assert.equal(await p.evaluate(() => __gameTest.getState().paused), true);
+      await p.keyboard.press("Escape");
+      await p.waitForFunction(() => !__gameTest.getState().paused);
+      await p.tap("#battlePause");
+      await p.tap("#resumeBattle");
+      assert.equal(await p.evaluate(() => __gameTest.getState().paused), false);
+      await p.tap("#pad3 button:nth-child(2)");
+      assert.doesNotMatch(await p.textContent("#feedback"), /点击发长/);
+      assert.equal(await p.evaluate(() => __gameTest.getState().state), "rally");
+      await p.tap("#battlePause");
+      await p.tap("#restartBtn");
+      await p.setViewportSize({ width: 390, height: 844 });
       await p.tap("#courtHome");
       await p.tap("#cancelLeave");
       assert.equal(await p.evaluate(() => __gameTest.getState().state), "serveWait");

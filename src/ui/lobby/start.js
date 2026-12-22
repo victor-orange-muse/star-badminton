@@ -6,6 +6,8 @@ import { resetStep36 } from "../../game/movement.js";
 import { gameState, input, player } from "../../game/state.js";
 import { clear26 } from "../../input/shotPad.js";
 import { arrows26 } from "../../input/axis.js";
+import { initBattleScreen, enterBattleScreen, leaveBattleScreen } from "../../platform/battleScreen.js";
+import { initPause } from "../battle/pause.js";
 import { setCamOpen } from "../settings/camera.js";
 
 const get = (id) => document.getElementById(id);
@@ -27,6 +29,7 @@ function clearMovement() {
 }
 
 function returnHome() {
+  leaveBattleScreen();
   clearMovement();
   resetPositions();
   Object.assign(gameState, {
@@ -54,6 +57,8 @@ function returnHome() {
 }
 
 function initStart() {
+  initPause(clearMovement);
+  initBattleScreen();
   const dialog = get("lobbyDialog");
   const open = (id, title) => {
     for (const panel of dialog.querySelectorAll("section")) panel.hidden = panel.id !== id;
@@ -73,6 +78,7 @@ function initStart() {
       ensureAudio();
       clearMovement();
       startMatch();
+      if (id === "startBtn") enterBattleScreen();
       window.scrollTo(0, 0);
     };
   }
@@ -88,6 +94,7 @@ function initStart() {
         .querySelectorAll("[data-drill]")
         .forEach((b) => b.classList.toggle("active", b.dataset.drill === id));
       launchScenario(id);
+      enterBattleScreen();
       get("feedback").textContent = button.querySelector("small").textContent;
       get("numbers").textContent = "";
       window.scrollTo(0, 0);
@@ -117,7 +124,7 @@ function initStart() {
       type,
       (event) => {
         if (
-          dialog.open ||
+          dialog.open || get("battleMenu").open ||
           (!get("menuOverlay").hidden && (event.key !== " " || get("menuOverlay").contains(event.target)))
         ) {
           event.stopImmediatePropagation();

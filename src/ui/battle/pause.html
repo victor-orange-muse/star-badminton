@@ -1,0 +1,10 @@
+<dialog id="battleMenu" aria-labelledby="pauseTitle">
+<header><strong id="pauseTitle">已暂停</strong><button id="resumeBattle" autofocus>继续比赛</button></header>
+<!-- include ui/settings/panel.html -->
+<h3>训练与复盘</h3>
+<div id="lab"><button data-drill="deep-clear">后场高远</button><button data-drill="flat-clear">后场平高</button><button id="strike35">突击与反制</button><button data-drill="net-shot">网前小球</button><button id="hub34">反手战术</button><button data-drill="">七分对局</button><button id="open32">物理实验室</button><button id="bet32">AI · 自动</button><button id="open33">击球复盘</button><button id="focus33">定点练习</button></div>
+<details><summary>操作说明与击球数据</summary>
+<div id="compare27" hidden><strong>最近杀球　km/h</strong><div id="me27">我　—</div><div id="ai27">AI　—</div></div><div id="numbers"></div>
+<div id="guide"><div id="run28"><strong>步法对比</strong> <button id="turn28" aria-pressed="true">急停与转向 · 快</button> <button id="speed28" aria-pressed="true">跑速 · 5.45 m/s</button><br>分别点按切回 V27 参数。两项只影响步法，杀球保持新版。</div>头顶后场练习：站到球后抢高点，晚退或偏离会换成反手动作。网前球低时长按 Z 挑球，球高时再按 C 扑球。杀球对照显示初速、蓄力和击球高度。<br>Z 点平高 / 长高远　 X 点快吊 / 长慢吊　 C 点杀 / 按住 260 毫秒蓄满，松手击球<br>网前自动显示推挑、挡放和扑球。按下锁区，长按分界 180 毫秒。<br>方向键跑位兼瞄准。要反向出球，可用 WASD 跑位、方向键选线，或用鼠标拖动球键。<br>手机左摇杆移动，右键滑动瞄准。高点起跳轻按 X 打劈吊，长按仍为慢吊。后场轻按 X 时向上选深打软压，接推时轻按 C 向上选深打反抽。手机按住球键向上滑再松开。<br>六键上排 U 平高、I 快吊、O 点杀，下排 J 高远、K 慢吊、L 重杀。接杀时上排改为挑深、挡网、反抽。<br>蓝色圈为意向，回报为无拦截时的预计结果。球场纵深从网开始计算。<br><details id="history26"><summary>查看最近 30 拍的实测轨迹</summary><div id="table26"></div></details></div>
+</details>
+</dialog>

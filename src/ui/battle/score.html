@@ -1,16 +1,19 @@
+<button id="battleScreen" hidden>全屏</button>
 <div class="hud" aria-live="polite">
+<button id="courtHome">大厅</button>
 <div class="side you"><div class="name">你</div><div class="pts" id="scoreYou">0</div></div>
 <div class="mid">
-<div class="goal">先到 7 分获胜</div>
+<div class="goal" id="matchGoal">抢 7 分</div>
 <div class="chips">
-<span class="chip" id="chipRally">0 拍</span><span class="chip" id="chipDuel" hidden>斗网</span>
+<span class="chip" id="chipRally">0 拍</span>
 </div>
 </div>
 <div class="side cpu"><div class="name">星云 AI</div><div class="pts" id="scoreCpu">0</div></div>
+<button id="battlePause" aria-haspopup="dialog">暂停</button>
 </div>
 
 <section class="speed-panel" id="speedPanel" aria-label="球速信息面板">
-<div class="speed-now"><div class="sp-label">实时球速</div><div class="sp-val" id="spNow">--</div><div class="sp-unit">km/h</div></div>
+<div class="speed-now"><div class="sp-label">实时球速</div><div class="sp-unit">km/h</div></div>
 <div class="speed-main">
 <div class="sp-shot" id="spShot">等待发球</div>
 <div class="speed-bar"><i id="spBar"></i></div>

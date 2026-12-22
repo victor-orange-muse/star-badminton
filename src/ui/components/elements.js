@@ -5,6 +5,7 @@ var el = {};
   "scoreYou",
   "scoreCpu",
   "chipRally",
+  "matchGoal",
   "chipDuel",
   "banner",
   "serveTip",

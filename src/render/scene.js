@@ -17,7 +17,7 @@ function resize() {
   var r = canvas.getBoundingClientRect(),
     dpr = Math.min(window.devicePixelRatio || 1, view3.adaptiveDpr); // dpr自适应封顶1.5，掉帧自动降
   view3.W = Math.max(320, Math.round(r.width));
-  view3.H = Math.max(420, Math.round(r.height));
+  view3.H = Math.max(1, Math.round(r.height));
   view3.fxCanvas = document.getElementById("fx");
   if (view3.fxCanvas) {
     view3.fxCanvas.width = Math.round(view3.W * dpr);

@@ -39,7 +39,10 @@ function updateStepButton(a) {
             : "提速";
   if (stepBtn36.dataset.state !== label) {
     stepBtn36.dataset.state = label;
-    stepBtn36.textContent = label + "　·　双击起跳";
+    stepBtn36.textContent = label;
+    const hint = document.createElement("small");
+    hint.textContent = "双击起跳";
+    stepBtn36.appendChild(hint);
     stepBtn36.classList.toggle("go361", a.dash36 > 0 || a.jumpT >= 0);
   }
   const rest = Math.round((100 * a.cool36) / 0.89);
@@ -107,7 +110,12 @@ function refresh26() {
   const tag = ctx + srv + shotInput.six26 + guard;
   if (pad26.dataset.tag !== tag) {
     pad26.dataset.tag = tag;
-    const labels = srv ? ["发长", "发长", "发短", "发短", "—", "—"] : names35(ctx);
+    for (const pad of [pad26, split26]) {
+      Array.from(pad.children).forEach((button, i) => {
+        button.disabled = srv && i % 3 === 2;
+      });
+    }
+    const labels = srv ? ["发长", "发长", "发短", "发短", "点杀", "重杀"] : names35(ctx);
     Array.from(pad26.children).forEach(
       (b, i) =>
         (b.innerHTML =
@@ -116,7 +124,7 @@ function refresh26() {
           "</small>" +
           labels[i * 2] +
           "<small>" +
-          (srv ? "发球" : "长按" + labels[i * 2 + 1]) +
+          (srv ? ["后场", "网前", "发球后用"][i] : "长按" + labels[i * 2 + 1]) +
           "</small>"),
     );
     Array.from(split26.children).forEach(
