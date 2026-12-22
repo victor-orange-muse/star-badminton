@@ -76,5 +76,36 @@ def main():
     img.save(out)
     print(out)
 
+
+
+def main_stage2():
+    rows=[
+        ('06-full-side-on-retreat.motion.json','充分侧身后退'),
+        ('07-half-side-on-retreat.motion.json','平高半侧身后退'),
+        ('08-overhead-retreat.motion.json','头顶快速后退侧倾'),
+        ('09-sustained-prep-retreat.motion.json','持续架拍后退'),
+    ]
+    W,H=1800,1500
+    img=Image.new('RGB',(W,H),(241,245,249)); draw=ImageDraw.Draw(img)
+    draw.text((42,28),'Muse-04 第二阶段 · 后退架拍动作序列（侧面）',font=ImageFont.truetype(BOLD,42),fill=(15,23,42))
+    draw.text((42,84),'左到右为关键帧顺序；朝向右侧为球网方向，人物向左后退；橙色为球拍；不含主动挥拍',font=ImageFont.truetype(FONT,26),fill=(71,85,105))
+    top=132; row_h=330
+    for row,(filename,label) in enumerate(rows):
+        obj=json.loads((MOTIONS/filename).read_text(encoding='utf-8'))
+        keys=obj['motion']['keys']; landmarks={x['t']:x['joints'] for x in obj['landmarks']}
+        # Show six evenly spaced keyframes including first/last.
+        idx=sorted(set(round(i*(len(keys)-1)/5) for i in range(6)))
+        y=top+row*row_h
+        draw.text((42,y),label,font=ImageFont.truetype(BOLD,29),fill=(15,118,110))
+        panel_w=272; panel_h=250; gap=14
+        for col,i in enumerate(idx):
+            k=keys[i]; x=42+col*(panel_w+gap)
+            # Shift each panel by root z so the sequence reads as body rotation,
+            # while the title records actual retreat distance.
+            joints={name:[pos[0],pos[1],pos[2]-k['p']['z']] for name,pos in landmarks[k['t']].items()}
+            draw_panel(draw,joints,(x,y+38,x+panel_w,y+38+panel_h),'side',f"{k['t']}ms · z={k['p']['z']:.2f}m")
+    out=PREVIEWS/'muse04-stage2-sequences.png'
+    img.save(out); print(out)
+
 if __name__=='__main__':
-    main()
+    main(); main_stage2()

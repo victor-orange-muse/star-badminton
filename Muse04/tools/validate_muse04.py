@@ -6,7 +6,7 @@ from build_muse04 import BASE, solve, vlen, vsub
 
 ROOT=Path(__file__).resolve().parents[1]
 files=sorted((ROOT/'motions').glob('*.motion.json'))
-assert len(files)==5, files
+assert len(files)==9, files
 report=[]
 for path in files:
     obj=json.loads(path.read_text(encoding='utf-8'))
@@ -20,7 +20,7 @@ for path in files:
     keys=m['keys']; assert keys and keys[0]['t']==0
     assert all(isinstance(k['t'],int) and k['t']<=m['duration'] for k in keys)
     assert all(keys[i]['t']>keys[i-1]['t'] for i in range(1,len(keys)))
-    assert all(k['hit'] is False for k in keys), 'stage 1 must not contain active swing/contact'
+    assert all(k['hit'] is False for k in keys), 'preparation components must not contain active swing/contact'
     for k in keys:
         assert set(BASE).issubset(k['p'])
         assert all(math.isfinite(k['p'][field]) for field in BASE)
@@ -43,7 +43,15 @@ for path in files:
                     max_joint_speed=max(max_joint_speed,vlen(vsub(joints[name],prev[name]))/dt)
             prev=joints
     assert not sampled_warnings, (path,sampled_warnings)
-    rep_t={'01':0,'02':420,'03':0,'04':320,'05':1800}[path.name[:2]]
+    # A foot that starts a segment locked must not move in world space.
+    locked_drift=[]
+    for a,b in zip(keys,keys[1:]):
+        for side in 'LR':
+            if a['p'][side+'lock']==1:
+                d=math.dist([a['p'][side+x] for x in 'xyz'],[b['p'][side+x] for x in 'xyz'])
+                locked_drift.append(d)
+    assert max(locked_drift,default=0)<1e-9, (path,locked_drift)
+    rep_t={'01':0,'02':420,'03':0,'04':320,'05':1800,'06':1260,'07':820,'08':890,'09':1400}[path.name[:2]]
     rep=next(lm for lm in obj['landmarks'] if lm['t']==rep_t)['joints']
     rep_key=next(k for k in keys if k['t']==rep_t)['p']
     metrics={
@@ -54,6 +62,8 @@ for path in files:
         'racket_y':round(rep['racket'][1],3),
         'racket_forward_z':round(rep['racket'][2],3),
         'max_sampled_joint_speed_m_s':round(max_joint_speed,3),
+        'root_travel_z_m':round(keys[-1]['p']['z']-keys[0]['p']['z'],3),
+        'max_locked_foot_drift_m':round(max(locked_drift,default=0),6),
     }
     report.append({'file':path.name,'name':m['name'],'duration_ms':m['duration'],
                    'keys':len(keys),'warnings':0,'metrics':metrics})

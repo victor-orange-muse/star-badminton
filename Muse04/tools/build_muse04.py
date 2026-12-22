@@ -208,7 +208,7 @@ DEFENSE = pose(
     az=10,el=58,face=2,bx=0.10,by=1.58,bz=-1.70)
 DEFENSE_LOAD = pose(
     y=0.735, hip=0, yaw=0, lean=20, nod=-2,
-    Lx=-0.45,Lz=0.02,Ltoe=-21,Lbank=-5, Rx=0.45,Rz=0.02,Rtoe=21,Rbank=5,
+    Lx=-0.44,Lz=0.02,Ltoe=-21,Lbank=-5, Rx=0.44,Rz=0.02,Rtoe=21,Rbank=5,
     Lhx=-0.28,Lhy=-0.27,Lhz=0.30,Le=-10,
     Rhx=0.01,Rhy=-0.27,Rhz=0.36,Re=-8,Rflex=-7,
     az=10,el=56,face=2,bx=0.10,by=1.58,bz=-1.70)
@@ -229,7 +229,7 @@ ATTACK_READY = pose(
 # Split-step: opponent contact is the timing anchor at landing (320 ms).
 SPLIT_PRELOAD = pose(
     y=0.815, hip=-2, yaw=1, lean=16, nod=-4,
-    Lx=-0.34,Lz=0.03,Ltoe=-16, Rx=0.34,Rz=-0.02,Rtoe=14,
+    Lx=-0.34,Lz=0.03,Ltoe=-16, Rx=0.34,Rz=-0.03,Rtoe=14,
     Lhx=-0.23,Lhy=-0.25,Lhz=0.28,Le=-6,
     Rhx=0.09,Rhy=-0.25,Rhz=0.36,Re=-4,
     az=22,el=72,face=4,bx=0.18,by=1.72,bz=-1.55)
@@ -248,11 +248,25 @@ SPLIT_LAND = pose(
     az=16,el=68,face=3,bx=0.14,by=1.66,bz=-1.62)
 SPLIT_PUSH_READY = pose(
     y=0.800, hip=0, yaw=0, lean=17, nod=-3,
-    Lx=-0.43,Lz=0.02,Ltoe=-20,Lbank=-5, Rx=0.43,Rz=0.02,Rtoe=20,Rbank=5,
+    Lx=-0.42,Lz=0.02,Ltoe=-20,Lbank=-5, Rx=0.42,Rz=0.02,Rtoe=20,Rbank=5,
     Lhx=-0.27,Lhy=-0.26,Lhz=0.30,Le=-9,
     Rhx=0.03,Rhy=-0.22,Rhz=0.37,Re=-7,
     az=16,el=66,face=3,bx=0.12,by=1.64,bz=-1.66)
 
+SPLIT_UNLOCK = pose(
+    y=0.805, hip=0, yaw=0, lean=17, nod=-3,
+    Lx=-0.42,Lz=0.02,Ltoe=-20,Lbank=-5,Llock=0,
+    Rx=0.42,Rz=0.02,Rtoe=20,Rbank=5,Rlock=0,
+    Lhx=-0.27,Lhy=-0.26,Lhz=0.30,Le=-9,
+    Rhx=0.03,Rhy=-0.22,Rhz=0.37,Re=-7,
+    az=16,el=66,face=3,bx=0.12,by=1.64,bz=-1.66)
+SPLIT_RECOVER_AIR = pose(
+    y=0.875, hip=-2, yaw=1, lean=13, nod=-4,
+    Lx=-0.36,Ly=0.145,Lz=0.025,Ltoe=-17,Lpitch=-11,Llock=0,
+    Rx=0.36,Ry=0.140,Rz=-0.015,Rtoe=15,Rpitch=-10,Rlock=0,
+    Lhx=-0.24,Lhy=-0.21,Lhz=0.29,Le=-7,
+    Rhx=0.07,Rhy=-0.21,Rhz=0.37,Re=-5,
+    az=20,el=70,face=4,bx=0.16,by=1.70,bz=-1.58)
 TRANSITION_STEP = pose(
     y=0.875, hip=-1, yaw=1, lean=13, nod=-4,
     Lx=-0.36,Ly=0.145,Lz=0.01,Ltoe=-17,Lpitch=-11,Llock=0,
@@ -261,10 +275,20 @@ TRANSITION_STEP = pose(
     Rhx=0.07,Rhy=-0.22,Rhz=0.38,Re=-5,
     az=16,el=68,face=4,bx=0.16,by=1.76,bz=-1.52)
 
-def key(t,p,tag,note=""):
-    return {"t":t,"p":deepcopy(p),"tag":tag,"hit":False,"note":note}
+def variant(p,**kw):
+    q=deepcopy(p); q.update(kw); return constrain(q)
+# Explicit unlock/land poses: foot coordinates do not move while lock state changes.
+NEUTRAL_UNLOCK=variant(NEUTRAL,Llock=0,Rlock=0)
+DEFENSE_UNLOCK=variant(DEFENSE,Llock=0,Rlock=0)
+ATTACK_UNLOCK=variant(ATTACK,Llock=0,Rlock=0)
 
-def motion(name,duration,keys,component,enter,exit_,notes):
+def key(t,p,tag,note="",phase="",support=""):
+    out={"t":t,"p":deepcopy(p),"tag":tag,"hit":False,"note":note}
+    if phase: out["phase"]=phase
+    if support: out["support"]=support
+    return out
+
+def motion(name,duration,keys,component,enter,exit_,notes,stage=1,extra=None):
     landmarks=[]
     for k in keys:
         p,joints,normal,warnings=solve(k["p"])
@@ -284,8 +308,8 @@ def motion(name,duration,keys,component,enter,exit_,notes):
             "name":name,"duration":duration,"keys":keys,"fps":100,
             "mirror":False,"whip":0,"procedural":True,"smooth05":True,
             "resume05":0,"muse04":{
-                "stage":1,"component":component,"activeSwing":False,
-                "enter":enter,"exit":exit_,"notes":notes,
+                "stage":stage,"component":component,"activeSwing":False,
+                "enter":enter,"exit":exit_,"notes":notes,**(extra or {}),
             },
         },
         "landmarks":landmarks,
@@ -324,29 +348,40 @@ COMPONENTS=[
     "只抬高拍头和调整站位，不包含突击挥拍。")),
  ("04-split-step.motion.json", motion(
     "Muse04 · 启动步",620,
-    [key(0,NEUTRAL,"观察准备","观察对方准备动作，不读取最终出球方向。"),
-     key(120,SPLIT_PRELOAD,"预压","对方挥拍阶段下沉重心。"),
-     key(220,SPLIT_AIR,"小跳腾空","双脚离地，方向保持中立。"),
-     key(320,SPLIT_LAND,"分腿落地","以对方触球时刻为锚点附近落地缓冲。"),
-     key(450,SPLIT_PUSH_READY,"蹬出准备","双脚承重，可向任意方向蹬出；本组件不选方向。"),
-     key(620,NEUTRAL,"回稳","若未启动，回到中性准备。")],
+    [key(0,NEUTRAL,"观察准备","观察对方准备动作，不读取最终出球方向。","observe","both-locked"),
+     key(120,SPLIT_PRELOAD,"预压","对方挥拍阶段下沉重心；双脚坐标不变。","preload","both-locked"),
+     key(170,variant(SPLIT_PRELOAD,Llock=0,Rlock=0),"解锁起跳","先明确解锁，双脚仍在原坐标。","unlock","both-unlocked"),
+     key(220,SPLIT_AIR,"小跳腾空","双脚离地，方向保持中立。","airborne","none"),
+     key(320,SPLIT_LAND,"分腿落地","以对方触球时刻为锚点附近落地缓冲并锁定。","land","both-locked"),
+     key(450,SPLIT_PUSH_READY,"蹬出准备","双脚承重且坐标不变，可向任意方向蹬出；本组件不选方向。","push-ready","both-locked"),
+     key(500,SPLIT_UNLOCK,"解锁收腿","未启动时先解锁，双脚仍在原坐标。","unlock-recover","both-unlocked"),
+     key(560,SPLIT_RECOVER_AIR,"收腿腾空","双脚离地收回中性站距。","recover-airborne","none"),
+     key(620,NEUTRAL,"回稳","落地锁定，回到中性准备。","recover","both-locked")],
     "split-step",
     "对方进入挥拍准备、预计触球窗口临近时进入。",
     "落地后根据已飞出的球由步伐系统选择方向；无来球威胁则回中性。",
     "方向中立；不提前读取对方出球方向；不包含主动挥拍。")),
  ("05-stance-transitions.motion.json", motion(
     "Muse04 · 准备姿态过渡",2600,
-    [key(0,NEUTRAL,"中性","过渡起点。"),
-     key(250,TRANSITION_STEP,"小步调整","双脚短暂离地重排，避免脚掌滑动。"),
-     key(500,DEFENSE,"转防守","降低重心、加宽站距、缩短架拍。"),
-     key(900,DEFENSE_LOAD,"防守保持","短暂停留。"),
-     key(1125,TRANSITION_STEP,"小步调整","双脚短暂离地重排，避免脚掌滑动。"),
-     key(1350,NEUTRAL,"回中性","恢复自然站距和拍高。"),
-     key(1575,TRANSITION_STEP,"小步调整","双脚短暂离地重排，形成前后错位。"),
-     key(1800,ATTACK,"转进攻","提高重心、形成前后错位、抬高拍头。"),
-     key(2200,ATTACK_READY,"进攻保持","短暂停留。"),
-     key(2400,TRANSITION_STEP,"小步调整","双脚短暂离地重排，避免脚掌滑动。"),
-     key(2600,NEUTRAL,"回中性","过渡闭环。")],
+    [key(0,NEUTRAL,"中性","过渡起点。","hold","both-locked"),
+     key(140,NEUTRAL_UNLOCK,"解锁","原坐标解锁。","unlock","both-unlocked"),
+     key(250,TRANSITION_STEP,"小步调整","双脚离地重排。","airborne","none"),
+     key(390,DEFENSE_UNLOCK,"落地待锁","新脚位落地，尚未锁定。","land","both-unlocked"),
+     key(500,DEFENSE,"转防守","锁定后降低重心、缩短架拍。","hold","both-locked"),
+     key(900,DEFENSE_LOAD,"防守保持","脚位不变。","hold","both-locked"),
+     key(1010,DEFENSE_UNLOCK,"解锁","原坐标解锁。","unlock","both-unlocked"),
+     key(1125,TRANSITION_STEP,"小步调整","双脚离地重排。","airborne","none"),
+     key(1240,NEUTRAL_UNLOCK,"落地待锁","新脚位落地，尚未锁定。","land","both-unlocked"),
+     key(1350,NEUTRAL,"回中性","锁定后恢复自然站距和拍高。","hold","both-locked"),
+     key(1460,NEUTRAL_UNLOCK,"解锁","原坐标解锁。","unlock","both-unlocked"),
+     key(1575,TRANSITION_STEP,"小步调整","双脚离地重排，形成前后错位。","airborne","none"),
+     key(1690,ATTACK_UNLOCK,"落地待锁","新脚位落地，尚未锁定。","land","both-unlocked"),
+     key(1800,ATTACK,"转进攻","锁定后提高重心、抬高拍头。","hold","both-locked"),
+     key(2200,ATTACK_READY,"进攻保持","脚位不变。","hold","both-locked"),
+     key(2290,ATTACK_UNLOCK,"解锁","原坐标解锁。","unlock","both-unlocked"),
+     key(2400,TRANSITION_STEP,"小步调整","双脚离地重排。","airborne","none"),
+     key(2500,NEUTRAL_UNLOCK,"落地待锁","新脚位落地，尚未锁定。","land","both-unlocked"),
+     key(2600,NEUTRAL,"回中性","锁定，过渡闭环。","hold","both-locked")],
     "stance-transitions",
     "局势威胁等级变化时由姿态参数连续过渡；本文件用于验收过渡幅度与节奏。",
     "进入目标姿态的保持段，或被启动步/步伐系统打断。",
