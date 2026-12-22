@@ -1,3 +1,4 @@
+import { emitMatchEvent } from "./events.js";
 import { SFX, sfxHit } from "../audio/sound.js";
 import { clearAtkInput } from "./actions.js";
 import { memory32 } from "./ai/defense.js";
@@ -109,6 +110,7 @@ function startMatch() {
   document.querySelectorAll(".scen-btn.on").forEach(function (b) {
     if (b.dataset.scenario) b.classList.remove("on");
   });
+  emitMatchEvent("match:start");
   beginServe();
   updateHud();
 }
@@ -311,6 +313,10 @@ function endPoint(winner, reason) {
     gameState.server = "cpu";
   }
   replay37.finish(winner);
+  emitMatchEvent("point", {
+    winner, reason, fault: isOut ? "out" : isNet ? "net" : null,
+    you: gameState.scoreYou, cpu: gameState.scoreCpu,
+  });
   var verdict = isOut ? "OUT" : isNet ? "下网" : "IN";
   var banner = (winner === "you" ? "得分！" : "丢分") + " " + gameState.scoreYou + ":" + gameState.scoreCpu;
   showBanner(banner, winner === "you" ? "#ffd23f" : "#ff7a96");

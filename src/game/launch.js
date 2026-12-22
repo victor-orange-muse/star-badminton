@@ -1,3 +1,4 @@
+import { emitMatchEvent } from "./events.js";
 import { SFX } from "../audio/sound.js";
 import { attack35, memory32, pick32, planAiDefense } from "./ai/defense.js";
 import { speedKmhOf } from "./config/defaults.js";
@@ -199,6 +200,9 @@ function launchComputed(hitter, c, fromX, fromY, fromZ, contact) {
   if (hitter === "you") planAiDefense(s);
   report35(s, contact);
   replay37.begin(s, contact, !contact && !s.type.startsWith("serve"));
+  if (!gameState.scenario) {
+    emitMatchEvent("shot", { hitter, type: s.type, name: s.name, kmh: s.speedKmh });
+  }
   return s;
 }
 

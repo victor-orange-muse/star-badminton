@@ -90,6 +90,45 @@ test("离线单文件与 Vite 开发版行为一致", { timeout: 60000 }, async 
     assert.deepEqual(errors, []);
     assert.deepEqual(snapshot.flow, ["serveWait", "rally", "over", "serveWait", 0, 0]);
     assert.ok(snapshot.layout[1] > 0 && snapshot.layout[3] > 0 && snapshot.layout[0] < 2000);
+    if (url !== versions[2]) {
+      await p.setViewportSize({ width: 360, height: 640 });
+      const results = await p.evaluate(() => {
+        const g = window.__gameTest;
+        const rows = [];
+        for (let round = 0; round < 2; round++) {
+          g.start();
+          g.setPaused(true);
+          g.scenario("deep-clear");
+          g.step(3);
+          g.forceServe(0, 0, "cpu");
+          for (let i = 0; i < 7; i++) {
+            g.serve("short");
+            g.step(2.2);
+          }
+          g.step(2);
+          const panel = document.querySelector("#overOverlay");
+          const points = panel.querySelectorAll("#pointStrip button");
+          points[0].click();
+          rows.push([
+            panel.hidden,
+            points.length,
+            panel.querySelector("#awayScore").textContent,
+            panel.querySelector("#statLines > div:nth-child(2) b:last-child").textContent,
+            panel.querySelector("#overText").textContent.startsWith("第 1 分"),
+            panel.scrollWidth <= panel.clientWidth,
+          ]);
+          if (!round) document.querySelector("#againBtn").click();
+        }
+        return rows;
+      });
+      for (const result of results) assert.deepEqual(result, [false, 7, "7", "7", true, true]);
+      await p.locator("#lastReplay").tap({ timeout: 3000 });
+      assert.equal(await p.locator("#point37").isVisible(), true);
+      await p.locator("#close37").tap({ timeout: 3000 });
+      await p.locator("#againBtn").tap({ timeout: 3000 });
+      assert.equal(await p.locator("#overOverlay").isVisible(), false);
+      assert.deepEqual(errors, []);
+    }
     snapshots.push(snapshot);
     await p.close();
   }

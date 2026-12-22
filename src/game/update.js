@@ -1,3 +1,4 @@
+import { emitMatchEvent } from "./events.js";
 import { SFX } from "../audio/sound.js";
 import { launchScenario } from "../dev/scenarios.js";
 import { lockPendingControl, pressElapsed, tryPlayerHit } from "./actions.js";
@@ -42,7 +43,6 @@ import { updateStepButton } from "../input/shotPad.js";
 import { cue34 } from "../ui/battle/lessons.js";
 import { replay37 } from "../ui/battle/replay.js";
 import { feedback26 } from "../ui/components/elements.js";
-import { showGameOver } from "../ui/result/result.js";
 
 function update(dt) {
   if (gameState.state === "rally" && gameState.shot?.wait355 > 0) {
@@ -237,7 +237,9 @@ function update(dt) {
   } else if (gameState.state === "over") {
     if (gameState.stateTimer > 0) {
       gameState.stateTimer -= dt;
-      if (gameState.stateTimer <= 0) showGameOver();
+      if (gameState.stateTimer <= 0) {
+        emitMatchEvent("match:end", { you: gameState.scoreYou, cpu: gameState.scoreCpu });
+      }
     }
   } else if (gameState.state === "rally" && gameState.shot) {
     gameState.shot.t += dt / gameState.shot.dur;

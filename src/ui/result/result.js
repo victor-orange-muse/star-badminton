@@ -1,3 +1,5 @@
+import { onMatchEvent } from "../../game/events.js";
+import { initReport } from "./report.js";
 import { WIN_SCORE } from "../../game/config/defaults.js";
 import { beginServe } from "../../game/match.js";
 import { gameState } from "../../game/state.js";
@@ -7,11 +9,6 @@ import { el } from "../components/elements.js";
 
 function showGameOver() {
   var won = gameState.scoreYou >= WIN_SCORE;
-  document.getElementById("overTitle").textContent = won ? "胜利！" : "惜败…";
-  document.getElementById("overScore").textContent = gameState.scoreYou + ": " + gameState.scoreCpu;
-  document.getElementById("overText").textContent = won
-    ? "四方球调动成功！最佳连击 " + gameState.bestRally + " 拍。再来一局，AI 会更认真。"
-    : "AI 先到 7 分。深高远别硬杀，吊球拉它上网、杀球打空当。";
   var adBtn = document.getElementById("adBtn"),
     adNote = document.getElementById("adNote");
   if (!won && !gameState.revived) {
@@ -34,6 +31,11 @@ function showGameOver() {
 var adBusy = false;
 
 function initResult() {
+  const renderReport = initReport();
+  onMatchEvent("match:end", (score) => {
+    renderReport(score);
+    showGameOver();
+  });
   document.getElementById("adBtn").addEventListener("click", function () {
     if (adBusy) return;
     adBusy = true;
@@ -70,4 +72,4 @@ function initResult() {
     }, 650);
   });
 }
-export { initResult, showGameOver };
+export { initResult };
