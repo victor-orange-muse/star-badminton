@@ -14,7 +14,9 @@
       "lean_deg": 13,
       "racket_y": 1.552,
       "racket_forward_z": -0.733,
-      "max_sampled_joint_speed_m_s": 0.173
+      "max_sampled_joint_speed_m_s": 0.173,
+      "root_travel_z_m": 0,
+      "max_locked_foot_drift_m": 0.0
     }
   },
   {
@@ -25,14 +27,16 @@
     "warnings": 0,
     "metrics": {
       "pelvis_y": 0.735,
-      "foot_width": 0.9,
+      "foot_width": 0.88,
       "foot_stagger_z": 0.0,
       "hip_deg": 0,
       "yaw_deg": 0,
       "lean_deg": 20,
       "racket_y": 1.218,
       "racket_forward_z": -0.905,
-      "max_sampled_joint_speed_m_s": 0.21
+      "max_sampled_joint_speed_m_s": 0.21,
+      "root_travel_z_m": 0,
+      "max_locked_foot_drift_m": 0.0
     }
   },
   {
@@ -50,14 +54,16 @@
       "lean_deg": 9,
       "racket_y": 1.808,
       "racket_forward_z": -0.615,
-      "max_sampled_joint_speed_m_s": 0.152
+      "max_sampled_joint_speed_m_s": 0.152,
+      "root_travel_z_m": 0,
+      "max_locked_foot_drift_m": 0.0
     }
   },
   {
     "file": "04-split-step.motion.json",
     "name": "Muse04 · 启动步",
     "duration_ms": 620,
-    "keys": 6,
+    "keys": 9,
     "warnings": 0,
     "metrics": {
       "pelvis_y": 0.79,
@@ -68,14 +74,16 @@
       "lean_deg": 18,
       "racket_y": 1.393,
       "racket_forward_z": -0.873,
-      "max_sampled_joint_speed_m_s": 2.597
+      "max_sampled_joint_speed_m_s": 3.597,
+      "root_travel_z_m": 0,
+      "max_locked_foot_drift_m": 0.0
     }
   },
   {
     "file": "05-stance-transitions.motion.json",
     "name": "Muse04 · 准备姿态过渡",
     "duration_ms": 2600,
-    "keys": 11,
+    "keys": 19,
     "warnings": 0,
     "metrics": {
       "pelvis_y": 0.895,
@@ -86,7 +94,89 @@
       "lean_deg": 9,
       "racket_y": 1.808,
       "racket_forward_z": -0.615,
-      "max_sampled_joint_speed_m_s": 1.939
+      "max_sampled_joint_speed_m_s": 3.692,
+      "root_travel_z_m": 0,
+      "max_locked_foot_drift_m": 0.0
+    }
+  },
+  {
+    "file": "06-full-side-on-retreat.motion.json",
+    "name": "Muse04 · 充分侧身后退架拍",
+    "duration_ms": 1560,
+    "keys": 11,
+    "warnings": 0,
+    "metrics": {
+      "pelvis_y": 0.845,
+      "foot_width": 0.29,
+      "foot_stagger_z": 0.64,
+      "hip_deg": 84,
+      "yaw_deg": -12,
+      "lean_deg": 1,
+      "racket_y": 1.869,
+      "racket_forward_z": 1.173,
+      "max_sampled_joint_speed_m_s": 4.659,
+      "root_travel_z_m": 1.14,
+      "max_locked_foot_drift_m": 0.0
+    }
+  },
+  {
+    "file": "07-half-side-on-retreat.motion.json",
+    "name": "Muse04 · 平高半侧身后退",
+    "duration_ms": 1040,
+    "keys": 9,
+    "warnings": 0,
+    "metrics": {
+      "pelvis_y": 0.805,
+      "foot_width": 0.36,
+      "foot_stagger_z": 0.72,
+      "hip_deg": 50,
+      "yaw_deg": -8,
+      "lean_deg": 7,
+      "racket_y": 1.676,
+      "racket_forward_z": 0.692,
+      "max_sampled_joint_speed_m_s": 4.48,
+      "root_travel_z_m": 0.94,
+      "max_locked_foot_drift_m": 0.0
+    }
+  },
+  {
+    "file": "08-overhead-retreat.motion.json",
+    "name": "Muse04 · 头顶快速后退侧倾",
+    "duration_ms": 1160,
+    "keys": 9,
+    "warnings": 0,
+    "metrics": {
+      "pelvis_y": 0.85,
+      "foot_width": 0.34,
+      "foot_stagger_z": 0.76,
+      "hip_deg": 70,
+      "yaw_deg": -10,
+      "lean_deg": -8,
+      "racket_y": 1.874,
+      "racket_forward_z": 1.207,
+      "max_sampled_joint_speed_m_s": 4.759,
+      "root_travel_z_m": 1.04,
+      "max_locked_foot_drift_m": 0.0
+    }
+  },
+  {
+    "file": "09-sustained-prep-retreat.motion.json",
+    "name": "Muse04 · 持续架拍后退步伐",
+    "duration_ms": 1720,
+    "keys": 11,
+    "warnings": 0,
+    "metrics": {
+      "pelvis_y": 0.84,
+      "foot_width": 0.31,
+      "foot_stagger_z": 0.54,
+      "hip_deg": 84,
+      "yaw_deg": -12,
+      "lean_deg": 1,
+      "racket_y": 1.864,
+      "racket_forward_z": 1.373,
+      "max_sampled_joint_speed_m_s": 4.153,
+      "root_travel_z_m": 1.24,
+      "max_locked_foot_drift_m": 0.0
     }
   }
 ]
