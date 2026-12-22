@@ -6,9 +6,15 @@ const source = (name) => new URL("./src/" + name, import.meta.url);
 const read = (name) => readFileSync(source(name), "utf8");
 
 // Dev and the offline release share the same markup, styles, Three.js and trainer.
+function include(file, parents = []) {
+  if (parents.includes(file)) throw new Error("Circular page include: " + file);
+  const text = read(file);
+  if (!file.endsWith(".html")) return text;
+  return text.replace(/<!-- include ([\w./-]+) -->/g, (_, name) => include(name, [...parents, file]));
+}
+
 function page(scripts) {
-  return read("page.html")
-    .replace(/<!-- include ([\w./-]+) -->/g, (_, name) => read(name))
+  return include("page.html")
     .replace(
       "<!-- three -->",
       () =>
@@ -35,7 +41,7 @@ export default defineConfig({
           );
         });
         server.watcher.on("change", (file) => {
-          if (/\.(css|html|py)$/.test(file)) server.ws.send({ type: "full-reload" });
+          if (/\.(css|html|py|svg)$/.test(file)) server.ws.send({ type: "full-reload" });
         });
       },
       writeBundle(_, bundle) {

@@ -1,6 +1,49 @@
-<div class="overlay" id="menuOverlay">
-<h1>星星<span class="alt">对打</span></h1>
-<p><b>30　/　头顶与网前</b><br>方向键持续跑位 · 边跑边选落点<br>← → 选边　↑ 深　↓ 浅　松手锁定</p>
-<button class="big-btn" id="startBtn" type="button">开打！</button>
-<p>发球 Z 长 / X 短　·　Shift 提速　双击起跳<br>可先选「半场高球」反复练习</p>
-</div>
+<main id="menuOverlay" aria-label="星星羽毛球大厅">
+  <header class="lobby-bar">
+    <span><svg width="32" height="28" viewBox="0 0 36 30" aria-hidden="true"><path fill="#ffda57" d="m24 0 2 10 10 1-10 6-3 12-6-8-12 5 8-11-5-8 11 2Z"/><path fill="#79f5ea" d="m0 11 8 1 2 3H1zm1 7h7l-4 4H0z"/></svg>STAR <em>BADMINTON</em></span>
+    <button id="lobbySound" aria-label="音效" aria-pressed="true">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M3 9h4l5-5v16l-5-5H3z"/><path class="sound-on" d="M16 8q4 4 0 8m3-11q7 7 0 14"/><path class="sound-off" d="m16 10 5 5m0-5-5 5"/>
+      </svg>
+    </button>
+    <button id="openHelp">玩法说明</button>
+  </header>
+  <div class="lobby-content">
+    <div class="lobby-title">
+      <h1><span>星星</span>羽毛球</h1>
+      <div>七分制单打<i></i>对战星云 AI</div>
+    </div>
+    <!-- include ui/lobby/mascot.svg -->
+    <nav aria-label="选择模式">
+      <button id="startBtn" type="button">开始比赛 <span aria-hidden="true">❯❯</span></button>
+      <button id="openPractice" type="button">专项训练</button>
+    </nav>
+  </div>
+  <div class="lobby-floor" aria-hidden="true">
+    <svg viewBox="0 0 600 200" preserveAspectRatio="none">
+      <path d="M0 29H600M0 86H600M0 176H600M80 0-130 200M180 0 60 200M260 0 220 200M340 0 380 200M420 0 540 200M520 0 730 200"
+            stroke="#93edff" opacity=".4" stroke-width="3" fill="none" vector-effect="non-scaling-stroke"/>
+    </svg>
+  </div>
+</main>
+<dialog id="lobbyDialog" aria-labelledby="lobbyDialogTitle">
+  <header><h2 id="lobbyDialogTitle"></h2><button id="dismissLobbyDialog" aria-label="关闭">×</button></header>
+  <section id="practiceList" hidden>
+    <button data-practice="deep-clear">后场高远<small>退到底线附近，长按 Z 回高远球</small></button>
+    <button data-practice="net-shot">网前小球<small>上网后长按 X，轻放到网前</small></button>
+    <button data-practice="short-high">高点击杀<small>抢到球下方，按住 C 蓄力，松手击球</small></button>
+    <button data-practice="serve-short">短发接球<small>提前点按 X，试着把球挡回去</small></button>
+  </section>
+  <section id="lobbyHelp" hidden>
+    <p>单打对战，先得 7 分获胜。发球时选 Z 发长球，选 X 发短球。</p>
+    <h3>手机操作</h3>
+    <p>左手摇杆跑位，右手按住击球键滑动瞄准，松手出拍。轻点打快球，长按切换球路。双击提速键起跳。</p>
+    <h3>键盘操作</h3>
+    <p>WASD 跑位，方向键瞄准。Z 打高球，X 吊球，C 杀球。靠近球网时看按键提示。Shift 加速，空格起跳。</p>
+  </section>
+  <section id="leaveMatch" hidden>
+    <p>本局进度不会保存。</p>
+    <button id="confirmLeave">结束本局并返回大厅</button>
+    <button id="cancelLeave">继续比赛</button>
+  </section>
+</dialog>

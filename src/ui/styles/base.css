@@ -180,8 +180,7 @@ box-shadow: 0 -10px 34px rgba(0,0,0,.6), 0 0 0 1px rgba(255,210,63,.35);}
 
 .speed-panel,.shots,#helpLine,#hopBtn,#adBtn,.ad-note{display:none!important}
 .wrap{max-width:540px;padding:6px 10px}
-#menuOverlay{justify-content:center;background:linear-gradient(160deg,#160b42cf,#11062ab0)}
-#menuOverlay b,#feedback{color:#88fff0}
+#feedback{color:#88fff0}
 #aim{position:absolute;pointer-events:none;transform:translate(-50%,-50%);border:2px solid #fff;background:#13ffd577;box-shadow:0 0 12px cyan;width:28px;height:15px;border-radius:50%;z-index:3}
 #lab{display:flex;gap:5px;justify-content:center;margin:6px 0}
 #lab button,#jump,.six{touch-action:none;background:#362269;border:1px solid #7461ac;color:white;border-radius:13px;font-weight:700;padding:7px;cursor:pointer}

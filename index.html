@@ -190,8 +190,7 @@ box-shadow: 0 -10px 34px rgba(0,0,0,.6), 0 0 0 1px rgba(255,210,63,.35);}
 
 .speed-panel,.shots,#helpLine,#hopBtn,#adBtn,.ad-note{display:none!important}
 .wrap{max-width:540px;padding:6px 10px}
-#menuOverlay{justify-content:center;background:linear-gradient(160deg,#160b42cf,#11062ab0)}
-#menuOverlay b,#feedback{color:#88fff0}
+#feedback{color:#88fff0}
 #aim{position:absolute;pointer-events:none;transform:translate(-50%,-50%);border:2px solid #fff;background:#13ffd577;box-shadow:0 0 12px cyan;width:28px;height:15px;border-radius:50%;z-index:3}
 #lab{display:flex;gap:5px;justify-content:center;margin:6px 0}
 #lab button,#jump,.six{touch-action:none;background:#362269;border:1px solid #7461ac;color:white;border-radius:13px;font-weight:700;padding:7px;cursor:pointer}
@@ -603,9 +602,443 @@ box-shadow: 0 -10px 34px rgba(0,0,0,.6), 0 0 0 1px rgba(255,210,63,.35);}
   }
 }
 
+/* Keep the court measurable while the full-screen lobby is open. */
+body:has(#menuOverlay:not([hidden])) {
+  overflow: hidden;
+}
+#menuOverlay:not([hidden]) ~ .wrap {
+  visibility: hidden;
+}
+#menuOverlay {
+  --gold: #ffdb56;
+  position: fixed;
+  inset: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  isolation: isolate;
+  z-index: 70;
+  background:
+    radial-gradient(ellipse at 70% 65%, #6950e490, transparent 50%),
+    linear-gradient(#101038, #27206c 65%, #3c37a1 78%, #13113e);
+}
+#menuOverlay::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(circle, #fff9 1px, transparent 2px) 0 0 / 153px 171px,
+    radial-gradient(circle, #96d7ff88 1px, transparent 2px) 30px 55px / 237px 227px;
+  z-index: -2;
+}
+.lobby-floor {
+  position: absolute;
+  z-index: -1;
+  inset: 76% 0 0;
+  overflow: hidden;
+  pointer-events: none;
+  border-top: 2px solid #62ccff;
+  box-shadow: 0 -4px 45px #30a0ff70;
+  background: linear-gradient(#1457a3, #141037);
+}
+.lobby-floor svg {
+  display:block;
+  width:100%;
+  height:100%;
+}
+.lobby-bar,
+.lobby-bar span,
+#lobbySound,
+.lobby-title div,
+#lobbyDialog header {
+  display: flex;
+  align-items: center;
+}
+.lobby-bar {
+  position: absolute;
+  inset: max(16px, env(safe-area-inset-top)) 5% auto;
+  gap: 10px;
+  z-index: 2;
+}
+.lobby-bar span {
+  font: italic 950 15px system-ui;
+  margin-right: auto;
+  gap: 4px;
+}
+.lobby-bar em {
+  color: #85f9e9;
+}
+#menuOverlay button,
+#lobbyDialog button {
+  color: white;
+  font: bold 14px system-ui;
+  cursor: pointer;
+  border: 1px solid #b2acff4d;
+  background: #ffffff0e;
+  border-radius: 14px;
+}
+.lobby-bar button {
+  padding: 0 15px;
+  height: 42px;
+}
+#lobbySound {
+  width: 42px;
+  padding: 0;
+  justify-content: center;
+}
+#lobbySound[aria-pressed="true"] .sound-off,
+#lobbySound[aria-pressed="false"] .sound-on {
+  display: none;
+}
+.lobby-content {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  max-width: 1260px;
+  margin: auto;
+  width: 91%;
+  min-height: max(100dvh, 460px);
+  grid-template-columns: 46% 54%;
+  grid-template-rows: 1fr 1fr;
+  padding: 70px 0 4vh;
+  align-items: center;
+}
+.lobby-title {
+  width: 96%;
+  justify-self: center;
+  align-self: end;
+  text-align: center;
+}
+.lobby-title h1 {
+  color: white;
+  margin: 0 0 18px;
+  font:
+    1000 min(7.65vw, 96px)/1.28 "Microsoft YaHei",
+    system-ui;
+  text-shadow:
+    0 0.06em #8066de,
+    0 0.12em #1b125a,
+    0 0.15em 0.3em #110b3e;
+  letter-spacing: -0.06em;
+  transform: skew(-10deg) rotate(-4deg);
+}
+.lobby-title h1 span {
+  color: var(--gold);
+  text-shadow:
+    0 0.06em #e77a29,
+    0 0.12em #1b125a;
+}
+.lobby-title div {
+  justify-content: center;
+  gap: 14px;
+  font-size: clamp(14px, 1.35vw, 19px);
+  font-weight: 700;
+  letter-spacing: 2px;
+  color: #dddafe;
+}
+.lobby-title i {
+  width: 7px;
+  height: 7px;
+  background: #71fdef;
+  transform: rotate(45deg);
+}
+.lobby-art {
+  grid-column: 2;
+  grid-row: 1/3;
+  width: 100%;
+  max-height: 78dvh;
+  filter: drop-shadow(0 18px 18px #0d063b60);
+}
+.lobby-content nav {
+  justify-self: center;
+  align-self: start;
+  width: min(74%, 360px);
+  display: grid;
+  gap: 18px;
+  margin-top: clamp(24px, 5vh, 48px);
+}
+#menuOverlay nav button {
+  min-height: clamp(54px, 8vh, 72px);
+  font-size: clamp(19px, 2vw, 25px);
+  box-shadow:
+    0 5px 0 #15103d,
+    inset 0 2px 0 #ffffff38;
+  border: 2px solid #aaa0ff;
+  background: #3b3284;
+  letter-spacing: 0.08em;
+  border-radius: 20px;
+  transition: transform 0.15s;
+}
+#menuOverlay #startBtn {
+  position: relative;
+  color: #301a39;
+  background: linear-gradient(170deg, #ffed8a, #ffc638 85%);
+  border-color: #fff49e;
+  box-shadow:
+    0 6px 0 #cb621d,
+    0 10px 23px #10063266;
+}
+#startBtn span {
+  position: absolute;
+  right: 8%;
+  color: #a5511f;
+  font: 900 19px system-ui;
+  letter-spacing: -4px;
+}
+#menuOverlay button:hover,
+#lobbyDialog button:hover {
+  filter: brightness(1.16);
+}
+#menuOverlay nav button:active {
+  transform: translateY(4px);
+}
+#lobbyDialog {
+  width: min(92vw, 430px);
+  max-height: 90dvh;
+  padding: 20px 22px 24px;
+  background: #211c48;
+  color: white;
+  border: 1px solid #7161bd;
+  border-radius: 24px;
+}
+#lobbyDialog::backdrop {
+  background: #0b0721bd;
+  backdrop-filter: blur(6px);
+}
+#lobbyDialog header {
+  justify-content: space-between;
+  margin-bottom: 12px;
+}
+#lobbyDialog h2 {
+  font-size: 22px;
+  margin: 0;
+}
+#lobbyDialog h3 {
+  margin: 15px 0 0;
+  color: #7df9e7;
+  font-size: 16px;
+}
+#lobbyDialog p {
+  font-size: 14px;
+  line-height: 1.7;
+  color: #e2dfff;
+  margin: 7px 0;
+}
+#lobbyDialog #dismissLobbyDialog {
+  font-size: 22px;
+  width: 40px;
+  height: 40px;
+}
+#lobbyDialog section button {
+  display: block;
+  width: 100%;
+  padding: 14px;
+  margin-top: 10px;
+  text-align: left;
+  color: #ffde76;
+  font-size: 17px;
+}
+#lobbyDialog small {
+  display: block;
+  color: #d9d8f2;
+  font-size: 13px;
+  margin-top: 4px;
+  font-weight: 500;
+}
+#lobbyDialog #cancelLeave {
+  background: #ffdc69;
+  color: #171230;
+  text-align: center;
+}
+#leaveMatch #confirmLeave {
+  text-align: center;
+  color: #fff;
+}
+#resultHome {
+  font-size: 13px;
+  color: #bfb7ef;
+  min-height: 34px;
+}
+#lab #courtHome {
+  background: #143757;
+  border-color: #70ccdf;
+  color: #b4faf7;
+}
+@media (orientation: portrait), (max-width: 630px) {
+  #menuOverlay {
+    background:
+      radial-gradient(ellipse at 60% 54%, #693ccc88, transparent 52%),
+      linear-gradient(#100f37, #30247a 75%, #17123e);
+  }
+  .lobby-content {
+    width: 100%;
+    grid-template-columns: 100%;
+    grid-template-rows: auto minmax(0, 1fr) auto;
+    height: 100dvh;
+    min-height: 520px;
+    padding: max(78px, calc(62px + env(safe-area-inset-top))) 0
+      max(6dvh, calc(20px + env(safe-area-inset-bottom)));
+  }
+  .lobby-title h1 {
+    font-size: min(16vw, 8.6dvh, 100px);
+    margin: 0 0 12px;
+  }
+  .lobby-title div {
+    font-size: 14px;
+    gap: 10px;
+  }
+  .lobby-art {
+    grid-column: 1;
+    grid-row: 2;
+    height: 100%;
+    width: 100%;
+    padding: 1dvh 0;
+  }
+  .lobby-content nav {
+    margin: 0;
+    width: min(78%, 390px);
+    gap: 15px;
+  }
+  .lobby-bar span {
+    font-size: 11px;
+  }
+  .lobby-bar {
+    gap: 6px;
+  }
+  .lobby-bar button {
+    font-size: 12px;
+    padding-inline: 10px;
+  }
+  .lobby-floor {
+    top: 69%;
+  }
+}
+@media (orientation: landscape) and (max-height: 530px) and (min-width: 631px) {
+  .lobby-content {
+    min-height: 320px;
+    padding: 46px 0 5px;
+  }
+  .lobby-content nav {
+    gap: 11px;
+    margin-top: 14px;
+  }
+  #menuOverlay nav button {
+    min-height: 42px;
+    font-size: 17px;
+    border-radius: 14px;
+  }
+  .lobby-title h1 {
+    font-size: min(14vh, 7.5vw);
+    margin-bottom: 8px;
+  }
+  .lobby-bar {
+    top: 8px;
+  }
+}
+
 </style>
 </head>
 <body>
+<main id="menuOverlay" aria-label="星星羽毛球大厅">
+  <header class="lobby-bar">
+    <span><svg width="32" height="28" viewBox="0 0 36 30" aria-hidden="true"><path fill="#ffda57" d="m24 0 2 10 10 1-10 6-3 12-6-8-12 5 8-11-5-8 11 2Z"/><path fill="#79f5ea" d="m0 11 8 1 2 3H1zm1 7h7l-4 4H0z"/></svg>STAR <em>BADMINTON</em></span>
+    <button id="lobbySound" aria-label="音效" aria-pressed="true">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M3 9h4l5-5v16l-5-5H3z"/><path class="sound-on" d="M16 8q4 4 0 8m3-11q7 7 0 14"/><path class="sound-off" d="m16 10 5 5m0-5-5 5"/>
+      </svg>
+    </button>
+    <button id="openHelp">玩法说明</button>
+  </header>
+  <div class="lobby-content">
+    <div class="lobby-title">
+      <h1><span>星星</span>羽毛球</h1>
+      <div>七分制单打<i></i>对战星云 AI</div>
+    </div>
+    <svg class="lobby-art" viewBox="0 0 620 540" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <linearGradient id="sunStar" x2=".28" y2="1"><stop stop-color="#fffba0"/><stop offset=".42" stop-color="#ffda3d"/><stop offset="1" stop-color="#ff922c"/></linearGradient>
+    <linearGradient id="soleStar" x2=".35" y2="1"><stop stop-color="#fff"/><stop offset="1" stop-color="#a5c9ff"/></linearGradient>
+    <linearGradient id="arcStar"><stop stop-color="#4ffffd" stop-opacity="0"/><stop offset=".85" stop-color="#69fff9"/><stop offset="1" stop-color="white"/></linearGradient>
+    <pattern id="lobbyStrings" width="12" height="12" patternUnits="userSpaceOnUse"><path d="M12 0H0V12" stroke="#a1fffa" stroke-width="1.7" fill="none"/></pattern>
+    <path id="lobbySpark" d="M0-17Q2-2 13 0Q2 2 0 17Q-2 2-13 0Q-2-2 0-17"/>
+    <path id="starBody" d="M272 224 326 129Q348 91 366 134L397 230 491 259Q537 274 497 302L414 351 413 441Q413 489 378 462L291 394 192 419Q150 430 166 389L205 300 152 226Q125 187 171 194Z"/>
+  </defs>
+  <g fill="#fff89f"><use href="#lobbySpark" x="153" y="145"/><use href="#lobbySpark" x="533" y="346"/><use href="#lobbySpark" x="227" y="67"/></g>
+  <g fill="#a7ffff"><use href="#lobbySpark" x="108" y="401"/><use href="#lobbySpark" x="395" y="63"/></g>
+  <path d="M30 427C-44 346 256 112 504 110C178 190 50 357 30 427" fill="url(#arcStar)" opacity=".65"/>
+  <g transform="translate(482 118) rotate(28)" stroke-linecap="round">
+    <path d="M0 70V208" stroke="#141346" stroke-width="22"/>
+    <path d="M0 80V195" stroke="url(#soleStar)" stroke-width="11"/>
+    <path d="M0 152V216" stroke="#ff554f" stroke-width="20"/>
+    <ellipse rx="71" ry="90" fill="#22307e" stroke="#120d49" stroke-width="25"/>
+    <ellipse rx="71" ry="90" fill="url(#lobbyStrings)" stroke="#50eadd" stroke-width="13"/>
+    <path d="M-66 30C-99-67-6-132 50-66" fill="none" stroke="#dcffff" stroke-width="5"/>
+  </g>
+  <g stroke="#191044" stroke-width="9" stroke-linejoin="round">
+    <path fill="#ff4262" d="M211 238Q87 198 50 268L109 257 102 276Q144 250 207 265M210 249Q118 267 135 352L152 326 168 338 201 262"/>
+    <use href="#starBody" fill="#ce521f" transform="translate(2 11)"/>
+    <use href="#starBody" fill="url(#sunStar)"/>
+    <path d="M270 226 330 135Q343 118 350 129M182 394 219 300 166 209" fill="none" stroke="#fff6a4" stroke-width="8" stroke-linecap="round"/>
+    <path d="M170 196Q302 155 390 194L402 235Q313 198 195 238Z" fill="#f24058"/>
+    <path d="M184 209Q292 173 392 207" stroke="#ffd2b5" fill="none" stroke-width="7"/>
+    <path d="M181 354Q220 367 222 421L167 448Q138 463 132 427L127 388Q126 367 154 366Z" fill="url(#soleStar)"/>
+    <path d="M128 390Q156 383 170 435L165 451Q134 467 127 432L121 404Z" fill="#5ce1e1"/>
+    <path d="M360 438Q391 406 425 421L457 440Q477 463 444 477L393 498Q356 509 355 469Z" fill="url(#soleStar)"/>
+    <path d="M356 478 464 444Q475 469 448 479L391 502Q363 510 356 478" fill="#5ce1e1"/>
+    <path d="M170 393l24-8m-15 25 23-9m184 45 13 13m4-22 14 13" stroke="#5544ac" stroke-width="7"/>
+    <path d="M431 210Q462 224 448 253Q428 282 400 255Q379 234 406 213Z" fill="url(#sunStar)"/>
+    <path d="M401 223q19-2 31 14" fill="none" stroke-width="5"/>
+  </g>
+  <g fill="#21134a" transform="rotate(8 301 283)">
+    <ellipse cx="238" cy="275" rx="14" ry="26"/><ellipse cx="347" cy="275" rx="14" ry="26"/>
+    <path d="m211 238 40 13m83 0 37-18" stroke="#22114b" stroke-width="10" stroke-linecap="round"/>
+    <path d="M266 297Q289 306 317 294Q310 341 286 330Q270 325 266 297"/>
+    <path d="M278 316Q291 307 306 316Q296 337 278 316" fill="#ff6073"/>
+    <g fill="white"><circle cx="233" cy="266" r="6"/><circle cx="342" cy="266" r="6"/></g>
+    <g fill="#ff8155"><ellipse cx="222" cy="307" rx="17" ry="8"/><ellipse cx="368" cy="307" rx="17" ry="8"/></g>
+  </g>
+  <path d="M74 486Q258 549 535 328Q380 504 74 486" fill="url(#arcStar)"/>
+  <path d="M108 502Q366 519 496 388" stroke="#9dfaff" stroke-width="3" fill="none"/>
+  <g transform="translate(92 128) rotate(-35)" stroke="#161248" stroke-width="5" stroke-linejoin="round">
+    <path d="M-15 1-47-66-30-73-16-68 0-78 16-68 30-73 47-66 15 1Z" fill="url(#soleStar)"/>
+    <path d="M-6-6-16-68M6-6 16-68M-32-37H32" stroke="#7295cd" fill="none" stroke-width="4"/>
+    <path d="M-17-11H17V5A17 17 0 0 1-17 5Z" fill="white"/><path d="M-18-10H18" stroke="#f24860" stroke-width="8"/>
+  </g>
+</svg>
+
+    <nav aria-label="选择模式">
+      <button id="startBtn" type="button">开始比赛 <span aria-hidden="true">❯❯</span></button>
+      <button id="openPractice" type="button">专项训练</button>
+    </nav>
+  </div>
+  <div class="lobby-floor" aria-hidden="true">
+    <svg viewBox="0 0 600 200" preserveAspectRatio="none">
+      <path d="M0 29H600M0 86H600M0 176H600M80 0-130 200M180 0 60 200M260 0 220 200M340 0 380 200M420 0 540 200M520 0 730 200"
+            stroke="#93edff" opacity=".4" stroke-width="3" fill="none" vector-effect="non-scaling-stroke"/>
+    </svg>
+  </div>
+</main>
+<dialog id="lobbyDialog" aria-labelledby="lobbyDialogTitle">
+  <header><h2 id="lobbyDialogTitle"></h2><button id="dismissLobbyDialog" aria-label="关闭">×</button></header>
+  <section id="practiceList" hidden>
+    <button data-practice="deep-clear">后场高远<small>退到底线附近，长按 Z 回高远球</small></button>
+    <button data-practice="net-shot">网前小球<small>上网后长按 X，轻放到网前</small></button>
+    <button data-practice="short-high">高点击杀<small>抢到球下方，按住 C 蓄力，松手击球</small></button>
+    <button data-practice="serve-short">短发接球<small>提前点按 X，试着把球挡回去</small></button>
+  </section>
+  <section id="lobbyHelp" hidden>
+    <p>单打对战，先得 7 分获胜。发球时选 Z 发长球，选 X 发短球。</p>
+    <h3>手机操作</h3>
+    <p>左手摇杆跑位，右手按住击球键滑动瞄准，松手出拍。轻点打快球，长按切换球路。双击提速键起跳。</p>
+    <h3>键盘操作</h3>
+    <p>WASD 跑位，方向键瞄准。Z 打高球，X 吊球，C 杀球。靠近球网时看按键提示。Shift 加速，空格起跳。</p>
+  </section>
+  <section id="leaveMatch" hidden>
+    <p>本局进度不会保存。</p>
+    <button id="confirmLeave">结束本局并返回大厅</button>
+    <button id="cancelLeave">继续比赛</button>
+  </section>
+</dialog>
+
 <div class="wrap">
 <div class="hud" aria-live="polite">
 <div class="side you"><div class="name">你</div><div class="pts" id="scoreYou">0</div></div>
@@ -679,23 +1112,17 @@ box-shadow: 0 -10px 34px rgba(0,0,0,.6), 0 0 0 1px rgba(255,210,63,.35);}
 <div class="track"><button id="play33">慢放</button><input type="range" id="time33" aria-label="回放进度" min="0" max="1000" value="1000"><span id="stamp33"></span></div>
 <p id="desc33"></p></article></dialog>
 
-<div id="lab"><button data-drill="deep-clear">后场高远</button><button data-drill="flat-clear">后场平高</button><button id="strike35">突击与反制</button><button data-drill="net-shot">网前小球</button><button id="hub34">反手战术</button><button data-drill="">七分对局</button><button id="open32">物理实验室</button><button id="bet32">AI · 自动</button><button id="open33">击球复盘</button><button id="focus33">定点练习</button></div><div class="stage" id="stage"><div id="aim" hidden></div>
+<div id="lab"><button id="courtHome">大厅</button><button data-drill="deep-clear">后场高远</button><button data-drill="flat-clear">后场平高</button><button id="strike35">突击与反制</button><button data-drill="net-shot">网前小球</button><button id="hub34">反手战术</button><button data-drill="">七分对局</button><button id="open32">物理实验室</button><button id="bet32">AI · 自动</button><button id="open33">击球复盘</button><button id="focus33">定点练习</button></div><div class="stage" id="stage"><div id="aim" hidden></div>
 <canvas id="game" aria-label="3D 羽毛球对打游戏画面"></canvas>
 <canvas id="fx" aria-hidden="true"></canvas>
 <div hidden id="tip34"></div><div class="serve-tip" id="serveTip"></div>
 <div class="banner" id="banner"></div>
 
-<div class="overlay" id="menuOverlay">
-<h1>星星<span class="alt">对打</span></h1>
-<p><b>30　/　头顶与网前</b><br>方向键持续跑位 · 边跑边选落点<br>← → 选边　↑ 深　↓ 浅　松手锁定</p>
-<button class="big-btn" id="startBtn" type="button">开打！</button>
-<p>发球 Z 长 / X 短　·　Shift 提速　双击起跳<br>可先选「半场高球」反复练习</p>
-</div>
-
 <div class="overlay" id="overOverlay" hidden>
   <section class="report" aria-labelledby="overTitle">
     <header>
       <span class="report-brand"><svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M3 14 1 3l6 1 2-3 4 3 7-1-5 12-5 3z" transform="rotate(30 12 12)"/><path d="m4 15 5 5a3.55 3.55 0 0 1-5-5"/></svg>星星羽毛球</span>
+      <button id="resultHome" type="button">大厅</button>
       <button id="toggleReport" type="button" aria-expanded="true">收起战报</button>
     </header>
     <h1 id="overTitle"></h1>
@@ -9459,7 +9886,7 @@ box-shadow: 0 -10px 34px rgba(0,0,0,.6), 0 0 0 1px rgba(255,210,63,.35);}
         };
       reset();
     }
-    const d = document.getElementById("point37"), get = (s) => d.querySelector(s), bar = get("input"), toggle = get("#toggle37"), nav = get("nav"), ctx = get("canvas").getContext("2d");
+    const d = document.getElementById("point37"), get2 = (s) => d.querySelector(s), bar = get2("input"), toggle = get2("#toggle37"), nav = get2("nav"), ctx = get2("canvas").getContext("2d");
     let raf = 0, stamp, pos, index, top;
     function stop() {
       cancelAnimationFrame(raf);
@@ -9483,20 +9910,20 @@ box-shadow: 0 -10px 34px rgba(0,0,0,.6), 0 0 0 1px rgba(255,210,63,.35);}
       while (j < f.length - 1 && f[j][0] < pos) j++;
       const a = f[j - 1], b = f[j] || a, u = clamp((pos - a[0]) / (b[0] - a[0] || 1), 0, 1), v = (k) => lerp(a[k], b[k], u);
       const side2 = s.rel == null ? "无站位数据" : Math.abs(s.rel) < 5e-3 ? "身侧" : (s.rel > 0 ? "身前 " : "身后 ") + Math.abs(s.rel).toFixed(2) + " m";
-      get("summary").textContent = "第 " + (i + 1) + " / " + last.list.length + " 拍　" + s.name + "　接触高度 " + f[0][2].toFixed(2) + " m　" + side2 + "\n初速 " + f[0][3].toFixed(1) + " km/h　当前 " + v(3).toFixed(1) + " km/h";
+      get2("summary").textContent = "第 " + (i + 1) + " / " + last.list.length + " 拍　" + s.name + "　接触高度 " + f[0][2].toFixed(2) + " m　" + side2 + "\n初速 " + f[0][3].toFixed(1) + " km/h　当前 " + v(3).toFixed(1) + " km/h";
       if (s.detail372)
-        get("summary").textContent += "\n" + s.detail372 + (s.brace ? " · 支撑 " + Math.round(s.brace * 1e3) + " ms" : "");
+        get2("summary").textContent += "\n" + s.detail372 + (s.brace ? " · 支撑 " + Math.round(s.brace * 1e3) + " ms" : "");
       if (s.gap != null) {
         const hit = i < last.list.length - 1;
         const status = hit ? "已接球" : s.letGo ? "判断出界" : s.tried ? "挥空" : s.inRange ? "曾进水平接球范围，未出拍" : "未进入接球窗口";
-        get("summary").textContent += "\nAI " + status + "　" + (hit ? "接球深度 " : "落点深度 ") + s.depth.toFixed(2) + " m　末帧人球水平距 " + s.gap.toFixed(2) + " m　AI 目标深度 " + s.aimY.toFixed(2) + " m";
+        get2("summary").textContent += "\nAI " + status + "　" + (hit ? "接球深度 " : "落点深度 ") + s.depth.toFixed(2) + " m　末帧人球水平距 " + s.gap.toFixed(2) + " m　AI 目标深度 " + s.aimY.toFixed(2) + " m";
       }
-      get("span").textContent = pos.toFixed(2) + " / " + last.duration.toFixed(2) + " s";
+      get2("span").textContent = pos.toFixed(2) + " / " + last.duration.toFixed(2) + " s";
       const X = (y) => 360 - y * 44, Y = (z) => 235 - 208 * z / top, c = ctx;
       c.setTransform(2, 0, 0, 2, 0, 0);
       c.fillStyle = "#081629";
       c.fillRect(0, 0, 720, 270);
-      c.font = (get("canvas").clientWidth < 485 ? "22px" : "14px") + " system-ui";
+      c.font = (get2("canvas").clientWidth < 485 ? "22px" : "14px") + " system-ui";
       c.textAlign = "center";
       const line = (x, y, r, h, color, width = 1) => {
         c.beginPath();
@@ -9530,7 +9957,7 @@ box-shadow: 0 -10px 34px rgba(0,0,0,.6), 0 0 0 1px rgba(255,210,63,.35);}
       c.fill();
     }
     function tick(now) {
-      paint(pos + Math.max(0, now - stamp) * 1e-3 * Number(get("select").value));
+      paint(pos + Math.max(0, now - stamp) * 1e-3 * Number(get2("select").value));
       stamp = now;
       if (pos >= last.duration) stop();
       else raf = requestAnimationFrame(tick);
@@ -9547,19 +9974,19 @@ box-shadow: 0 -10px 34px rgba(0,0,0,.6), 0 0 0 1px rgba(255,210,63,.35);}
       stop();
       paint(+bar.value);
     };
-    get("#start37").onclick = () => {
+    get2("#start37").onclick = () => {
       paint(0);
       play();
     };
-    get("#close37").onclick = () => d.close();
+    get2("#close37").onclick = () => d.close();
     d.onclose = () => {
       if (!d.open) stop();
     };
     document.getElementById("dev37").onclick = () => {
       stop33();
       d.showModal();
-      get("section").hidden = !last;
-      get("output").textContent = last?.result || "还没有结束的分。请先完成一分，再来查看。";
+      get2("section").hidden = !last;
+      get2("output").textContent = last?.result || "还没有结束的分。请先完成一分，再来查看。";
       if (!last) return;
       index = -1;
       top = 4;
@@ -13842,19 +14269,114 @@ box-shadow: 0 -10px 34px rgba(0,0,0,.6), 0 0 0 1px rgba(255,210,63,.35);}
         startJump
       });
   }
+  const get = (id) => document.getElementById(id);
+  function syncSound() {
+    const enabled = soundSettings.soundOn;
+    get("lobbySound").setAttribute("aria-pressed", String(enabled));
+    get("lobbySound").title = enabled ? "关闭音效" : "开启音效";
+  }
+  function clearMovement() {
+    arrows26.clear();
+    input.keys = {};
+    input.joyX = input.joyY = 0;
+    input.dragTarget = null;
+    resetStep36(player);
+    clear26();
+    clearAtkInput();
+  }
+  function returnHome() {
+    clearMovement();
+    resetPositions();
+    Object.assign(gameState, {
+      state: "menu",
+      paused: false,
+      scenario: null,
+      shot: null,
+      pendingHit: null,
+      serveInfo: null,
+      stateTimer: 0,
+      scoreYou: 0,
+      scoreCpu: 0,
+      lastShot: null,
+      prevShot: null,
+      timeScale: 1
+    });
+    document.querySelectorAll("[data-drill]").forEach((b) => b.classList.remove("active"));
+    get("overOverlay").hidden = true;
+    get("menuOverlay").hidden = false;
+    get("menuOverlay").scrollTop = 0;
+    get("tip34").hidden = true;
+    setCamOpen(false);
+    syncSound();
+    window.scrollTo(0, 0);
+  }
   function initStart() {
-    document.getElementById("startBtn").addEventListener("click", function() {
-      ensureAudio();
-      startMatch();
-    });
-    document.getElementById("againBtn").addEventListener("click", function() {
-      ensureAudio();
-      startMatch();
-    });
-    document.getElementById("restartBtn").addEventListener("click", function() {
-      ensureAudio();
-      startMatch();
-    });
+    const dialog = get("lobbyDialog");
+    const open = (id, title) => {
+      for (const panel of dialog.querySelectorAll("section")) panel.hidden = panel.id !== id;
+      get("lobbyDialogTitle").textContent = title;
+      dialog.showModal();
+    };
+    get("openHelp").onclick = () => open("lobbyHelp", "玩法说明");
+    get("openPractice").onclick = () => open("practiceList", "专项训练");
+    get("dismissLobbyDialog").onclick = get("cancelLeave").onclick = () => dialog.close();
+    syncSound();
+    get("lobbySound").onclick = () => {
+      get("soundBtn").click();
+      syncSound();
+    };
+    for (const id of ["startBtn", "againBtn", "restartBtn"]) {
+      get(id).onclick = () => {
+        ensureAudio();
+        clearMovement();
+        startMatch();
+        window.scrollTo(0, 0);
+      };
+    }
+    for (const button of dialog.querySelectorAll("[data-practice]")) {
+      button.onclick = () => {
+        const id = button.dataset.practice;
+        dialog.close();
+        ensureAudio();
+        clearMovement();
+        gameState.paused = false;
+        setCamOpen(false);
+        document.querySelectorAll("[data-drill]").forEach((b) => b.classList.toggle("active", b.dataset.drill === id));
+        launchScenario(id);
+        get("feedback").textContent = button.querySelector("small").textContent;
+        get("numbers").textContent = "";
+        window.scrollTo(0, 0);
+      };
+    }
+    let resume = false;
+    get("courtHome").onclick = () => {
+      if (gameState.scenario || gameState.state === "over") return returnHome();
+      clearMovement();
+      resume = !gameState.paused;
+      gameState.paused = true;
+      open("leaveMatch", "返回大厅？");
+    };
+    get("resultHome").onclick = returnHome;
+    get("confirmLeave").onclick = () => {
+      resume = false;
+      dialog.close();
+      returnHome();
+    };
+    dialog.onclose = () => {
+      if (resume) gameState.paused = false;
+      resume = false;
+    };
+    for (const type of ["keydown", "keyup"]) {
+      window.addEventListener(
+        type,
+        (event) => {
+          if (dialog.open || !get("menuOverlay").hidden && (event.key !== " " || get("menuOverlay").contains(event.target))) {
+            event.stopImmediatePropagation();
+          }
+        },
+        true
+      );
+    }
   }
   function side() {
     return { shots: 0, fastest: 0, smashes: 0, faults: 0 };

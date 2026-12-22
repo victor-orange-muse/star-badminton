@@ -1,0 +1,332 @@
+/* Keep the court measurable while the full-screen lobby is open. */
+body:has(#menuOverlay:not([hidden])) {
+  overflow: hidden;
+}
+#menuOverlay:not([hidden]) ~ .wrap {
+  visibility: hidden;
+}
+#menuOverlay {
+  --gold: #ffdb56;
+  position: fixed;
+  inset: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  isolation: isolate;
+  z-index: 70;
+  background:
+    radial-gradient(ellipse at 70% 65%, #6950e490, transparent 50%),
+    linear-gradient(#101038, #27206c 65%, #3c37a1 78%, #13113e);
+}
+#menuOverlay::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(circle, #fff9 1px, transparent 2px) 0 0 / 153px 171px,
+    radial-gradient(circle, #96d7ff88 1px, transparent 2px) 30px 55px / 237px 227px;
+  z-index: -2;
+}
+.lobby-floor {
+  position: absolute;
+  z-index: -1;
+  inset: 76% 0 0;
+  overflow: hidden;
+  pointer-events: none;
+  border-top: 2px solid #62ccff;
+  box-shadow: 0 -4px 45px #30a0ff70;
+  background: linear-gradient(#1457a3, #141037);
+}
+.lobby-floor svg {
+  display:block;
+  width:100%;
+  height:100%;
+}
+.lobby-bar,
+.lobby-bar span,
+#lobbySound,
+.lobby-title div,
+#lobbyDialog header {
+  display: flex;
+  align-items: center;
+}
+.lobby-bar {
+  position: absolute;
+  inset: max(16px, env(safe-area-inset-top)) 5% auto;
+  gap: 10px;
+  z-index: 2;
+}
+.lobby-bar span {
+  font: italic 950 15px system-ui;
+  margin-right: auto;
+  gap: 4px;
+}
+.lobby-bar em {
+  color: #85f9e9;
+}
+#menuOverlay button,
+#lobbyDialog button {
+  color: white;
+  font: bold 14px system-ui;
+  cursor: pointer;
+  border: 1px solid #b2acff4d;
+  background: #ffffff0e;
+  border-radius: 14px;
+}
+.lobby-bar button {
+  padding: 0 15px;
+  height: 42px;
+}
+#lobbySound {
+  width: 42px;
+  padding: 0;
+  justify-content: center;
+}
+#lobbySound[aria-pressed="true"] .sound-off,
+#lobbySound[aria-pressed="false"] .sound-on {
+  display: none;
+}
+.lobby-content {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  max-width: 1260px;
+  margin: auto;
+  width: 91%;
+  min-height: max(100dvh, 460px);
+  grid-template-columns: 46% 54%;
+  grid-template-rows: 1fr 1fr;
+  padding: 70px 0 4vh;
+  align-items: center;
+}
+.lobby-title {
+  width: 96%;
+  justify-self: center;
+  align-self: end;
+  text-align: center;
+}
+.lobby-title h1 {
+  color: white;
+  margin: 0 0 18px;
+  font:
+    1000 min(7.65vw, 96px)/1.28 "Microsoft YaHei",
+    system-ui;
+  text-shadow:
+    0 0.06em #8066de,
+    0 0.12em #1b125a,
+    0 0.15em 0.3em #110b3e;
+  letter-spacing: -0.06em;
+  transform: skew(-10deg) rotate(-4deg);
+}
+.lobby-title h1 span {
+  color: var(--gold);
+  text-shadow:
+    0 0.06em #e77a29,
+    0 0.12em #1b125a;
+}
+.lobby-title div {
+  justify-content: center;
+  gap: 14px;
+  font-size: clamp(14px, 1.35vw, 19px);
+  font-weight: 700;
+  letter-spacing: 2px;
+  color: #dddafe;
+}
+.lobby-title i {
+  width: 7px;
+  height: 7px;
+  background: #71fdef;
+  transform: rotate(45deg);
+}
+.lobby-art {
+  grid-column: 2;
+  grid-row: 1/3;
+  width: 100%;
+  max-height: 78dvh;
+  filter: drop-shadow(0 18px 18px #0d063b60);
+}
+.lobby-content nav {
+  justify-self: center;
+  align-self: start;
+  width: min(74%, 360px);
+  display: grid;
+  gap: 18px;
+  margin-top: clamp(24px, 5vh, 48px);
+}
+#menuOverlay nav button {
+  min-height: clamp(54px, 8vh, 72px);
+  font-size: clamp(19px, 2vw, 25px);
+  box-shadow:
+    0 5px 0 #15103d,
+    inset 0 2px 0 #ffffff38;
+  border: 2px solid #aaa0ff;
+  background: #3b3284;
+  letter-spacing: 0.08em;
+  border-radius: 20px;
+  transition: transform 0.15s;
+}
+#menuOverlay #startBtn {
+  position: relative;
+  color: #301a39;
+  background: linear-gradient(170deg, #ffed8a, #ffc638 85%);
+  border-color: #fff49e;
+  box-shadow:
+    0 6px 0 #cb621d,
+    0 10px 23px #10063266;
+}
+#startBtn span {
+  position: absolute;
+  right: 8%;
+  color: #a5511f;
+  font: 900 19px system-ui;
+  letter-spacing: -4px;
+}
+#menuOverlay button:hover,
+#lobbyDialog button:hover {
+  filter: brightness(1.16);
+}
+#menuOverlay nav button:active {
+  transform: translateY(4px);
+}
+#lobbyDialog {
+  width: min(92vw, 430px);
+  max-height: 90dvh;
+  padding: 20px 22px 24px;
+  background: #211c48;
+  color: white;
+  border: 1px solid #7161bd;
+  border-radius: 24px;
+}
+#lobbyDialog::backdrop {
+  background: #0b0721bd;
+  backdrop-filter: blur(6px);
+}
+#lobbyDialog header {
+  justify-content: space-between;
+  margin-bottom: 12px;
+}
+#lobbyDialog h2 {
+  font-size: 22px;
+  margin: 0;
+}
+#lobbyDialog h3 {
+  margin: 15px 0 0;
+  color: #7df9e7;
+  font-size: 16px;
+}
+#lobbyDialog p {
+  font-size: 14px;
+  line-height: 1.7;
+  color: #e2dfff;
+  margin: 7px 0;
+}
+#lobbyDialog #dismissLobbyDialog {
+  font-size: 22px;
+  width: 40px;
+  height: 40px;
+}
+#lobbyDialog section button {
+  display: block;
+  width: 100%;
+  padding: 14px;
+  margin-top: 10px;
+  text-align: left;
+  color: #ffde76;
+  font-size: 17px;
+}
+#lobbyDialog small {
+  display: block;
+  color: #d9d8f2;
+  font-size: 13px;
+  margin-top: 4px;
+  font-weight: 500;
+}
+#lobbyDialog #cancelLeave {
+  background: #ffdc69;
+  color: #171230;
+  text-align: center;
+}
+#leaveMatch #confirmLeave {
+  text-align: center;
+  color: #fff;
+}
+#resultHome {
+  font-size: 13px;
+  color: #bfb7ef;
+  min-height: 34px;
+}
+#lab #courtHome {
+  background: #143757;
+  border-color: #70ccdf;
+  color: #b4faf7;
+}
+@media (orientation: portrait), (max-width: 630px) {
+  #menuOverlay {
+    background:
+      radial-gradient(ellipse at 60% 54%, #693ccc88, transparent 52%),
+      linear-gradient(#100f37, #30247a 75%, #17123e);
+  }
+  .lobby-content {
+    width: 100%;
+    grid-template-columns: 100%;
+    grid-template-rows: auto minmax(0, 1fr) auto;
+    height: 100dvh;
+    min-height: 520px;
+    padding: max(78px, calc(62px + env(safe-area-inset-top))) 0
+      max(6dvh, calc(20px + env(safe-area-inset-bottom)));
+  }
+  .lobby-title h1 {
+    font-size: min(16vw, 8.6dvh, 100px);
+    margin: 0 0 12px;
+  }
+  .lobby-title div {
+    font-size: 14px;
+    gap: 10px;
+  }
+  .lobby-art {
+    grid-column: 1;
+    grid-row: 2;
+    height: 100%;
+    width: 100%;
+    padding: 1dvh 0;
+  }
+  .lobby-content nav {
+    margin: 0;
+    width: min(78%, 390px);
+    gap: 15px;
+  }
+  .lobby-bar span {
+    font-size: 11px;
+  }
+  .lobby-bar {
+    gap: 6px;
+  }
+  .lobby-bar button {
+    font-size: 12px;
+    padding-inline: 10px;
+  }
+  .lobby-floor {
+    top: 69%;
+  }
+}
+@media (orientation: landscape) and (max-height: 530px) and (min-width: 631px) {
+  .lobby-content {
+    min-height: 320px;
+    padding: 46px 0 5px;
+  }
+  .lobby-content nav {
+    gap: 11px;
+    margin-top: 14px;
+  }
+  #menuOverlay nav button {
+    min-height: 42px;
+    font-size: 17px;
+    border-radius: 14px;
+  }
+  .lobby-title h1 {
+    font-size: min(14vh, 7.5vw);
+    margin-bottom: 8px;
+  }
+  .lobby-bar {
+    top: 8px;
+  }
+}

@@ -61,6 +61,29 @@ test("离线单文件与 Vite 开发版行为一致", { timeout: 60000 }, async 
       .catch((e) => {
         throw Error(errors.join(", ") || e.message);
       });
+    if (url !== versions[2]) {
+      p.setDefaultTimeout(4500);
+      assert.equal(await p.locator("#menuOverlay .lobby-art").isVisible(), true);
+      await p.tap("#openHelp");
+      await p.keyboard.press("Escape");
+      await p.tap("#lobbySound");
+      assert.equal(await p.getAttribute("#lobbySound", "aria-pressed"), "false");
+      for (const id of ["deep-clear", "net-shot", "short-high", "serve-short"]) {
+        await p.tap("#openPractice");
+        await p.tap('[data-practice="' + id + '"]');
+        assert.equal(await p.evaluate(() => __gameTest.getState().scenario), id);
+        await p.tap("#courtHome");
+      }
+      await p.tap("#startBtn");
+      await p.tap("#courtHome");
+      await p.tap("#cancelLeave");
+      assert.equal(await p.evaluate(() => __gameTest.getState().state), "serveWait");
+      await p.tap("#courtHome");
+      await p.tap("#confirmLeave");
+      assert.equal(await p.evaluate(() => __gameTest.getState().state), "menu");
+      await p.reload();
+      await p.waitForFunction(() => window.__gameTest?.frameTiming().frames >= 2);
+    }
     const snapshot = await p.evaluate(() => {
       const g = window.__gameTest;
       const layout = [
@@ -125,7 +148,10 @@ test("离线单文件与 Vite 开发版行为一致", { timeout: 60000 }, async 
       await p.locator("#lastReplay").tap({ timeout: 3000 });
       assert.equal(await p.locator("#point37").isVisible(), true);
       await p.locator("#close37").tap({ timeout: 3000 });
-      await p.locator("#againBtn").tap({ timeout: 3000 });
+      await p.tap("#resultHome");
+      assert.equal(await p.locator("#menuOverlay").isVisible(), true);
+      await p.keyboard.press("Space");
+      assert.equal(await p.evaluate(() => __gameTest.getState().state), "serveWait");
       assert.equal(await p.locator("#overOverlay").isVisible(), false);
       assert.deepEqual(errors, []);
     }

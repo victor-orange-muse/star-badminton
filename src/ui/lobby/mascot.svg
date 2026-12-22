@@ -1,0 +1,51 @@
+<svg class="lobby-art" viewBox="0 0 620 540" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <linearGradient id="sunStar" x2=".28" y2="1"><stop stop-color="#fffba0"/><stop offset=".42" stop-color="#ffda3d"/><stop offset="1" stop-color="#ff922c"/></linearGradient>
+    <linearGradient id="soleStar" x2=".35" y2="1"><stop stop-color="#fff"/><stop offset="1" stop-color="#a5c9ff"/></linearGradient>
+    <linearGradient id="arcStar"><stop stop-color="#4ffffd" stop-opacity="0"/><stop offset=".85" stop-color="#69fff9"/><stop offset="1" stop-color="white"/></linearGradient>
+    <pattern id="lobbyStrings" width="12" height="12" patternUnits="userSpaceOnUse"><path d="M12 0H0V12" stroke="#a1fffa" stroke-width="1.7" fill="none"/></pattern>
+    <path id="lobbySpark" d="M0-17Q2-2 13 0Q2 2 0 17Q-2 2-13 0Q-2-2 0-17"/>
+    <path id="starBody" d="M272 224 326 129Q348 91 366 134L397 230 491 259Q537 274 497 302L414 351 413 441Q413 489 378 462L291 394 192 419Q150 430 166 389L205 300 152 226Q125 187 171 194Z"/>
+  </defs>
+  <g fill="#fff89f"><use href="#lobbySpark" x="153" y="145"/><use href="#lobbySpark" x="533" y="346"/><use href="#lobbySpark" x="227" y="67"/></g>
+  <g fill="#a7ffff"><use href="#lobbySpark" x="108" y="401"/><use href="#lobbySpark" x="395" y="63"/></g>
+  <path d="M30 427C-44 346 256 112 504 110C178 190 50 357 30 427" fill="url(#arcStar)" opacity=".65"/>
+  <g transform="translate(482 118) rotate(28)" stroke-linecap="round">
+    <path d="M0 70V208" stroke="#141346" stroke-width="22"/>
+    <path d="M0 80V195" stroke="url(#soleStar)" stroke-width="11"/>
+    <path d="M0 152V216" stroke="#ff554f" stroke-width="20"/>
+    <ellipse rx="71" ry="90" fill="#22307e" stroke="#120d49" stroke-width="25"/>
+    <ellipse rx="71" ry="90" fill="url(#lobbyStrings)" stroke="#50eadd" stroke-width="13"/>
+    <path d="M-66 30C-99-67-6-132 50-66" fill="none" stroke="#dcffff" stroke-width="5"/>
+  </g>
+  <g stroke="#191044" stroke-width="9" stroke-linejoin="round">
+    <path fill="#ff4262" d="M211 238Q87 198 50 268L109 257 102 276Q144 250 207 265M210 249Q118 267 135 352L152 326 168 338 201 262"/>
+    <use href="#starBody" fill="#ce521f" transform="translate(2 11)"/>
+    <use href="#starBody" fill="url(#sunStar)"/>
+    <path d="M270 226 330 135Q343 118 350 129M182 394 219 300 166 209" fill="none" stroke="#fff6a4" stroke-width="8" stroke-linecap="round"/>
+    <path d="M170 196Q302 155 390 194L402 235Q313 198 195 238Z" fill="#f24058"/>
+    <path d="M184 209Q292 173 392 207" stroke="#ffd2b5" fill="none" stroke-width="7"/>
+    <path d="M181 354Q220 367 222 421L167 448Q138 463 132 427L127 388Q126 367 154 366Z" fill="url(#soleStar)"/>
+    <path d="M128 390Q156 383 170 435L165 451Q134 467 127 432L121 404Z" fill="#5ce1e1"/>
+    <path d="M360 438Q391 406 425 421L457 440Q477 463 444 477L393 498Q356 509 355 469Z" fill="url(#soleStar)"/>
+    <path d="M356 478 464 444Q475 469 448 479L391 502Q363 510 356 478" fill="#5ce1e1"/>
+    <path d="M170 393l24-8m-15 25 23-9m184 45 13 13m4-22 14 13" stroke="#5544ac" stroke-width="7"/>
+    <path d="M431 210Q462 224 448 253Q428 282 400 255Q379 234 406 213Z" fill="url(#sunStar)"/>
+    <path d="M401 223q19-2 31 14" fill="none" stroke-width="5"/>
+  </g>
+  <g fill="#21134a" transform="rotate(8 301 283)">
+    <ellipse cx="238" cy="275" rx="14" ry="26"/><ellipse cx="347" cy="275" rx="14" ry="26"/>
+    <path d="m211 238 40 13m83 0 37-18" stroke="#22114b" stroke-width="10" stroke-linecap="round"/>
+    <path d="M266 297Q289 306 317 294Q310 341 286 330Q270 325 266 297"/>
+    <path d="M278 316Q291 307 306 316Q296 337 278 316" fill="#ff6073"/>
+    <g fill="white"><circle cx="233" cy="266" r="6"/><circle cx="342" cy="266" r="6"/></g>
+    <g fill="#ff8155"><ellipse cx="222" cy="307" rx="17" ry="8"/><ellipse cx="368" cy="307" rx="17" ry="8"/></g>
+  </g>
+  <path d="M74 486Q258 549 535 328Q380 504 74 486" fill="url(#arcStar)"/>
+  <path d="M108 502Q366 519 496 388" stroke="#9dfaff" stroke-width="3" fill="none"/>
+  <g transform="translate(92 128) rotate(-35)" stroke="#161248" stroke-width="5" stroke-linejoin="round">
+    <path d="M-15 1-47-66-30-73-16-68 0-78 16-68 30-73 47-66 15 1Z" fill="url(#soleStar)"/>
+    <path d="M-6-6-16-68M6-6 16-68M-32-37H32" stroke="#7295cd" fill="none" stroke-width="4"/>
+    <path d="M-17-11H17V5A17 17 0 0 1-17 5Z" fill="white"/><path d="M-18-10H18" stroke="#f24860" stroke-width="8"/>
+  </g>
+</svg>
