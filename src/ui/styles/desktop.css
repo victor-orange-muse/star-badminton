@@ -1,0 +1,332 @@
+#hot,
+.themePicker {
+  display: none;
+}
+@media (pointer: fine) and (min-width: 800px) and (orientation: landscape) {
+  body .wrap {
+    display: block;
+    width: 100vw;
+    height: 100dvh;
+    padding: 0;
+    position: relative;
+    --accent: #66f6cb;
+    --glass: #061425e8;
+    font-family: "Microsoft YaHei", system-ui;
+  }
+  body .wrap .stage {
+    position: absolute;
+    inset: 0;
+    border-radius: 0;
+    box-shadow: none;
+  }
+  body .wrap .controls,
+  body .wrap #tips,
+  body .wrap #joy,
+  body .wrap #rightHand {
+    display: none;
+  }
+  body .wrap .hud {
+    position: absolute;
+    z-index: 6;
+    inset: 0;
+    display: block;
+    max-width: none;
+    pointer-events: none;
+  }
+  body .hud button {
+    position: absolute;
+    pointer-events: auto;
+    right: 24px;
+    top: 20px;
+    background: var(--glass);
+    border: 1px solid #ffffff42;
+    border-radius: 9px;
+    height: 35px;
+  }
+  body .hud #courtHome {
+    right: 90px;
+  }
+  #hot {
+    bottom: 16px;
+    left: 50%;
+    transform: translateX(-50%);
+    gap: 18px;
+    white-space: nowrap;
+    font-size: 13px;
+    color: #d3e0ea;
+    padding: 12px 18px;
+    border-radius: 12px;
+    background: var(--glass);
+  }
+  #hot kbd {
+    display: inline-block;
+    border: 1px solid #ffffff42;
+    border-bottom-width: 3px;
+    padding: 3px 7px;
+    border-radius: 6px;
+    font: bold 13px system-ui;
+    color: #fff;
+    margin-right: 3px;
+  }
+  .wrap #feedback {
+    position: absolute;
+    z-index: 5;
+    left: 50%;
+    bottom: 76px;
+    transform: translateX(-50%);
+    background: #061425ca;
+    padding: 5px 12px;
+    border-radius: 10px;
+    color: #fff;
+  }
+  .wrap #feedback:empty {
+    display: none;
+  }
+  .wrap .hud .side,
+  .wrap .hud .mid {
+    position: absolute;
+    display: flex;
+    align-items: center;
+    background: var(--glass);
+    gap: 12px;
+    justify-content: space-between;
+    padding: 0 16px;
+  }
+  .wrap .hud .side .name {
+    font-size: 15px;
+    line-height: 20px;
+    color: white;
+    margin: 0;
+  }
+  .wrap .hud .side .pts {
+    font: 900 26px system-ui;
+    color: white;
+    text-shadow: none;
+  }
+  .wrap .hud .side .name:after {
+    content: "";
+    width: 7px;
+    height: 7px;
+    left: calc(100% + 10px);
+    top: 7px;
+    padding: 0;
+    background: var(--accent);
+  }
+  .wrap .hud .mid .chips {
+    margin: 0;
+  }
+  .wrap .hud .mid .goal {
+    color: #d2dfec;
+    font-size: 13px;
+  }
+  .wrap .hud #chipRally {
+    background: none;
+    border: 0;
+    color: var(--accent);
+    font-size: 13px;
+    padding: 0;
+  }
+  .wrap .velocity {
+    position: absolute;
+    bottom: 16px;
+    right: 22px;
+    background: var(--glass);
+    padding: 10px 16px;
+  }
+  .wrap .velocity b {
+    font: italic 900 24px system-ui;
+    color: var(--accent);
+  }
+  .wrap #serveTip {
+    top: 19%;
+    font-size: 16px;
+  }
+  .wrap #chipDuel {
+    bottom: 78px;
+  }
+  .A .hud .side {
+    left: 24px;
+    top: 56px;
+    width: 188px;
+    height: 42px;
+    border-left: 5px solid #ffd552;
+    flex-direction: row;
+  }
+  .A .hud .cpu {
+    top: 98px;
+    border-color: #69b3ff;
+    border-top: 1px solid #fff3;
+    border-radius: 0 0 7px 7px;
+  }
+  .A .hud .mid {
+    left: 24px;
+    top: 22px;
+    width: 188px;
+    height: 34px;
+    background: #1b425c;
+    border-radius: 7px 7px 0 0;
+  }
+  .A .hud .side .pts {
+    background: #e7f2f6;
+    color: #061729;
+    width: 48px;
+    height: 100%;
+    line-height: 42px;
+    margin-right: -16px;
+  }
+  .B .wrap {
+    --accent: #ffdc58;
+    --glass: #160e36ed;
+  }
+  .B .hud .side {
+    top: 24px;
+    right: calc(50% + 59px);
+    height: 56px;
+    width: 166px;
+    transform: skew(-12deg);
+    border-radius: 12px;
+    background: linear-gradient(110deg, #875120, #3b2541);
+    border: 2px solid #ffc955;
+  }
+  .B .hud .cpu {
+    left: calc(50% + 59px);
+    background: linear-gradient(90deg, #302658, #7140c7);
+    border-color: #bd95ff;
+  }
+  .B .hud .side .pts {
+    font-size: 36px;
+  }
+  .B .hud .mid {
+    top: 22px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 106px;
+    height: 60px;
+    flex-direction: column;
+    justify-content: center;
+    gap: 2px;
+    border-radius: 12px;
+  }
+  .B #hot kbd {
+    background: #503677;
+    color: #ffde6d;
+  }
+  .B .wrap #serveTip {
+    top: 23%;
+  }
+  .C .wrap {
+    --accent: #ddff71;
+    --glass: #0b191efa;
+  }
+  .C .hud .side {
+    left: 24px;
+    bottom: 40px;
+    height: 42px;
+    padding: 0;
+    background: none;
+  }
+  .C .hud .cpu {
+    left: 126px;
+  }
+  .C .hud .mid {
+    left: 24px;
+    bottom: 17px;
+    width: 182px;
+    background: none;
+    padding: 0;
+    border-top: 1px solid #fff5;
+    padding-top: 5px;
+  }
+  .C #hot {
+    left: 22px;
+    top: 20px;
+    bottom: auto;
+    transform: none;
+    flex-direction: column;
+    align-items: flex-start;
+    background: none;
+    padding: 0;
+    gap: 9px;
+  }
+  .C #hot kbd {
+    border: 0;
+    border-left: 2px solid var(--accent);
+    border-radius: 0;
+    color: var(--accent);
+    background: #0c1923ad;
+  }
+  .C .velocity {
+    background: none;
+  }
+  .C .wrap #feedback {
+    bottom: 26px;
+  }
+  body .wrap .hud {
+    align-self: stretch;
+    justify-self: stretch;
+    width: 100%;
+    height: 100%;
+    transform: none;
+  }
+  body .wrap .hud .side .pts {
+    font-variant-numeric: tabular-nums;
+  }
+  body .wrap .hud .cpu .name:after {
+    left: -10px;
+  }
+  .A .wrap .hud .cpu .name:after {
+    left: calc(100% + 10px);
+  }
+  .C .wrap .hud .side {
+    gap: 17px;
+  }
+  .C .wrap .velocity {
+    right: 25px;
+  }
+  .C .wrap #hot {
+    font-size: 12px;
+  }
+  #hot {
+    display: flex;
+    align-items: center;
+    position: absolute;
+    z-index: 7;
+    pointer-events: none;
+  }
+  @media (max-height: 620px) {
+    body .wrap #hot {
+      zoom: 0.75;
+      bottom: 5px;
+    }
+    .C .wrap #hot {
+      bottom: auto;
+    }
+  }
+  .themePicker {
+    display: flex;
+    gap: 6px;
+    margin: 12px 0;
+  }
+  .themePicker button {
+    flex: 1;
+    min-height: 40px;
+    color: white;
+    border: 1px solid #635494;
+    background: #30245b;
+    border-radius: 12px;
+    cursor: pointer;
+  }
+  .themePicker button[aria-pressed="true"] {
+    background: #83f4d8;
+    color: #151538;
+    font-weight: bold;
+  }
+  @media (max-width: 1050px) {
+    #hot {
+      zoom: 0.76;
+    }
+    .wrap .velocity {
+      bottom: 82px;
+    }
+  }
+}

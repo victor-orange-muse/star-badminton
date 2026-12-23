@@ -1,3 +1,5 @@
+import { recordPose, renderReplay } from "../../render/replay.js";
+import { onMatchEvent } from "../../game/events.js";
 import { COURT, speedKmhOf } from "../../game/config/defaults.js";
 import { clamp, lerp } from "../../game/math.js";
 import { aiReachEllipse, effReachOf, reachTolOf, step372 } from "../../game/movement.js";
@@ -7,12 +9,23 @@ import { cpu, gameState, player } from "../../game/state.js";
 import { stop33 } from "./review.js";
 
 const replay37 = (() => {
+  let poses = [],
+    recent,
+    best,
+    angle = "rear";
+  const highlight = document.getElementById("bestSmash");
+  onMatchEvent("match:start", () => {
+    best = recent = last = null;
+    highlight.hidden = true;
+    reset();
+  });
   let live = [],
     last,
     src,
     part,
     elapsed = 0;
   function reset() {
+    poses = [];
     live = [];
     src = part = null;
     elapsed = 0;
@@ -22,6 +35,8 @@ const replay37 = (() => {
       r = s.record32;
     src = s;
     part = {
+      smash: s.type === "smash",
+      speed: s.speedKmh,
       brace: a.brace374?.hold,
       start: elapsed,
       name: (feed ? "喂球" : s.hitter === "you" ? "我方" : "对手") + " · " + (r?.label36 || s.name || s.type),
@@ -50,7 +65,7 @@ const replay37 = (() => {
     elapsed = part.start + t * s.dur;
     const f = part.frames,
       n = f.length;
-    const frame = [elapsed, p.y, p.z, speedKmhOf(p.speed), player.y, cpu.y];
+    const frame = [elapsed, p.y, p.z, speedKmhOf(p.speed), player.y, cpu.y, p.x, player.x, cpu.x];
     if (n >= 2 && f[n - 1][0] - f[n - 2][0] < 1 / 60) f[n - 1] = frame;
     else f.push(frame);
   }
@@ -58,6 +73,7 @@ const replay37 = (() => {
     if (live.length)
       last = {
         list: live,
+        poses,
         duration: elapsed,
         result:
           (gameState.scenario ? "练习 · " : gameState.scoreYou + " ∶ " + gameState.scoreCpu + "　") +
@@ -65,6 +81,17 @@ const replay37 = (() => {
           "　" +
           gameState.lastVerdict,
       };
+    if (live.length) {
+      recent = last;
+      if (!gameState.scenario) {
+        for (const s of live) {
+          if (s.smash && s.speed > 0 && (!best || s.speed > best.speed)) {
+            best = { clip: last, start: s.start, speed: s.speed };
+            highlight.hidden = false;
+          }
+        }
+      }
+    }
     reset();
   }
   const d = document.getElementById("point37"),
@@ -103,6 +130,12 @@ const replay37 = (() => {
       b = f[j] || a,
       u = clamp((pos - a[0]) / (b[0] - a[0] || 1), 0, 1),
       v = (k) => lerp(a[k], b[k], u);
+    get("span").textContent = pos.toFixed(2) + " / " + last.duration.toFixed(2) + " s";
+    if (angle !== "chart") {
+      get("summary").textContent = s.name + "　" + Math.round(v(3)) + " km/h";
+      renderReplay(ctx, last, pos, v, a, b, angle);
+      return;
+    }
     const side =
       s.rel == null
         ? "无站位数据"
@@ -151,7 +184,6 @@ const replay37 = (() => {
         s.aimY.toFixed(2) +
         " m";
     }
-    get("span").textContent = pos.toFixed(2) + " / " + last.duration.toFixed(2) + " s";
     const X = (y) => 360 - y * 44,
       Y = (z) => 235 - (208 * z) / top,
       c = ctx;
@@ -217,9 +249,28 @@ const replay37 = (() => {
   d.onclose = () => {
     if (!d.open) stop();
   };
-  document.getElementById("dev37").onclick = () => {
+  function setAngle(value) {
+    angle = value;
+    const chart = value === "chart";
+    d.classList.toggle("cinema", !chart);
+    get("canvas").height = chart ? 540 : 810;
+    for (const button of d.querySelectorAll("[data-angle]"))
+      button.classList.toggle("active", button.dataset.angle === value);
+  }
+  for (const button of d.querySelectorAll("[data-angle]"))
+    button.onclick = () => {
+      setAngle(button.dataset.angle);
+      paint(pos);
+    };
+  function openClip(clip, title, view, start = 0) {
+    last = clip;
+    get("strong").textContent = title;
+    d.setAttribute("aria-label", title);
+    get("#angles").hidden = !last;
+    setAngle(view);
     stop33();
     d.showModal();
+    d.scrollTop = 0;
     get("section").hidden = !last;
     get("output").textContent = last?.result || "还没有结束的分。请先完成一分，再来查看。";
     if (!last) return;
@@ -237,8 +288,20 @@ const replay37 = (() => {
       };
       nav.append(b);
     });
-    paint(0);
+    paint(start);
     play();
+  }
+  document.getElementById("dev37").onclick = () => openClip(recent, "上一分复盘", "chart");
+  document.getElementById("lastReplay").onclick = () =>
+    openClip(recent, "末分慢放", "rear", Math.max(0, (recent?.list.at(-1).start || 0) - 0.65));
+  highlight.onclick = () => {
+    if (best)
+      openClip(
+        best.clip,
+        "精彩杀球 · " + Math.round(best.speed) + " km/h",
+        "side",
+        Math.max(0, best.start - 0.65),
+      );
   };
   function watch(s, p) {
     if (s !== src || s.hitter !== "you" || (!isPush36(s) && s.type !== "flatClear") || p.y >= 0) return;
@@ -254,7 +317,17 @@ const replay37 = (() => {
     part.depth = Math.abs(p.y);
     part.aimY = Math.abs(cpu.targetY);
   }
-  return { reset, begin, sample, finish, watch };
+  return {
+    reset,
+    begin,
+    sample,
+    finish,
+    watch,
+    showing: () => d.open,
+    capture() {
+      if (src && gameState.state === "rally") recordPose(poses, elapsed);
+    },
+  };
 })();
 
 export { replay37 };

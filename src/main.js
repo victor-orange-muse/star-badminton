@@ -16,7 +16,9 @@ import { frameTiming, view3 } from "./render/state.js";
 import { initDrills } from "./ui/battle/drills.js";
 import { updateChargeBar, updateHud } from "./ui/battle/hud.js";
 import { initLessons } from "./ui/battle/lessons.js";
+import { replay37 } from "./ui/battle/replay.js";
 import { initReview } from "./ui/battle/review.js";
+import { initTheme } from "./ui/settings/theme.js";
 import { initFeedback } from "./ui/battle/feedback.js";
 import { initStart } from "./ui/lobby/start.js";
 import { initResult } from "./ui/result/result.js";
@@ -42,6 +44,10 @@ function frame(ts) {
     requestAnimationFrame(frame);
     return;
   }
+  if (replay37.showing()) {
+    requestAnimationFrame(frame);
+    return;
+  }
   if (rawDt > 0) gameState.fps = lerp(gameState.fps, 1 / Math.max(rawDt, 0.001), 0.06);
   var dt = rawDt * gameState.timeScale;
   if (gameState.paused && !gameState.stepOnce) dt = 0;
@@ -63,6 +69,7 @@ function frame(ts) {
   updateChargeBar();
   var _t2 = performance.now();
   draw();
+  replay37.capture();
   var _t3 = performance.now();
   frameTiming.updateMs = lerp(frameTiming.updateMs, _t1 - _t0, 0.08);
   frameTiming.hudMs = lerp(frameTiming.hudMs, _t2 - _t1, 0.08);
@@ -115,6 +122,7 @@ initReview();
 initPhysicsPanel();
 refresh26();
 resize();
+initTheme();
 prewarmTrajectories(); // 菜单空闲分片预制常用轨迹表，开打查表插值
 ball.visible = true;
 ball.x = 0.45;

@@ -1,11 +1,151 @@
-#point37{margin:auto;width:min(760px,94vw);max-height:92dvh;background:#101d32;color:#eaf5ff;border:1px solid #395777;border-radius:16px;padding:16px;overflow:auto;font:14px/1.65 system-ui}
-#point37::backdrop{background:#041024cc}
-#point37 header,#point37 footer,#point37 nav{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
-#point37 header strong{font-size:18px;margin-right:auto}
-#point37 button{position:static;padding:6px 11px;color:white;background:#223853;border:1px solid #405777;border-radius:9px;cursor:pointer}
-#point37 button.active,#point37 #toggle37{background:#82ebd8;color:#0c2734}
-#point37 output{display:block;color:#ffd575;font-weight:bold;margin:10px 0}
-#point37 canvas{display:block;position:static;width:100%;height:auto;aspect-ratio:8/3;pointer-events:none;border-radius:10px}
-#point37 nav{max-height:90px;overflow:auto;margin-top:10px}
-#point37 input{width:100%;margin:10px 0;accent-color:#82ebd8}
-#point37 summary{list-style:none;font-size:15px;white-space:pre-line;margin-top:9px}
+#point37 {
+  margin: auto;
+  width: min(760px, 94vw);
+  max-height: 92dvh;
+  background: #101d32;
+  color: #eaf5ff;
+  border: 1px solid #395777;
+  border-radius: 16px;
+  padding: 16px;
+  overflow: auto;
+  font: 14px/1.65 system-ui;
+}
+#point37::backdrop {
+  background: #041024cc;
+}
+#point37 header,
+#point37 footer,
+#point37 nav {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+#point37 header strong {
+  font-size: 18px;
+  margin-right: auto;
+}
+#point37 button {
+  position: static;
+  padding: 6px 11px;
+  color: white;
+  background: #223853;
+  border: 1px solid #405777;
+  border-radius: 9px;
+  cursor: pointer;
+}
+#point37 button.active,
+#point37 #toggle37 {
+  background: #82ebd8;
+  color: #0c2734;
+}
+#point37 output {
+  display: block;
+  color: #ffd575;
+  font-weight: bold;
+  margin: 10px 0;
+}
+#point37 canvas {
+  display: block;
+  position: static;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 8/3;
+  pointer-events: none;
+  border-radius: 10px;
+}
+#point37 nav {
+  max-height: 90px;
+  overflow: auto;
+  margin-top: 10px;
+}
+#point37 input {
+  width: 100%;
+  margin: 10px 0;
+  accent-color: #82ebd8;
+}
+#point37 summary {
+  list-style: none;
+  font-size: 15px;
+  white-space: pre-line;
+  margin-top: 9px;
+}
+#point37.cinema {
+  width: min(1020px, 97vw);
+  max-height: 98dvh;
+  padding: 12px;
+}
+#point37.cinema canvas {
+  aspect-ratio: 16/9;
+  width: min(100%, max(310px, calc((100dvh - 310px) * 1.7778)));
+  margin: auto;
+}
+#point37 #angles:not([hidden]) {
+  display: flex;
+  gap: 5px;
+  margin-top: 6px;
+}
+#point37 #angles button {
+  flex: 1;
+  padding: 6px 2px;
+}
+#point37 select {
+  font: inherit;
+  color: white;
+  background: #213952;
+  border-radius: 7px;
+  padding: 4px;
+}
+#point37.cinema summary {
+  font-size: 13px;
+  color: #8bffe4;
+}
+#point37.cinema output {
+  margin: 3px 0;
+  font-size: 12px;
+}
+#point37 footer span {
+  font-size: 12px;
+}
+.report footer #bestSmash:not([hidden]) {
+  color: #ffd779;
+  padding: 4px;
+}
+@media (max-height: 530px) and (orientation: landscape) {
+  #point37.cinema {
+    width: 98vw;
+    display: grid;
+    grid-template-columns: 1fr 198px;
+    gap: 5px 12px;
+  }
+  #point37.cinema:not([open]) {
+    display: none;
+  }
+  #point37.cinema section:not([hidden]) {
+    display: contents;
+  }
+  #point37.cinema canvas {
+    grid-column: 1;
+    grid-row: 1/7;
+    width: 100%;
+    align-self: center;
+  }
+  #point37.cinema #angles:not([hidden]) {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+  #point37.cinema :is(header, output, summary, nav, footer, #angles, input) {
+    grid-column: 2;
+    margin: 0;
+  }
+  #point37.cinema input {
+    grid-column: 1;
+    grid-row: 7;
+  }
+  #point37.cinema nav {
+    max-height: 48px;
+  }
+  #point37.cinema header strong {
+    font-size: 13px;
+  }
+}

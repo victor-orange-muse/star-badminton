@@ -13,8 +13,8 @@ export function drawFlight(c) {
   const r = Math.max(4, Math.min(7, view3.H / 95));
   c.save();
   c.lineCap = "round";
-  if (gameState.trailOn && !reducedMotion && shot.dur > 0) {
-    const span = Math.min(shot.t, (smash ? 0.115 : 0.085) / shot.dur);
+  if (view3.theme !== "A" && gameState.trailOn && !reducedMotion && shot.dur > 0) {
+    const span = Math.min(shot.t, (smash ? 0.105 : view3.theme === "C" ? 0.045 : 0.08) / shot.dur);
     let prev = head;
     for (let i = 1; i <= 8; i++) {
       const p = trajectoryPoint(shot, shot.t - (span * i) / 8);
@@ -51,17 +51,5 @@ export function drawFlight(c) {
       c.stroke();
     }
   }
-  // Fixed minimum screen size keeps the cork readable against spectators and court lines.
-  c.globalAlpha = 1;
-  c.beginPath();
-  c.arc(head.x, head.y, r, 0, 2 * Math.PI);
-  c.strokeStyle = "#171134";
-  c.lineWidth = 4;
-  c.stroke();
-  c.strokeStyle = color;
-  c.lineWidth = 2;
-  c.stroke();
-  c.fillStyle = "#fff";
-  c.fill();
   c.restore();
 }

@@ -196,6 +196,7 @@ function beginServe() {
     feedback26.textContent = matchMedia("(pointer: coarse)").matches ? "点击发长或发短开始" : "Z 发长球 · X 发短球";
   } else {
     gameState.stateTimer = 1.0;
+    feedback26.textContent = "";
     el.serveTip.textContent = "AI 发球 · 准备接！";
   }
   updateHud();

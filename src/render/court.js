@@ -179,9 +179,11 @@ function buildCourt3() {
   );
   scoreBoard.position.set(0, 3.1, -10.6);
   g.add(scoreBoard);
+  const signs = [scoreBoard, ...g.children.filter((o) => o.material?.map === boardTex)];
   [-1.8, 1.8].forEach(function (x) {
     var leg = box3(0.16, 2.4, 0.16, 0x2a2f45, x, 1.2, -10.6, 0.5);
     g.add(leg);
+    signs.push(leg);
   });
   // 裁判椅（网侧）
   var chair = new THREE.Group();
@@ -222,7 +224,21 @@ function buildCourt3() {
   });
   standMesh.instanceMatrix.needsUpdate = true;
   g.add(standMesh);
-  var crowdGeo = new THREE.SphereGeometry(0.16, 8, 6);
+  var crowdGeo = new THREE.LatheGeometry(
+    [
+      [0, -0.31],
+      [0.175, -0.31],
+      [0.185, -0.13],
+      [0.16, -0.07],
+      [0.075, -0.028],
+      [0.07, 0.012],
+      [0.1, 0.06],
+      [0.105, 0.14],
+      [0.08, 0.19],
+      [0, 0.21],
+    ].map((v) => new THREE.Vector2(...v)),
+    8,
+  );
   var crowdMesh = new THREE.InstancedMesh(crowdGeo, new THREE.MeshStandardMaterial({ roughness: 0.9 }), 240); // 观众实例再减
   var dummy = new THREE.Object3D(),
     ccol = new THREE.Color();
@@ -256,6 +272,7 @@ function buildCourt3() {
   crowdMesh.instanceMatrix.needsUpdate = true;
   if (crowdMesh.instanceColor) crowdMesh.instanceColor.needsUpdate = true;
   g.add(crowdMesh);
+  view3.arena = { floor, mat, matInner, crowdMesh, standMesh, signs, chair };
   // 落点标记环 + 光柱
   view3.landRing = new THREE.Mesh(
     new THREE.RingGeometry(0.3, 0.4, 40),

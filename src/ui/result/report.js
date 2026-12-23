@@ -51,7 +51,7 @@ function expandReport(expanded) {
 export function initReport() {
   const { report } = createMatchReport();
   byId("toggleReport").onclick = () => expandReport(byId("overOverlay").classList.contains("folded"));
-  byId("lastReplay").onclick = () => byId("dev37").click();
+
   return ({ you, cpu }) => {
     expandReport(true);
     byId("overTitle").textContent = you > cpu ? "本局胜利" : "本局惜败";

@@ -234,6 +234,14 @@ test("离线单文件与 Vite 开发版行为一致", { timeout: 60000 }, async 
       for (const result of results) assert.deepEqual(result, [false, 7, "7", "7", true, true]);
       await p.locator("#lastReplay").tap({ timeout: 3000 });
       assert.equal(await p.locator("#point37").isVisible(), true);
+      assert.equal(await p.locator("#point37 .active[data-angle]").getAttribute("data-angle"), "rear");
+      for (const angle of ["side", "top", "chart", "rear"]) {
+        await p.tap('[data-angle="' + angle + '"]');
+        assert.equal(
+          await p.locator("#point37 canvas").getAttribute("height"),
+          angle === "chart" ? "540" : "810",
+        );
+      }
       await p.locator("#close37").tap({ timeout: 3000 });
       await p.tap("#resultHome");
       assert.equal(await p.locator("#menuOverlay").isVisible(), true);

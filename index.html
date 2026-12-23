@@ -379,17 +379,157 @@ box-shadow: 0 -10px 34px rgba(0,0,0,.6), 0 0 0 1px rgba(255,210,63,.35);}
 #result35{font:13px/1.55 system-ui;color:#ffdeab;background:#382b26;padding:8px 10px;border-radius:8px;margin:6px 0}
 @media(max-height:450px){#box35{padding:9px}#box35 button{padding:5px}#box35 small,#box35 p{margin:2px 0;font-size:12px}}
 
-#point37{margin:auto;width:min(760px,94vw);max-height:92dvh;background:#101d32;color:#eaf5ff;border:1px solid #395777;border-radius:16px;padding:16px;overflow:auto;font:14px/1.65 system-ui}
-#point37::backdrop{background:#041024cc}
-#point37 header,#point37 footer,#point37 nav{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
-#point37 header strong{font-size:18px;margin-right:auto}
-#point37 button{position:static;padding:6px 11px;color:white;background:#223853;border:1px solid #405777;border-radius:9px;cursor:pointer}
-#point37 button.active,#point37 #toggle37{background:#82ebd8;color:#0c2734}
-#point37 output{display:block;color:#ffd575;font-weight:bold;margin:10px 0}
-#point37 canvas{display:block;position:static;width:100%;height:auto;aspect-ratio:8/3;pointer-events:none;border-radius:10px}
-#point37 nav{max-height:90px;overflow:auto;margin-top:10px}
-#point37 input{width:100%;margin:10px 0;accent-color:#82ebd8}
-#point37 summary{list-style:none;font-size:15px;white-space:pre-line;margin-top:9px}
+#point37 {
+  margin: auto;
+  width: min(760px, 94vw);
+  max-height: 92dvh;
+  background: #101d32;
+  color: #eaf5ff;
+  border: 1px solid #395777;
+  border-radius: 16px;
+  padding: 16px;
+  overflow: auto;
+  font: 14px/1.65 system-ui;
+}
+#point37::backdrop {
+  background: #041024cc;
+}
+#point37 header,
+#point37 footer,
+#point37 nav {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+#point37 header strong {
+  font-size: 18px;
+  margin-right: auto;
+}
+#point37 button {
+  position: static;
+  padding: 6px 11px;
+  color: white;
+  background: #223853;
+  border: 1px solid #405777;
+  border-radius: 9px;
+  cursor: pointer;
+}
+#point37 button.active,
+#point37 #toggle37 {
+  background: #82ebd8;
+  color: #0c2734;
+}
+#point37 output {
+  display: block;
+  color: #ffd575;
+  font-weight: bold;
+  margin: 10px 0;
+}
+#point37 canvas {
+  display: block;
+  position: static;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 8/3;
+  pointer-events: none;
+  border-radius: 10px;
+}
+#point37 nav {
+  max-height: 90px;
+  overflow: auto;
+  margin-top: 10px;
+}
+#point37 input {
+  width: 100%;
+  margin: 10px 0;
+  accent-color: #82ebd8;
+}
+#point37 summary {
+  list-style: none;
+  font-size: 15px;
+  white-space: pre-line;
+  margin-top: 9px;
+}
+#point37.cinema {
+  width: min(1020px, 97vw);
+  max-height: 98dvh;
+  padding: 12px;
+}
+#point37.cinema canvas {
+  aspect-ratio: 16/9;
+  width: min(100%, max(310px, calc((100dvh - 310px) * 1.7778)));
+  margin: auto;
+}
+#point37 #angles:not([hidden]) {
+  display: flex;
+  gap: 5px;
+  margin-top: 6px;
+}
+#point37 #angles button {
+  flex: 1;
+  padding: 6px 2px;
+}
+#point37 select {
+  font: inherit;
+  color: white;
+  background: #213952;
+  border-radius: 7px;
+  padding: 4px;
+}
+#point37.cinema summary {
+  font-size: 13px;
+  color: #8bffe4;
+}
+#point37.cinema output {
+  margin: 3px 0;
+  font-size: 12px;
+}
+#point37 footer span {
+  font-size: 12px;
+}
+.report footer #bestSmash:not([hidden]) {
+  color: #ffd779;
+  padding: 4px;
+}
+@media (max-height: 530px) and (orientation: landscape) {
+  #point37.cinema {
+    width: 98vw;
+    display: grid;
+    grid-template-columns: 1fr 198px;
+    gap: 5px 12px;
+  }
+  #point37.cinema:not([open]) {
+    display: none;
+  }
+  #point37.cinema section:not([hidden]) {
+    display: contents;
+  }
+  #point37.cinema canvas {
+    grid-column: 1;
+    grid-row: 1/7;
+    width: 100%;
+    align-self: center;
+  }
+  #point37.cinema #angles:not([hidden]) {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+  #point37.cinema :is(header, output, summary, nav, footer, #angles, input) {
+    grid-column: 2;
+    margin: 0;
+  }
+  #point37.cinema input {
+    grid-column: 1;
+    grid-row: 7;
+  }
+  #point37.cinema nav {
+    max-height: 48px;
+  }
+  #point37.cinema header strong {
+    font-size: 13px;
+  }
+}
 
 #overOverlay {
   --home: #ffda68;
@@ -1599,6 +1739,339 @@ body .wrap {
   font-size: 11px;
 }
 
+#hot,
+.themePicker {
+  display: none;
+}
+@media (pointer: fine) and (min-width: 800px) and (orientation: landscape) {
+  body .wrap {
+    display: block;
+    width: 100vw;
+    height: 100dvh;
+    padding: 0;
+    position: relative;
+    --accent: #66f6cb;
+    --glass: #061425e8;
+    font-family: "Microsoft YaHei", system-ui;
+  }
+  body .wrap .stage {
+    position: absolute;
+    inset: 0;
+    border-radius: 0;
+    box-shadow: none;
+  }
+  body .wrap .controls,
+  body .wrap #tips,
+  body .wrap #joy,
+  body .wrap #rightHand {
+    display: none;
+  }
+  body .wrap .hud {
+    position: absolute;
+    z-index: 6;
+    inset: 0;
+    display: block;
+    max-width: none;
+    pointer-events: none;
+  }
+  body .hud button {
+    position: absolute;
+    pointer-events: auto;
+    right: 24px;
+    top: 20px;
+    background: var(--glass);
+    border: 1px solid #ffffff42;
+    border-radius: 9px;
+    height: 35px;
+  }
+  body .hud #courtHome {
+    right: 90px;
+  }
+  #hot {
+    bottom: 16px;
+    left: 50%;
+    transform: translateX(-50%);
+    gap: 18px;
+    white-space: nowrap;
+    font-size: 13px;
+    color: #d3e0ea;
+    padding: 12px 18px;
+    border-radius: 12px;
+    background: var(--glass);
+  }
+  #hot kbd {
+    display: inline-block;
+    border: 1px solid #ffffff42;
+    border-bottom-width: 3px;
+    padding: 3px 7px;
+    border-radius: 6px;
+    font: bold 13px system-ui;
+    color: #fff;
+    margin-right: 3px;
+  }
+  .wrap #feedback {
+    position: absolute;
+    z-index: 5;
+    left: 50%;
+    bottom: 76px;
+    transform: translateX(-50%);
+    background: #061425ca;
+    padding: 5px 12px;
+    border-radius: 10px;
+    color: #fff;
+  }
+  .wrap #feedback:empty {
+    display: none;
+  }
+  .wrap .hud .side,
+  .wrap .hud .mid {
+    position: absolute;
+    display: flex;
+    align-items: center;
+    background: var(--glass);
+    gap: 12px;
+    justify-content: space-between;
+    padding: 0 16px;
+  }
+  .wrap .hud .side .name {
+    font-size: 15px;
+    line-height: 20px;
+    color: white;
+    margin: 0;
+  }
+  .wrap .hud .side .pts {
+    font: 900 26px system-ui;
+    color: white;
+    text-shadow: none;
+  }
+  .wrap .hud .side .name:after {
+    content: "";
+    width: 7px;
+    height: 7px;
+    left: calc(100% + 10px);
+    top: 7px;
+    padding: 0;
+    background: var(--accent);
+  }
+  .wrap .hud .mid .chips {
+    margin: 0;
+  }
+  .wrap .hud .mid .goal {
+    color: #d2dfec;
+    font-size: 13px;
+  }
+  .wrap .hud #chipRally {
+    background: none;
+    border: 0;
+    color: var(--accent);
+    font-size: 13px;
+    padding: 0;
+  }
+  .wrap .velocity {
+    position: absolute;
+    bottom: 16px;
+    right: 22px;
+    background: var(--glass);
+    padding: 10px 16px;
+  }
+  .wrap .velocity b {
+    font: italic 900 24px system-ui;
+    color: var(--accent);
+  }
+  .wrap #serveTip {
+    top: 19%;
+    font-size: 16px;
+  }
+  .wrap #chipDuel {
+    bottom: 78px;
+  }
+  .A .hud .side {
+    left: 24px;
+    top: 56px;
+    width: 188px;
+    height: 42px;
+    border-left: 5px solid #ffd552;
+    flex-direction: row;
+  }
+  .A .hud .cpu {
+    top: 98px;
+    border-color: #69b3ff;
+    border-top: 1px solid #fff3;
+    border-radius: 0 0 7px 7px;
+  }
+  .A .hud .mid {
+    left: 24px;
+    top: 22px;
+    width: 188px;
+    height: 34px;
+    background: #1b425c;
+    border-radius: 7px 7px 0 0;
+  }
+  .A .hud .side .pts {
+    background: #e7f2f6;
+    color: #061729;
+    width: 48px;
+    height: 100%;
+    line-height: 42px;
+    margin-right: -16px;
+  }
+  .B .wrap {
+    --accent: #ffdc58;
+    --glass: #160e36ed;
+  }
+  .B .hud .side {
+    top: 24px;
+    right: calc(50% + 59px);
+    height: 56px;
+    width: 166px;
+    transform: skew(-12deg);
+    border-radius: 12px;
+    background: linear-gradient(110deg, #875120, #3b2541);
+    border: 2px solid #ffc955;
+  }
+  .B .hud .cpu {
+    left: calc(50% + 59px);
+    background: linear-gradient(90deg, #302658, #7140c7);
+    border-color: #bd95ff;
+  }
+  .B .hud .side .pts {
+    font-size: 36px;
+  }
+  .B .hud .mid {
+    top: 22px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 106px;
+    height: 60px;
+    flex-direction: column;
+    justify-content: center;
+    gap: 2px;
+    border-radius: 12px;
+  }
+  .B #hot kbd {
+    background: #503677;
+    color: #ffde6d;
+  }
+  .B .wrap #serveTip {
+    top: 23%;
+  }
+  .C .wrap {
+    --accent: #ddff71;
+    --glass: #0b191efa;
+  }
+  .C .hud .side {
+    left: 24px;
+    bottom: 40px;
+    height: 42px;
+    padding: 0;
+    background: none;
+  }
+  .C .hud .cpu {
+    left: 126px;
+  }
+  .C .hud .mid {
+    left: 24px;
+    bottom: 17px;
+    width: 182px;
+    background: none;
+    padding: 0;
+    border-top: 1px solid #fff5;
+    padding-top: 5px;
+  }
+  .C #hot {
+    left: 22px;
+    top: 20px;
+    bottom: auto;
+    transform: none;
+    flex-direction: column;
+    align-items: flex-start;
+    background: none;
+    padding: 0;
+    gap: 9px;
+  }
+  .C #hot kbd {
+    border: 0;
+    border-left: 2px solid var(--accent);
+    border-radius: 0;
+    color: var(--accent);
+    background: #0c1923ad;
+  }
+  .C .velocity {
+    background: none;
+  }
+  .C .wrap #feedback {
+    bottom: 26px;
+  }
+  body .wrap .hud {
+    align-self: stretch;
+    justify-self: stretch;
+    width: 100%;
+    height: 100%;
+    transform: none;
+  }
+  body .wrap .hud .side .pts {
+    font-variant-numeric: tabular-nums;
+  }
+  body .wrap .hud .cpu .name:after {
+    left: -10px;
+  }
+  .A .wrap .hud .cpu .name:after {
+    left: calc(100% + 10px);
+  }
+  .C .wrap .hud .side {
+    gap: 17px;
+  }
+  .C .wrap .velocity {
+    right: 25px;
+  }
+  .C .wrap #hot {
+    font-size: 12px;
+  }
+  #hot {
+    display: flex;
+    align-items: center;
+    position: absolute;
+    z-index: 7;
+    pointer-events: none;
+  }
+  @media (max-height: 620px) {
+    body .wrap #hot {
+      zoom: 0.75;
+      bottom: 5px;
+    }
+    .C .wrap #hot {
+      bottom: auto;
+    }
+  }
+  .themePicker {
+    display: flex;
+    gap: 6px;
+    margin: 12px 0;
+  }
+  .themePicker button {
+    flex: 1;
+    min-height: 40px;
+    color: white;
+    border: 1px solid #635494;
+    background: #30245b;
+    border-radius: 12px;
+    cursor: pointer;
+  }
+  .themePicker button[aria-pressed="true"] {
+    background: #83f4d8;
+    color: #151538;
+    font-weight: bold;
+  }
+  @media (max-width: 1050px) {
+    #hot {
+      zoom: 0.76;
+    }
+    .wrap .velocity {
+      bottom: 82px;
+    }
+  }
+}
+
 </style>
 </head>
 <body>
@@ -1764,6 +2237,7 @@ body .wrap {
 </article></dialog>
 
 <dialog id="point37" aria-label="上一分慢放"><header><strong>开发模式　/　上一分慢放</strong><button id="close37">返回</button></header>
+<div id="angles"><button data-angle="rear">斜后方</button><button data-angle="side">侧面</button><button data-angle="top">俯视</button><button data-angle="chart">数据图</button></div>
 <output></output><section><canvas width="1440" height="540"></canvas>
 <summary></summary><input type="range" min="0" step=".001" aria-label="回放进度">
 <footer><button id="toggle37">播放</button><button id="start37">从头播放</button><select aria-label="倍速"><option value=".25">0.25 ×</option><option value=".5" selected>0.5 ×</option><option value="1">1 ×</option></select><span></span></footer><nav></nav></section></dialog>
@@ -1804,6 +2278,7 @@ body .wrap {
     </div>
     <footer>
       <button id="lastReplay" type="button">▷ 末分慢放</button>
+      <button id="bestSmash" hidden>精彩杀球</button>
       <button id="againBtn" type="button">再来一局</button>
     </footer>
     <button class="ghost-btn" id="adBtn" type="button">模拟广告复活（占位）</button>
@@ -1812,6 +2287,7 @@ body .wrap {
 </div>
 
 </div>
+<footer id="hot"><span><kbd>WASD</kbd> 移动</span><span><kbd>↑↓←→</kbd> 瞄准</span><span><kbd>Z</kbd> 拉球</span><span><kbd>X</kbd> 吊球</span><span><kbd>C</kbd> 杀球</span><span><kbd>Shift</kbd> 提速</span><span><kbd>空格</kbd> 起跳</span></footer>
 <div id="feedback">选好球路，松手锁定</div><div id="tips">WASD 跑位　↑↓←→ 瞄准<br>Shift 提速 · 双击起跳<br>第二下按方向跳，松方向原地跳<br>空中 Z 拉　X 吊　C 杀<br>空格也能跳</div>
 
 <div class="controls">
@@ -1934,6 +2410,9 @@ body .wrap {
 </div>
 <dialog id="battleMenu" aria-labelledby="pauseTitle">
 <header><strong id="pauseTitle">已暂停</strong><button id="resumeBattle" autofocus>继续比赛</button></header>
+<div class="themePicker" aria-label="电脑画面风格">
+<button data-theme="A">赛事转播</button><button data-theme="B">星际街机</button><button data-theme="C">极简训练</button>
+</div>
 <button id="editKeys">自定义横屏键位</button>
 <section id="keyEditor" aria-label="横屏键位编辑">
 <div class="keyTools">
@@ -3253,10 +3732,10 @@ body .wrap {
     var k = physKFor(type || "clear");
     return v0 / (1 + k * Math.max(0, v0) * Math.max(0, seconds));
   }
-  function simulateDrag(K, g, z0, V, angDeg, netDist, dt, collect) {
+  function simulateDrag(K, g, z0, V, angDeg, netDist, dt, collect2) {
     var vh = V * Math.cos(angDeg * Math.PI / 180), vz = V * Math.sin(angDeg * Math.PI / 180);
     var t = 0, d = 0, z = z0, apex = z0, apexD = 0, netZ = null;
-    var pts = collect ? [{ t: 0, d: 0, z, hs: vh, vz }] : null;
+    var pts = collect2 ? [{ t: 0, d: 0, z, hs: vh, vz }] : null;
     while (t < 6) {
       var sp = Math.sqrt(vh * vh + vz * vz);
       var ah = -K * sp * vh, az = -g - K * sp * vz;
@@ -3280,10 +3759,10 @@ body .wrap {
       if (z <= 0 && t > 0.04) {
         var fl = pz / (pz - z || 1);
         var landD = pd + fl * (d - pd), landT = t - dt + fl * dt;
-        if (collect) pts.push({ t: landT, d: landD, z: 0, hs: vh, vz });
+        if (collect2) pts.push({ t: landT, d: landD, z: 0, hs: vh, vz });
         return { T: landT, land: landD, apex, apexD, netZ, pts, vhEnd: vh, vzEnd: vz };
       }
-      if (collect) pts.push({ t, d, z, hs: vh, vz });
+      if (collect2) pts.push({ t, d, z, hs: vh, vz });
     }
     return { T: t, land: d, apex, apexD, netZ, pts, vhEnd: vh, vzEnd: vz };
   }
@@ -9737,8 +10216,8 @@ body .wrap {
     const r = Math.max(4, Math.min(7, view3.H / 95));
     c.save();
     c.lineCap = "round";
-    if (gameState.trailOn && !reducedMotion && shot.dur > 0) {
-      const span = Math.min(shot.t, (smash ? 0.115 : 0.085) / shot.dur);
+    if (view3.theme !== "A" && gameState.trailOn && !reducedMotion && shot.dur > 0) {
+      const span = Math.min(shot.t, (smash ? 0.105 : view3.theme === "C" ? 0.045 : 0.08) / shot.dur);
       let prev = head;
       for (let i = 1; i <= 8; i++) {
         const p = trajectoryPoint(shot, shot.t - span * i / 8);
@@ -9774,17 +10253,6 @@ body .wrap {
         c.stroke();
       }
     }
-    c.globalAlpha = 1;
-    c.beginPath();
-    c.arc(head.x, head.y, r, 0, 2 * Math.PI);
-    c.strokeStyle = "#171134";
-    c.lineWidth = 4;
-    c.stroke();
-    c.strokeStyle = color;
-    c.lineWidth = 2;
-    c.stroke();
-    c.fillStyle = "#fff";
-    c.fill();
     c.restore();
   }
   function addFloat(x, y, z, text, color, size) {
@@ -10662,9 +11130,123 @@ body .wrap {
       draw32();
     };
   }
+  let actors, replay;
+  function collect(roots) {
+    const nodes = [];
+    for (const root2 of roots) root2.traverse((n) => nodes.push(n));
+    return nodes;
+  }
+  function recordPose(poses, t) {
+    if (!view3.starYou || poses.length && t - poses.at(-1).t < 1 / 30 - 1e-3) return;
+    actors ?? (actors = collect([view3.starYou.root, view3.starCpu.root]));
+    const values = new Float32Array(actors.length * 10);
+    actors.forEach((node, i) => {
+      node.position.toArray(values, i * 10);
+      node.quaternion.toArray(values, i * 10 + 3);
+      node.scale.toArray(values, i * 10 + 7);
+    });
+    poses.push({ t, values });
+  }
+  function makeReplay() {
+    const scene = view3.scene3.clone();
+    const mapping = /* @__PURE__ */ new Map();
+    const original = collect([view3.scene3]), copies = collect([scene]);
+    original.forEach((o, i) => mapping.set(o, copies[i]));
+    for (const o of [
+      view3.landRing,
+      view3.landBeam,
+      view3.windowRing,
+      view3.chargeRing,
+      view3.serveZoneA,
+      view3.serveZoneB,
+      view3.arena.chair,
+      ...view3.arena.signs,
+      ...trailSprites
+    ]) {
+      if (mapping.has(o)) mapping.get(o).visible = false;
+    }
+    const roots = [view3.starYou.root, view3.starCpu.root].map((o) => mapping.get(o));
+    return {
+      scene,
+      roots,
+      nodes: collect(roots),
+      camera: new THREE.PerspectiveCamera(40, 16 / 9, 0.1, 90),
+      shuttle: mapping.get(view3.shuttle3),
+      shadow: mapping.get(view3.shuttleShadow),
+      crowd: mapping.get(view3.arena.crowdMesh),
+      stands: mapping.get(view3.arena.standMesh),
+      q: new THREE.Quaternion(),
+      v: new THREE.Vector3()
+    };
+  }
+  function frameCourt(camera, clip, angle) {
+    const top = angle === "top", side2 = angle === "side";
+    camera.position.set(side2 ? 14 : top ? 0 : 5, top ? 20 : side2 ? 4.4 : 6.4, top ? 0.01 : side2 ? 0 : 13);
+    camera.up.set(0, top ? 0 : 1, top ? -1 : 0);
+    camera.lookAt(0, top ? 0 : 1.6, 0);
+    camera.zoom = 1;
+    camera.fov = top ? 42 : side2 ? 42 : 51;
+    camera.updateProjectionMatrix();
+    camera.updateMatrixWorld();
+    const p = new THREE.Vector3();
+    let factor = 1;
+    function include(x, y, z) {
+      p.set(x, y, z).project(camera);
+      factor = Math.max(factor, Math.abs(p.x) / 0.93, Math.abs(p.y) / 0.93);
+    }
+    for (const x of [-3.1, 3.1]) for (const z of [-6.7, 6.7]) include(x, 0, z);
+    for (const shot of clip.list) for (const f of shot.frames) include(f[6], f[2], f[1]);
+    camera.zoom = 1 / factor;
+    camera.updateProjectionMatrix();
+  }
+  function renderReplay(ctx, clip, t, v, a, b, angle) {
+    const poses = clip.poses;
+    const r = replay ?? (replay = makeReplay());
+    const { scene, camera, nodes, roots, shuttle, shadow } = r;
+    scene.background.copy(view3.scene3.background);
+    scene.fog.color.copy(scene.background);
+    r.crowd.visible = r.stands.visible = view3.theme !== "C" && angle !== "side";
+    let j = 0;
+    while (j < poses.length - 1 && poses[j].t < t) j++;
+    if (poses.length) {
+      const left = poses[Math.max(0, j - 1)], right = poses[j];
+      const u = Math.max(0, Math.min(1, (t - left.t) / (right.t - left.t || 1)));
+      nodes.forEach((node, i) => {
+        const k = i * 10;
+        node.position.fromArray(left.values, k).lerp(r.v.fromArray(right.values, k), u);
+        node.quaternion.fromArray(left.values, k + 3).slerp(r.q.fromArray(right.values, k + 3), u);
+        node.scale.fromArray(left.values, k + 7).lerp(r.v.fromArray(right.values, k + 7), u);
+      });
+    }
+    roots[0].position.set(v(7), 0, v(4));
+    roots[1].position.set(v(8), 0, v(5));
+    shuttle.visible = shadow.visible = true;
+    shuttle.position.set(v(6), v(2), v(1));
+    shadow.position.set(v(6), 0.025, v(1));
+    const dir = r.v.set(b[6] - a[6], b[2] - a[2], b[1] - a[1]);
+    if (dir.lengthSq() > 0) shuttle.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), dir.normalize());
+    shuttle.scale.setScalar(1.95);
+    if (r.angle !== angle || r.clip !== clip) {
+      frameCourt(camera, clip, angle);
+      r.angle = angle;
+      r.clip = clip;
+    }
+    const renderer = view3.renderer3;
+    renderer.render(scene, camera);
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.drawImage(renderer.domElement, 0, 0, ctx.canvas.width, ctx.canvas.height);
+  }
   const replay37 = (() => {
+    let poses = [], recent, best, angle = "rear";
+    const highlight = document.getElementById("bestSmash");
+    onMatchEvent("match:start", () => {
+      best = recent = last = null;
+      highlight.hidden = true;
+      reset();
+    });
     let live = [], last, src, part, elapsed = 0;
     function reset() {
+      poses = [];
       live = [];
       src = part = null;
       elapsed = 0;
@@ -10673,6 +11255,8 @@ body .wrap {
       const a = s.hitter === "you" ? player : cpu, r = s.record32;
       src = s;
       part = {
+        smash: s.type === "smash",
+        speed: s.speedKmh,
         brace: a.brace374?.hold,
         start: elapsed,
         name: (feed ? "喂球" : s.hitter === "you" ? "我方" : "对手") + " · " + (r?.label36 || s.name || s.type),
@@ -10688,7 +11272,7 @@ body .wrap {
       if (s !== src) begin(s, null, true);
       elapsed = part.start + t * s.dur;
       const f = part.frames, n = f.length;
-      const frame2 = [elapsed, p.y, p.z, speedKmhOf(p.speed), player.y, cpu.y];
+      const frame2 = [elapsed, p.y, p.z, speedKmhOf(p.speed), player.y, cpu.y, p.x, player.x, cpu.x];
       if (n >= 2 && f[n - 1][0] - f[n - 2][0] < 1 / 60) f[n - 1] = frame2;
       else f.push(frame2);
     }
@@ -10696,9 +11280,21 @@ body .wrap {
       if (live.length)
         last = {
           list: live,
+          poses,
           duration: elapsed,
           result: (gameState.scenario ? "练习 · " : gameState.scoreYou + " ∶ " + gameState.scoreCpu + "　") + (w === "you" ? "我方得分" : "对手得分") + "　" + gameState.lastVerdict
         };
+      if (live.length) {
+        recent = last;
+        if (!gameState.scenario) {
+          for (const s of live) {
+            if (s.smash && s.speed > 0 && (!best || s.speed > best.speed)) {
+              best = { clip: last, start: s.start, speed: s.speed };
+              highlight.hidden = false;
+            }
+          }
+        }
+      }
       reset();
     }
     const d = document.getElementById("point37"), get2 = (s) => d.querySelector(s), bar = get2("input"), toggle = get2("#toggle37"), nav = get2("nav"), ctx = get2("canvas").getContext("2d");
@@ -10724,6 +11320,12 @@ body .wrap {
       let j = 1;
       while (j < f.length - 1 && f[j][0] < pos) j++;
       const a = f[j - 1], b = f[j] || a, u = clamp$1((pos - a[0]) / (b[0] - a[0] || 1), 0, 1), v = (k) => lerp(a[k], b[k], u);
+      get2("span").textContent = pos.toFixed(2) + " / " + last.duration.toFixed(2) + " s";
+      if (angle !== "chart") {
+        get2("summary").textContent = s.name + "　" + Math.round(v(3)) + " km/h";
+        renderReplay(ctx, last, pos, v, a, b, angle);
+        return;
+      }
       const side2 = s.rel == null ? "无站位数据" : Math.abs(s.rel) < 5e-3 ? "身侧" : (s.rel > 0 ? "身前 " : "身后 ") + Math.abs(s.rel).toFixed(2) + " m";
       get2("summary").textContent = "第 " + (i + 1) + " / " + last.list.length + " 拍　" + s.name + "　接触高度 " + f[0][2].toFixed(2) + " m　" + side2 + "\n初速 " + f[0][3].toFixed(1) + " km/h　当前 " + v(3).toFixed(1) + " km/h";
       if (s.detail372)
@@ -10733,7 +11335,6 @@ body .wrap {
         const status = hit ? "已接球" : s.letGo ? "判断出界" : s.tried ? "挥空" : s.inRange ? "曾进水平接球范围，未出拍" : "未进入接球窗口";
         get2("summary").textContent += "\nAI " + status + "　" + (hit ? "接球深度 " : "落点深度 ") + s.depth.toFixed(2) + " m　末帧人球水平距 " + s.gap.toFixed(2) + " m　AI 目标深度 " + s.aimY.toFixed(2) + " m";
       }
-      get2("span").textContent = pos.toFixed(2) + " / " + last.duration.toFixed(2) + " s";
       const X = (y) => 360 - y * 44, Y = (z) => 235 - 208 * z / top, c = ctx;
       c.setTransform(2, 0, 0, 2, 0, 0);
       c.fillStyle = "#081629";
@@ -10797,9 +11398,28 @@ body .wrap {
     d.onclose = () => {
       if (!d.open) stop();
     };
-    document.getElementById("dev37").onclick = () => {
+    function setAngle(value) {
+      angle = value;
+      const chart = value === "chart";
+      d.classList.toggle("cinema", !chart);
+      get2("canvas").height = chart ? 540 : 810;
+      for (const button of d.querySelectorAll("[data-angle]"))
+        button.classList.toggle("active", button.dataset.angle === value);
+    }
+    for (const button of d.querySelectorAll("[data-angle]"))
+      button.onclick = () => {
+        setAngle(button.dataset.angle);
+        paint(pos);
+      };
+    function openClip(clip, title, view, start = 0) {
+      last = clip;
+      get2("strong").textContent = title;
+      d.setAttribute("aria-label", title);
+      get2("#angles").hidden = !last;
+      setAngle(view);
       stop33();
       d.showModal();
+      d.scrollTop = 0;
       get2("section").hidden = !last;
       get2("output").textContent = last?.result || "还没有结束的分。请先完成一分，再来查看。";
       if (!last) return;
@@ -10817,8 +11437,19 @@ body .wrap {
         };
         nav.append(b);
       });
-      paint(0);
+      paint(start);
       play();
+    }
+    document.getElementById("dev37").onclick = () => openClip(recent, "上一分复盘", "chart");
+    document.getElementById("lastReplay").onclick = () => openClip(recent, "末分慢放", "rear", Math.max(0, (recent?.list.at(-1).start || 0) - 0.65));
+    highlight.onclick = () => {
+      if (best)
+        openClip(
+          best.clip,
+          "精彩杀球 · " + Math.round(best.speed) + " km/h",
+          "side",
+          Math.max(0, best.start - 0.65)
+        );
     };
     function watch(s, p) {
       if (s !== src || s.hitter !== "you" || !isPush36(s) && s.type !== "flatClear" || p.y >= 0) return;
@@ -10831,7 +11462,17 @@ body .wrap {
       part.depth = Math.abs(p.y);
       part.aimY = Math.abs(cpu.targetY);
     }
-    return { reset, begin, sample, finish, watch };
+    return {
+      reset,
+      begin,
+      sample,
+      finish,
+      watch,
+      showing: () => d.open,
+      capture() {
+        if (src && gameState.state === "rally") recordPose(poses, elapsed);
+      }
+    };
   })();
   var SCENARIOS = [
     {
@@ -11923,6 +12564,7 @@ body .wrap {
       feedback26.textContent = matchMedia("(pointer: coarse)").matches ? "点击发长或发短开始" : "Z 发长球 · X 发短球";
     } else {
       gameState.stateTimer = 1;
+      feedback26.textContent = "";
       el.serveTip.textContent = "AI 发球 · 准备接！";
     }
     updateHud();
@@ -14206,9 +14848,11 @@ body .wrap {
     );
     scoreBoard.position.set(0, 3.1, -10.6);
     g.add(scoreBoard);
+    const signs = [scoreBoard, ...g.children.filter((o) => o.material?.map === boardTex)];
     [-1.8, 1.8].forEach(function(x) {
       var leg = box3(0.16, 2.4, 0.16, 2764613, x, 1.2, -10.6, 0.5);
       g.add(leg);
+      signs.push(leg);
     });
     var chair = new THREE.Group();
     chair.add(box3(0.7, 0.1, 0.7, 4008591, 0, 1.95, 0));
@@ -14245,7 +14889,21 @@ body .wrap {
     });
     standMesh.instanceMatrix.needsUpdate = true;
     g.add(standMesh);
-    var crowdGeo = new THREE.SphereGeometry(0.16, 8, 6);
+    var crowdGeo = new THREE.LatheGeometry(
+      [
+        [0, -0.31],
+        [0.175, -0.31],
+        [0.185, -0.13],
+        [0.16, -0.07],
+        [0.075, -0.028],
+        [0.07, 0.012],
+        [0.1, 0.06],
+        [0.105, 0.14],
+        [0.08, 0.19],
+        [0, 0.21]
+      ].map((v) => new THREE.Vector2(...v)),
+      8
+    );
     var crowdMesh = new THREE.InstancedMesh(crowdGeo, new THREE.MeshStandardMaterial({ roughness: 0.9 }), 240);
     var dummy = new THREE.Object3D(), ccol = new THREE.Color();
     var crowdCols = [16735866, 16765503, 8255999, 11766015, 9306032, 16777215, 16752451];
@@ -14278,6 +14936,7 @@ body .wrap {
     crowdMesh.instanceMatrix.needsUpdate = true;
     if (crowdMesh.instanceColor) crowdMesh.instanceColor.needsUpdate = true;
     g.add(crowdMesh);
+    view3.arena = { floor, mat, matInner, crowdMesh, standMesh, signs, chair };
     view3.landRing = new THREE.Mesh(
       new THREE.RingGeometry(0.3, 0.4, 40),
       new THREE.MeshBasicMaterial({
@@ -14384,36 +15043,42 @@ body .wrap {
     }
   }
   function makeShuttle3() {
-    var g = new THREE.Group();
-    var cork = new THREE.Mesh(new THREE.SphereGeometry(0.045, 14, 12), mat3(16777215, 0.55));
-    cork.scale.z = 1.25;
-    cork.castShadow = true;
-    g.add(cork);
-    var band = new THREE.Mesh(new THREE.CylinderGeometry(0.047, 0.047, 0.028, 14), mat3(16726112, 0.55));
+    const group = new THREE.Group();
+    const cork = new THREE.Mesh(new THREE.SphereGeometry(0.047, 10, 7), mat3(16775920, 0.7));
+    group.add(cork);
+    const band = new THREE.Mesh(new THREE.CylinderGeometry(0.049, 0.049, 0.025, 12), mat3(14762819, 0.6));
     band.rotation.x = Math.PI / 2;
-    band.position.z = -0.045;
-    g.add(band);
-    var skirt = new THREE.Mesh(
-      new THREE.ConeGeometry(0.085, 0.17, 18, 1, true),
-      new THREE.MeshStandardMaterial({
-        color: 16777215,
-        roughness: 0.7,
-        transparent: true,
-        opacity: 0.82,
-        side: THREE.DoubleSide
-      })
+    band.position.z = -0.03;
+    group.add(band);
+    const vertices = [];
+    function point(angle, r, z) {
+      return [Math.cos(angle) * r, Math.sin(angle) * r, z];
+    }
+    for (let i = 0; i < 12; i++) {
+      const a = i * Math.PI / 6;
+      const root2 = point(a, 0.032, -0.039), tip = point(a, 0.122, -0.234);
+      for (const side2 of [-1, 1]) {
+        const edge = a + side2 * 0.249;
+        const base = point(edge, 0.045, -0.08), end = point(edge, 0.104, -0.215);
+        vertices.push(...root2, ...base, ...tip, ...base, ...end, ...tip);
+      }
+    }
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute("position", new THREE.Float32BufferAttribute(vertices, 3));
+    geo.computeVertexNormals();
+    const skirt = new THREE.Mesh(
+      geo,
+      new THREE.MeshStandardMaterial({ side: THREE.DoubleSide, flatShading: true, emissive: 7829367 })
     );
-    skirt.rotation.x = -Math.PI / 2;
-    skirt.position.z = -0.14;
-    g.add(skirt);
-    return g;
+    group.add(skirt);
+    return group;
   }
   function init3D() {
     if (view3.renderer3 || typeof THREE === "undefined") return !!view3.renderer3;
     try {
       view3.renderer3 = new THREE.WebGLRenderer({
         canvas,
-        antialias: false,
+        antialias: matchMedia("(pointer:fine)").matches,
         powerPreference: "high-performance"
       });
     } catch (e) {
@@ -14502,6 +15167,9 @@ body .wrap {
     view3.shuttleShadow.visible = ball.visible;
     if (ball.visible) {
       view3.shuttle3.position.set(ball.x, ball.z, ball.y);
+      const distance = view3.camera3.position.distanceTo(view3.shuttle3.position);
+      const unit = view3.H / (2 * distance * Math.tan(view3.camera3.fov * Math.PI / 360));
+      view3.shuttle3.scale.setScalar(clamp$1((view3.theme === "B" ? 92 : 76) / unit, 1.25, 4.5));
       var dir = null;
       if (gameState.state === "rally" && gameState.shot) {
         var ahead = trajectoryPoint(gameState.shot, clamp$1(gameState.shot.t + 0.03, 0, 1));
@@ -14525,7 +15193,7 @@ body .wrap {
     }
     var showLand = gameState.landingOn && gameState.state === "rally" && gameState.shot;
     view3.landRing.visible = !!showLand;
-    view3.landBeam.visible = !!showLand && gameState.shot.hitter === "cpu";
+    view3.landBeam.visible = !view3.theme && !!showLand && gameState.shot.hitter === "cpu";
     if (showLand) {
       view3.landRing.position.set(gameState.shot.toX, 0.025, gameState.shot.toY);
       view3.landBeam.position.set(gameState.shot.toX, 0.8, gameState.shot.toY);
@@ -14572,7 +15240,7 @@ body .wrap {
     view3.chargeRing.scale.set(cr, cr, 1);
     for (var i = 0; i < trailSprites.length; i++) {
       var sp = trailSprites[i], tp = trail[trail.length - 1 - i];
-      if (!tp || !gameState.trailOn) {
+      if (!tp || view3.theme || !gameState.trailOn) {
         sp.visible = false;
         continue;
       }
@@ -15112,6 +15780,50 @@ body .wrap {
         startJump
       });
   }
+  const palettes = {
+    A: [399145, 927806, 553317, 430193, 5137012, 792880],
+    B: [1379633, 3283810, 1400724, 2326464, 8414632, 2363991],
+    C: [1056035, 1520700, 1466971, 2196593, 16777215, 2363991],
+    mobile: [1181742, 1904458, 1023336, 1226104, 16777215, 2363991]
+  };
+  function initTheme() {
+    const desktop = matchMedia("(pointer:fine) and (min-width:800px) and (orientation:landscape)");
+    const buttons = document.querySelectorAll("[data-theme]");
+    let choice = "A";
+    try {
+      const value = localStorage.getItem("star.desktop");
+      if (["A", "B", "C"].includes(value)) choice = value;
+    } catch {
+    }
+    function apply() {
+      const theme = desktop.matches ? choice : "";
+      for (const button of buttons) {
+        document.body.classList.toggle(button.dataset.theme, button.dataset.theme === theme);
+        button.setAttribute("aria-pressed", String(button.dataset.theme === choice));
+      }
+      if (!view3.arena) return;
+      view3.theme = theme;
+      const { floor, mat, matInner, crowdMesh, standMesh, signs } = view3.arena;
+      const colors = palettes[theme || "mobile"];
+      view3.scene3.background.setHex(colors[0]);
+      view3.scene3.fog.color.setHex(colors[0]);
+      [floor, mat, matInner, crowdMesh, standMesh].forEach((o, i) => o.material.color.setHex(colors[i + 1]));
+      crowdMesh.visible = standMesh.visible = theme !== "C";
+      signs.forEach((o) => o.visible = !theme);
+      view3.shuttle3.children[2].material.color.setHex(theme === "C" ? 14810986 : 16777215);
+    }
+    for (const button of buttons)
+      button.onclick = () => {
+        choice = button.dataset.theme;
+        apply();
+        try {
+          localStorage.setItem("star.desktop", choice);
+        } catch {
+        }
+      };
+    desktop.addEventListener("change", apply);
+    apply();
+  }
   const touch = matchMedia("(pointer: coarse)");
   const root = document.documentElement;
   let owned = false;
@@ -15503,7 +16215,6 @@ body .wrap {
   function initReport() {
     const { report } = createMatchReport();
     byId("toggleReport").onclick = () => expandReport(byId("overOverlay").classList.contains("folded"));
-    byId("lastReplay").onclick = () => byId("dev37").click();
     return ({ you, cpu: cpu2 }) => {
       expandReport(true);
       byId("overTitle").textContent = you > cpu2 ? "本局胜利" : "本局惜败";
@@ -15595,6 +16306,10 @@ body .wrap {
       requestAnimationFrame(frame);
       return;
     }
+    if (replay37.showing()) {
+      requestAnimationFrame(frame);
+      return;
+    }
     if (rawDt > 0) gameState.fps = lerp(gameState.fps, 1 / Math.max(rawDt, 1e-3), 0.06);
     var dt = rawDt * gameState.timeScale;
     if (gameState.paused && !gameState.stepOnce) dt = 0;
@@ -15616,6 +16331,7 @@ body .wrap {
     updateChargeBar();
     var _t2 = performance.now();
     draw();
+    replay37.capture();
     var _t3 = performance.now();
     frameTiming.updateMs = lerp(frameTiming.updateMs, _t1 - _t0, 0.08);
     frameTiming.hudMs = lerp(frameTiming.hudMs, _t2 - _t1, 0.08);
@@ -15664,6 +16380,7 @@ body .wrap {
   initPhysicsPanel();
   refresh26();
   resize();
+  initTheme();
   prewarmTrajectories();
   ball.visible = true;
   ball.x = 0.45;
