@@ -3,7 +3,7 @@ import { refreshInfo } from "./monitor.js";
 import { SCENARIOS, launchScenario } from "./scenarios.js";
 import { paramString, runStats, runStatsChunked } from "./stats.js";
 import { DEFAULTS, SLIDERS, motionConfig } from "../game/config/defaults.js";
-import { gameState, trail } from "../game/state.js";
+import { gameState } from "../game/state.js";
 import { copyText } from "../platform/browser.js";
 import { el } from "../ui/components/elements.js";
 import { syncCamUI } from "../ui/settings/camera.js";
@@ -25,8 +25,6 @@ var devPanel = document.getElementById("devPanel"),
 var scenarioRow = document.getElementById("scenarioRow");
 
 var pauseBtn = document.getElementById("pauseBtn");
-
-var trailBtn = document.getElementById("trailBtn");
 
 /* 滑杆 */
 var slidersBox = document.getElementById("sliders"),
@@ -79,11 +77,6 @@ function initPanel() {
         x.classList.toggle("on", x === b);
       });
     });
-  });
-  trailBtn.addEventListener("click", function () {
-    gameState.trailOn = !gameState.trailOn;
-    trailBtn.classList.toggle("on", gameState.trailOn);
-    if (!gameState.trailOn) trail.length = 0;
   });
   document.getElementById("statsBtn").addEventListener("click", function () {
     runStatsChunked();

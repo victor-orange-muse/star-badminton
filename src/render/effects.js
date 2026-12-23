@@ -1,3 +1,4 @@
+import { drawFlight } from "./flight.js";
 import { TUNING } from "../game/config/defaults.js";
 import { contextOf, evaluateContact } from "../game/contact.js";
 import { clamp, rand } from "../game/math.js";
@@ -86,6 +87,7 @@ function drawFxOverlay() {
     c.fillText(f.text, f.x, f.y);
   });
   c.globalAlpha = 1;
+  drawFlight(c);
 }
 
 const chargeEffect = {};

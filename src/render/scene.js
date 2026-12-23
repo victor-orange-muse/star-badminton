@@ -180,7 +180,7 @@ function draw() {
     view3.shuttleShadow.material.opacity = clamp(0.46 - ball.z * 0.07, 0.16, 0.46);
   }
   // 落点环：来球朝谁就亮在谁半场；出界预判变红
-  var showLand = gameState.state === "rally" && gameState.shot; // 下网也显示落点(网根红圈)：旧版 fault=net 直接藏圈，AI吊球像没落点
+  var showLand = gameState.landingOn && gameState.state === "rally" && gameState.shot; // 下网也显示落点(网根红圈)：旧版 fault=net 直接藏圈，AI吊球像没落点
   view3.landRing.visible = !!showLand;
   view3.landBeam.visible = !!showLand && gameState.shot.hitter === "cpu";
   if (showLand) {
@@ -254,7 +254,7 @@ function draw() {
     sp.visible = true;
     sp.position.set(tp.x, tp.z, tp.y);
     var age = clamp(tp.life / 0.3, 0, 1);
-    sp.material.opacity = 0.65 * (1 - age);
+    sp.material.opacity = 0.35 * (1 - age);
     sp.material.color.set(tp.hot ? "#ff7a3a" : tp.color || "#ffffff");
     var ss = (tp.hot ? 0.34 : 0.24) * (1 - age * 0.55);
     sp.scale.set(ss, ss, 1);

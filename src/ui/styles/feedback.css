@@ -1,0 +1,58 @@
+.hud .side .name {
+  position: relative;
+}
+.hud[data-server="you"] .you .name:after,
+.hud[data-server="cpu"] .cpu .name:after {
+  content: "发";
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  top: 100%;
+  font: 900 10px/13px system-ui;
+  color: #211637;
+  background: #ffdc62;
+  border-radius: 6px;
+  padding: 0 4px;
+}
+.hud[data-server="you"] .you .name,
+.hud[data-server="cpu"] .cpu .name {
+  margin-bottom: 12px;
+}
+.hud .mid #matchGoal.match-point {
+  color: #ffe889;
+  text-shadow: 0 0 8px #ff843f88;
+}
+#smashSpeed:not([hidden]) {
+  display: block;
+  color: #ffcd75;
+  font: bold 12px system-ui;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .match-point {
+    animation: matchPoint 0.45s ease-out;
+  }
+  #smashSpeed:not([hidden]) {
+    animation: matchPoint 0.22s ease-out;
+  }
+  @keyframes matchPoint {
+    from {
+      opacity: 0.45;
+      transform: translateY(4px);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+}
+@media (orientation: portrait) {
+  .wrap .velocity:has(#smashSpeed:not([hidden])) {
+    bottom: auto;
+    top: 42px;
+  }
+}
+
+#smashSpeed:not([hidden]) + #spNow::before {
+  content: "当前 ";
+  font-size: 11px;
+}

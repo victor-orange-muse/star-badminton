@@ -19,6 +19,7 @@ gameState.lastPointReason = "无";
 gameState.paused = false;
 gameState.timeScale = 1;
 gameState.stepOnce = false;
+gameState.landingOn = true;
 gameState.trailOn = true; // 机位固定：无飞行中变焦（Victor 决定删除动态视角，手动滑杆/预设保留）
 gameState.fps = 60;
 gameState.lastShot = null;

@@ -101,6 +101,12 @@ test("离线单文件与 Vite 开发版行为一致", { timeout: 60000 }, async 
         document.dispatchEvent(new Event("visibilitychange"));
         delete document.hidden;
       });
+      for (const selector of ["#landingBtn", "#trailBtn"]) {
+        await p.tap(selector);
+        assert.equal(await p.getAttribute(selector, "aria-pressed"), "false");
+        await p.tap(selector);
+        assert.equal(await p.getAttribute(selector, "aria-pressed"), "true");
+      }
       await p.tap("#editKeys");
       await p.locator("#keyFade").fill("65");
       await p.locator("#keySize").fill("90");
@@ -167,6 +173,35 @@ test("离线单文件与 Vite 开发版行为一致", { timeout: 60000 }, async 
     assert.ok(snapshot.layout[1] > 0 && snapshot.layout[3] > 0 && snapshot.layout[0] < 2000);
     if (url !== versions[2]) {
       await p.setViewportSize({ width: 360, height: 640 });
+      const goals = await p.evaluate(() => {
+        const g = __gameTest;
+        g.setPaused(true);
+        return [
+          [6, 5, "you"],
+          [4, 6, "cpu"],
+          [6, 6, "cpu"],
+          [0, 0, "you"],
+        ].map((args) => {
+          g.forceServe(...args);
+          return [
+            document.querySelector("#matchGoal").textContent,
+            document.querySelector(".hud").dataset.server,
+          ];
+        });
+      });
+      assert.deepEqual(goals, [
+        ["我方赛点", "you"],
+        ["AI 赛点", "cpu"],
+        ["双赛点", "cpu"],
+        ["抢 7 分", "you"],
+      ]);
+      await p.evaluate(() => {
+        __gameTest.scenario("defense-block");
+        __gameTest.setPaused(true);
+        __gameTest.step(0.1);
+      });
+      await p.waitForSelector("#smashSpeed");
+      assert.match(await p.textContent("#smashSpeed"), /初速 [0-9]+ km\/h/);
       const results = await p.evaluate(() => {
         const g = window.__gameTest;
         const rows = [];

@@ -1,4 +1,5 @@
 import { chargeCap, pressElapsed } from "../../game/actions.js";
+import { updateFeedback } from "./feedback.js";
 import { speedKmhOf } from "../../game/config/defaults.js";
 import { KEYMAP } from "../../game/config/shotTypes.js";
 import { contextOf } from "../../game/contact.js";
@@ -64,7 +65,7 @@ function updateSpeedPanel() {
   }
   var live = gameState.state === "rally" && gameState.shot === s;
   var nowSpeed =
-    live && s.path ? speedKmhOf(trajectoryPoint(s, clamp(s.t, 0, 1)).speed) : s.speedArrival || 0; // 实时面板=画面合速度×3.6
+    live && s.path ? speedKmhOf(trajectoryPoint(s, clamp(s.t, 0, 1)).speed) : 0; // 实时面板=画面合速度×3.6
   spSet("spNow", String(Math.round(nowSpeed)));
   spSet(
     "spShot",
@@ -84,7 +85,7 @@ function updateSpeedPanel() {
 }
 function updateHud() {
   updateSpeedPanel();
-  setTxt(el.matchGoal, gameState.scenario ? "练习模式" : "抢 7 分");
+  updateFeedback();
   setTxt(el.scoreYou, String(gameState.scoreYou));
   setTxt(el.scoreCpu, String(gameState.scoreCpu));
   setTxt(el.chipRally, gameState.rally + " 拍");

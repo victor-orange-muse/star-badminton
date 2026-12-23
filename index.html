@@ -1540,6 +1540,65 @@ body .wrap {
   }
 }
 
+.hud .side .name {
+  position: relative;
+}
+.hud[data-server="you"] .you .name:after,
+.hud[data-server="cpu"] .cpu .name:after {
+  content: "发";
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  top: 100%;
+  font: 900 10px/13px system-ui;
+  color: #211637;
+  background: #ffdc62;
+  border-radius: 6px;
+  padding: 0 4px;
+}
+.hud[data-server="you"] .you .name,
+.hud[data-server="cpu"] .cpu .name {
+  margin-bottom: 12px;
+}
+.hud .mid #matchGoal.match-point {
+  color: #ffe889;
+  text-shadow: 0 0 8px #ff843f88;
+}
+#smashSpeed:not([hidden]) {
+  display: block;
+  color: #ffcd75;
+  font: bold 12px system-ui;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .match-point {
+    animation: matchPoint 0.45s ease-out;
+  }
+  #smashSpeed:not([hidden]) {
+    animation: matchPoint 0.22s ease-out;
+  }
+  @keyframes matchPoint {
+    from {
+      opacity: 0.45;
+      transform: translateY(4px);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+}
+@media (orientation: portrait) {
+  .wrap .velocity:has(#smashSpeed:not([hidden])) {
+    bottom: auto;
+    top: 42px;
+  }
+}
+
+#smashSpeed:not([hidden]) + #spNow::before {
+  content: "当前 ";
+  font-size: 11px;
+}
+
 </style>
 </head>
 <body>
@@ -1726,7 +1785,7 @@ body .wrap {
 <div hidden id="tip34"></div><div class="serve-tip" id="serveTip"></div>
 <div class="banner" id="banner"></div>
 <span class="chip" id="chipDuel" hidden>斗网</span>
-<div class="velocity"><b id="spNow">0</b> km/h</div>
+<div class="velocity"><strong id="smashSpeed" hidden></strong><b id="spNow">0</b> km/h</div>
 
 <div class="overlay" id="overOverlay" hidden>
   <section class="report" aria-labelledby="overTitle">
@@ -1851,7 +1910,7 @@ body .wrap {
 <button class="scen-btn speed-btn" data-speed="0.25" type="button">0.25x</button>
 <button class="scen-btn speed-btn" data-speed="0.5" type="button">0.5x</button>
 <button class="scen-btn speed-btn on" data-speed="1" type="button">1x</button>
-<button class="scen-btn on" id="trailBtn" type="button">轨迹残影</button>
+
 </div>
 
 <h3>自动统计（模型采样，仅作参考）</h3>
@@ -1922,6 +1981,10 @@ body .wrap {
 <button class="tool-btn" id="devBtn" type="button" aria-expanded="false">测试模式</button>
 </div>
 
+<div class="toolbar" aria-label="比赛视觉反馈">
+<button class="tool-btn" id="trailBtn">飞行拖尾</button>
+<button class="tool-btn" id="landingBtn">落点预判</button>
+</div>
 <h3>训练与复盘</h3>
 <div id="lab"><button data-drill="deep-clear">后场高远</button><button data-drill="flat-clear">后场平高</button><button id="strike35">突击与反制</button><button data-drill="net-shot">网前小球</button><button id="hub34">反手战术</button><button data-drill="">七分对局</button><button id="open32">物理实验室</button><button id="bet32">AI · 自动</button><button id="open33">击球复盘</button><button id="focus33">定点练习</button></div>
 <details><summary>操作说明与击球数据</summary>
@@ -2344,6 +2407,7 @@ body .wrap {
   gameState.paused = false;
   gameState.timeScale = 1;
   gameState.stepOnce = false;
+  gameState.landingOn = true;
   gameState.trailOn = true;
   gameState.fps = 60;
   gameState.lastShot = null;
@@ -3804,10 +3868,10 @@ body .wrap {
     trajCache.set(key, table);
     return { table, K, g, mode, target: targetQ, alpha: alphaQ, fallback: netFallback };
   }
-  function travelTime(dist, speed, accel) {
+  function travelTime(dist, speed2, accel) {
     if (dist <= 0.02) return 0;
-    var tAcc = speed / accel, dAcc = 0.5 * accel * tAcc * tAcc;
-    return dist <= dAcc ? Math.sqrt(2 * dist / accel) : tAcc + (dist - dAcc) / speed;
+    var tAcc = speed2 / accel, dAcc = 0.5 * accel * tAcc * tAcc;
+    return dist <= dAcc ? Math.sqrt(2 * dist / accel) : tAcc + (dist - dAcc) / speed2;
   }
   const memory32 = [];
   const playback = {};
@@ -3951,7 +4015,7 @@ body .wrap {
       push: 1.21,
       drive: 1.12
     }[type] || 1.05);
-    const speed = aiSpeedNow(), standing = reachOf(cpu), step = 0.012;
+    const speed2 = aiSpeedNow(), standing = reachOf(cpu), step = 0.012;
     let best = null, rank = -1e6;
     const bias = v.noise * (0.42 + 0.9 * Math.max(0, 0.5 - v.clock));
     for (let i = 1; i <= 200 && z > 0.035; i++) {
@@ -3971,7 +4035,7 @@ body .wrap {
       );
       const off373 = fast ? 0.42 : short ? 0.08 : type === "net" || type === "drop" && y > -1.6 ? 0.26 : 0;
       const sx = clamp$1(x + bias - clamp$1(x - cpu.x, -off373, off373), -2.82, 2.82), dist = Math.hypot(sx - cpu.x, sy - cpu.y);
-      const slack = t - travelTime(Math.max(0, dist - (fast ? 0.95 : 0.48)), speed, motionConfig.MOVE_ACCEL);
+      const slack = t - travelTime(Math.max(0, dist - (fast ? 0.95 : 0.48)), speed2, motionConfig.MOVE_ACCEL);
       const jump = z > standing + 0.05;
       if (jump && !(v.jumped || !short && sy > -5.7 && t > 0.23 && slack > 0.105 && vz < 0)) continue;
       const score = (fast ? -Math.abs(z - 1.02) * 0.65 : z * 0.9) - t * 0.45 - dist * 0.09 + Math.min(0.09, slack) * 2.6 + Math.min(0, slack) * 12 - (short ? Math.abs(z - 1.12) : 0);
@@ -4861,7 +4925,7 @@ body .wrap {
     var dirToNet = isPlayer ? -1 : 1;
     var rel = (point33.y - actor.y) * dirToNet;
     var dxy = dist2(point33.x, point33.y, actor.x, actor.y);
-    var speed = Math.sqrt(actor.vx * actor.vx + actor.vy * actor.vy);
+    var speed2 = Math.sqrt(actor.vx * actor.vx + actor.vy * actor.vy);
     var back = Math.abs(actor.y) > 2.45;
     var idealZ = back ? reachOf(actor) + Math.min(jumpHeightOf(actor), 0.28) - 0.04 : 1.72;
     var zScore = clamp$1(1 - Math.abs(point33.z - idealZ) / (back ? 1.85 : 1.3), 0, 1);
@@ -4873,7 +4937,7 @@ body .wrap {
     var posture = postureOf(dx, rel);
     var relScore = rel >= 0.05 && rel <= 0.9 ? 1 : rel > 0.9 ? clamp$1(1 - (rel - 0.9) / 1.1, 0.3, 1) : clamp$1(1 + rel / 1.35, 0.08, 1);
     var distScore = clamp$1(1 - dxy / (1.35 * reachMulOf(dx, rel)), 0, 1);
-    var balScore = clamp$1(1 - speed / 13, 0.35, 1) * (actor.recover > 0.12 ? 0.72 : 1) * ((actor.stunT || 0) > 0 ? 0.62 : 1) * (0.4 + 0.6 * clamp$1(actor.balance === void 0 ? 1 : actor.balance, 0, 1));
+    var balScore = clamp$1(1 - speed2 / 13, 0.35, 1) * (actor.recover > 0.12 ? 0.72 : 1) * ((actor.stunT || 0) > 0 ? 0.62 : 1) * (0.4 + 0.6 * clamp$1(actor.balance === void 0 ? 1 : actor.balance, 0, 1));
     var score = clamp$1(zScore * 0.32 + relScore * 0.27 + distScore * 0.19 + balScore * 0.22, 0, 1);
     score = clamp$1(score - posture.sideAmt * 0.09 - posture.behindAmt * 0.12, 0, 1);
     const round30 = handDetail === "头顶正手";
@@ -4929,7 +4993,7 @@ body .wrap {
       posLabel,
       hLabel,
       timing,
-      speed,
+      speed: speed2,
       hand,
       handDetail,
       balance: actor.balance,
@@ -6699,7 +6763,7 @@ body .wrap {
       angle: avg(angles)
     };
   }
-  function simulateReceive(type, laneX, reaction, speed, reachR, accel) {
+  function simulateReceive(type, laneX, reaction, speed2, reachR, accel) {
     accel = accel || motionConfig.PLAYER_ACCEL;
     var def = SHOT_DEFS[type];
     var ORIGIN = {
@@ -6744,7 +6808,7 @@ body .wrap {
     for (var t = 0; t <= shotSim.dur; t += dt) {
       if (t >= reaction) {
         var dx = tx - px, dy = ty - py, d = Math.sqrt(dx * dx + dy * dy);
-        var want = d > 0.02 ? Math.min(speed, d / dt) : 0;
+        var want = d > 0.02 ? Math.min(speed2, d / dt) : 0;
         var wvx = d > 0.02 ? dx / d * want : 0, wvy = d > 0.02 ? dy / d * want : 0;
         var _dvx = wvx - vx, _dvy = wvy - vy, _dv = Math.sqrt(_dvx * _dvx + _dvy * _dvy), _dm = accel * dt;
         if (_dv > _dm && _dv > 0) {
@@ -6771,7 +6835,7 @@ body .wrap {
       runDist: dist2(0, 3.55, tx, ty)
     };
   }
-  function cornerReturnTime(speed, accel) {
+  function cornerReturnTime(speed2, accel) {
     accel = accel || motionConfig.PLAYER_ACCEL;
     var worst = 0;
     [
@@ -6780,8 +6844,8 @@ body .wrap {
       [-1.95, 0.85],
       [1.95, 0.85]
     ].forEach(function(c) {
-      var d = dist2(c[0], c[1], 0, 3.55), tAcc = speed / accel, dAcc = 0.5 * accel * tAcc * tAcc;
-      var t = d <= dAcc ? Math.sqrt(2 * d / accel) : tAcc + (d - dAcc) / speed;
+      var d = dist2(c[0], c[1], 0, 3.55), tAcc = speed2 / accel, dAcc = 0.5 * accel * tAcc * tAcc;
+      var t = d <= dAcc ? Math.sqrt(2 * d / accel) : tAcc + (d - dAcc) / speed2;
       if (t > worst) worst = t;
     });
     return worst;
@@ -9664,14 +9728,73 @@ body .wrap {
   function emitMatchEvent(type, detail = {}) {
     target.dispatchEvent(new CustomEvent(type, { detail: Object.freeze(detail) }));
   }
+  function drawFlight(c) {
+    const shot = gameState.shot;
+    if (!ball.visible || gameState.state !== "rally" || !shot?.path) return;
+    const smash = shot.type === "smash";
+    const color = smash ? "#ff823d" : "#71faff";
+    const head = proj(ball.x, ball.y, ball.z);
+    const r = Math.max(4, Math.min(7, view3.H / 95));
+    c.save();
+    c.lineCap = "round";
+    if (gameState.trailOn && !reducedMotion && shot.dur > 0) {
+      const span = Math.min(shot.t, (smash ? 0.115 : 0.085) / shot.dur);
+      let prev = head;
+      for (let i = 1; i <= 8; i++) {
+        const p = trajectoryPoint(shot, shot.t - span * i / 8);
+        const next = proj(p.x, p.y, p.z);
+        const weight = (9 - i) / 8;
+        c.beginPath();
+        c.moveTo(prev.x, prev.y);
+        c.lineTo(next.x, next.y);
+        c.strokeStyle = color;
+        c.globalAlpha = 0.85 * weight;
+        c.lineWidth = r * weight * (smash ? 2.6 : 1.7);
+        c.stroke();
+        c.strokeStyle = "#fff";
+        c.lineWidth *= 0.4;
+        c.stroke();
+        prev = next;
+      }
+    }
+    const elapsed = shot.t * shot.dur;
+    if (smash && elapsed < 0.16 && !reducedMotion) {
+      const origin = trajectoryPoint(shot, 0);
+      const p = proj(origin.x, origin.y, origin.z);
+      c.globalAlpha = 1 - elapsed / 0.16;
+      c.strokeStyle = "#ffce64";
+      c.lineWidth = 2;
+      for (let i = 0; i < 8; i++) {
+        const angle = i * Math.PI / 4;
+        const dx = Math.cos(angle), dy = Math.sin(angle);
+        const d = 5 + elapsed * 110;
+        c.beginPath();
+        c.moveTo(p.x + d * dx, p.y + d * dy);
+        c.lineTo(p.x + (d + 8) * dx, p.y + (d + 8) * dy);
+        c.stroke();
+      }
+    }
+    c.globalAlpha = 1;
+    c.beginPath();
+    c.arc(head.x, head.y, r, 0, 2 * Math.PI);
+    c.strokeStyle = "#171134";
+    c.lineWidth = 4;
+    c.stroke();
+    c.strokeStyle = color;
+    c.lineWidth = 2;
+    c.stroke();
+    c.fillStyle = "#fff";
+    c.fill();
+    c.restore();
+  }
   function addFloat(x, y, z, text, color, size) {
     var p = proj(x, y, z);
     floats.push({ x: p.x, y: p.y, text, color, size: size || 28, life: 0, max: 1 });
   }
-  function burst(x, y, z, color, n, speed) {
+  function burst(x, y, z, color, n, speed2) {
     var p = proj(x, y, z);
     for (var i = 0; i < n; i++) {
-      var a = Math.random() * 6.283, sp = rand(0.3, 1) * (speed || 220);
+      var a = Math.random() * 6.283, sp = rand(0.3, 1) * (speed2 || 220);
       particles.push({
         x: p.x,
         y: p.y,
@@ -9727,6 +9850,7 @@ body .wrap {
       c.fillText(f.text, f.x, f.y);
     });
     c.globalAlpha = 1;
+    drawFlight(c);
   }
   const chargeEffect = {};
   chargeEffect.ring29 = null;
@@ -9785,6 +9909,67 @@ body .wrap {
     }
     c.restore();
   }
+  const hud = document.querySelector(".hud");
+  const speed = document.getElementById("smashSpeed");
+  function initFeedback() {
+    for (const [id, key, label] of [
+      ["trailBtn", "trailOn", "飞行拖尾"],
+      ["landingBtn", "landingOn", "落点预判"]
+    ]) {
+      let sync = function() {
+        const enabled = gameState[key];
+        button.classList.toggle("on", enabled);
+        button.setAttribute("aria-pressed", String(enabled));
+        button.textContent = label + (enabled ? " · 开" : " · 关");
+      };
+      const button = document.getElementById(id);
+      const storage = "star.visual." + key;
+      try {
+        gameState[key] = localStorage.getItem(storage) !== "false";
+      } catch {
+      }
+      sync();
+      button.onclick = () => {
+        gameState[key] = !gameState[key];
+        if (!gameState.trailOn) trail.length = 0;
+        sync();
+        try {
+          localStorage.setItem(storage, String(gameState[key]));
+        } catch {
+        }
+      };
+    }
+    onMatchEvent("point", ({ winner }) => {
+      if (reducedMotion) return;
+      const score = winner === "you" ? el.scoreYou : el.scoreCpu;
+      score.animate?.(
+        [{ transform: "scale(1)" }, { transform: "scale(1.45)", color: "#fff" }, { transform: "scale(1)" }],
+        { duration: 440 }
+      );
+    });
+  }
+  let speedUntil = 0;
+  let speedScenario;
+  function updateFeedback() {
+    const { scoreYou, scoreCpu, server, scenario, state, shot } = gameState;
+    const high = Math.max(scoreYou, scoreCpu);
+    const matchPoint = !scenario && high === WIN_SCORE - 1;
+    const label = scenario ? "练习模式" : matchPoint ? scoreYou === scoreCpu ? "双赛点" : scoreYou > scoreCpu ? "我方赛点" : "AI 赛点" : "抢 " + WIN_SCORE + " 分";
+    if (el.matchGoal.textContent !== label) el.matchGoal.textContent = label;
+    el.matchGoal.classList.toggle("match-point", matchPoint);
+    const serving = !scenario && high < WIN_SCORE ? server : "";
+    if (hud.dataset.server !== serving) hud.dataset.server = serving;
+    const smash = state === "rally" && shot?.type === "smash";
+    if (state !== "rally" && state !== "pointEnd" || speedScenario !== scenario) speedUntil = 0;
+    if (smash) {
+      speedScenario = scenario;
+      speedUntil = gameState.timeNow + 1;
+      const text = (shot.hitter === "you" ? "我方" : "AI") + "杀球 · 初速 " + Math.round(shot.speedKmh) + " km/h";
+      if (speed.textContent !== text) speed.textContent = text;
+    }
+    const hidden = gameState.timeNow >= speedUntil;
+    if (speed.hidden !== hidden) speed.hidden = hidden;
+  }
   function showBanner(text, color) {
     el.banner.textContent = text;
     el.banner.style.color = color || "#ffd23f";
@@ -9837,7 +10022,7 @@ body .wrap {
       return;
     }
     var live = gameState.state === "rally" && gameState.shot === s;
-    var nowSpeed = live && s.path ? speedKmhOf(trajectoryPoint(s, clamp$1(s.t, 0, 1)).speed) : s.speedArrival || 0;
+    var nowSpeed = live && s.path ? speedKmhOf(trajectoryPoint(s, clamp$1(s.t, 0, 1)).speed) : 0;
     spSet("spNow", String(Math.round(nowSpeed)));
     spSet(
       "spShot",
@@ -9857,7 +10042,7 @@ body .wrap {
   }
   function updateHud() {
     updateSpeedPanel();
-    setTxt(el.matchGoal, gameState.scenario ? "练习模式" : "抢 7 分");
+    updateFeedback();
     setTxt(el.scoreYou, String(gameState.scoreYou));
     setTxt(el.scoreCpu, String(gameState.scoreCpu));
     setTxt(el.chipRally, gameState.rally + " 拍");
@@ -11245,7 +11430,6 @@ body .wrap {
   var devPanel = document.getElementById("devPanel"), devBtn = document.getElementById("devBtn");
   var scenarioRow = document.getElementById("scenarioRow");
   var pauseBtn = document.getElementById("pauseBtn");
-  var trailBtn = document.getElementById("trailBtn");
   var slidersBox = document.getElementById("sliders"), paramText = document.getElementById("paramText"), sliderEls = {};
   function refreshParamText() {
     paramText.value = "星星对打调参：" + paramString();
@@ -11292,11 +11476,6 @@ body .wrap {
           x.classList.toggle("on", x === b);
         });
       });
-    });
-    trailBtn.addEventListener("click", function() {
-      gameState.trailOn = !gameState.trailOn;
-      trailBtn.classList.toggle("on", gameState.trailOn);
-      if (!gameState.trailOn) trail.length = 0;
     });
     document.getElementById("statsBtn").addEventListener("click", function() {
       runStatsChunked();
@@ -13733,7 +13912,7 @@ body .wrap {
     }
     m.root.position.set(a.x, 0, a.y);
     m.root.rotation.y = me ? Math.PI : 0;
-    const jump = jumpHeightOf(a), air = sstep(0, 0.23, jump), speed = Math.hypot(a.vx, a.vy), run = sstep(0.15, 4, speed) * (1 - air);
+    const jump = jumpHeightOf(a), air = sstep(0, 0.23, jump), speed2 = Math.hypot(a.vx, a.vy), run = sstep(0.15, 4, speed2) * (1 - air);
     const mirror = a.left372 ? -1 : 1;
     const facing = V(mirror * sign * a.vx, 0, sign * a.vy).normalize(), phase = gameState.timeNow * 15;
     const receiving = gameState.shot && gameState.shot.hitter === "cpu" === me;
@@ -14344,7 +14523,7 @@ body .wrap {
       view3.shuttleShadow.scale.set(shS, shS, 1);
       view3.shuttleShadow.material.opacity = clamp$1(0.46 - ball.z * 0.07, 0.16, 0.46);
     }
-    var showLand = gameState.state === "rally" && gameState.shot;
+    var showLand = gameState.landingOn && gameState.state === "rally" && gameState.shot;
     view3.landRing.visible = !!showLand;
     view3.landBeam.visible = !!showLand && gameState.shot.hitter === "cpu";
     if (showLand) {
@@ -14400,7 +14579,7 @@ body .wrap {
       sp.visible = true;
       sp.position.set(tp.x, tp.z, tp.y);
       var age = clamp$1(tp.life / 0.3, 0, 1);
-      sp.material.opacity = 0.65 * (1 - age);
+      sp.material.opacity = 0.35 * (1 - age);
       sp.material.color.set(tp.hot ? "#ff7a3a" : tp.color || "#ffffff");
       var ss = (tp.hot ? 0.34 : 0.24) * (1 - age * 0.55);
       sp.scale.set(ss, ss, 1);
@@ -14418,11 +14597,11 @@ body .wrap {
     motionConfig.MOVE_ACCEL = motionConfig.PLAYER_ACCEL = motionConfig.AI_ACCEL = TUNING.hopAccel = motionConfig.quick28 ? 82 : 44;
     motionConfig.MOVE_BRAKE = motionConfig.quick28 ? 132 : 68;
     motionConfig.MOVE_SPEED = motionConfig.params.aiSpeed = motionConfig.params.playerSpeed = motionConfig.fast28 ? 5.45 : 4.85;
-    const turn = document.getElementById("turn28"), speed = document.getElementById("speed28");
+    const turn = document.getElementById("turn28"), speed2 = document.getElementById("speed28");
     turn.setAttribute("aria-pressed", String(motionConfig.quick28));
-    speed.setAttribute("aria-pressed", String(motionConfig.fast28));
+    speed2.setAttribute("aria-pressed", String(motionConfig.fast28));
     turn.textContent = "急停与转向 · " + (motionConfig.quick28 ? "快" : "原版");
-    speed.textContent = "跑速 · " + motionConfig.MOVE_SPEED.toFixed(2) + " m/s";
+    speed2.textContent = "跑速 · " + motionConfig.MOVE_SPEED.toFixed(2) + " m/s";
   }
   function initOptions() {
     if (hopBtn)
@@ -15468,6 +15647,7 @@ body .wrap {
   initResult();
   initControls();
   initStart();
+  initFeedback();
   initOptions();
   initPanel();
   initCamera();
