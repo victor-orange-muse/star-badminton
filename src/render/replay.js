@@ -77,13 +77,63 @@ function frameCourt(camera, clip, angle) {
   camera.updateProjectionMatrix();
 }
 
+// Use recorded positions on both sides of t to smooth abrupt direction changes.
+// The same frame must be reproducible when the timeline is scrubbed backwards.
+function follow(camera, clip, t, ball, roots) {
+  const frames = (clip.cameraFrames ??= clip.list.flatMap((shot) => shot.frames));
+  let lo = 0,
+    hi = frames.length;
+  while (lo < hi) {
+    const mid = (lo + hi) >> 1;
+    if (frames[mid][0] < t - 0.15) lo = mid + 1;
+    else hi = mid;
+  }
+  let x = ball.x,
+    y = ball.y,
+    z = ball.z,
+    sum = 1;
+  for (let i = lo; i < frames.length && frames[i][0] < t + 0.15; i++) {
+    const f = frames[i],
+      w = 1 - Math.abs(f[0] - t) / 0.15;
+    sum += w;
+    x += w * f[6];
+    y += w * f[2];
+    z += w * f[1];
+  }
+  x = (0.7 * x) / sum + 0.3 * ball.x;
+  y = (0.7 * y) / sum + 0.3 * ball.y;
+  z = (0.7 * z) / sum + 0.3 * ball.z;
+  const lift = Math.max(0, y - 2);
+  // On narrow screens frame the nearby player as well as the landing spot.
+  const actor = roots[z > 0 ? 0 : 1].position;
+  const weight = Math.max(0, Math.min(0.45, (1 - camera.aspect) * Math.abs(z) * 0.32));
+  x += (actor.x - x) * weight;
+  z += (actor.z - z) * weight;
+  const focusY = 0.53 + y * 0.57;
+  const pull = Math.max(1, 1.18 / camera.aspect);
+  camera.position.set(
+    x + (4.7 + lift * 0.86) * pull,
+    focusY + (1.85 + lift * 1.18) * pull,
+    z + (1.6 + lift * 0.28) * pull,
+  );
+  camera.up.set(0, 1, 0);
+  camera.lookAt(x, focusY, z * 0.86);
+  camera.fov = 40;
+  camera.zoom = 1;
+  camera.updateProjectionMatrix();
+  camera.updateMatrixWorld();
+  const screen = ball.clone().project(camera);
+  camera.zoom = 1 / Math.max(1, Math.abs(screen.x) / 0.83, Math.abs(screen.y) / 0.61);
+  camera.updateProjectionMatrix();
+}
+
 export function renderReplay(ctx, clip, t, v, a, b, angle) {
   const poses = clip.poses;
   const r = (replay ??= makeReplay());
   const { scene, camera, nodes, roots, shuttle, shadow } = r;
   scene.background.copy(view3.scene3.background);
   scene.fog.color.copy(scene.background);
-  r.crowd.visible = r.stands.visible = view3.theme !== "C" && angle !== "side";
+  r.crowd.visible = r.stands.visible = view3.theme !== "C" && angle === "rear";
   let j = 0;
   while (j < poses.length - 1 && poses[j].t < t) j++;
   if (poses.length) {
@@ -104,12 +154,20 @@ export function renderReplay(ctx, clip, t, v, a, b, angle) {
   shadow.position.set(v(6), 0.025, v(1));
   const dir = r.v.set(b[6] - a[6], b[2] - a[2], b[1] - a[1]);
   if (dir.lengthSq() > 0) shuttle.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), dir.normalize());
-  shuttle.scale.setScalar(1.95);
-  if (r.angle !== angle || r.clip !== clip) {
+  const aspect = ctx.canvas.clientWidth / Math.max(ctx.canvas.clientHeight, 1);
+  const resized = camera.aspect !== aspect;
+  camera.aspect = aspect;
+  if (angle === "follow") {
+    follow(camera, clip, t, shuttle.position, roots);
+    r.angle = angle;
+  } else if (resized || r.angle !== angle || r.clip !== clip) {
     frameCourt(camera, clip, angle);
     r.angle = angle;
     r.clip = clip;
   }
+  const scale =
+    (camera.position.distanceTo(shuttle.position) * Math.tan((camera.fov * Math.PI) / 360)) / camera.zoom;
+  shuttle.scale.setScalar(angle === "follow" ? Math.min(2.4, scale * 0.64) : Math.max(1.95, scale * 0.3));
   const renderer = view3.renderer3;
   renderer.render(scene, camera);
   ctx.setTransform(1, 0, 0, 1, 0, 0);

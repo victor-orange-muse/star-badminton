@@ -120,6 +120,7 @@ const replay37 = (() => {
     if (index !== i) {
       if (index >= 0) nav.children[index].classList.remove("active");
       index = i;
+      get("#jumpShot").selectedIndex = i;
       const b = nav.children[i];
       b.classList.add("active");
       nav.scrollTop = b.offsetTop - nav.children[0].offsetTop;
@@ -254,6 +255,7 @@ const replay37 = (() => {
     const chart = value === "chart";
     d.classList.toggle("cinema", !chart);
     get("canvas").height = chart ? 540 : 810;
+    get("canvas").width = chart ? 1440 : Math.min(1920, Math.round((810 * innerWidth) / innerHeight));
     for (const button of d.querySelectorAll("[data-angle]"))
       button.classList.toggle("active", button.dataset.angle === value);
   }
@@ -262,6 +264,12 @@ const replay37 = (() => {
       setAngle(button.dataset.angle);
       paint(pos);
     };
+  window.addEventListener("resize", () => {
+    if (d.open && last && angle !== "chart") {
+      setAngle(angle);
+      paint(pos);
+    }
+  });
   function openClip(clip, title, view, start = 0) {
     last = clip;
     get("strong").textContent = title;
@@ -278,6 +286,12 @@ const replay37 = (() => {
     top = 4;
     bar.max = last.duration;
     nav.replaceChildren();
+    const jump = get("#jumpShot");
+    jump.replaceChildren();
+    jump.onchange = () => {
+      stop();
+      paint(last.list[jump.selectedIndex].start);
+    };
     last.list.forEach((s, i) => {
       for (const f of s.frames) top = Math.max(top, Math.ceil(f[2]));
       const b = document.createElement("button");
@@ -287,19 +301,20 @@ const replay37 = (() => {
         paint(s.start);
       };
       nav.append(b);
+      jump.add(new Option("第 " + (i + 1) + " 拍 · " + s.name, i));
     });
     paint(start);
     play();
   }
   document.getElementById("dev37").onclick = () => openClip(recent, "上一分复盘", "chart");
   document.getElementById("lastReplay").onclick = () =>
-    openClip(recent, "末分慢放", "rear", Math.max(0, (recent?.list.at(-1).start || 0) - 0.65));
+    openClip(recent, "末分慢放", "follow", Math.max(0, (recent?.list.at(-1).start || 0) - 0.65));
   highlight.onclick = () => {
     if (best)
       openClip(
         best.clip,
         "精彩杀球 · " + Math.round(best.speed) + " km/h",
-        "side",
+        "follow",
         Math.max(0, best.start - 0.65),
       );
   };

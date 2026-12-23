@@ -111,41 +111,148 @@
   color: #ffd779;
   padding: 4px;
 }
-@media (max-height: 530px) and (orientation: landscape) {
-  #point37.cinema {
-    width: 98vw;
-    display: grid;
-    grid-template-columns: 1fr 198px;
-    gap: 5px 12px;
+
+#point37:not(.cinema) #jumpShot {
+  display: none;
+}
+#point37.cinema {
+  --gap: clamp(8px, 1.6vw, 24px);
+  width: 100vw;
+  max-width: none;
+  height: 100dvh;
+  max-height: none;
+  inset: 0;
+  margin: 0;
+  border: 0;
+  border-radius: 0;
+  overflow: hidden;
+  padding: 0;
+  background: #061324;
+}
+#point37.cinema canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border-radius: 0;
+  aspect-ratio: auto;
+}
+#point37.cinema header,
+#point37.cinema #angles,
+#point37.cinema footer,
+#point37.cinema input,
+#point37.cinema summary,
+#point37.cinema output {
+  position: absolute;
+  z-index: 1;
+  margin: 0;
+}
+#point37.cinema header {
+  left: 0;
+  top: 0;
+  width: 100%;
+  padding: var(--gap);
+  background: linear-gradient(#061324ed, transparent);
+  pointer-events: none;
+}
+#point37.cinema header button {
+  pointer-events: auto;
+}
+#point37.cinema #angles {
+  top: var(--gap);
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 4px;
+  border-radius: 14px;
+  background: #061324d9;
+}
+#point37.cinema #angles button {
+  flex: none;
+  white-space: nowrap;
+  border: none;
+  background: none;
+  padding: 6px 14px;
+}
+#point37.cinema #angles button.active {
+  background: #82ebd8;
+}
+#point37.cinema output {
+  left: var(--gap);
+  top: calc(var(--gap) + 38px);
+  text-shadow: 0 1px 4px #000;
+}
+#point37.cinema nav {
+  display: none;
+}
+#point37.cinema footer {
+  left: 0;
+  bottom: 0;
+  right: 0;
+  flex-wrap: nowrap;
+  padding: 22px var(--gap) max(12px, env(safe-area-inset-bottom));
+  background: linear-gradient(transparent, #061324ed 32%);
+  gap: 8px;
+}
+#point37.cinema #jumpShot {
+  margin-left: auto;
+  max-width: 30vw;
+}
+#point37.cinema input {
+  left: var(--gap);
+  width: calc(100% - 2 * var(--gap));
+  bottom: calc(40px + max(12px, env(safe-area-inset-bottom)));
+  z-index: 2;
+}
+#point37.cinema summary {
+  right: var(--gap);
+  bottom: calc(65px + max(12px, env(safe-area-inset-bottom)));
+  background: #061324c9;
+  border-radius: 8px;
+  padding: 3px 10px;
+}
+@media (max-width: 850px) {
+  #point37.cinema header strong {
+    font-size: 14px;
   }
-  #point37.cinema:not([open]) {
+  #point37.cinema #angles button,
+  #point37.cinema button {
+    padding: 5px 8px;
+    font-size: 12px;
+  }
+  #point37.cinema footer {
+    gap: 4px;
+    font-size: 12px;
+  }
+  #point37.cinema output {
     display: none;
   }
-  #point37.cinema section:not([hidden]) {
-    display: contents;
+}
+@media (max-width: 650px) {
+  #point37.cinema #angles {
+    top: 48px;
   }
-  #point37.cinema canvas {
-    grid-column: 1;
-    grid-row: 1/7;
-    width: 100%;
-    align-self: center;
+  #point37.cinema footer span {
+    display: none;
   }
-  #point37.cinema #angles:not([hidden]) {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
+  #point37.cinema #jumpShot {
+    max-width: 32vw;
   }
-  #point37.cinema :is(header, output, summary, nav, footer, #angles, input) {
-    grid-column: 2;
-    margin: 0;
-  }
-  #point37.cinema input {
-    grid-column: 1;
-    grid-row: 7;
-  }
-  #point37.cinema nav {
-    max-height: 48px;
+}
+@media (max-height: 480px) {
+  #point37.cinema #angles {
+    top: 6px;
   }
   #point37.cinema header strong {
-    font-size: 13px;
+    visibility: hidden;
+  }
+  #point37.cinema summary {
+    display: none;
+  }
+  #point37.cinema footer {
+    padding-top: 14px;
+    padding-bottom: 5px;
+  }
+  #point37.cinema input {
+    bottom: 37px;
   }
 }
