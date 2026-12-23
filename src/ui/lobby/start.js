@@ -4,7 +4,8 @@ import { clearAtkInput } from "../../game/actions.js";
 import { resetPositions, startMatch } from "../../game/match.js";
 import { resetStep36 } from "../../game/movement.js";
 import { gameState, input, player } from "../../game/state.js";
-import { clear26 } from "../../input/shotPad.js";
+import { resetPointers } from "../../input/controls.js";
+import { clear26, resetTouchStep } from "../../input/shotPad.js";
 import { arrows26 } from "../../input/axis.js";
 import { initBattleScreen, enterBattleScreen, leaveBattleScreen } from "../../platform/battleScreen.js";
 import { initPause } from "../battle/pause.js";
@@ -21,8 +22,8 @@ function syncSound() {
 function clearMovement() {
   arrows26.clear();
   input.keys = {};
-  input.joyX = input.joyY = 0;
-  input.dragTarget = null;
+  resetPointers();
+  resetTouchStep();
   resetStep36(player);
   clear26();
   clearAtkInput();

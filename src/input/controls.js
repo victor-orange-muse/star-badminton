@@ -101,33 +101,58 @@ function canvasToCourt(clientX, clientY) {
 
 var KEY_DIRS = { a: "left", d: "right", w: "up", s: "down" };
 
+function resetJoy() {
+  joyId = null;
+  input.joyX = input.joyY = 0;
+  joyNub.style.transform = "";
+  joy.style.transform = "";
+}
+
+export function resetPointers() {
+  resetJoy();
+  dragId = null;
+  input.dragTarget = null;
+}
+
 function initControls() {
   bindShotButton("btnZ", "z");
   bindShotButton("btnX", "x");
   bindShotButton("btnC", "c");
-  joy.addEventListener("pointerdown", function (e) {
+  const mobile = matchMedia("(orientation: landscape) and (pointer: coarse)");
+  function startJoy(e) {
+    if (joyId !== null || gameState.paused) return;
+    if (mobile.matches && e.pointerType === "touch") {
+      const r = joy.getBoundingClientRect();
+      const x = e.clientX - r.left - r.width / 2;
+      const y = e.clientY - r.top - r.height / 2;
+      const scale = r.width / joy.offsetWidth;
+      joy.style.transform = "translate(" + x / scale + "px," + y / scale + "px)";
+    }
     e.preventDefault();
     ensureAudio();
     joyId = e.pointerId;
     joy.setPointerCapture(joyId);
     joyMove(e);
-  });
+  }
+  joy.addEventListener("pointerdown", startJoy);
+  window.addEventListener("resize", resetPointers);
   joy.addEventListener("pointermove", function (e) {
     if (e.pointerId === joyId) joyMove(e);
   });
-  ["pointerup", "pointercancel"].forEach(function (ev) {
+  ["pointerup", "pointercancel", "lostpointercapture"].forEach(function (ev) {
     joy.addEventListener(ev, function (e) {
       if (e.pointerId === joyId) {
-        joyId = null;
-        input.joyX = 0;
-        input.joyY = 0;
-        joyNub.style.transform = "";
+        resetJoy();
       }
     });
   });
   canvas.addEventListener("pointerdown", function (e) {
     e.preventDefault();
     ensureAudio();
+    if (mobile.matches && e.pointerType === "touch" && e.clientX < innerWidth / 2) {
+      startJoy(e);
+      return;
+    }
     dragId = e.pointerId;
     canvas.setPointerCapture(dragId);
     input.dragTarget = canvasToCourt(e.clientX, e.clientY);
@@ -180,9 +205,7 @@ function initControls() {
   window.addEventListener("blur", function () {
     // 切后台/失焦清掉所有输入，防按键卡住角色自己跑
     input.keys = {};
-    input.joyX = 0;
-    input.joyY = 0;
-    input.dragTarget = null;
+    resetPointers();
     if (player.charging) {
       player.charging = false;
       player.charge = 0;

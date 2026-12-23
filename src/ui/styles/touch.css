@@ -1,0 +1,118 @@
+#editKeys,
+#keyEditor {
+  display: none;
+}
+@media (orientation: landscape) and (pointer: coarse) {
+  #editKeys,
+  .keyTools button {
+    font: bold 13px system-ui;
+    color: #fff;
+    background: #44347c;
+    border: 1px solid #9181d0;
+    border-radius: 12px;
+    min-height: 38px;
+    cursor: pointer;
+  }
+  #editKeys {
+    display: block;
+    width: 100%;
+    margin-bottom: 10px;
+    color: #91ffdc;
+  }
+  #battleMenu.editing {
+    position: fixed;
+    inset: 0;
+    width: 100vw;
+    height: 100dvh;
+    max-width: none;
+    max-height: none;
+    margin: 0;
+    padding: 0;
+    border: none;
+    background: transparent;
+    overflow: hidden;
+    touch-action: none;
+  }
+  #battleMenu.editing::backdrop {
+    background: #10082033;
+  }
+  #battleMenu.editing > :not(#keyEditor) {
+    display: none !important;
+  }
+  #battleMenu.editing #keyEditor {
+    display: block;
+  }
+  .keyTools {
+    position: absolute;
+    top: max(4px, env(safe-area-inset-top));
+    left: 50%;
+    transform: translateX(-50%);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 1vw;
+    padding: 7px 12px;
+    background: #201642;
+    border-radius: 16px;
+    font-size: 12px;
+    white-space: nowrap;
+  }
+  .keyTools input {
+    display: block;
+    width: 18vw;
+    max-width: 160px;
+    margin: 0;
+    accent-color: #79ffda;
+  }
+  #keyTitle {
+    color: #ffdf6b;
+    min-width: 42px;
+  }
+  #keyEditor #saveKeys {
+    background: #ffdb54;
+    color: #201642;
+  }
+  #keyTargets button {
+    position: absolute;
+    background: transparent;
+    border-radius: 50%;
+    outline: 1px dashed #ffffffb0;
+    outline-offset: 1px;
+    border: 0;
+    touch-action: none;
+  }
+  #keyTargets button.chosen {
+    outline: 3px solid #ffe05d;
+    box-shadow: 0 0 14px #ffcc34;
+  }
+  .wrap #rightHand .six,
+  .wrap #step36 {
+    transition:
+      transform 0.08s,
+      filter 0.08s;
+  }
+  .wrap #rightHand .six:is(.down, :active),
+  .wrap #step36:active {
+    transform: scale(0.93);
+    filter: brightness(1.3);
+  }
+  .wrap #pad3 .six.winding29:before,
+  .wrap #feet36 #step36:after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    pointer-events: none;
+    background: conic-gradient(#ffeb79 var(--power29, 0%), transparent 0);
+    mask: radial-gradient(closest-side, transparent 86%, black 89%);
+  }
+  .wrap #feet36 #step36:after {
+    background: conic-gradient(#91ffe7 var(--rest, 0%), transparent 0);
+    mask: none;
+    padding: 4px;
+    mask:
+      linear-gradient(#000 0 0) content-box,
+      linear-gradient(#000 0 0);
+    mask-composite: exclude;
+  }
+}

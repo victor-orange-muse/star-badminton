@@ -1,9 +1,21 @@
+import { initKeyLayout } from "../settings/keyLayout.js";
 import { gameState } from "../../game/state.js";
 import { setCamOpen } from "../settings/camera.js";
 
 export function initPause(clearMovement) {
   const menu = document.getElementById("battleMenu");
   let wasPaused = false;
+  initKeyLayout(menu);
+  document.addEventListener("visibilitychange", () => {
+    if (
+      document.hidden &&
+      !gameState.paused &&
+      !document.querySelector("dialog[open]") &&
+      ["serveWait", "rally", "pointEnd"].includes(gameState.state)
+    ) {
+      document.getElementById("battlePause").click();
+    }
+  });
 
   document.getElementById("battlePause").onclick = () => {
     wasPaused = gameState.paused;
@@ -22,7 +34,8 @@ export function initPause(clearMovement) {
   document.getElementById("resumeBattle").onclick = resume;
   menu.oncancel = (event) => {
     event.preventDefault();
-    resume();
+    if (menu.classList.contains("editing")) document.getElementById("cancelKeys").click();
+    else resume();
   };
   // Restore the original pause state before another dialog captures it.
   menu.addEventListener(

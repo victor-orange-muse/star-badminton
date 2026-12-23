@@ -1,5 +1,15 @@
 <dialog id="battleMenu" aria-labelledby="pauseTitle">
 <header><strong id="pauseTitle">已暂停</strong><button id="resumeBattle" autofocus>继续比赛</button></header>
+<button id="editKeys">自定义横屏键位</button>
+<section id="keyEditor" aria-label="横屏键位编辑">
+<div class="keyTools">
+<strong id="keyTitle">拖动按键</strong>
+<label>大小 <input type="range" id="keySize" min="80" max="135" step="5"></label>
+<label>透明度 <input type="range" id="keyFade" min="35" max="100" step="5"></label>
+<button id="resetKeys">重置</button><button id="cancelKeys">取消</button><button id="saveKeys">保存</button>
+</div>
+<div id="keyTargets"></div>
+</section>
 <!-- include ui/settings/panel.html -->
 <h3>训练与复盘</h3>
 <div id="lab"><button data-drill="deep-clear">后场高远</button><button data-drill="flat-clear">后场平高</button><button id="strike35">突击与反制</button><button data-drill="net-shot">网前小球</button><button id="hub34">反手战术</button><button data-drill="">七分对局</button><button id="open32">物理实验室</button><button id="bet32">AI · 自动</button><button id="open33">击球复盘</button><button id="focus33">定点练习</button></div>

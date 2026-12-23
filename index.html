@@ -1421,6 +1421,125 @@ body .wrap {
   }
 }
 
+#editKeys,
+#keyEditor {
+  display: none;
+}
+@media (orientation: landscape) and (pointer: coarse) {
+  #editKeys,
+  .keyTools button {
+    font: bold 13px system-ui;
+    color: #fff;
+    background: #44347c;
+    border: 1px solid #9181d0;
+    border-radius: 12px;
+    min-height: 38px;
+    cursor: pointer;
+  }
+  #editKeys {
+    display: block;
+    width: 100%;
+    margin-bottom: 10px;
+    color: #91ffdc;
+  }
+  #battleMenu.editing {
+    position: fixed;
+    inset: 0;
+    width: 100vw;
+    height: 100dvh;
+    max-width: none;
+    max-height: none;
+    margin: 0;
+    padding: 0;
+    border: none;
+    background: transparent;
+    overflow: hidden;
+    touch-action: none;
+  }
+  #battleMenu.editing::backdrop {
+    background: #10082033;
+  }
+  #battleMenu.editing > :not(#keyEditor) {
+    display: none !important;
+  }
+  #battleMenu.editing #keyEditor {
+    display: block;
+  }
+  .keyTools {
+    position: absolute;
+    top: max(4px, env(safe-area-inset-top));
+    left: 50%;
+    transform: translateX(-50%);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 1vw;
+    padding: 7px 12px;
+    background: #201642;
+    border-radius: 16px;
+    font-size: 12px;
+    white-space: nowrap;
+  }
+  .keyTools input {
+    display: block;
+    width: 18vw;
+    max-width: 160px;
+    margin: 0;
+    accent-color: #79ffda;
+  }
+  #keyTitle {
+    color: #ffdf6b;
+    min-width: 42px;
+  }
+  #keyEditor #saveKeys {
+    background: #ffdb54;
+    color: #201642;
+  }
+  #keyTargets button {
+    position: absolute;
+    background: transparent;
+    border-radius: 50%;
+    outline: 1px dashed #ffffffb0;
+    outline-offset: 1px;
+    border: 0;
+    touch-action: none;
+  }
+  #keyTargets button.chosen {
+    outline: 3px solid #ffe05d;
+    box-shadow: 0 0 14px #ffcc34;
+  }
+  .wrap #rightHand .six,
+  .wrap #step36 {
+    transition:
+      transform 0.08s,
+      filter 0.08s;
+  }
+  .wrap #rightHand .six:is(.down, :active),
+  .wrap #step36:active {
+    transform: scale(0.93);
+    filter: brightness(1.3);
+  }
+  .wrap #pad3 .six.winding29:before,
+  .wrap #feet36 #step36:after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    pointer-events: none;
+    background: conic-gradient(#ffeb79 var(--power29, 0%), transparent 0);
+    mask: radial-gradient(closest-side, transparent 86%, black 89%);
+  }
+  .wrap #feet36 #step36:after {
+    background: conic-gradient(#91ffe7 var(--rest, 0%), transparent 0);
+    mask: none;
+    padding: 4px;
+    mask:
+      linear-gradient(#000 0 0) content-box,
+      linear-gradient(#000 0 0);
+    mask-composite: exclude;
+  }
+}
+
 </style>
 </head>
 <body>
@@ -1756,6 +1875,16 @@ body .wrap {
 </div>
 <dialog id="battleMenu" aria-labelledby="pauseTitle">
 <header><strong id="pauseTitle">已暂停</strong><button id="resumeBattle" autofocus>继续比赛</button></header>
+<button id="editKeys">自定义横屏键位</button>
+<section id="keyEditor" aria-label="横屏键位编辑">
+<div class="keyTools">
+<strong id="keyTitle">拖动按键</strong>
+<label>大小 <input type="range" id="keySize" min="80" max="135" step="5"></label>
+<label>透明度 <input type="range" id="keyFade" min="35" max="100" step="5"></label>
+<button id="resetKeys">重置</button><button id="cancelKeys">取消</button><button id="saveKeys">保存</button>
+</div>
+<div id="keyTargets"></div>
+</section>
 <section class="cam" id="camPanel" aria-label="视角调节"><div class="cam-head">
 <button class="cam-toggle" id="camToggle" type="button" aria-expanded="true" aria-controls="camBody">
 <span>视角调节 · 自己微调角度</span>
@@ -1805,14 +1934,14 @@ body .wrap {
 <script>
 (function() {
   "use strict";
-  function clamp(v, a, b) {
+  function clamp$1(v, a, b) {
     return v < a ? a : v > b ? b : v;
   }
   function lerp(a, b, t) {
     return a + (b - a) * t;
   }
   function sstep(a, b, x) {
-    var t = clamp((x - a) / (b - a || 1), 0, 1);
+    var t = clamp$1((x - a) / (b - a || 1), 0, 1);
     return t * t * (3 - 2 * t);
   }
   function rand(a, b) {
@@ -2003,7 +2132,7 @@ body .wrap {
     return v * 3.6;
   }
   function hopMultOf(a) {
-    return Math.max(a.bonus36 || 1, 1 + (TUNING.hopMult - 1) * clamp(a.boost || 0, 0, 1));
+    return Math.max(a.bonus36 || 1, 1 + (TUNING.hopMult - 1) * clamp$1(a.boost || 0, 0, 1));
   }
   var SLIDERS = [
     {
@@ -2504,16 +2633,16 @@ body .wrap {
     if (!entry) return { params: p, station };
     var w = entry.weights || {}, kb = entry.kindBias || {};
     AI_FEATURES.forEach(function(f, i) {
-      if (typeof w[f] === "number" && isFinite(w[f])) p[i] = clamp(w[f], -2.4, 2.4);
+      if (typeof w[f] === "number" && isFinite(w[f])) p[i] = clamp$1(w[f], -2.4, 2.4);
     });
     AI_KIND_ORDER.forEach(function(k, j) {
-      if (typeof kb[k] === "number" && isFinite(kb[k])) p[AI_FEATURES.length + j] = clamp(kb[k], -0.95, 0.95);
+      if (typeof kb[k] === "number" && isFinite(kb[k])) p[AI_FEATURES.length + j] = clamp$1(kb[k], -0.95, 0.95);
     });
     if (Array.isArray(entry.station) && entry.station.length >= 3)
       station = [
-        clamp(+entry.station[0] || 0, -0.4, 0.4),
-        clamp(+entry.station[1] || 0, -0.4, 0.4),
-        clamp(+entry.station[2] || 1, 0.4, 1.8)
+        clamp$1(+entry.station[0] || 0, -0.4, 0.4),
+        clamp$1(+entry.station[1] || 0, -0.4, 0.4),
+        clamp$1(+entry.station[2] || 1, 0.4, 1.8)
       ];
     return { params: p, station };
   }
@@ -2754,7 +2883,7 @@ body .wrap {
     if (dirX !== void 0 && dirY !== void 0 && (dirX || dirY)) {
       var dm = Math.sqrt(dirX * dirX + dirY * dirY) || 1, ux = dirX / dm, uy = dirY / dm;
       var along = a.vx * ux + a.vy * uy;
-      var launchSp = clamp(Math.max(0, along) * TUNING.airSpeedRatio, TUNING.hopBasePush, moveSp * TUNING.airSpeedRatio) * TUNING.airDistScale;
+      var launchSp = clamp$1(Math.max(0, along) * TUNING.airSpeedRatio, TUNING.hopBasePush, moveSp * TUNING.airSpeedRatio) * TUNING.airDistScale;
       if (maxDisp) launchSp = Math.min(launchSp, Math.max(0.6, maxDisp / TUNING.jumpDur));
       a.vx = ux * launchSp;
       a.vy = uy * launchSp;
@@ -2780,7 +2909,7 @@ body .wrap {
   function jumpHeightOf(a) {
     if (a.jumpT === void 0 || a.jumpT < 0) return 0;
     var lock = a.jumpLock || { amp: a.jumpAmp || TUNING.jumpAmp, dur: a.jumpDur || TUNING.jumpDur };
-    var u = clamp(a.jumpT / Math.max(0.1, lock.dur), 0, 1);
+    var u = clamp$1(a.jumpT / Math.max(0.1, lock.dur), 0, 1);
     return 4 * lock.amp * u * (1 - u);
   }
   function reachOf(a) {
@@ -2796,8 +2925,8 @@ body .wrap {
   function postureOf(dx, rel) {
     var lateral = Math.abs(dx || 0);
     var sideAmt = sstep(0.5, 1.45, lateral) * (rel > 0.9 ? 0.55 : 1);
-    var bRaw = clamp((-rel - 0.12) / 0.85, 0, 1), behindAmt = bRaw * bRaw * (3 - 2 * bRaw);
-    var power = clamp(1 - 0.2 * sideAmt - 0.3 * behindAmt, 0.52, 1);
+    var bRaw = clamp$1((-rel - 0.12) / 0.85, 0, 1), behindAmt = bRaw * bRaw * (3 - 2 * bRaw);
+    var power = clamp$1(1 - 0.2 * sideAmt - 0.3 * behindAmt, 0.52, 1);
     var label = behindAmt > 0.42 && sideAmt > 0.32 ? "身后侧身" : behindAmt > 0.32 ? "身后" : sideAmt > 0.36 ? "侧身" : "正位";
     return { lateral, sideAmt, behindAmt, power, label };
   }
@@ -2835,7 +2964,7 @@ body .wrap {
     const f = me ? -1 : 1, hand = a.left372 ? -1 : 1;
     const along = ((a.vx || 0) * dx + f * (a.vy || 0) * rel) / d;
     const drive = sstep(0.35, 4.8, along), back = sstep(-0.12, -0.92, rel), across = sstep(0.24, 1.28, dx * f * hand);
-    const ready = clamp((a.balance ?? 1) - 0.6 * (a.recover || 0) - 0.22 * (a.load34 || 0), 0, 1);
+    const ready = clamp$1((a.balance ?? 1) - 0.6 * (a.recover || 0) - 0.22 * (a.load34 || 0), 0, 1);
     const span = (a.height || 1.78) / 1.78;
     const height = 1 - 0.36 * sstep(1.2, 2.15, z) - 0.052 * sstep(0.45, 0.04, z);
     let limit = span * (1.63 + 0.44 * drive + 0.18 * ready - 0.074 * across - 0.07 * back) * height;
@@ -2941,7 +3070,7 @@ body .wrap {
       return false;
     const x = movementAxis27(0), y = movementAxis27(1), m = Math.hypot(x, y);
     const align = m > 0.22 ? ((a.dx36 || 0) * x + (a.dy36 || 0) * y) / m : 0;
-    const drive373 = a.dash36 > 0 ? clamp((a.bonus36 - 1) / 0.61, 0, 1) * sstep(0.38, 0.92, align) * sstep(0.12, 0.89, (a.vx * x + a.vy * y) / (Math.max(m, 0.1) * motionConfig.params.playerSpeed)) : 0;
+    const drive373 = a.dash36 > 0 ? clamp$1((a.bonus36 - 1) / 0.61, 0, 1) * sstep(0.38, 0.92, align) * sstep(0.12, 0.89, (a.vx * x + a.vy * y) / (Math.max(m, 0.1) * motionConfig.params.playerSpeed)) : 0;
     a.dash36 = a.arm36 = 0;
     a.bonus36 = 1;
     a.tap361 = null;
@@ -2968,14 +3097,14 @@ body .wrap {
       a.vy = a.airVy !== void 0 ? a.airVy : a.vy;
       a.x += a.vx * dt;
       a.y += a.vy * dt;
-      var ax2 = clamp(a.x, -3.05, 3.05);
+      var ax2 = clamp$1(a.x, -3.05, 3.05);
       if (ax2 !== a.x) {
         a.x = ax2;
         a.vx = 0;
         a.airVx = 0;
       }
       var ayLo = isPlayer ? 0.32 : -6.9, ayHi = isPlayer ? 6.9 : -0.32;
-      var ay2 = clamp(a.y, ayLo, ayHi);
+      var ay2 = clamp$1(a.y, ayLo, ayHi);
       if (ay2 !== a.y) {
         a.y = ay2;
         a.vy = 0;
@@ -3037,13 +3166,13 @@ body .wrap {
     if (braking && Math.abs(a.vy) < 0.12) a.vy = 0;
     a.x += a.vx * dt;
     a.y += a.vy * dt;
-    var cx2 = clamp(a.x, -3.05, 3.05);
+    var cx2 = clamp$1(a.x, -3.05, 3.05);
     if (cx2 !== a.x) {
       a.x = cx2;
       a.vx = 0;
     }
     var yLo = isPlayer ? 0.32 : -6.9, yHi = isPlayer ? 6.9 : -0.32;
-    var cy2 = clamp(a.y, yLo, yHi);
+    var cy2 = clamp$1(a.y, yLo, yHi);
     if (cy2 !== a.y) {
       a.y = cy2;
       a.vy = 0;
@@ -3054,7 +3183,7 @@ body .wrap {
   function physKFor(type) {
     var K = PHYS.k * (motionConfig.params.dragScale || 1);
     if (type === "smash" || type === "netKill") K *= motionConfig.params.downDragScale || 1;
-    return clamp(K, 0.02, 0.6);
+    return clamp$1(K, 0.02, 0.6);
   }
   function speedAfterDecay(v0, type, seconds) {
     var k = physKFor(type || "clear");
@@ -3453,7 +3582,7 @@ body .wrap {
       if (val < target2) lo = ang;
       else hi = ang;
     }
-    var dt = clamp(best.sim.T / 220, 18e-4, 6e-3);
+    var dt = clamp$1(best.sim.T / 220, 18e-4, 6e-3);
     best.sim = simulateDrag(K, g, z0, best.V, best.ang, netDist, dt, true);
     return best;
   }
@@ -3471,7 +3600,7 @@ body .wrap {
       if (val < target2) lo = ang;
       else hi = ang;
     }
-    var dt = clamp(best.sim.T / 220, 15e-4, 5e-3);
+    var dt = clamp$1(best.sim.T / 220, 15e-4, 5e-3);
     best.sim = simulateDrag(K, g, z0, paceV, best.ang, netDist, dt, true);
     return best;
   }
@@ -3541,11 +3670,11 @@ body .wrap {
         targetQ = q(lerp(targetQ, 1.592, steep38), 5e-3);
         paceQ = q(paceQ * (1 - 0.115 * steep38), 0.5);
       }
-      const limit = point ? clamp(
+      const limit = point ? clamp$1(
         2.72 + 0.74 * (Math.abs(s.fromY) - 2.8) + 0.95 * (3.02 - s.fromZ) + 0.16 * (s.targetDepth - 3.4),
         2.35,
         6.07
-      ) : 6.16 + clamp((s.targetDepth - 3.8) * 0.15, -0.16, 0.26) + (s.passive ? 0.28 : 0);
+      ) : 6.16 + clamp$1((s.targetDepth - 3.8) * 0.15, -0.16, 0.26) + (s.passive ? 0.28 : 0);
       depthLimit29 = q(Math.hypot(s.toX - s.fromX, Math.abs(s.fromY) + limit), 0.1);
       z0Q = q(s.fromZ, 0.025);
       netQ = q(netDist, 0.025);
@@ -3723,10 +3852,10 @@ body .wrap {
         vy *= drag;
         vz = vz * drag - g * h;
       }
-      view.flatY = clamp(y - 0.42, -6.42, -0.68);
-      view.flatX = clamp(x2 + s.bias32, -2.65, 2.65);
+      view.flatY = clamp$1(y - 0.42, -6.42, -0.68);
+      view.flatX = clamp$1(x2 + s.bias32, -2.65, 2.65);
     }
-    const x = clamp(p.x + slope * (-4.65 - p.y) + s.bias32, -2.65, 2.65);
+    const x = clamp$1(p.x + slope * (-4.65 - p.y) + s.bias32, -2.65, 2.65);
     if (!s.seen32) {
       s.seen32 = true;
       cpu.misread = !!side2 && side2 * x < 0.45;
@@ -3766,7 +3895,7 @@ body .wrap {
       noise: rand(-1, 1) * profile.aiNoise,
       base: (motionConfig.params.aiReact + rand(-25, 25)) / 1e3
     };
-    cpu.react = clamp(view.base, 0.17, 0.5);
+    cpu.react = clamp$1(view.base, 0.17, 0.5);
     cpu.defReady = false;
     if (s.type === "flatClear") {
       cpu.react += 0.175 * (cpu.load34 || 0);
@@ -3782,9 +3911,9 @@ body .wrap {
     if (!v.read && v.clock >= 0.055) {
       v.read = true;
       const fast = p.vz < 1 && p.speed > 15;
-      const ready = s.attack35?.ready ?? clamp(0.9 - Math.hypot(cpu.vx, cpu.vy) * 0.07, 0.2, 1);
+      const ready = s.attack35?.ready ?? clamp$1(0.9 - Math.hypot(cpu.vx, cpu.vy) * 0.07, 0.2, 1);
       cpu.defReady = ready > 0.68;
-      v.delay = clamp(
+      v.delay = clamp$1(
         v.base * (fast ? 0.82 - 0.26 * ready : 1) + (s.bet32 ? 0.105 : 0) + (fast ? 0.028 * (1 - ready) : 0),
         fast ? 0.124 : 0.17,
         0.55
@@ -3835,13 +3964,13 @@ body .wrap {
       vz = vz * drag - g * step;
       if (y > -0.12 || z < 0.065 || z > standing + 0.54 || !fast && vz > 1.2 && z > 2) continue;
       if (short && (y > -1.46 || z > 1.62)) continue;
-      const sy = clamp(
+      const sy = clamp$1(
         y - (short ? 0.94 : fast ? 0.52 : type === "net" || type === "drop" && y > -1.6 ? 1.05 : 0.32),
         -6.5,
         fast ? -1.38 : -0.55
       );
       const off373 = fast ? 0.42 : short ? 0.08 : type === "net" || type === "drop" && y > -1.6 ? 0.26 : 0;
-      const sx = clamp(x + bias - clamp(x - cpu.x, -off373, off373), -2.82, 2.82), dist = Math.hypot(sx - cpu.x, sy - cpu.y);
+      const sx = clamp$1(x + bias - clamp$1(x - cpu.x, -off373, off373), -2.82, 2.82), dist = Math.hypot(sx - cpu.x, sy - cpu.y);
       const slack = t - travelTime(Math.max(0, dist - (fast ? 0.95 : 0.48)), speed, motionConfig.MOVE_ACCEL);
       const jump = z > standing + 0.05;
       if (jump && !(v.jumped || !short && sy > -5.7 && t > 0.23 && slack > 0.105 && vz < 0)) continue;
@@ -3858,8 +3987,8 @@ body .wrap {
       cpu.leaveIt = v.outReads >= 2;
       if (!best && p.y < 0 && p.vz < 0 && p.z > 0.05)
         best = {
-          x: clamp(p.x + bias, -2.82, 2.82),
-          y: clamp(p.y - 0.16, -6.5, -0.55),
+          x: clamp$1(p.x + bias, -2.82, 2.82),
+          y: clamp$1(p.y - 0.16, -6.5, -0.55),
           at: v.clock,
           z: p.z,
           jump: false
@@ -3876,7 +4005,7 @@ body .wrap {
   function attack35(s, a, d, c) {
     if (!["smash", "netKill"].includes(s.type)) return;
     const vx = d.vx || 0, vy = d.vy || 0, run = Math.hypot(vx, vy);
-    const ready = clamp(
+    const ready = clamp$1(
       1 - 0.43 * sstep(0.75, 5.3, run) - 0.38 * (1 - (d.balance ?? 1)) - 0.29 * sstep(0.04, 0.52, d.recover || 0) - 0.35 * sstep(0, 0.25, d.stunT || 0) - 0.18 * (d.load34 || 0),
       0,
       1
@@ -3904,17 +4033,17 @@ body .wrap {
   }
   function defend35(s, a, x, y, z) {
     const f = s.attack35, dx = x - f.x, dy = y - f.y, dist = Math.hypot(dx, dy);
-    const wrong = clamp(-(f.vx * dx + f.vy * dy) / Math.max(0.4, dist) / 5.4, 0, 1);
+    const wrong = clamp$1(-(f.vx * dx + f.vy * dy) / Math.max(0.4, dist) / 5.4, 0, 1);
     const elapsed = gameState.timeNow - f.start;
     const prep = 0.126 + 0.085 * (1 - f.ready) + 0.072 * wrong;
     const need = travelTime(Math.max(0, dist - 1.14), motionConfig.params.playerSpeed, motionConfig.MOVE_ACCEL);
     const margin = elapsed - Math.max(f.stun, prep) - need;
-    const reach = clamp(
+    const reach = clamp$1(
       Math.hypot(x - a.x, y - a.y) / reachEllipse(motionConfig.params.hitRadius, x - a.x, y - a.y),
       0,
       1
     );
-    const stress = clamp(
+    const stress = clamp$1(
       0.61 * (1 - sstep(-0.121, 0.059, margin)) + 0.25 * sstep(0.53, 1, reach) + 0.19 * (1 - f.ready) + 0.15 * wrong + 0.12 * (1 - sstep(0.25, 0.85, z)),
       0,
       1
@@ -3962,11 +4091,11 @@ body .wrap {
     var opp = o.opp !== void 0 ? o.opp : 0.62, pressure = o.pressure !== void 0 ? o.pressure : 0.35, control = o.control !== void 0 ? o.control : 0.7;
     var attackOpp = o.intercept || o.incomingHigh || o.z >= 2.05 && cpuDepth <= 4.7 && o.rel > -0.05 && (o.incomingDepth || 9) < 5.2;
     var projX = px + pvx * 0.22, projY = py + pvy * 0.22;
-    var pressEst = clamp(sstep(0.42, 0.92, opp) * 0.85 + 0.14, 0, 1);
+    var pressEst = clamp$1(sstep(0.42, 0.92, opp) * 0.85 + 0.14, 0, 1);
     var cpuSideProx = sstep(0.18, 1.85, Math.abs(cpuX));
     if (lane !== 0 && Math.abs(cpuX) > 0.18 && Math.sign(lane) === Math.sign(cpuX))
-      pressEst = clamp(pressEst + cpuSideProx * 0.62, 0, 1);
-    else if (lane !== 0 && Math.abs(cpuX) > 0.55) pressEst = clamp(pressEst - cpuSideProx * 0.14, 0, 1);
+      pressEst = clamp$1(pressEst + cpuSideProx * 0.62, 0, 1);
+    else if (lane !== 0 && Math.abs(cpuX) > 0.55) pressEst = clamp$1(pressEst - cpuSideProx * 0.14, 0, 1);
     var laneMagEst = type === "net" ? lerp(0.95, 1.85, pressEst) : lerp(1.62, 2.34, pressEst);
     var landX = lane === 0 ? 0 : lane * laneMagEst;
     var flight = K.flight * Math.pow(Math.max(0.4, cpuDepth + K.land) / 11, 0.18) * (1 + 0.05 * Math.abs(landX - cpuX) / 4);
@@ -3979,9 +4108,9 @@ body .wrap {
     var slack = flight - need;
     var risk = K.risk + Math.max(0, laneMagEst - 2.05) * 0.1 + (1 - opp) * 0.07 * K.attack + (type === "net" && control < 0.45 ? 0.05 : 0) + (type === "net" ? (o.netStreak || 0) * 8e-3 : 0);
     var followDepth = K.base + (K.land < 2.4 ? station[1] : station[0]);
-    var followX = clamp(landX * 0.35 + station[2] * (o.playerLaneBias || 0) * 0.3, -1.15, 1.15);
+    var followX = clamp$1(landX * 0.35 + station[2] * (o.playerLaneBias || 0) * 0.3, -1.15, 1.15);
     var recNeed = (def.recover || 0.35) + travelTime(dist2(cpuX, cpuDepth, followX, followDepth), aiSpeedNow(), motionConfig.AI_ACCEL);
-    var recSlack = clamp(flight + 0.35 - recNeed, -0.6, 1.2);
+    var recSlack = clamp$1(flight + 0.35 - recNeed, -0.6, 1.2);
     var oppFit = K.attack * (opp - 0.55) + (1 - K.attack) * (0.55 - opp) * 0.8;
     var fit = 0;
     if (intentKind === "拉开" || intentKind === "调动" || intentKind === "open") {
@@ -4020,8 +4149,8 @@ body .wrap {
     var zone = (K.land < 2 ? 0 : K.land < 4.4 ? 1 : 2) * 3 + (landX < -0.85 ? 0 : landX > 0.85 ? 2 : 1);
     var weakRates = o.playerWeak || null;
     var weakRate = weakRates ? weakRates[zone] || 0.13 : 0.13;
-    var backhand = clamp((-landX - 0.8) / 1.5, 0, 1) * (K.land > 3.5 ? 1 : 0.4);
-    var contactDiff = clamp((1 - K.ease) * 0.7 + backhand * 0.5, 0, 1);
+    var backhand = clamp$1((-landX - 0.8) / 1.5, 0, 1) * (K.land > 3.5 ? 1 : 0.4);
+    var contactDiff = clamp$1((1 - K.ease) * 0.7 + backhand * 0.5, 0, 1);
     var history = o.history || aiTactic.history || [];
     var typeCounts = o.typeCounts || aiTactic.typeCounts || {};
     var totalTyped = 0;
@@ -4031,35 +4160,35 @@ body .wrap {
     for (var hi = Math.max(0, history.length - 3); hi < history.length; hi++)
       if (history[hi] === kind || history[hi] === type) recentCount++;
     var share = totalTyped >= 4 ? (typeCounts[kind] || typeCounts[type] || 0) / totalTyped : 0;
-    var pWeak = clamp(0.55 - 0.85 * slack - 0.35 * K.ease + 0.25 * contactDiff + weakRate * 0.5, 0.02, 0.92);
+    var pWeak = clamp$1(0.55 - 0.85 * slack - 0.35 * K.ease + 0.25 * contactDiff + weakRate * 0.5, 0.02, 0.92);
     var idealFollow = K.land < 1.2 ? 2.45 : K.land < 3.2 ? 2.75 : 3.55;
-    var followAdv = clamp(1 - Math.abs(followDepth - idealFollow) / 2.2, 0, 1);
-    var nextOppEst = clamp(
+    var followAdv = clamp$1(1 - Math.abs(followDepth - idealFollow) / 2.2, 0, 1);
+    var nextOppEst = clamp$1(
       0.42 + 0.38 * pWeak + 0.22 * recSlack + 0.18 * (followAdv - 0.5) - 0.2 * risk,
       0.03,
       0.97
     );
     var prevLane = o.prevLane || 0, prevLand = o.prevLand !== void 0 ? o.prevLand : 3.55, prevFlight = o.prevFlight !== void 0 ? o.prevFlight : 1;
     var laneChange = prevLane === 0 || lane === 0 ? 0.15 : lane !== prevLane ? 1 : -0.45;
-    var setupChange = clamp(
+    var setupChange = clamp$1(
       0.65 * laneChange + 0.55 * Math.min(Math.abs(K.land - prevLand) / 5, 1) - 0.18,
       -0.6,
       1
     );
-    var tempoChange = clamp(Math.abs(flight - prevFlight) / 1.1, 0, 1) * (0.4 + 0.6 * opp);
+    var tempoChange = clamp$1(Math.abs(flight - prevFlight) / 1.1, 0, 1) * (0.4 + 0.6 * opp);
     var crossCost = lane !== 0 && Math.abs(cpuX) > 0.5 && Math.sign(lane) !== Math.sign(cpuX) ? -Math.abs(landX - cpuX) / 5 : 0;
-    var sd = clamp(o.scoreDiff || 0, -6, 6) / 6;
+    var sd = clamp$1(o.scoreDiff || 0, -6, 6) / 6;
     var scorePress = K.attack * -sd + (1 - K.attack) * sd * 0.6;
-    var rallyFinish = K.attack * clamp(((o.rallyLen || 0) - 8) / 14, 0, 1) - (1 - K.attack) * clamp(((o.rallyLen || 0) - 14) / 20, 0, 0.5);
+    var rallyFinish = K.attack * clamp$1(((o.rallyLen || 0) - 8) / 14, 0, 1) - (1 - K.attack) * clamp$1(((o.rallyLen || 0) - 14) / 20, 0, 0.5);
     var edgePress = lane !== 0 ? pressEst * (opp - 0.5) * 2 : -0.2 * (opp - 0.5);
     var controlFit = type === "net" ? (control - 0.55) * 1.6 : type === "lift" ? (0.55 - control) * 1.1 : kind === "dropSlow" ? (control - 0.5) * 0.8 : 0;
     var f = [
       1,
-      -clamp(slack, -0.45, 0.8),
+      -clamp$1(slack, -0.45, 0.8),
       Math.min(dist, 3.5) / 3.5,
       Math.abs(landX - px) / 2.6,
       Math.min(Math.abs(K.land - py) / 4.5, 0.75),
-      clamp(-(pvx * (landX - px) + pvy * (K.land - py)), 0, 4) / 4,
+      clamp$1(-(pvx * (landX - px) + pvy * (K.land - py)), 0, 4) / 4,
       -risk * 4,
       recSlack,
       oppFit,
@@ -4280,38 +4409,38 @@ body .wrap {
     return last;
   }
   function smashKmhFor(power, vertical) {
-    var p = clamp(power || 0, 0, 1);
+    var p = clamp$1(power || 0, 0, 1);
     var kmh = 163 + 267 * Math.pow(p, 1.36);
     if (vertical) kmh += 14 + 18 * p;
     return Math.min(kmh, vertical ? 462 : 430);
   }
   function smashNetTargetFor(power, vertical) {
-    return lerp(1.65, 1.58, clamp(power || 0, 0, 1)) - (vertical ? 0.015 : 0);
+    return lerp(1.65, 1.58, clamp$1(power || 0, 0, 1)) - (vertical ? 0.015 : 0);
   }
   function softPressKmhFor(opp, z0, quality) {
-    var kmh = 108 + 54 * sstep(0.3, 0.85, opp || 0.5) + clamp((z0 || 2.4) - 2.3, -0.5, 0.6) * 16;
+    var kmh = 108 + 54 * sstep(0.3, 0.85, opp || 0.5) + clamp$1((z0 || 2.4) - 2.3, -0.5, 0.6) * 16;
     if (quality === "perfect") kmh += 8;
     else if (quality === "weak") kmh *= 0.9;
-    return clamp(kmh, 102, 178);
+    return clamp$1(kmh, 102, 178);
   }
   function chopDropKmhFor(opp, z0, quality) {
-    var kmh = 86 + 36 * sstep(0.42, 0.88, opp || 0.6) + clamp((z0 || 2.4) - 2.3, -0.4, 0.6) * 12;
+    var kmh = 86 + 36 * sstep(0.42, 0.88, opp || 0.6) + clamp$1((z0 || 2.4) - 2.3, -0.4, 0.6) * 12;
     if (quality === "perfect") kmh += 5;
     else if (quality === "weak") kmh *= 0.92;
-    return clamp(kmh, 82, 130);
+    return clamp$1(kmh, 82, 130);
   }
   function powerOffsetSigma(kmh, quality, opp, passive, intercept) {
-    var f = clamp(((kmh || 0) - 130) / 270, 0, 1);
+    var f = clamp$1(((kmh || 0) - 130) / 270, 0, 1);
     var curve = Math.pow(f, 1.6);
     var qMul = quality === "perfect" ? 0.72 : quality === "weak" ? 1.25 : 1;
-    var sitMul = (1 + clamp(0.55 - (opp === void 0 ? 0.6 : opp), 0, 0.55) * 0.4) * (passive ? 1.12 : 1) * (intercept ? 0.88 : 1);
+    var sitMul = (1 + clamp$1(0.55 - (opp === void 0 ? 0.6 : opp), 0, 0.55) * 0.4) * (passive ? 1.12 : 1) * (intercept ? 0.88 : 1);
     return { f, x: (0.03 + 0.24 * curve) * qMul * sitMul, y: (0.045 + 0.28 * curve) * qMul * sitMul };
   }
   function netKillKmhFor(z0, depth, opp) {
-    return clamp(46 + Math.max(0, z0 - 1.62) * 150 + (opp || 0.5) * 24 + depth * 4, 52, 152);
+    return clamp$1(46 + Math.max(0, z0 - 1.62) * 150 + (opp || 0.5) * 24 + depth * 4, 52, 152);
   }
   function netKillNetTargetFor(z0, opp) {
-    return clamp(1.64 - sstep(0.45, 0.95, opp || 0.5) * 0.05 - Math.max(0, z0 - 1.9) * 0.03, 1.58, 1.67);
+    return clamp$1(1.64 - sstep(0.45, 0.95, opp || 0.5) * 0.05 - Math.max(0, z0 - 1.9) * 0.03, 1.58, 1.67);
   }
   var ORIGIN_DEPTH = {
     clear: 5,
@@ -4351,16 +4480,16 @@ body .wrap {
         }
       }
     }
-    var scale = isSpeed || landShort ? 1 : clamp(range / Math.max(0.1, table.land), 0.8, 1.15);
+    var scale = isSpeed || landShort ? 1 : clamp$1(range / Math.max(0.1, table.land), 0.8, 1.15);
     if (!isSpeed && !landShort && Math.abs(range - table.land * scale) > 0.03) {
       landShort = true;
-      scale = clamp(range / Math.max(0.1, table.land), 0.97, 1.03);
+      scale = clamp$1(range / Math.max(0.1, table.land), 0.97, 1.03);
     }
     var landRange = table.land * scale;
     var dz0 = s.fromZ - (table.z0 === void 0 ? s.fromZ : table.z0);
     s.path = table.pts.map(function(pt) {
       var dd = pt.d * scale, hs = pt.hs * scale;
-      var zTaper = dz0 * clamp(1 - dd / Math.max(0.1, landRange), 0, 1);
+      var zTaper = dz0 * clamp$1(1 - dd / Math.max(0.1, landRange), 0, 1);
       return {
         t: pt.t,
         x: s.fromX + ux * dd,
@@ -4492,7 +4621,7 @@ body .wrap {
   }
   function trajectoryPoint(s, t) {
     if (!s.path) buildTrajectory(s);
-    var tt = clamp(t, 0, 1) * (s.dur || 1);
+    var tt = clamp$1(t, 0, 1) * (s.dur || 1);
     var path = s.path, lo = 0, hi = path.length - 1;
     while (lo < hi - 1) {
       var mid = lo + hi >> 1;
@@ -4500,7 +4629,7 @@ body .wrap {
       else hi = mid;
     }
     var a = path[lo], b = path[hi], f = (tt - a.t) / (b.t - a.t || 1);
-    f = clamp(f, 0, 1);
+    f = clamp$1(f, 0, 1);
     return {
       x: lerp(a.x, b.x, f),
       y: lerp(a.y, b.y, f),
@@ -4615,10 +4744,10 @@ body .wrap {
     const h = z - jumpHeightOf(a), shoulder = (a.height || 1.78) * 0.82;
     const rear = dep >= 2.55 && dep - rel > 2.68;
     const travel = Math.hypot(a.vx || 0, a.vy || 0);
-    const retreat = clamp(sign * (a.vy || 0) / 5.45, 0, 1);
-    const sideRun = clamp(-racketSign * (a.vx || 0) / 5.45, 0, 1);
+    const retreat = clamp$1(sign * (a.vy || 0) / 5.45, 0, 1);
+    const sideRun = clamp$1(-racketSign * (a.vx || 0) / 5.45, 0, 1);
     const behind = Math.max(0, -rel);
-    const chase = clamp(
+    const chase = clamp$1(
       0.54 * retreat + 0.24 * sideRun + 0.46 * (a.load34 || 0) + 0.38 * (1 - (a.balance ?? 1)),
       0,
       1
@@ -4638,8 +4767,8 @@ body .wrap {
       else if (left > 0.38) hand = "反手挡接";
     }
     const span = Math.hypot(left, behind);
-    const prep = clamp(
-      0.43 * sstep(0.65, 2.12, h) + 0.25 * (1 - sstep(0.86, 1.55, span)) + 0.18 * clamp(a.balance ?? 1, 0, 1) + 0.14 * (1 - clamp(travel / 6, 0, 1)) - 0.12 * chase - 0.16 * sstep(1.03, 1.42, behind),
+    const prep = clamp$1(
+      0.43 * sstep(0.65, 2.12, h) + 0.25 * (1 - sstep(0.86, 1.55, span)) + 0.18 * clamp$1(a.balance ?? 1, 0, 1) + 0.14 * (1 - clamp$1(travel / 6, 0, 1)) - 0.12 * chase - 0.16 * sstep(1.03, 1.42, behind),
       0,
       1
     );
@@ -4671,7 +4800,7 @@ body .wrap {
     const reach = sstep(0.44, 1.32, c.dxy);
     a.load34 = Math.max(
       a.load34 || 0,
-      clamp(
+      clamp$1(
         (front * 0.77 + wide * 0.42) * (0.44 + 0.27 * running + 0.29 * reach) + (c.handDetail === "极限头顶" ? 0.26 : c.handDetail === "反手" ? 0.19 : 0),
         0,
         1
@@ -4735,26 +4864,26 @@ body .wrap {
     var speed = Math.sqrt(actor.vx * actor.vx + actor.vy * actor.vy);
     var back = Math.abs(actor.y) > 2.45;
     var idealZ = back ? reachOf(actor) + Math.min(jumpHeightOf(actor), 0.28) - 0.04 : 1.72;
-    var zScore = clamp(1 - Math.abs(point33.z - idealZ) / (back ? 1.85 : 1.3), 0, 1);
-    if (point33.z < 1) zScore *= clamp(1 - ((actor.height || 1.78) - 1.78) * 1.1, 0.72, 1.15);
+    var zScore = clamp$1(1 - Math.abs(point33.z - idealZ) / (back ? 1.85 : 1.3), 0, 1);
+    if (point33.z < 1) zScore *= clamp$1(1 - ((actor.height || 1.78) - 1.78) * 1.1, 0.72, 1.15);
     const wing = wing34(actor, isPlayer, rel, point33.z, point33.x);
     var handDetail = wing.hand;
     var hand = handDetail.startsWith("反手") ? handDetail : "正手";
     var dx = point33.x - actor.x;
     var posture = postureOf(dx, rel);
-    var relScore = rel >= 0.05 && rel <= 0.9 ? 1 : rel > 0.9 ? clamp(1 - (rel - 0.9) / 1.1, 0.3, 1) : clamp(1 + rel / 1.35, 0.08, 1);
-    var distScore = clamp(1 - dxy / (1.35 * reachMulOf(dx, rel)), 0, 1);
-    var balScore = clamp(1 - speed / 13, 0.35, 1) * (actor.recover > 0.12 ? 0.72 : 1) * ((actor.stunT || 0) > 0 ? 0.62 : 1) * (0.4 + 0.6 * clamp(actor.balance === void 0 ? 1 : actor.balance, 0, 1));
-    var score = clamp(zScore * 0.32 + relScore * 0.27 + distScore * 0.19 + balScore * 0.22, 0, 1);
-    score = clamp(score - posture.sideAmt * 0.09 - posture.behindAmt * 0.12, 0, 1);
+    var relScore = rel >= 0.05 && rel <= 0.9 ? 1 : rel > 0.9 ? clamp$1(1 - (rel - 0.9) / 1.1, 0.3, 1) : clamp$1(1 + rel / 1.35, 0.08, 1);
+    var distScore = clamp$1(1 - dxy / (1.35 * reachMulOf(dx, rel)), 0, 1);
+    var balScore = clamp$1(1 - speed / 13, 0.35, 1) * (actor.recover > 0.12 ? 0.72 : 1) * ((actor.stunT || 0) > 0 ? 0.62 : 1) * (0.4 + 0.6 * clamp$1(actor.balance === void 0 ? 1 : actor.balance, 0, 1));
+    var score = clamp$1(zScore * 0.32 + relScore * 0.27 + distScore * 0.19 + balScore * 0.22, 0, 1);
+    score = clamp$1(score - posture.sideAmt * 0.09 - posture.behindAmt * 0.12, 0, 1);
     const round30 = handDetail === "头顶正手";
     const sweet30 = round30 && rel >= 0.03 && rel <= 0.78 && Math.abs(dx) <= 0.91 && point33.z >= idealZ - 0.39 && balScore >= 0.66;
     if (sweet30) {
-      score = clamp(score + 0.055 + posture.sideAmt * 0.05, 0, 1);
+      score = clamp$1(score + 0.055 + posture.sideAmt * 0.05, 0, 1);
       posture.power = Math.max(posture.power, 0.98);
     }
     if (wing.deep) {
-      score = clamp(0.25 * score + 0.75 * wing.prep, 0, 1);
+      score = clamp$1(0.25 * score + 0.75 * wing.prep, 0, 1);
       posture.power = 0.65 + 0.32 * wing.prep;
       posture.label = wing.prep >= 0.72 ? "转肩到位" : "转身追球";
     }
@@ -4762,7 +4891,7 @@ body .wrap {
     let save35 = null;
     if (!sample33 && gameState.shot?.attack35 && gameState.shot.hitter !== (isPlayer ? "you" : "cpu")) {
       save35 = defend35(gameState.shot, actor, point33.x, point33.y, point33.z);
-      score = clamp(score - 0.39 * save35.stress, 0, 1);
+      score = clamp$1(score - 0.39 * save35.stress, 0, 1);
       posture.power *= 1 - 0.23 * save35.stress;
     }
     const ext372 = !sample33 && gameState.shot?.hitter === (isPlayer ? "cpu" : "you") ? step372(actor, isPlayer, dx, rel, point33.z, gameState.shot.type) : null;
@@ -4812,7 +4941,7 @@ body .wrap {
     if (opts.incomingSpeedKmh !== void 0 && opts.incomingSpeedKmh !== null) return opts.incomingSpeedKmh;
     if (incoming && incoming.path && incoming.t !== void 0) {
       try {
-        return trajectoryPoint(incoming, clamp(incoming.t, 0, 1)).speed * 3.6;
+        return trajectoryPoint(incoming, clamp$1(incoming.t, 0, 1)).speed * 3.6;
       } catch (e) {
       }
     }
@@ -4847,7 +4976,7 @@ body .wrap {
     else if (inType === "drive") ease = 0.3;
     else if (inType === "flatClear") ease = 0.36;
     else if (inType === "net")
-      ease = incoming && incoming.netRoll ? 0.16 : incoming && incoming.netQuality !== void 0 ? clamp(0.72 - incoming.netQuality * 0.55, 0.22, 0.72) : 0.38;
+      ease = incoming && incoming.netRoll ? 0.16 : incoming && incoming.netQuality !== void 0 ? clamp$1(0.72 - incoming.netQuality * 0.55, 0.22, 0.72) : 0.38;
     else if (inType === "push" && incoming && incoming.variant === "farBlock")
       ease = 0.34;
     else if (inType === "drop")
@@ -4858,12 +4987,12 @@ body .wrap {
     else if (incoming && incoming.quality === "weak") ease = 0.92;
     else if (inType === "serveShort") ease = 0.58;
     ease -= sstep(70, 200, inKmh) * 0.18;
-    var stretch = clamp(dist2(actor.x || 0, depth, 0, 3.55) / 3.1, 0, 1);
+    var stretch = clamp$1(dist2(actor.x || 0, depth, 0, 3.55) / 3.1, 0, 1);
     var actorSpeed = Math.sqrt((actor.vx || 0) * (actor.vx || 0) + (actor.vy || 0) * (actor.vy || 0));
-    var unsettled = clamp(actorSpeed / 7.5, 0, 1) * 0.6 + clamp(0.78 - (actor.balance === void 0 ? 1 : actor.balance), 0, 0.4) * 1.1 + ((actor.recover || 0) > 0.12 ? 0.25 : 0);
+    var unsettled = clamp$1(actorSpeed / 7.5, 0, 1) * 0.6 + clamp$1(0.78 - (actor.balance === void 0 ? 1 : actor.balance), 0, 0.4) * 1.1 + ((actor.recover || 0) > 0.12 ? 0.25 : 0);
     var setBonus = actorSpeed < 1.2 && (actor.balance === void 0 ? 1 : actor.balance) > 0.82 && stretch < 0.45 ? 0.05 : 0;
-    var opp = clamp(
-      0.6 * contact.score + 0.4 * clamp(ease, 0, 1) - stretch * unsettled * 0.16 - (1 - (contact.posturePower === void 0 ? 1 : contact.posturePower)) * 0.18 + setBonus + // 侧身/身后主动程度打折：能过渡，不等于能突击
+    var opp = clamp$1(
+      0.6 * contact.score + 0.4 * clamp$1(ease, 0, 1) - stretch * unsettled * 0.16 - (1 - (contact.posturePower === void 0 ? 1 : contact.posturePower)) * 0.18 + setBonus + // 侧身/身后主动程度打折：能过渡，不等于能突击
       (contact.timing === "晚" ? -0.05 : contact.timing === "完美" || contact.timing === "完美时机" ? 0.03 : 0),
       0,
       1
@@ -4885,11 +5014,11 @@ body .wrap {
     if (inType === "net" && incoming && incoming.netRoll) typePressure = 0.55;
     if (inType === "drop" && inDepth > 2.6) typePressure = 0.6;
     if (incoming && incoming.variant === "chopDrop") typePressure = 0.5;
-    var pressure = clamp(0.55 * sstep(35, 210, inKmh) + 0.45 * typePressure, 0, 1);
-    var tight = clamp(1 - (depth - 0.35) / 1.85, 0, 1);
-    var lowNet = clamp(1 - (contact.z - 0.55) / 1.15, 0, 1);
-    var duelWear = clamp(streak * 0.025, 0, 0.1);
-    var control = clamp(
+    var pressure = clamp$1(0.55 * sstep(35, 210, inKmh) + 0.45 * typePressure, 0, 1);
+    var tight = clamp$1(1 - (depth - 0.35) / 1.85, 0, 1);
+    var lowNet = clamp$1(1 - (contact.z - 0.55) / 1.15, 0, 1);
+    var duelWear = clamp$1(streak * 0.025, 0, 0.1);
+    var control = clamp$1(
       1 - tight * 0.34 - lowNet * 0.3 - duelWear - pressure * 0.22 - 0 - (1 - (contact.posturePower === void 0 ? 1 : contact.posturePower)) * 0.15 + (contact.score - 0.55) * 0.35,
       0.03,
       1
@@ -5011,13 +5140,13 @@ body .wrap {
     var cs = contact.score !== void 0 ? contact.score : 0.66;
     var z = contact.z !== void 0 ? contact.z : 1.35;
     var rel = contact.rel || 0;
-    var contactDepth = opts.contactDepth !== void 0 && opts.contactDepth !== null ? opts.contactDepth : clamp((sit.depth !== void 0 ? sit.depth : 1.45) - rel, 0.12, 3.4);
+    var contactDepth = opts.contactDepth !== void 0 && opts.contactDepth !== null ? opts.contactDepth : clamp$1((sit.depth !== void 0 ? sit.depth : 1.45) - rel, 0.12, 3.4);
     var control = sit.control !== void 0 ? sit.control : 0.7;
     var inQ = sit.incomingNetQuality;
     var heightF = sstep(0.55, 1.62, z);
     var distF = contactDepth < 0.7 ? lerp(0.55, 1, sstep(0.25, 0.7, contactDepth)) : contactDepth <= 1.45 ? 1 : lerp(1, 0.62, sstep(1.45, 2.6, contactDepth));
     var tightIn = sit.incomingNetRoll ? 1 : inQ !== null && inQ !== void 0 ? sstep(0.55, 0.92, inQ) : 0;
-    var quality = clamp(
+    var quality = clamp$1(
       0.4 * cs + 0.24 * heightF + 0.16 * distF + 0.2 * control + (sit.incomingNetHigh ? 0.14 : 0) - tightIn * 0.13 - (opts.crossNet ? 0.06 : 0) - (rel < -0.1 ? 0.06 : 0) - 0,
       0.02,
       1
@@ -5026,9 +5155,9 @@ body .wrap {
     if (z < 0.85 && contactDepth < 0.6)
       danger = 2;
     else if (z < 1.05 && tightIn > 0.6 && danger < 1) danger = 1;
-    var closeF = clamp((1.05 - contactDepth) / 0.85, 0, 1);
-    var lowF = clamp((1.3 - z) / 0.95, 0, 1);
-    var liftShort = clamp(
+    var closeF = clamp$1((1.05 - contactDepth) / 0.85, 0, 1);
+    var lowF = clamp$1((1.3 - z) / 0.95, 0, 1);
+    var liftShort = clamp$1(
       closeF * lowF * 1.05 + tightIn * closeF * lowF * 0.25 - (quality - 0.55) * 0.22,
       0,
       1.05
@@ -5036,7 +5165,7 @@ body .wrap {
     var liftPeakAdd = closeF * lowF * 0.45;
     var netFaultP = danger === 0 ? 15e-4 : danger === 1 ? 0.01 + (0.7 - quality) * 0.045 : 0.032 + (0.5 - quality) * 0.14;
     var highP = danger === 0 ? 6e-3 : danger === 1 ? 0.03 + (0.7 - quality) * 0.1 : 0.095 + (0.5 - quality) * 0.22;
-    var rollP = quality >= 0.72 ? clamp((quality - 0.72) * 0.38, 0, 0.1) * (opts.crossNet ? 0.55 : 1) : 0;
+    var rollP = quality >= 0.72 ? clamp$1((quality - 0.72) * 0.38, 0, 0.1) * (opts.crossNet ? 0.55 : 1) : 0;
     var rollFailP = danger === 2 ? 0.018 : danger === 1 ? 6e-3 : 1e-3;
     return {
       quality,
@@ -5047,8 +5176,8 @@ body .wrap {
       tightIn,
       liftShort,
       liftPeakAdd,
-      netFaultP: clamp(netFaultP, 1e-3, 0.12),
-      highP: clamp(highP, 4e-3, 0.24),
+      netFaultP: clamp$1(netFaultP, 1e-3, 0.12),
+      highP: clamp$1(highP, 4e-3, 0.24),
       rollP,
       rollFailP,
       label: danger === 2 ? "红区" : danger === 1 ? "黄区" : "绿区"
@@ -5058,7 +5187,7 @@ body .wrap {
     opts = opts || {};
     var cls = classifyContact(actor, contact, incoming, { forPlayer: !!isPlayer, ctx: opts.ctx });
     var ctxName = opts.ctx || contextOf(actor);
-    var contactDepth = clamp(Math.abs(actor.y || 0) - (contact.rel || 0), 0, 6.7);
+    var contactDepth = clamp$1(Math.abs(actor.y || 0) - (contact.rel || 0), 0, 6.7);
     if (contactDepth >= 2.85) ctxName = "back";
     else if (contactDepth <= 1.55 && key === "x") ctxName = "net";
     else if (contactDepth <= 1.55 && key === "z" && !(cls.canFlat && opts.zMode !== "long")) ctxName = "net";
@@ -5211,8 +5340,8 @@ body .wrap {
     const side2 = sstep(1.02, 1.83, dx);
     const late = sstep(-0.13, -1.05, rel);
     const shortTime = d ? sstep(0.065, -0.128, d.margin) : 0;
-    const body = d ? clamp(0.54 * jam + 0.53 * side2 + 0.34 * low + 0.53 * late, 0, 1) : 0;
-    const speedLoad = d ? clamp(0.27 * fast + 0.45 * shortTime + 0.28 * d.stress, 0, 1) : 0;
+    const body = d ? clamp$1(0.54 * jam + 0.53 * side2 + 0.34 * low + 0.53 * late, 0, 1) : 0;
+    const speedLoad = d ? clamp$1(0.27 * fast + 0.45 * shortTime + 0.28 * d.stress, 0, 1) : 0;
     const squeezed = d ? speedLoad * (0.21 + 0.91 * body) + 0.15 * low * side2 : 0;
     const tight = lift ? Math.min(1, (net?.liftShort || 0) * 0.86) : 0;
     const lowScoop = lift ? sstep(0.42, 0.095, z) * (0.42 + 0.31 * side2 + 0.26 * late) : 0;
@@ -5221,12 +5350,12 @@ body .wrap {
       sstep(1.55, 0.58, z) * (0.37 + 0.34 * side2 + 0.28 * late),
       c.wing34?.deep ? 0.82 * (1 - sstep(0.24, 0.79, c.wing34.prep)) : 0
     ) : 0;
-    const loss = clamp(
+    const loss = clamp$1(
       Math.max(tight, lowScoop, overhead, squeezed) * (fore ? 0.91 : 1) * (cross ? 1.09 : 1),
       0,
       1
     );
-    const wild = clamp(
+    const wild = clamp$1(
       0.52 * (1 - (c.score ?? 0.65)) + 0.24 * (1 - (c.balance ?? 1)) + 0.16 * sstep(1.1, 5.4, c.speed || 0) + 0.24 * (d?.stress || 0) + 0.18 * (1 - (sit.control ?? 0.7)) + 0.16 * side2,
       0,
       1
@@ -5241,9 +5370,9 @@ body .wrap {
     var q = contact.quality, cs = contact.score;
     if (opts.capCharge !== void 0 && opts.capCharge !== null) charge = Math.min(charge || 0, opts.capCharge);
     var sit = opts.situation || {
-      opp: clamp(0.25 + cs * 0.65, 0, 1),
+      opp: clamp$1(0.25 + cs * 0.65, 0, 1),
       pressure: opts.incomingType === "smash" ? 0.85 : opts.incomingType === "drive" ? 0.7 : 0.35,
-      control: clamp(0.85 - Math.max(0, opts.netStreak || 0) * 0.14 - (contact.z < 1 ? 0.25 : 0), 0.05, 1),
+      control: clamp$1(0.85 - Math.max(0, opts.netStreak || 0) * 0.14 - (contact.z < 1 ? 0.25 : 0), 0.05, 1),
       tier: cs >= 0.72 ? "主动" : cs >= 0.44 ? "均势" : "受压",
       incomingType: opts.incomingType || null,
       incomingKmh: opts.incomingSpeedKmh || 45,
@@ -5259,7 +5388,7 @@ body .wrap {
     var posturePower = contact.posturePower === void 0 ? 1 : contact.posturePower, postureWeak = 1 - posturePower;
     const wing = contact.wing34, bh = wing?.deep, poised = bh && wing.prep >= 0.66;
     var passive = !poised && contact.rel < -0.32 || posturePower < 0.68 || contact.z < (type === "net" || type === "push" || type === "lift" ? 0.55 : 1) || cs < 0.34 || opp < 0.26;
-    var strainF = clamp((0.34 - opp) / 0.34, 0, 1) * 0.65;
+    var strainF = clamp$1((0.34 - opp) / 0.34, 0, 1) * 0.65;
     var proDeep = 0, extremeF = 0, powerF = 0;
     var smashClass = null, smashPower = null, smashContact = null, smashVertical = false;
     var laneTargetX = dirLane === 0 ? rand(-0.3, 0.3) : dirLane * (def.laneX + rand(-0.12, 0.12));
@@ -5285,14 +5414,14 @@ body .wrap {
     var stun = 0, balanceCost = 0;
     var netHigh = false, punishable = false;
     if (type === "smash") {
-      var chargeEff = clamp(charge || 0, 0, 1);
+      var chargeEff = clamp$1(charge || 0, 0, 1);
       smashVertical = contact.jumpKind === "smash" && (contact.jumpH || 0) >= 0.2;
       var smashDirectional = contact.jumpKind === "hop" && (contact.jumpH || 0) > 0.12;
-      var heightF = clamp((contact.z - 1.82) / 0.98, 0, 1);
-      var frontF = contact.rel < 0 ? clamp(1 + contact.rel / 0.65, 0, 1) * 0.55 : clamp(1 - Math.abs(contact.rel - 0.38) / 0.9, 0.3, 1);
-      var balanceF = clamp(contact.balance === void 0 ? 0.85 : contact.balance, 0.45, 1);
+      var heightF = clamp$1((contact.z - 1.82) / 0.98, 0, 1);
+      var frontF = contact.rel < 0 ? clamp$1(1 + contact.rel / 0.65, 0, 1) * 0.55 : clamp$1(1 - Math.abs(contact.rel - 0.38) / 0.9, 0.3, 1);
+      var balanceF = clamp$1(contact.balance === void 0 ? 0.85 : contact.balance, 0.45, 1);
       var timingAdj = contact.timing === "完美" || contact.timing === "完美时机" ? 0.05 : contact.timing === "早抢" ? 0.02 : contact.timing === "晚" ? -0.09 : 0;
-      smashContact = clamp(
+      smashContact = clamp$1(
         cs * 0.46 + heightF * 0.22 + frontF * 0.14 + balanceF * 0.06 + timingAdj + (intercept ? 0.03 : 0) + opp * 0.12,
         0,
         1
@@ -5304,16 +5433,16 @@ body .wrap {
       if ((sit.incomingType === "lift" || sit.incomingType === "clear") && (sit.incomingDepth || 0) > 5.9 && !intercept && !(contact.z >= 2.48 && contact.rel >= 0.03))
         powerCap *= 0.88;
       var snapPower = 0.16 + 0.84 * Math.pow(chargeEff, 0.85);
-      var effort28 = clamp(0.52 * snapPower + 0.48 * smashContact, 0, powerCap);
-      var strike29 = clamp(0.52 + 0.48 * smashContact, 0, powerCap);
+      var effort28 = clamp$1(0.52 * snapPower + 0.48 * smashContact, 0, powerCap);
+      var strike29 = clamp$1(0.52 + 0.48 * smashContact, 0, powerCap);
       smashPower = strike29 * (0.87 + 0.13 * chargeEff);
       var smashKmh = smashKmhFor(smashPower, smashVertical);
       if (contact.sweet30 && !passive) smashKmh = Math.min(smashVertical ? 462 : 430, smashKmh * 1.035);
       if (bh) smashKmh = Math.min(smashKmh, 148 + 155 * wing.prep);
       if (contact.handDetail === "极限头顶") smashKmh *= 0.93;
       pace = smashKmh / 3.6;
-      var sitDepth = clamp((sit.depth !== void 0 ? sit.depth : 4.4) - contact.rel, 2.2, 6.6);
-      depth = clamp(
+      var sitDepth = clamp$1((sit.depth !== void 0 ? sit.depth : 4.4) - contact.rel, 2.2, 6.6);
+      depth = clamp$1(
         2.95 + effort28 * 1.05 + Math.max(0, sitDepth - 3.6) * 0.45 - Math.max(0, contact.z - 2.55) * 0.8 - (opts.smashCap === "point" ? 0.35 : 0),
         2.55,
         5.05
@@ -5349,8 +5478,8 @@ body .wrap {
     }
     if (type === "clear" || type === "lift") {
       var strain = strainF;
-      var duelLift = type === "lift" ? clamp(netPressure * 0.16 + (sit.tight || 0) * 0.3 + (1 - control) * 0.45, 0, 1) : 0;
-      extremeF = clamp(
+      var duelLift = type === "lift" ? clamp$1(netPressure * 0.16 + (sit.tight || 0) * 0.3 + (1 - control) * 0.45, 0, 1) : 0;
+      extremeF = clamp$1(
         Math.max(
           sstep(0.1, 0.02, opp),
           (type === "lift" ? sstep(0.42, 0.22, contact.z) : sstep(0.8, 0.5, contact.z)) * 0.92,
@@ -5449,7 +5578,7 @@ body .wrap {
         powerF = sstep(0.6, 0.92, opp) * 0.35;
         if (q === "weak") {
           netTarget += 0.04;
-          if (Math.random() < clamp(0.01 + strainF * 0.22, 0, 1)) punishable = true;
+          if (Math.random() < clamp$1(0.01 + strainF * 0.22, 0, 1)) punishable = true;
         }
         peak = contact.z;
         apexDepth = -1.9;
@@ -5467,7 +5596,7 @@ body .wrap {
         if (opp < 0.24) punishable = true;
         if (q === "weak") {
           netTarget += 0.05;
-          if (Math.random() < clamp(0.01 + strainF * 0.28, 0, 1)) punishable = true;
+          if (Math.random() < clamp$1(0.01 + strainF * 0.28, 0, 1)) punishable = true;
         }
         peak = contact.z;
         apexDepth = -1.55;
@@ -5483,14 +5612,14 @@ body .wrap {
         }
         if (q === "weak") {
           var weakDropF = 0.12 + 0.88 * strainF;
-          if (Math.random() < clamp(0.01 + strainF * 0.28, 0, 1)) punishable = true;
-          depth = clamp(depth + 0.16 * weakDropF, 0.72, 1.18);
+          if (Math.random() < clamp$1(0.01 + strainF * 0.28, 0, 1)) punishable = true;
+          depth = clamp$1(depth + 0.16 * weakDropF, 0.72, 1.18);
           netTarget = Math.max(netTarget, lerp(1.7, 1.84, weakDropF));
         }
         if (contact.z < 0.85) {
           punishable = true;
           netTarget = Math.max(netTarget, 1.82);
-          depth = clamp(depth, 0.92, 1.25);
+          depth = clamp$1(depth, 0.92, 1.25);
         }
         peak = punishable ? 3.05 : 2.82;
         apexDepth = punishable ? -2.05 : -2.6;
@@ -5529,12 +5658,12 @@ body .wrap {
     if (type === "netKill") {
       peak = contact.z;
       apexTarget = null;
-      var nkSitDepth = clamp((sit.depth !== void 0 ? sit.depth : 1.4) - contact.rel, 0.3, 3.2);
+      var nkSitDepth = clamp$1((sit.depth !== void 0 ? sit.depth : 1.4) - contact.rel, 0.3, 3.2);
       netTarget = netKillNetTargetFor(contact.z, opp);
       if (opts.plan && charge < 0.3) netTarget += 0.09;
       pace = netKillKmhFor(contact.z, nkSitDepth, opp) / 3.6 * (1 - postureWeak * 0.4);
-      depth = clamp(4.15 - Math.max(0, contact.z - 1.7) * 1.9 + nkSitDepth * 0.22, 2.8, 4.4);
-      durTarget = clamp(0.62 - Math.max(0, contact.z - 1.6) * 0.42 - opp * 0.1, 0.24, 0.6);
+      depth = clamp$1(4.15 - Math.max(0, contact.z - 1.7) * 1.9 + nkSitDepth * 0.22, 2.8, 4.4);
+      durTarget = clamp$1(0.62 - Math.max(0, contact.z - 1.6) * 0.42 - opp * 0.1, 0.24, 0.6);
       recover = 0.5;
       powerF = sstep(0.55, 0.9, opp) * sstep(1.65, 2.05, contact.z);
       if (powerF > 0) {
@@ -5558,7 +5687,7 @@ body .wrap {
     if (type === "push") {
       if (opts.farBlock && (hitter === "you" || pressure < 0.72)) {
         variant = "farBlock";
-        var fbQ = netModel ? netModel.quality : clamp(0.35 + cs * 0.55, 0, 1);
+        var fbQ = netModel ? netModel.quality : clamp$1(0.35 + cs * 0.55, 0, 1);
         depth = lerp(1.62, 2.28, fbQ) + rand(-0.05, 0.06) - (opts.crossNet ? 0.14 : 0);
         peak = lerp(1.92, 1.68, fbQ);
         apexDepth = 0.35;
@@ -5597,8 +5726,8 @@ body .wrap {
           durTarget = 1.38;
           durRef = 1.43;
         }
-        depth -= clamp(0.58 - opp, 0, 0.58) * 0.12;
-        peak += clamp(0.58 - opp, 0, 0.58) * 0.65;
+        depth -= clamp$1(0.58 - opp, 0, 0.58) * 0.12;
+        peak += clamp$1(0.58 - opp, 0, 0.58) * 0.65;
         if (q === "perfect" && opp >= 0.62) depth += 0.1;
         if (q === "weak") {
           depth -= 0.03;
@@ -5643,8 +5772,8 @@ body .wrap {
         apexDepth -= 0.18 * weakDriveF;
         netTarget += 0.14 * weakDriveF;
       }
-      netTarget += clamp(0.55 - opp, 0, 0.55) * 0.2;
-      depth -= clamp(0.55 - opp, 0, 0.55) * 0.18;
+      netTarget += clamp$1(0.55 - opp, 0, 0.55) * 0.2;
+      depth -= clamp$1(0.55 - opp, 0, 0.55) * 0.18;
       if (postureWeak > 0.03) {
         depth -= postureWeak * 0.45;
         netTarget += postureWeak * 0.2;
@@ -5699,12 +5828,12 @@ body .wrap {
       }
       if (type === "drop" && variant === "slowDrop" && (opp < 0.3 || contact.rel < -0.55)) {
         if (opp < 0.18 || contact.rel < -0.75) {
-          depth = clamp(depth + 0.06, 0.92, 1.28);
-          netTarget = clamp(Math.max((netTarget || 1.63) + 0.04, 1.86), 1.86, 1.98);
+          depth = clamp$1(depth + 0.06, 0.92, 1.28);
+          netTarget = clamp$1(Math.max((netTarget || 1.63) + 0.04, 1.86), 1.86, 1.98);
           punishable = true;
           peak = 3.05;
         } else {
-          depth = clamp(depth + 0.03, 0.85, 1.15);
+          depth = clamp$1(depth + 0.03, 0.85, 1.15);
           netTarget = Math.max(netTarget || 1.63, 1.76);
           peak = 2.92;
         }
@@ -5725,7 +5854,7 @@ body .wrap {
       laneTargetX += (laneTargetX < 0 ? -1 : 1) * powerF * (type === "flatClear" ? 0.02 : 0.08);
       if (netTarget) netTarget += Math.abs(randn()) * 0.05 * powerF;
     }
-    var heightBonus = clamp(contact.z - 2.55, 0, 0.5);
+    var heightBonus = clamp$1(contact.z - 2.55, 0, 0.5);
     var depthFactor = {
       clear: 0.3,
       flatClear: 0.3,
@@ -5762,7 +5891,7 @@ body .wrap {
     if (type === "flatClear" && opp >= 0.42) depth = Math.max(depth, 6.14 - postureWeak * 0.4);
     if (type === "push" && variant !== "block" && variant !== "farBlock" && opp >= 0.4)
       depth = Math.max(depth, 6.08 - postureWeak * 0.4);
-    var rush = contact.balance === void 0 ? 0 : clamp(0.52 - contact.balance, 0, 0.32);
+    var rush = contact.balance === void 0 ? 0 : clamp$1(0.52 - contact.balance, 0, 0.32);
     if (rush > 0.02) {
       if (type === "clear" || type === "lift") {
         depth -= rush * (extremeF > 0.55 ? 0.8 : 0.15);
@@ -5806,7 +5935,7 @@ body .wrap {
         push: [0.04, 0.08],
         net: [0.03, 0.06]
       }[type] || [0.05, 0.1];
-      var airScale = clamp(airJumpH / 0.42, 0.45, 1.2);
+      var airScale = clamp$1(airJumpH / 0.42, 0.45, 1.2);
       stun = Math.max(stun, AIR_STUN[airVertical ? 0 : 1] * airScale);
       balanceCost = Math.max(balanceCost, stun * 0.95);
       recover += stun * 0.85;
@@ -5816,13 +5945,13 @@ body .wrap {
     if (type !== "smash") {
       if (DUR_PARAM[type] && (type === "push" || type === "drive"))
         durTarget *= durNom / Math.max(0.2, def.dur);
-      durTarget *= (q === "perfect" ? 0.97 : q === "weak" ? 1.07 : 1) / clamp(motionConfig.params.ballSpeed, 0.4, 2);
+      durTarget *= (q === "perfect" ? 0.97 : q === "weak" ? 1.07 : 1) / clamp$1(motionConfig.params.ballSpeed, 0.4, 2);
       if (apexTarget) {
         apexTarget = Math.max(apexTarget, Math.min(contact.z + 0.12, apexTarget + 0.35));
         peak = apexTarget;
       }
       if (type === "flatClear" && apexTarget) {
-        apexTarget = clamp(apexTarget, Math.max(4.15, contact.z + 0.35), 4.95);
+        apexTarget = clamp$1(apexTarget, Math.max(4.15, contact.z + 0.35), 4.95);
         peak = apexTarget;
       }
     }
@@ -5840,7 +5969,7 @@ body .wrap {
     if (variant === "slowDrop" && !punishable) netTarget = Math.max(1.605, netTarget - 0.025);
     if (type === "clear" && !passive) depth = Math.min(6.41, depth + 0.035);
     recover += postureWeak * 0.14;
-    var lanePress = clamp(
+    var lanePress = clamp$1(
       sstep(0.42, 0.92, opp) * 0.85 + (q === "perfect" ? 0.24 : q === "good" ? 0.14 : -0.08),
       0,
       1
@@ -5860,7 +5989,7 @@ body .wrap {
     var sideProx = sstep(0.18, 1.85, Math.abs(hitterX));
     var sameSide = dirLane !== 0 && Math.abs(hitterX) > 0.18 && Math.sign(dirLane) === Math.sign(hitterX);
     var crossSide = dirLane !== 0 && Math.abs(hitterX) > 0.55 && Math.sign(dirLane) !== Math.sign(hitterX);
-    var lanePressEff = clamp(
+    var lanePressEff = clamp$1(
       lanePress + (sameSide ? sideProx * 0.62 * (q === "weak" ? 0.65 : 1) : 0) - (crossSide ? sideProx * 0.14 : 0),
       0,
       1
@@ -5871,9 +6000,9 @@ body .wrap {
     if (opts.plan) laneTargetX = opts.plan.x;
     var sideSigmaMul = sameSide ? 1 - sideProx * 0.45 : crossSide ? 1 + sideProx * 0.22 : 1;
     if (opts.lineRisk) laneTargetX += (laneTargetX < 0 ? -1 : 1) * opts.lineRisk * 0.22;
-    var laneRiskF = clamp((Math.abs(laneTargetX) - 2.02) / 0.42, 0, 1);
+    var laneRiskF = clamp$1((Math.abs(laneTargetX) - 2.02) / 0.42, 0, 1);
     var sigmaMul = qFactor * motionConfig.params.scatter * (1 + postureWeak * 0.65) * (bh ? 1 + 0.14 * (1 - wing.prep) : 1) * (passive ? 1.15 : 1) * // 侧身散布放大 * (intercept ? 0.85 : 1) * (1 + Math.abs(dirLane) * 0.05) * (hitter === "cpu" ? (type === "net" ? 0.92 : 0.72) : 1)
-    (1 + clamp(0.62 - opp, 0, 0.62) * 0.32) * // 受压散布只小幅放大（爽快口径）
+    (1 + clamp$1(0.62 - opp, 0, 0.62) * 0.32) * // 受压散布只小幅放大（爽快口径）
     (type === "net" ? 1 + (1 - (netQuality === null ? control : netQuality)) * 0.9 + (opts.crossNet ? 0.18 : 0) : 1) * // 小球散布看质量不看拍数
     (variant === "block" ? 1 + (1 - control) * 0.55 : 1);
     var sigmaX = def.sigmaX * sigmaMul * sideSigmaMul * (1 + laneRiskF * (type === "smash" ? 0.55 : 0.35)), sigmaY = def.sigmaY * sigmaMul;
@@ -5912,7 +6041,7 @@ body .wrap {
     var actualDepth = depth + depthScatter * sigmaY;
     if (variant === "chopDrop" && hitter === "cpu") {
       netTarget = 1.66;
-      actualDepth = clamp(actualDepth, 1.45, 2.65);
+      actualDepth = clamp$1(actualDepth, 1.45, 2.65);
     }
     if (type === "lift" && opp >= 0.54 && control >= 0.5)
       actualDepth = Math.max(actualDepth, 6.28 - (netModel ? netModel.liftShort : 0));
@@ -5926,20 +6055,20 @@ body .wrap {
     else if (type === "flatClear" || type === "push" && variant !== "block" && variant !== "farBlock")
       actualDepth = Math.max(actualDepth, 5.9);
     if (type === "drive" && opp >= 0.38) actualDepth = Math.max(actualDepth, 5.02);
-    if (type === "drop" && punishable && variant === "slowDrop") actualDepth = clamp(actualDepth, 0.62, 1.55);
+    if (type === "drop" && punishable && variant === "slowDrop") actualDepth = clamp$1(actualDepth, 0.62, 1.55);
     if (type === "net")
-      actualDepth = netRoll ? clamp(actualDepth, 0.3, 0.46) : Math.max(actualDepth, opts.crossNet ? 0.3 : 0.28);
+      actualDepth = netRoll ? clamp$1(actualDepth, 0.3, 0.46) : Math.max(actualDepth, opts.crossNet ? 0.3 : 0.28);
     if (type === "drop" && variant === "slowDrop") actualDepth = Math.max(actualDepth, 0.55);
-    if (type === "drop" && variant === "fastDrop") actualDepth = clamp(actualDepth, 2.7, 4.9);
-    if (type === "drop" && variant === "chopDrop") actualDepth = clamp(actualDepth, 1.8, 3.6);
-    if (variant === "farBlock") actualDepth = clamp(actualDepth, 1.45, 2.55);
+    if (type === "drop" && variant === "fastDrop") actualDepth = clamp$1(actualDepth, 2.7, 4.9);
+    if (type === "drop" && variant === "chopDrop") actualDepth = clamp$1(actualDepth, 1.8, 3.6);
+    if (variant === "farBlock") actualDepth = clamp$1(actualDepth, 1.45, 2.55);
     var cost26 = "";
     if (opts.plan) {
       const p = opts.plan, dz = p.deep;
       const weakSmash = (type === "smash" || type === "netKill") && !p.canAttack;
       const poor = weakSmash || (variant === "chopDrop" || variant === "push") && contact.z < 1.22;
       const spread = actualDepth - depth;
-      const bias = clamp(spread, -0.65, 0.65);
+      const bias = clamp$1(spread, -0.65, 0.65);
       if (poor) {
         cost26 = weakSmash ? "下压角度不足" : "低点强攻";
         actualX += randn() * 0.15 * motionConfig.params.scatter;
@@ -5949,7 +6078,7 @@ body .wrap {
       if (type === "smash" && !poor && (contact.rel < -0.32 || contact.posturePower < 0.68))
         cost26 = "身后杀球 · 发力受限";
       if (variant === "chopDrop") {
-        depth = clamp(1.98 + dz * 0.68 + (poor ? 0.72 : 0), 1.18, 3.4);
+        depth = clamp$1(1.98 + dz * 0.68 + (poor ? 0.72 : 0), 1.18, 3.4);
         actualDepth = depth + bias;
         netTarget = poor ? 1.93 : 1.62 + 0.05 * dz;
       } else if (type === "smash") {
@@ -5981,7 +6110,7 @@ body .wrap {
         peak = apexTarget = lerp(apexTarget || 4.25, 4.93, escape);
         recover += 0.052 * escape;
       }
-      actualDepth = depth + clamp(depthScatter * sigmaY, -0.21, 0.37);
+      actualDepth = depth + clamp$1(depthScatter * sigmaY, -0.21, 0.37);
       cost26 = flat33.reason;
       if (flat33.penalty > 0.45) {
         recover += 0.06;
@@ -5992,13 +6121,13 @@ body .wrap {
       const cross = Math.sign(contact.actorX) !== Math.sign(actualX) && Math.abs(actualX) > 1;
       const weak = 1 - sstep(0.25, 0.78, wing.prep);
       if (type === "clear") {
-        peak = apexTarget = clamp(7 + weak * 0.46, 6.85, 7.55);
+        peak = apexTarget = clamp$1(7 + weak * 0.46, 6.85, 7.55);
       }
       if (type === "drop" && poised && variant === "slowDrop") {
         punishable = false;
         netTarget = 1.64 + (cross ? 0.045 : 0) + 0.04 * (1 - wing.prep);
-        depth = clamp(0.93 + (opts.plan?.deep || 0) * 0.26 + (cross ? 0.27 : 0), 0.65, 1.6);
-        actualDepth = clamp(depth + depthScatter * sigmaY, 0.55, 2.15);
+        depth = clamp$1(0.93 + (opts.plan?.deep || 0) * 0.26 + (cross ? 0.27 : 0), 0.65, 1.6);
+        actualDepth = clamp$1(depth + depthScatter * sigmaY, 0.55, 2.15);
       }
       if (type !== "smash") {
         recover += 0.04 + 0.1 * weak;
@@ -6023,14 +6152,14 @@ body .wrap {
         const cramped36 = lift36 ? Math.max(sstep(0.48, 0.11, contact.z), sstep(0.35, 0.84, f.body), sstep(0.7, 1, f.loss)) : 0;
         if (lift36) {
           const nearTape = sstep(1.1, 0.15, Math.abs(contact.actorY || 0) - contact.rel);
-          peak = apexTarget = clamp(6.76 + 0.93 * cramped36 + 0.64 * nearTape + 0.35 * cross, 6.7, 8.65);
+          peak = apexTarget = clamp$1(6.76 + 0.93 * cramped36 + 0.64 * nearTape + 0.35 * cross, 6.7, 8.65);
         }
         const missing = lift36 ? (0.65 + 0.62 * cramped36) * Math.pow(f.loss, 1.74) : (bh && cross ? 1.84 : 1.64) * Math.pow(f.loss, 1.57);
         depth = base + offset - missing + (lift36 ? 0.035 : 0);
         const scatter = motionConfig.params.scatter * (0.06 + 0.23 * f.wild + 0.12 * f.loss) * (lift36 ? 0.77 : 1);
         const residual = raw355 * scatter * (raw355 < 0 ? 0.72 : 1.12);
         sigmaY = scatter;
-        actualDepth = depth + clamp(residual, -0.59, 0.7);
+        actualDepth = depth + clamp$1(residual, -0.59, 0.7);
         punishable = actualDepth < 5.48;
         cost26 = (aim < 0 ? "主动打浅 · " : aim > 0 ? "主动打深 · " : "") + f.cause;
       }
@@ -6038,7 +6167,7 @@ body .wrap {
         const risk = contact.save35.stress;
         const stop = type === "net" || type === "push" && variant === "block";
         const demand = stop ? 0.29 : type === "drive" ? 1.14 : deep355 ? 1 : 0.78;
-        const loss = clamp(demand * (0.55 * f.loss + 0.45 * risk), 0, 1);
+        const loss = clamp$1(demand * (0.55 * f.loss + 0.45 * risk), 0, 1);
         if (!deep355) {
           if (type === "drive") actualDepth -= 1.14 * loss;
           if (type === "push" && variant !== "block" && actualDepth > 4.5) actualDepth -= 0.79 * loss;
@@ -6070,7 +6199,7 @@ body .wrap {
     const behind37 = sstep(0.04, -1.28, contact.rel ?? 0.3);
     const stretch37 = sstep(0.84, 1.78, Math.abs(contact.dx || 0));
     const low37 = sstep(1.92, 0.57, contact.z);
-    const late37 = clamp(
+    const late37 = clamp$1(
       Math.max(
         0.68 * behind37 + 0.28 * stretch37,
         0.6 * low37 + 0.33 * behind37,
@@ -6083,20 +6212,20 @@ body .wrap {
       const aim = opts.plan?.deep || 0;
       const cap = 6.28 + (aim > 0 ? 0.11 : aim < 0 ? -0.97 : 0) - 0.87 * late37 ** 2 - (bh ? 0.18 : 0) * late37;
       depth = Math.max(depth, cap);
-      actualDepth = Math.max(actualDepth, cap + clamp(raw355 * sigmaY, -0.21, 0.44));
+      actualDepth = Math.max(actualDepth, cap + clamp$1(raw355 * sigmaY, -0.21, 0.44));
       punishable = actualDepth < 5.48;
       if (aim === 0 && late37 > 0.26) cost26 = "被动高远 · 抬高争取回位";
     }
     if (versus37 && type === "drive") {
       netTarget = Math.max(1.79, 1.77 + 0.49 * late37 + 0.16 * low37);
-      depth = clamp(5.52 - 0.94 * late37 + (opts.plan?.deep < 0 ? -0.45 : 0), 4.04, 5.62);
-      actualDepth = depth + clamp(raw355 * sigmaY, -0.34, 0.4);
+      depth = clamp$1(5.52 - 0.94 * late37 + (opts.plan?.deep < 0 ? -0.45 : 0), 4.04, 5.62);
+      actualDepth = depth + clamp$1(raw355 * sigmaY, -0.34, 0.4);
       cost26 = late37 > 0.37 ? "过渡抽球 · 抬高过网" : "反抽压后场";
     }
     if (type === "drop") {
       const slow = variant === "slowDrop", press = variant === "fastDrop";
       const dir = opts.plan?.deep || 0;
-      const transition = clamp(
+      const transition = clamp$1(
         Math.max(late37, 0.74 * sstep(1.95, 0.85, contact.z), bh ? 0.64 * (1 - wing.prep) : 0),
         0,
         1
@@ -6104,22 +6233,22 @@ body .wrap {
       const base = slow ? 1.04 : press ? 3.16 : 1.99;
       const offset = slow ? dir > 0 ? 0.34 : dir < 0 ? -0.22 : 0 : press ? 0 : dir < 0 ? -0.36 : 0;
       depth = base + offset + transition * (slow ? 0.82 : press ? -0.33 : 0.37) + (crossSide ? 0.12 : 0);
-      actualDepth = clamp(
-        depth + raw355 * clamp(sigmaY, 0.035, 0.22),
+      actualDepth = clamp$1(
+        depth + raw355 * clamp$1(sigmaY, 0.035, 0.22),
         slow ? 0.62 : press ? 2.45 : 1.38,
         slow ? 1.91 : press ? 3.92 : 2.69
       );
       if (!slice38 && transition > 0.19 && dir >= 0) {
         const u = sstep(0.19, 0.78, transition);
         depth = lerp(depth, press ? 3.43 : slow ? 2.37 : 2.74, u);
-        actualDepth = depth + clamp(raw355 * sigmaY, -0.21, 0.23);
+        actualDepth = depth + clamp$1(raw355 * sigmaY, -0.21, 0.23);
       }
       netTarget = (slow ? 1.589 : press ? 1.76 : 1.63) + transition * (slow ? 0.165 : 0.19) + (crossSide ? 0.025 : 0);
       if (!slice38 && transition > 0.19) netTarget += 0.086 * sstep(0.19, 0.78, transition);
       punishable = transition > 0.73;
       if (slice38) {
         depth = 1.56 + (dir < 0 ? -0.23 : 0) + (crossSide ? 0.14 : 0) + 0.42 * transition;
-        actualDepth = clamp(depth + raw355 * clamp(sigmaY, 0.085, 0.25), 1.05, 2.45);
+        actualDepth = clamp$1(depth + raw355 * clamp$1(sigmaY, 0.085, 0.25), 1.05, 2.45);
         netTarget = 1.604 + 0.18 * transition + (crossSide ? 0.025 : 0);
         recover += 0.055;
         cost26 = "跳起劈吊 · 切击减速";
@@ -6132,13 +6261,13 @@ body .wrap {
       const aim = opts.plan?.deep || 0;
       const cross = Math.abs(laneTargetX - (contact.actorX || 0));
       const reach = sstep(0.76, 1.54, contact.dxy || 0);
-      const poor = clamp(
+      const poor = clamp$1(
         0.44 * low + 0.27 * reach + 0.22 * (1 - cs) + 0.28 * behind37 + 0.13 * sstep(2.25, 4.45, cross),
         0,
         1
       );
       depth = aim < 0 ? 5.38 - 0.86 * poor ** 1.5 : 6.36 + (aim > 0 ? 0.12 : 0) - 0.135 * poor ** 2;
-      actualDepth = depth + clamp(raw355 * sigmaY, aim < 0 ? -0.32 : -0.23, 0.4);
+      actualDepth = depth + clamp$1(raw355 * sigmaY, aim < 0 ? -0.32 : -0.23, 0.4);
       peak = apexTarget = 3.04 + 0.52 * low - 0.15 * early + 0.13 * poor + (aim > 0 ? 0.14 : aim < 0 ? -0.19 : 0);
       variant = low > 0.37 ? "pushLift" : "push";
       recover += 0.07 * poor;
@@ -6148,9 +6277,9 @@ body .wrap {
       pace *= motionConfig.params.ballSpeed;
     else {
       pace *= (q === "perfect" ? 1.03 : q === "weak" ? 0.96 : 1) * (0.96 + cs * 0.07);
-      pace *= clamp(durRef / Math.max(0.15, durTarget), 0.8, 1.45);
+      pace *= clamp$1(durRef / Math.max(0.15, durTarget), 0.8, 1.45);
       pace *= Math.exp(
-        0.1 * clamp(actualDepth + (ORIGIN_DEPTH[type] || 4.5) - ((ORIGIN_DEPTH[type] || 4.5) + def.depth), -2, 2)
+        0.1 * clamp$1(actualDepth + (ORIGIN_DEPTH[type] || 4.5) - ((ORIGIN_DEPTH[type] || 4.5) + def.depth), -2, 2)
       );
       pace *= 1 + Math.min(0.04, gameState.rally * 2e-3);
     }
@@ -6172,7 +6301,7 @@ body .wrap {
       cost26 = "扑点低 · 回球偏高";
     }
     if (type === "smash" && versus37 && contact.z >= 1.48) {
-      const weak = clamp(Math.max(late37, sstep(2.05, 1.56, contact.z)), 0, 1);
+      const weak = clamp$1(Math.max(late37, sstep(2.05, 1.56, contact.z)), 0, 1);
       if (weak > 0.15) {
         netTarget = Math.max(netTarget, 1.62 + 0.2 * weak);
         pace = Math.min(pace, 73 - 34 * weak);
@@ -6209,7 +6338,7 @@ body .wrap {
       balanceCost = (balanceCost || 0) + 0.12 * e;
       cost26 = contact.ext372.name + " · " + (e > 0.68 ? "极限救球" : "伸拍过渡");
       if (["lift", "clear", "flatClear"].includes(type) || type === "push" && ["push", "pushLift"].includes(variant)) {
-        const cap = 6.55 - 1.62 * e ** 1.7 + 0.16 * clamp(contact.balance ?? 1, 0, 1);
+        const cap = 6.55 - 1.62 * e ** 1.7 + 0.16 * clamp$1(contact.balance ?? 1, 0, 1);
         if (actualDepth > cap && fault !== "out") actualDepth = lerp(actualDepth, cap, 0.86);
         if (type === "push" || type === "flatClear")
           peak = apexTarget = Math.max(peak || 0, (type === "push" ? 3.2 : 4.28) + 0.53 * e);
@@ -6331,7 +6460,7 @@ body .wrap {
     return Math.atan2(height, dist + COURT.halfLen) * 180 / Math.PI;
   }
   function camPitchDeg() {
-    return clamp(
+    return clamp$1(
       aimPitch(motionConfig.params.camHeight, motionConfig.params.camDist) + motionConfig.params.camPitchOff,
       -8,
       75
@@ -6342,7 +6471,7 @@ body .wrap {
       height: motionConfig.params.camHeight,
       pitch: camPitchDeg(),
       dist: motionConfig.params.camDist,
-      width: motionConfig.params.camWidth * clamp(view3.W / Math.max(1, view3.H) / 0.7767, 0.92, 1.15),
+      width: motionConfig.params.camWidth * clamp$1(view3.W / Math.max(1, view3.H) / 0.7767, 0.92, 1.15),
       // 宽屏自动用满横向空间，竖屏保持设定值
       camX: motionConfig.params.camX,
       yaw: motionConfig.params.camYaw || 0,
@@ -6414,7 +6543,7 @@ body .wrap {
       view3.camera3.position.y += rand(-1, 1) * gameState.shake * 8e-3;
     }
     view3.camera3.aspect = view3.W / Math.max(1, view3.H);
-    view3.camera3.fov = clamp(
+    view3.camera3.fov = clamp$1(
       (view3.camera3.aspect < 0.85 ? 43 : view3.camera3.aspect < 1.15 ? 40 : 36) * c.fovScale,
       16,
       85
@@ -6627,7 +6756,7 @@ body .wrap {
         px += vx * dt;
         py += vy * dt;
       }
-      var bp = trajectoryPoint(shotSim, clamp(t / shotSim.dur, 0, 1));
+      var bp = trajectoryPoint(shotSim, clamp$1(t / shotSim.dur, 0, 1));
       var dd = dist2(bp.x, bp.y, px, py);
       if (dd < minD) minD = dd;
       if (hitAt < 0 && dd <= reachR && bp.y > -0.3 && bp.z >= 0.08 && bp.z <= 3.2) hitAt = t;
@@ -8364,7 +8493,7 @@ body .wrap {
   function weakProfile(front, mid, back, left, center, right) {
     var base = [front, mid, back], lane = [left, center, right], out = [];
     for (var r = 0; r < 3; r++)
-      for (var c = 0; c < 3; c++) out.push(clamp(base[r] * lane[c] * 0.16, 0.03, 0.6));
+      for (var c = 0; c < 3; c++) out.push(clamp$1(base[r] * lane[c] * 0.16, 0.03, 0.6));
     return out;
   }
   var TRAIN_ARCH = {
@@ -8485,7 +8614,7 @@ body .wrap {
     serveFlick: 0.35
   };
   function sigmoidOf(x) {
-    return 1 / (1 + Math.exp(-clamp(x, -30, 30)));
+    return 1 / (1 + Math.exp(-clamp$1(x, -30, 30)));
   }
   function trainSeedCounts(rng) {
     var mix = {
@@ -8510,16 +8639,16 @@ body .wrap {
   function trainSampleInitial(rng, arch) {
     var A = TRAIN_ARCH[arch], ctx = rng() < 0.3 ? "net" : "back";
     var cpuDepth = ctx === "net" ? 0.8 + rng() * 1.5 : 2.6 + rng() * 3.4;
-    var cpuX = clamp(gaussOf(rng) * 1.05, -2.4, 2.4);
-    var px = clamp(gaussOf(rng), -2.4, 2.4), py = clamp(A.baseY + gaussOf(rng) * 0.85, 1.2, 6.2);
+    var cpuX = clamp$1(gaussOf(rng) * 1.05, -2.4, 2.4);
+    var px = clamp$1(gaussOf(rng), -2.4, 2.4), py = clamp$1(A.baseY + gaussOf(rng) * 0.85, 1.2, 6.2);
     var pool = ctx === "net" ? ["net", "drop", "push", "serveShort", "lift"] : ["clear", "lift", "drop", "net", "push", "flatClear", "drive", "smash", "serveShort"];
     var incoming = pool[Math.floor(rng() * pool.length)];
     var ease = TRAIN_EASE[incoming] || 0.45;
     if (incoming === "clear" || incoming === "lift") ease = cpuDepth < 4.7 ? 0.82 : cpuDepth < 6 ? 0.36 : 0.2;
-    var contact = clamp(0.57 + gaussOf(rng) * 0.2, 0.08, 0.97);
-    var opp = clamp(0.6 * contact + 0.4 * ease + gaussOf(rng) * 0.06, 0.03, 0.97);
-    var z = ctx === "net" ? 0.7 + rng() * 1.2 : clamp(2.05 + gaussOf(rng) * 0.45, 0.8, 2.9);
-    var rel = clamp(0.25 + gaussOf(rng) * 0.35, -0.8, 0.9);
+    var contact = clamp$1(0.57 + gaussOf(rng) * 0.2, 0.08, 0.97);
+    var opp = clamp$1(0.6 * contact + 0.4 * ease + gaussOf(rng) * 0.06, 0.03, 0.97);
+    var z = ctx === "net" ? 0.7 + rng() * 1.2 : clamp$1(2.05 + gaussOf(rng) * 0.45, 0.8, 2.9);
+    var rel = clamp$1(0.25 + gaussOf(rng) * 0.35, -0.8, 0.9);
     return {
       ctx,
       cpuX,
@@ -8529,8 +8658,8 @@ body .wrap {
       playerVx: gaussOf(rng) * 1.2,
       playerVy: gaussOf(rng) * 1.2,
       opp,
-      pressure: clamp(1 - ease + gaussOf(rng) * 0.08, 0.05, 0.95),
-      control: clamp(0.68 + gaussOf(rng) * 0.18, 0.1, 0.98),
+      pressure: clamp$1(1 - ease + gaussOf(rng) * 0.08, 0.05, 0.95),
+      control: clamp$1(0.68 + gaussOf(rng) * 0.18, 0.1, 0.98),
       z,
       rel,
       hand: cpuX > 0.7 && rng() < 0.5 ? "反手" : "正手",
@@ -8566,9 +8695,9 @@ body .wrap {
         playerY: meta.followDepth,
         playerVx: 0,
         playerVy: 0,
-        opp: clamp(0.25 + 0.65 * qP, 0.03, 0.97),
-        pressure: clamp(1 - qP, 0.05, 0.95),
-        control: clamp(0.35 + 0.55 * qP, 0.1, 0.98),
+        opp: clamp$1(0.25 + 0.65 * qP, 0.03, 0.97),
+        pressure: clamp$1(1 - qP, 0.05, 0.95),
+        control: clamp$1(0.35 + 0.55 * qP, 0.1, 0.98),
         z: pctx === "net" ? 1.5 : 2.1,
         rel: 0.25,
         hand: "正手",
@@ -8601,7 +8730,7 @@ body .wrap {
           }
         }
       });
-      var weakM = rng() < clamp(0.42 - 0.48 * qP, 0.02, 0.6);
+      var weakM = rng() < clamp$1(0.42 - 0.48 * qP, 0.02, 0.6);
       return {
         kind: best.kind,
         landX: best.meta.landX,
@@ -8662,9 +8791,9 @@ body .wrap {
     }
     var away = meta.followX > 0.25 ? -1 : meta.followX < -0.25 ? 1 : rng() < 0.5 ? -1 : 1;
     var rlane = rng() < 0.62 ? away : Math.floor(rng() * 3) - 1;
-    var press = clamp(sstep(0.42, 0.92, 0.25 + 0.65 * qP) * 0.85 + 0.14, 0, 1);
+    var press = clamp$1(sstep(0.42, 0.92, 0.25 + 0.65 * qP) * 0.85 + 0.14, 0, 1);
     var laneMag = AI_KINDS[rk].type === "net" ? lerp(0.95, 1.85, press) : lerp(1.62, 2.34, press);
-    var weak = rng() < clamp(0.45 - 0.52 * qP, 0.02, 0.65) * A.err;
+    var weak = rng() < clamp$1(0.45 - 0.52 * qP, 0.02, 0.65) * A.err;
     return {
       kind: rk,
       landX: rlane === 0 ? 0 : rlane * laneMag,
@@ -8678,7 +8807,7 @@ body .wrap {
     var A = TRAIN_ARCH[arch], K = AI_KINDS[kind], meta = Object.assign({}, meta0);
     if (K.attack > 0)
       meta.flight = kind === "smash" || kind === "netKill" ? meta.flight / (0.72 + 0.38 * o.opp) : meta.flight / (0.85 + 0.22 * o.opp);
-    var faultP = clamp(
+    var faultP = clamp$1(
       meta.risk * 0.62 * strength.faultMul * (1.25 - 0.55 * o.opp) * (lane !== 0 ? 1.15 : 0.8),
       3e-3,
       0.22
@@ -8686,21 +8815,21 @@ body .wrap {
     if (K.type === "net") faultP += Math.max(0, 0.5 - o.control) * 0.1;
     if (rng() < faultP) return { reward: -1, next: null, win: false };
     var landX = meta.landX + gaussOf(rng) * (0.1 + 0.64 * meta.risk);
-    var landDepth = clamp(K.land + gaussOf(rng) * 0.16, 0.25, 6.9);
+    var landDepth = clamp$1(K.land + gaussOf(rng) * 0.16, 0.25, 6.9);
     if ((Math.abs(landX) > 2.59 || landDepth > 6.7) && rng() < 0.82)
       return { reward: -1, next: null, win: false };
     var tc0 = o.typeCounts || {}, tot0 = 0;
     for (var tk0 in tc0) tot0 += tc0[tk0];
     var deepShare0 = tot0 >= 4 ? ((tc0.clear || 0) + (tc0.flatClear || 0) + (tc0.lift || 0) + (tc0.pushDeep || 0)) / tot0 : 0.25;
-    var campFront = clamp(0.25 - deepShare0, 0, 0.25) * 3.2;
+    var campFront = clamp$1(0.25 - deepShare0, 0, 0.25) * 3.2;
     var px = o.playerX + o.playerVx * 0.18 + (o.aiLaneBias || 0) * 0.55;
     var py = Math.max(0.9, o.playerY + o.playerVy * 0.18 - campFront);
     var dist = dist2(px, py, landX, landDepth + 0.3);
     var fastKind = kind === "smash" || kind === "netKill" || kind === "dropFast";
     var need = A.react * (fastKind ? 0.68 : 1) + travelTime(Math.max(0, dist - (fastKind ? 1.38 : 1.25)), A.speed, motionConfig.MOVE_ACCEL);
     var slack = meta.flight - need;
-    var backhandPen = (A.backhandPen || 0.12) * clamp((-landX - 0.7) / 1.4, 0, 1);
-    var qP = clamp(
+    var backhandPen = (A.backhandPen || 0.12) * clamp$1((-landX - 0.7) / 1.4, 0, 1);
+    var qP = clamp$1(
       0.6 + 0.8 * slack - 0.34 * (1 - K.ease - (1 - o.opp) * 0.3 * K.attack) - backhandPen + (A.skill - 0.62) * 0.55 - Math.max(0, o.rallyLen - 16) * 6e-3 + gaussOf(rng) * 0.09,
       0,
       1
@@ -8710,9 +8839,9 @@ body .wrap {
     if (slack < -0.48 && rng() < 0.8) return { reward: 1, next: null, win: true };
     var rep = trainPlayerReply(rng, arch, o, kind, meta, qP, mirrorParams, station);
     var RK = AI_KINDS[rep.kind];
-    if (rng() < clamp((RK.risk + Math.max(0, 0.45 - qP) * 0.16) * A.err, 4e-3, 0.35))
+    if (rng() < clamp$1((RK.risk + Math.max(0, 0.45 - qP) * 0.16) * A.err, 4e-3, 0.35))
       return { reward: 1, next: null, win: true };
-    var rlx = rep.landX + gaussOf(rng) * 0.12, rland = clamp(rep.land + gaussOf(rng) * 0.16, 0.25, 6.9);
+    var rlx = rep.landX + gaussOf(rng) * 0.12, rland = clamp$1(rep.land + gaussOf(rng) * 0.16, 0.25, 6.9);
     if ((Math.abs(rlx) > 2.59 || rland > 6.7) && rng() < 0.85) return { reward: 1, next: null, win: true };
     var cpuX = o.cpuX, cpuDepth = Math.abs(o.cpuY);
     var tFollow = Math.max(0, meta.flight - (SHOT_DEFS[K.type].recover || 0.35) * 0.55);
@@ -8722,7 +8851,7 @@ body .wrap {
       cpuX += (meta.followX - cpuX) / dFollow * step;
       cpuDepth += (meta.followDepth - cpuDepth) / dFollow * step;
     }
-    var ix = rlx, idepth = clamp(rland - 0.28, 0.4, 6.55);
+    var ix = rlx, idepth = clamp$1(rland - 0.28, 0.4, 6.55);
     var distC = dist2(cpuX, cpuDepth, ix, idepth);
     var fastRep = rep.kind === "smash" || rep.kind === "netKill" || rep.kind === "dropFast";
     var needC = strength.reactAi * (fastRep ? 0.58 : 1) + travelTime(Math.max(0, distC - (fastRep ? 1.56 : 1.42)), strength.cpuSpeed, motionConfig.MOVE_ACCEL);
@@ -8731,13 +8860,13 @@ body .wrap {
     if (RK.type === "clear" || RK.type === "lift") ease = rland < 4.7 ? 0.82 : rland < 6 ? 0.36 : 0.2;
     if (rep.punishable) ease = 0.88;
     else if (rep.weak) ease = Math.min(0.85, ease + 0.28);
-    var contactC = clamp(
+    var contactC = clamp$1(
       0.6 + 0.75 * slackC - 0.1 * Math.max(0, distC - 1.2) + gaussOf(rng) * 0.09,
       0.05,
       0.97
     );
-    if (kind === "smash") contactC = clamp(contactC - 0.09, 0.05, 0.97);
-    var oppNext = clamp(
+    if (kind === "smash") contactC = clamp$1(contactC - 0.09, 0.05, 0.97);
+    var oppNext = clamp$1(
       0.6 * contactC + 0.4 * ease + gaussOf(rng) * 0.05 - (kind === "smash" ? 0.05 : 0),
       0.03,
       0.97
@@ -8746,13 +8875,13 @@ body .wrap {
     if (rng() < pLose) return { reward: -1, next: null, win: false };
     if (slackC < -0.48 && rng() < 0.8) return { reward: -1, next: null, win: false };
     var ctxNext = idepth <= 2.45 ? "net" : "back";
-    var zNext = ctxNext === "net" ? 0.7 + rng() * 1.2 : clamp(1.55 + 0.75 * contactC + gaussOf(rng) * 0.18, 0.8, 2.9);
+    var zNext = ctxNext === "net" ? 0.7 + rng() * 1.2 : clamp$1(1.55 + 0.75 * contactC + gaussOf(rng) * 0.18, 0.8, 2.9);
     if (rep.punishable) zNext = Math.max(zNext, 1.85);
-    var relNext = clamp(0.28 + gaussOf(rng) * 0.3 + 0.25 * slackC, -0.8, 0.9);
+    var relNext = clamp$1(0.28 + gaussOf(rng) * 0.3 + 0.25 * slackC, -0.8, 0.9);
     var hist = o.history.concat([kind]).slice(-8), tc = Object.assign({}, o.typeCounts);
     tc[kind] = (tc[kind] || 0) + 1;
-    var pmove = clamp(rep.flight * 0.75, 0, 1);
-    var npx = lerp(landX, clamp(rlx * 0.35, -1.15, 1.15), pmove * 0.7) + gaussOf(rng) * 0.12;
+    var pmove = clamp$1(rep.flight * 0.75, 0, 1);
+    var npx = lerp(landX, clamp$1(rlx * 0.35, -1.15, 1.15), pmove * 0.7) + gaussOf(rng) * 0.12;
     var npy = Math.max(0.9, lerp(landDepth, RK.base, pmove * 0.7) - campFront * 0.6) + gaussOf(rng) * 0.12;
     var steps = (o.intentSteps || 1) - 1, intent = o.intent || "拉开";
     var stretched = Math.abs(npx) > 1.15 || npy > 5.3 || npy < 1.6 || qP < 0.35;
@@ -8762,15 +8891,15 @@ body .wrap {
     }
     var next = {
       ctx: ctxNext,
-      cpuX: clamp(ix + gaussOf(rng) * 0.1, -2.6, 2.6),
-      cpuY: -clamp(idepth, 0.4, 6.55),
-      playerX: clamp(npx, -2.6, 2.6),
-      playerY: clamp(npy, 0.6, 6.4),
+      cpuX: clamp$1(ix + gaussOf(rng) * 0.1, -2.6, 2.6),
+      cpuY: -clamp$1(idepth, 0.4, 6.55),
+      playerX: clamp$1(npx, -2.6, 2.6),
+      playerY: clamp$1(npy, 0.6, 6.4),
       playerVx: gaussOf(rng),
       playerVy: gaussOf(rng),
       opp: oppNext,
-      pressure: clamp(1 - ease + gaussOf(rng) * 0.07, 0.05, 0.95),
-      control: clamp(
+      pressure: clamp$1(1 - ease + gaussOf(rng) * 0.07, 0.05, 0.95),
+      control: clamp$1(
         0.45 + 0.45 * contactC - (ctxNext === "net" && zNext < 1 ? 0.18 : 0) + gaussOf(rng) * 0.07,
         0.08,
         0.98
@@ -8809,8 +8938,8 @@ body .wrap {
       o.opp - 0.55,
       o.pressure - 0.4,
       o.control - 0.6,
-      clamp(dist2(o.playerX, o.playerY, 0, 3.55) / 3.1, 0, 1) - clamp(dist2(o.cpuX, Math.abs(o.cpuY), 0, 3.55) / 3.1, 0, 1),
-      clamp(o.scoreDiff || 0, -6, 6) / 6,
+      clamp$1(dist2(o.playerX, o.playerY, 0, 3.55) / 3.1, 0, 1) - clamp$1(dist2(o.cpuX, Math.abs(o.cpuY), 0, 3.55) / 3.1, 0, 1),
+      clamp$1(o.scoreDiff || 0, -6, 6) / 6,
       (o.rallyLen || 0) / 24,
       o.ctx === "net" ? 1 : 0,
       o.z - 1.8
@@ -8877,23 +9006,23 @@ body .wrap {
       );
       shots++;
       var delta;
-      if (!tr.next) delta = clamp(tr.reward - V, -1.6, 1.6);
+      if (!tr.next) delta = clamp$1(tr.reward - V, -1.6, 1.6);
       else {
         var vfn = trainValueFeats(tr.next), Vn = 0;
         for (var i5 = 0; i5 < TRAIN_NV; i5++) Vn += T.critic[i5] * vfn[i5];
-        delta = clamp(tr.reward + gamma * Vn - V, -1.6, 1.6);
+        delta = clamp$1(tr.reward + gamma * Vn - V, -1.6, 1.6);
       }
       for (var i6 = 0; i6 < TRAIN_NP; i6++) eA[i6] = gamma * lam * eA[i6] + grad[i6];
       for (var i7 = 0; i7 < TRAIN_NV; i7++) eV[i7] = gamma * lam * eV[i7] + vf[i7];
       for (var i8 = 0; i8 < TRAIN_NP; i8++) {
         var cap = i8 < AI_FEATURES.length ? 2.4 : 0.95;
-        T.params[i8] = clamp(
+        T.params[i8] = clamp$1(
           T.params[i8] + lrA * (delta * eA[i8] - 0.25 * (T.params[i8] - T.prior[i8])),
           -cap,
           cap
         );
       }
-      for (var i9 = 0; i9 < TRAIN_NV; i9++) T.critic[i9] = clamp(T.critic[i9] + lrV * delta * eV[i9], -3, 3);
+      for (var i9 = 0; i9 < TRAIN_NV; i9++) T.critic[i9] = clamp$1(T.critic[i9] + lrV * delta * eV[i9], -3, 3);
       if (!tr.next) return { win: tr.win, shots };
       o = tr.next;
     }
@@ -9022,7 +9151,7 @@ body .wrap {
     var el2 = (performance.now() - trainingState.T.t0) / 1e3 - trainingState.T.pausedTotal;
     trainEl("tsSpeed").textContent = el2 > 1 ? Math.round(trainingState.T.shots / el2) + " 拍/s" : "-- 拍/s";
     trainEl("tsTime").textContent = fmtTrainTime(el2) + (trainingState.T.perDur > 0 ? " / " + fmtTrainTime(Math.max(0, trainingState.T.perDur - el2)) : " / ∞");
-    trainEl("trainBarFill").style.width = trainingState.T.perDur > 0 ? clamp(el2 / trainingState.T.perDur * 100, 0, 100) + "%" : "100%";
+    trainEl("trainBarFill").style.width = trainingState.T.perDur > 0 ? clamp$1(el2 / trainingState.T.perDur * 100, 0, 100) + "%" : "100%";
     trainEl("tsBench0").textContent = trainingState.T.bench0 ? Math.round(trainingState.T.bench0 * 1e3) / 10 + "%" : "--";
     trainEl("tsBenchBest").textContent = trainingState.T.bestBench ? Math.round(trainingState.T.bestBench * 1e3) / 10 + "%" : "--";
     trainEl("tsRoll").textContent = trainingState.T.rollN ? Math.round(trainingState.T.rollWins / trainingState.T.rollN * 1e3) / 10 + "%" : "--";
@@ -9146,7 +9275,7 @@ body .wrap {
     if (!trainingState.T || !trainingState.T.running || trainingState.T.paused) return;
     var sliceStart = performance.now();
     var el2 = (sliceStart - trainingState.T.t0) / 1e3 - trainingState.T.pausedTotal;
-    var frac = trainingState.T.perDur > 0 ? clamp(el2 / trainingState.T.perDur, 0, 1) : clamp(el2 / 1800, 0, 1);
+    var frac = trainingState.T.perDur > 0 ? clamp$1(el2 / trainingState.T.perDur, 0, 1) : clamp$1(el2 / 1800, 0, 1);
     var temp = lerp(0.5, 0.15, frac), lrA = lerp(0.022, 6e-3, frac), lrV = lerp(0.03, 0.01, frac);
     var archs = Object.keys(TRAIN_ARCH);
     while (performance.now() - sliceStart < 40) {
@@ -9212,9 +9341,9 @@ body .wrap {
         if (trainingState.T.evalCount % 6 === 0) {
           for (var h = 0; h < 3; h++) {
             var cand = [
-              clamp(trainingState.T.bestStation[0] + gaussOf(trainingState.T.rng) * 0.1, -0.4, 0.4),
-              clamp(trainingState.T.bestStation[1] + gaussOf(trainingState.T.rng) * 0.1, -0.4, 0.4),
-              clamp(trainingState.T.bestStation[2] + gaussOf(trainingState.T.rng) * 0.18, 0.4, 1.8)
+              clamp$1(trainingState.T.bestStation[0] + gaussOf(trainingState.T.rng) * 0.1, -0.4, 0.4),
+              clamp$1(trainingState.T.bestStation[1] + gaussOf(trainingState.T.rng) * 0.1, -0.4, 0.4),
+              clamp$1(trainingState.T.bestStation[2] + gaussOf(trainingState.T.rng) * 0.18, 0.4, 1.8)
             ];
             var hb = trainBenchmark(trainingState.T.best, cand, trainingState.T.strengthDef, 25, 12345);
             if (hb._avg > trainingState.T.bestBench + 4e-3) {
@@ -9568,7 +9697,7 @@ body .wrap {
         const low30 = wc.z < (back30 ? 1.48 : 1.32);
         const hint30 = low30 ? back30 ? "点低 · 杀球易下网" : "点低 · 长按 Z 挑球" : wc.sweet30 ? "抢到高点" : wc.handDetail === "反手" ? "侧身回球" : wc.quality === "perfect" ? "好点" : "可击球";
         var wTxt = wc.handDetail + " · " + hint30;
-        wp.x = clamp(wp.x, Math.min(114, view3.W / 2), Math.max(view3.W - 114, view3.W / 2));
+        wp.x = clamp$1(wp.x, Math.min(114, view3.W / 2), Math.max(view3.W - 114, view3.W / 2));
         c.font = "900 17px 'PingFang SC','Microsoft YaHei',sans-serif";
         c.textAlign = "center";
         c.lineWidth = 5;
@@ -9602,7 +9731,7 @@ body .wrap {
   const chargeEffect = {};
   chargeEffect.ring29 = null;
   function fill29(h) {
-    return clamp(
+    return clamp$1(
       Math.max(gameState.timeNow - h.at, (performance.now() - h.ms) / 1e3) / TUNING.chargeFull,
       0,
       1
@@ -9613,7 +9742,7 @@ body .wrap {
     c.save();
     if (h && h.index === 2 && h.fixed == null && gameState.state === "rally") {
       const v = fill29(h), p = proj(player.x, player.y, 0);
-      const x = clamp(p.x, 35, view3.W - 35), y = clamp(p.y + 18, 12, view3.H - 12);
+      const x = clamp$1(p.x, 35, view3.W - 35), y = clamp$1(p.y + 18, 12, view3.H - 12);
       c.lineCap = "round";
       c.lineWidth = 7;
       c.strokeStyle = "#21133cd0";
@@ -9708,7 +9837,7 @@ body .wrap {
       return;
     }
     var live = gameState.state === "rally" && gameState.shot === s;
-    var nowSpeed = live && s.path ? speedKmhOf(trajectoryPoint(s, clamp(s.t, 0, 1)).speed) : s.speedArrival || 0;
+    var nowSpeed = live && s.path ? speedKmhOf(trajectoryPoint(s, clamp$1(s.t, 0, 1)).speed) : s.speedArrival || 0;
     spSet("spNow", String(Math.round(nowSpeed)));
     spSet(
       "spShot",
@@ -9719,7 +9848,7 @@ body .wrap {
     spSet("spDur", s.dur.toFixed(2) + "s");
     var bar = document.getElementById("spBar");
     if (bar) {
-      var bw = Math.round(clamp(nowSpeed / Math.max(1, s.speedKmh) * 100, 0, 100));
+      var bw = Math.round(clamp$1(nowSpeed / Math.max(1, s.speedKmh) * 100, 0, 100));
       if (_hudCache._bar !== bw) {
         _hudCache._bar = bw;
         bar.style.width = bw + "%";
@@ -9821,7 +9950,7 @@ body .wrap {
     }
   }
   function updateChargeBar() {
-    var w = player.charging ? Math.round(clamp(player.charge, 0, 1) * 100) : 0;
+    var w = player.charging ? Math.round(clamp$1(player.charge, 0, 1) * 100) : 0;
     if (_hudCache._charge !== w) {
       _hudCache._charge = w;
       el.chargeFill.style.width = w + "%";
@@ -9835,7 +9964,7 @@ body .wrap {
     ["z", "x"].forEach(function(key) {
       var fill = key === "z" ? el.holdFillZ : el.holdFillX;
       if (!fill) return;
-      var hw = shotKeyHeld[key] && shotPress[key] && gameState.pendingHit && gameState.pendingHit.key === key && !gameState.pendingHit.decided ? Math.round(clamp(pressElapsed(key) / LONG_PRESS, 0, 1) * 100) : 0;
+      var hw = shotKeyHeld[key] && shotPress[key] && gameState.pendingHit && gameState.pendingHit.key === key && !gameState.pendingHit.decided ? Math.round(clamp$1(pressElapsed(key) / LONG_PRESS, 0, 1) * 100) : 0;
       var cacheKey = "_hold_" + key;
       if (_hudCache[cacheKey] !== hw) {
         _hudCache[cacheKey] = hw;
@@ -10086,7 +10215,7 @@ body .wrap {
     if (!s) return;
     by33("older").disabled = slot33 === history33.length - 1;
     by33("newer").disabled = !slot33;
-    const c = s.catch33, flat = s.flat, end = c ? c.t : s.result ? 1 : gameState.shot?.review33 === s ? clamp(gameState.shot.t, 0, 1) : s.until33 || 0;
+    const c = s.catch33, flat = s.flat, end = c ? c.t : s.result ? 1 : gameState.shot?.review33 === s ? clamp$1(gameState.shot.t, 0, 1) : s.until33 || 0;
     s.end = end;
     by33("title").textContent = (slot33 ? "前 " + slot33 + " 拍" : "最新") + " · " + s.tag + " · " + s.stroke;
     const m = (v) => v.toFixed(2) + " m";
@@ -10201,7 +10330,7 @@ body .wrap {
       const start = performance.now(), ms = history33[slot33].dur * 2400;
       by33("play").textContent = "暂停";
       function tick(now) {
-        const t = clamp((now - start) / ms, 0, 1);
+        const t = clamp$1((now - start) / ms, 0, 1);
         by33("time").value = Math.round(t * 1e3);
         paint33();
         if (t === 1) stop33();
@@ -10409,7 +10538,7 @@ body .wrap {
       }
       let j = 1;
       while (j < f.length - 1 && f[j][0] < pos) j++;
-      const a = f[j - 1], b = f[j] || a, u = clamp((pos - a[0]) / (b[0] - a[0] || 1), 0, 1), v = (k) => lerp(a[k], b[k], u);
+      const a = f[j - 1], b = f[j] || a, u = clamp$1((pos - a[0]) / (b[0] - a[0] || 1), 0, 1), v = (k) => lerp(a[k], b[k], u);
       const side2 = s.rel == null ? "无站位数据" : Math.abs(s.rel) < 5e-3 ? "身侧" : (s.rel > 0 ? "身前 " : "身后 ") + Math.abs(s.rel).toFixed(2) + " m";
       get2("summary").textContent = "第 " + (i + 1) + " / " + last.list.length + " 拍　" + s.name + "　接触高度 " + f[0][2].toFixed(2) + " m　" + side2 + "\n初速 " + f[0][3].toFixed(1) + " km/h　当前 " + v(3).toFixed(1) + " km/h";
       if (s.detail372)
@@ -11339,7 +11468,7 @@ body .wrap {
     motionConfig.params.camX = pr.camX;
     motionConfig.params.camYaw = pr.camYaw || 0;
     motionConfig.params.camFov = pr.camFov || 1;
-    motionConfig.params.camPitchOff = clamp(
+    motionConfig.params.camPitchOff = clamp$1(
       pr.pitch - aimPitch(pr.camHeight, pr.camDist),
       CAM_RANGES.camPitchOff[0],
       CAM_RANGES.camPitchOff[1]
@@ -11370,11 +11499,11 @@ body .wrap {
       return false;
     }
     ["camHeight", "camDist", "camWidth", "camX", "camYaw", "camFov"].forEach(function(k) {
-      if (got[k] !== void 0) motionConfig.params[k] = clamp(got[k], CAM_RANGES[k][0], CAM_RANGES[k][1]);
+      if (got[k] !== void 0) motionConfig.params[k] = clamp$1(got[k], CAM_RANGES[k][0], CAM_RANGES[k][1]);
     });
     if (got.pitch !== void 0) {
-      motionConfig.params.camPitchOff = clamp(
-        clamp(got.pitch, -8, 75) - aimPitch(motionConfig.params.camHeight, motionConfig.params.camDist),
+      motionConfig.params.camPitchOff = clamp$1(
+        clamp$1(got.pitch, -8, 75) - aimPitch(motionConfig.params.camHeight, motionConfig.params.camDist),
         CAM_RANGES.camPitchOff[0],
         CAM_RANGES.camPitchOff[1]
       );
@@ -11410,7 +11539,7 @@ body .wrap {
         inputEl.setAttribute("aria-label", cfg.label);
         var out = document.createElement("output");
         inputEl.addEventListener("input", function() {
-          motionConfig.params[cfg.key] = clamp(parseFloat(inputEl.value), cfg.min, cfg.max);
+          motionConfig.params[cfg.key] = clamp$1(parseFloat(inputEl.value), cfg.min, cfg.max);
           syncCamUI();
           camStatus("");
         });
@@ -11815,7 +11944,7 @@ body .wrap {
     if (!h) return;
     const idx = slot26(h), d = h.deep;
     if (h.fixed == null && h.index < 2) {
-      const f = clamp(Math.max(gameState.timeNow - h.at, (performance.now() - h.ms) / 1e3) / LONG_PRESS, 0, 1);
+      const f = clamp$1(Math.max(gameState.timeNow - h.at, (performance.now() - h.ms) / 1e3) / LONG_PRESS, 0, 1);
       h.btn.style.setProperty("--press36", 100 * f + "%");
       h.btn.classList.toggle("long36", idx % 2 === 1);
     }
@@ -11832,7 +11961,7 @@ body .wrap {
     }
     const base = guard ? [6.2, 6.3, 2.8, 0.8, 5.1, 4] : ctx === "net" ? [6, 6.3, 1.9, 0.6, 3, 3] : [6.31, 6.3, 1.99, 0.92, 3.6, 4];
     const forecast = !guard && ctx === "back" && idx === 0 ? forecast33(d) : null;
-    const target2 = name37(h, idx) === "劈吊" ? d < 0 ? 1.33 : 1.56 : name37(h, idx) === "反抽" ? 5.4 : name37(h, idx) === "软压" ? 3.16 : !guard && ctx === "back" && idx === 2 ? 1.99 + (d < 0 ? -0.36 : 0) : !guard && ctx === "back" && idx === 3 ? 0.92 + (d < 0 ? -0.22 : d > 0 ? 0.34 : 0) : forecast ? forecast.depth : clamp(base[idx] + (d > 0 ? 0.55 : d < 0 ? -0.8 : 0), 0.3, 6.6);
+    const target2 = name37(h, idx) === "劈吊" ? d < 0 ? 1.33 : 1.56 : name37(h, idx) === "反抽" ? 5.4 : name37(h, idx) === "软压" ? 3.16 : !guard && ctx === "back" && idx === 2 ? 1.99 + (d < 0 ? -0.36 : 0) : !guard && ctx === "back" && idx === 3 ? 0.92 + (d < 0 ? -0.22 : d > 0 ? 0.34 : 0) : forecast ? forecast.depth : clamp$1(base[idx] + (d > 0 ? 0.55 : d < 0 ? -0.8 : 0), 0.3, 6.6);
     marker26.classList.toggle("risk33", !!forecast && forecast.penalty > 0.45);
     marker26.dataset.tip = forecast ? "约 " + target2.toFixed(1) + " m" : "";
     h.preview33 = forecast?.depth;
@@ -11866,7 +11995,7 @@ body .wrap {
       at: gameState.timeNow,
       ms: performance.now(),
       btn,
-      base: guide34() ?? clamp(gameState.shot ? gameState.shot.toX : player.x, -2.34, 2.34),
+      base: guide34() ?? clamp$1(gameState.shot ? gameState.shot.toX : player.x, -2.34, 2.34),
       startX: e?.clientX,
       startY: e?.clientY,
       source: gameState.shot
@@ -11928,6 +12057,9 @@ body .wrap {
   }
   const stepBtn36 = document.querySelector("#step36");
   let touchStep36 = null;
+  function resetTouchStep() {
+    touchStep36 = null;
+  }
   function pushIncoming37() {
     return gameState.state === "rally" && gameState.shot?.hitter === "cpu" && isPush36(gameState.shot);
   }
@@ -11967,7 +12099,7 @@ body .wrap {
             aim26(0, 0);
             return;
           }
-          const t = clamp((Math.abs(dx) - 6) / 38, 0, 1);
+          const t = clamp$1((Math.abs(dx) - 6) / 38, 0, 1);
           h.x = lerp(h.base, Math.sign(dx) * 2.34, t);
           h.side = t ? Math.sign(dx) : 0;
           h.deep = Math.abs(dy) > Math.max(18, Math.abs(dx) * 0.52) ? Math.sign(dy) : 0;
@@ -12130,7 +12262,7 @@ body .wrap {
     if (data26.length > 500) data26.shift();
     if (document.getElementById("history26").open) history26render();
     s.pred = predictedContactPoint(s);
-    var netPt = trajectoryPoint(s, clamp(s.netT || 0.45, 0, 1));
+    var netPt = trajectoryPoint(s, clamp$1(s.netT || 0.45, 0, 1));
     s.speedKmh = speedKmhOf(s.path[0].speed);
     if (s.type === "smash") {
       const panel = document.getElementById("compare27");
@@ -12223,7 +12355,7 @@ body .wrap {
       var cls = classifyContact(player, contact0, gameState.shot, { forPlayer: true });
       if (contact0.hand === "反手") return 0;
       if (cls.low || cls.overTopLate) return 0;
-      var cap = clamp(0.28 + 0.88 * cls.sit.opp, 0.28, 1);
+      var cap = clamp$1(0.28 + 0.88 * cls.sit.opp, 0.28, 1);
       if ((contact0.posturePower || 1) < 0.72)
         cap = Math.min(cap, 0.35);
       else if ((contact0.posturePower || 1) < 0.85) cap = Math.min(cap, 0.62);
@@ -12383,7 +12515,7 @@ body .wrap {
       farBlock: !!resolved.farBlock,
       netModel: resolved.netModel || null,
       oppBaseDepth: Math.abs(cpu.y),
-      contactDepth: clamp(Math.abs(player.y) - (contact.rel || 0), 0, 6.7),
+      contactDepth: clamp$1(Math.abs(player.y) - (contact.rel || 0), 0, 6.7),
       incomingType: gameState.shot ? gameState.shot.type : null
     });
     player.recover = player.recoverTotal = c.recover;
@@ -12655,7 +12787,7 @@ body .wrap {
       ["Z/X/C 当前", km.labels.join(" / ") + "（" + km.zone + "）"],
       [
         "方向采样",
-        ["左路", "中路", "右路"][currentDirLane() + 1] + " · 蓄力 " + Math.round(clamp(player.charge, 0, 1) * 100) + "%（上限" + Math.round(chargeCap() * 100) + "%）"
+        ["左路", "中路", "右路"][currentDirLane() + 1] + " · 蓄力 " + Math.round(clamp$1(player.charge, 0, 1) * 100) + "%（上限" + Math.round(chargeCap() * 100) + "%）"
       ],
       [
         "上一拍",
@@ -12861,7 +12993,7 @@ body .wrap {
       }
     }
     var aiNetModel = netModelOf(contact, cls.sit, {
-      contactDepth: clamp(Math.abs(cpu.y) - (contact.rel || 0), 0, 6.7)
+      contactDepth: clamp$1(Math.abs(cpu.y) - (contact.rel || 0), 0, 6.7)
     });
     if (type === "net" && cls.sit.pressure >= 0.72 && contact.z < 0.83) {
       type = "push";
@@ -12874,8 +13006,8 @@ body .wrap {
     if (type === "push" && !aiBlock && ctxName === "net") aiFarBlock = choice.variant === "far";
     var bestLane = choice.lane;
     var charge = type === "smash" ? Math.min(
-      clamp((gameState.shot.prep27 || 0) / 0.34, 0, 1),
-      clamp(0.04 + 0.75 * cls.sit.opp * contact.score + rand(-0.1, 0.1), 0, 0.88)
+      clamp$1((gameState.shot.prep27 || 0) / 0.34, 0, 1),
+      clamp$1(0.04 + 0.75 * cls.sit.opp * contact.score + rand(-0.1, 0.1), 0, 0.88)
     ) : 0;
     var aiLineRisk = 0;
     var aiErrFactor = cls.sit.opp >= 0.72 ? 0.05 : cls.sit.opp >= 0.54 ? 0.15 : cls.sit.opp >= 0.36 ? 0.35 : 0.6;
@@ -12920,7 +13052,7 @@ body .wrap {
       farBlock: aiFarBlock,
       netModel: aiNetModel,
       oppBaseDepth: player.y,
-      contactDepth: clamp(Math.abs(cpu.y) - (contact.rel || 0), 0, 6.7),
+      contactDepth: clamp$1(Math.abs(cpu.y) - (contact.rel || 0), 0, 6.7),
       incomingType,
       lineRisk: aiLineRisk
     });
@@ -12958,8 +13090,8 @@ body .wrap {
       a.hopCd = Math.max(0, (a.hopCd || 0) - dt);
       a.hopBoostT = Math.max(0, (a.hopBoostT || 0) - dt);
       var boostTarget = (a.hopBoostT || 0) > 0 ? 1 : 0;
-      a.boost = clamp(
-        (a.boost || 0) + clamp(boostTarget - (a.boost || 0), -TUNING.hopRampDown * dt, TUNING.hopRampUp * dt),
+      a.boost = clamp$1(
+        (a.boost || 0) + clamp$1(boostTarget - (a.boost || 0), -TUNING.hopRampDown * dt, TUNING.hopRampUp * dt),
         0,
         1
       );
@@ -12971,7 +13103,7 @@ body .wrap {
           var landKind = a.jumpLock ? a.jumpLock.kind : a.jumpKind, landAirSp = a.jumpLock && a.jumpLock.airSp !== void 0 ? a.jumpLock.airSp : a.airSpeed || 0;
           a.recover = Math.max(
             a.recover,
-            landKind === "smash" ? 0.1 : clamp(0.14 + landAirSp * 0.028, 0.14, 0.3)
+            landKind === "smash" ? 0.1 : clamp$1(0.14 + landAirSp * 0.028, 0.14, 0.3)
           );
           a.jumpT = -1;
           a.jumpKind = null;
@@ -13034,7 +13166,7 @@ body .wrap {
         }
       }
       if (gameState.footworkAssist && gameState.state === "rally" && gameState.shot && gameState.shot.hitter === "cpu" && gameState.shot.fault !== "net") {
-        var atx = clamp(gameState.shot.toX, -2.9, 2.9), aty = clamp(gameState.shot.toY + 0.3, 0.55, 6.55);
+        var atx = clamp$1(gameState.shot.toX, -2.9, 2.9), aty = clamp$1(gameState.shot.toY + 0.3, 0.55, 6.55);
         var adx = atx - player.x, ady = aty - player.y, ad = Math.sqrt(adx * adx + ady * ady) || 1;
         if (ad > 0.3 && (kx * adx + ky * ady) / ad > 0.35) {
           mvx = kx * 0.6 + adx / ad * 0.4;
@@ -13063,7 +13195,7 @@ body .wrap {
       if (Math.abs(ddx) > 0.35) {
         input.lastDirX = ddx < 0 ? -1 : 1;
         input.lastDirAt = gameState.timeNow;
-        input.mx = clamp(ddx, -1, 1);
+        input.mx = clamp$1(ddx, -1, 1);
       }
     } else {
       moveActor(player, player.x, player.y, 0, dt, true);
@@ -13095,7 +13227,7 @@ body .wrap {
         gameState.shot.cue35 = 0;
         cue34("双击 Shift → C 或 X");
       }
-      var t = clamp(gameState.shot.t, 0, 1);
+      var t = clamp$1(gameState.shot.t, 0, 1);
       var p = trajectoryPoint(gameState.shot, t);
       replay37.sample(gameState.shot, p, t);
       ball.x = p.x;
@@ -13104,7 +13236,7 @@ body .wrap {
       ball.visible = true;
       if (gameState.shot.hitter === "you") {
         if (cpu.react <= 0) {
-          const running = clamp(Math.hypot(cpu.vx, cpu.vy) / aiSpeedNow(), 0, 1);
+          const running = clamp$1(Math.hypot(cpu.vx, cpu.vy) / aiSpeedNow(), 0, 1);
           gameState.shot.prep27 = (gameState.shot.prep27 || 0) + dt * (1 - 0.68 * running) * moveFactorOf(cpu);
         }
         if (gameState.shot.type === "flatClear") track32(gameState.shot, p, dt);
@@ -13141,13 +13273,13 @@ body .wrap {
         var styleBaseOff = { counter: -0.16, netAttack: 0.2, speedPress: 0.07, pureRally: -0.05, rallyAttack: 0 }[profile.aiStyleId] || 0;
         if (smashThreat) baseY = player.y < 4.65 ? -3.14 + styleBaseOff : Math.min(baseY, -4.02 + styleBaseOff);
         else if (baseY < -3.4 && player.y > 3.1) baseY += styleBaseOff - 0.1;
-        cpu.baseX = clamp(
-          gameState.shot.toX * (baseY > -3 ? 0.45 : 0.22) + aiTactic.playerLaneBias * 0.3 * profile.aiStation[2] + (smashThreat ? clamp(player.x, -1.8, 1.8) * 0.38 : 0),
+        cpu.baseX = clamp$1(
+          gameState.shot.toX * (baseY > -3 ? 0.45 : 0.22) + aiTactic.playerLaneBias * 0.3 * profile.aiStation[2] + (smashThreat ? clamp$1(player.x, -1.8, 1.8) * 0.38 : 0),
           -1.35,
           1.35
         );
         if (smashThreat && !gameState.scenario)
-          cpu.baseX = clamp(cpu.baseX + aiTactic.playerLaneBias * 0.42, -1.48, 1.48);
+          cpu.baseX = clamp$1(cpu.baseX + aiTactic.playerLaneBias * 0.42, -1.48, 1.48);
         if (gameState.shot.bet32 && ball.y > 1.4 && ball.z < 4.8 && ball.y > 0 && gameState.shot.t > 0.32) {
           gameState.shot.committed32 = true;
           baseY = -4.92;
@@ -13328,36 +13460,59 @@ body .wrap {
         best = { y: yy, unit: p.xUnit };
       }
     }
-    return { x: clamp((px - view3.W / 2) / best.unit - motionConfig.params.camX, -3, 3), y: best.y };
+    return { x: clamp$1((px - view3.W / 2) / best.unit - motionConfig.params.camX, -3, 3), y: best.y };
   }
   var KEY_DIRS = { a: "left", d: "right", w: "up", s: "down" };
+  function resetJoy() {
+    joyId = null;
+    input.joyX = input.joyY = 0;
+    joyNub.style.transform = "";
+    joy.style.transform = "";
+  }
+  function resetPointers() {
+    resetJoy();
+    dragId = null;
+    input.dragTarget = null;
+  }
   function initControls() {
     bindShotButton("btnZ", "z");
     bindShotButton("btnX", "x");
     bindShotButton("btnC", "c");
-    joy.addEventListener("pointerdown", function(e) {
+    const mobile = matchMedia("(orientation: landscape) and (pointer: coarse)");
+    function startJoy(e) {
+      if (joyId !== null || gameState.paused) return;
+      if (mobile.matches && e.pointerType === "touch") {
+        const r = joy.getBoundingClientRect();
+        const x = e.clientX - r.left - r.width / 2;
+        const y = e.clientY - r.top - r.height / 2;
+        const scale = r.width / joy.offsetWidth;
+        joy.style.transform = "translate(" + x / scale + "px," + y / scale + "px)";
+      }
       e.preventDefault();
       ensureAudio();
       joyId = e.pointerId;
       joy.setPointerCapture(joyId);
       joyMove(e);
-    });
+    }
+    joy.addEventListener("pointerdown", startJoy);
+    window.addEventListener("resize", resetPointers);
     joy.addEventListener("pointermove", function(e) {
       if (e.pointerId === joyId) joyMove(e);
     });
-    ["pointerup", "pointercancel"].forEach(function(ev) {
+    ["pointerup", "pointercancel", "lostpointercapture"].forEach(function(ev) {
       joy.addEventListener(ev, function(e) {
         if (e.pointerId === joyId) {
-          joyId = null;
-          input.joyX = 0;
-          input.joyY = 0;
-          joyNub.style.transform = "";
+          resetJoy();
         }
       });
     });
     canvas.addEventListener("pointerdown", function(e) {
       e.preventDefault();
       ensureAudio();
+      if (mobile.matches && e.pointerType === "touch" && e.clientX < innerWidth / 2) {
+        startJoy(e);
+        return;
+      }
       dragId = e.pointerId;
       canvas.setPointerCapture(dragId);
       input.dragTarget = canvasToCourt(e.clientX, e.clientY);
@@ -13403,9 +13558,7 @@ body .wrap {
     });
     window.addEventListener("blur", function() {
       input.keys = {};
-      input.joyX = 0;
-      input.joyY = 0;
-      input.dragTarget = null;
+      resetPointers();
       if (player.charging) {
         player.charging = false;
         player.charge = 0;
@@ -13606,7 +13759,7 @@ body .wrap {
     const span = Math.hypot(at.x, at.z), ux = at.x / (span || 1), uz = at.z / (span || 1);
     const extend = (1 - air) * mix * sstep(0.43, 1.44, span) * (1 - sstep(1.66, 2.36, at.y));
     const step = Math.max(extend, low * sstep(0.26, 1.04, span) * (1 - air), follow * (pose?.pose || 0));
-    const lunge = clamp(step, 0, 1), side2 = ux;
+    const lunge = clamp$1(step, 0, 1), side2 = ux;
     const back = sstep(0.08, -0.93, at.z) * mix;
     const overhead = high * (1 - lunge);
     const wind = overhead * (follow ? lerp(-0.46, 0.62, sstep(0, 0.14, age)) : -1.04);
@@ -13615,14 +13768,14 @@ body .wrap {
     const shoulderAxis = V(Math.cos(chestYaw), 0, -Math.sin(chestYaw));
     const forward = V(ux, 0, uz), cross = V(uz, 0, -ux);
     const hipAxis = V(Math.cos(yaw), 0, -Math.sin(yaw));
-    const stride = clamp(0.28 + 0.35 * span, 0.25, 0.98) * lunge;
+    const stride = clamp$1(0.28 + 0.35 * span, 0.25, 0.98) * lunge;
     const sink = 0.09 * (a.crouch || 0) + 0.06 * land + 0.07 * (a.landSquashT > 0 ? 1 : 0) + (receive ? 0.085 : 0);
     m.bodyG.position.y = jump + 0.044 * split;
     m.bodyG.scale.set(mirror * scale, scale, scale);
     m.blob.material.opacity = 0.34 - 0.16 * air;
     const h = 0.87 + 0.012 * Math.cos(gameState.timeNow * 3) - 0.22 * lunge - 0.19 * lunge * low - sink - 0.04 * run + 0.055 * high;
     const pelvis = V(0, lerp(h, 0.205, diveMix), 0).addScaledVector(forward, 0.37 * stride + 0.17 * diveMix);
-    const tilt = clamp(0.12 + 0.76 * lunge * low + 0.22 * lunge + 0.34 * diveMix, 0, 1.42);
+    const tilt = clamp$1(0.12 + 0.76 * lunge * low + 0.22 * lunge + 0.34 * diveMix, 0, 1.42);
     const shoulder = pelvis.clone().add(
       V(
         0.065 * facing.x * run,
@@ -13648,7 +13801,7 @@ body .wrap {
       ).addScaledVector(facing, 0.32 * step2);
       const racketLead = !(Math.abs(ux) > 0.69 && ux > 0 && uz > -0.35);
       const lead = r === racketLead;
-      const plant = forward.clone().multiplyScalar(lead ? clamp(0.42 + 0.34 * span, 0.63, 1.04) : -0.28).addScaledVector(cross, 0.108 * s);
+      const plant = forward.clone().multiplyScalar(lead ? clamp$1(0.42 + 0.34 * span, 0.63, 1.04) : -0.28).addScaledVector(cross, 0.108 * s);
       if (receive) foot.z += s * 0.18;
       foot.z -= s * wind * 0.19 * (1 - air);
       if (diveMix)
@@ -13697,8 +13850,8 @@ body .wrap {
         if (!follow) hand.add(V(-0.14, 0.58, -0.55).multiplyScalar(overhead));
         const dir = at.clone().sub(sh), dist = dir.length();
         dir.normalize();
-        const length = clamp(dist - 0.59, 0.26, 0.68);
-        const cos = clamp((dist * dist + 0.36 - length * length) / (1.2 * Math.max(1e-3, dist)), -1, 1);
+        const length = clamp$1(dist - 0.59, 0.26, 0.68);
+        const cos = clamp$1((dist * dist + 0.36 - length * length) / (1.2 * Math.max(1e-3, dist)), -1, 1);
         const bend = V(0.27, 1, 0.07);
         bend.addScaledVector(dir, -bend.dot(dir)).normalize();
         const axis = dir.clone().multiplyScalar(cos).addScaledVector(bend, Math.sqrt(Math.max(0, 1 - cos * cos))).normalize();
@@ -14172,7 +14325,7 @@ body .wrap {
       view3.shuttle3.position.set(ball.x, ball.z, ball.y);
       var dir = null;
       if (gameState.state === "rally" && gameState.shot) {
-        var ahead = trajectoryPoint(gameState.shot, clamp(gameState.shot.t + 0.03, 0, 1));
+        var ahead = trajectoryPoint(gameState.shot, clamp$1(gameState.shot.t + 0.03, 0, 1));
         dir = new THREE.Vector3(ahead.x - ball.x, ahead.z - ball.z, ahead.y - ball.y);
       }
       if (dir && dir.lengthSq() > 1e-6) {
@@ -14186,10 +14339,10 @@ body .wrap {
           view3.shuttle3.quaternion.multiply(rollQ);
         }
       } else view3.shuttle3.rotation.set(0.4, 0, 0);
-      var shS = 1 + clamp(ball.z, 0, 4) * 0.22;
+      var shS = 1 + clamp$1(ball.z, 0, 4) * 0.22;
       view3.shuttleShadow.position.set(ball.x, 0.02, ball.y);
       view3.shuttleShadow.scale.set(shS, shS, 1);
-      view3.shuttleShadow.material.opacity = clamp(0.46 - ball.z * 0.07, 0.16, 0.46);
+      view3.shuttleShadow.material.opacity = clamp$1(0.46 - ball.z * 0.07, 0.16, 0.46);
     }
     var showLand = gameState.state === "rally" && gameState.shot;
     view3.landRing.visible = !!showLand;
@@ -14235,8 +14388,8 @@ body .wrap {
     view3.windowRing.position.set(player.x, 0.022, player.y + (_backR - motionConfig.params.hitRadius) / 2);
     view3.windowRing.scale.set(_sideR / 0.57, (_backR + motionConfig.params.hitRadius) / 2 / 0.57, 1);
     view3.chargeRing.position.set(player.x, 0.024, player.y);
-    view3.chargeRing.material.opacity = player.charging ? 0.35 + clamp(player.charge, 0, 1) * 0.6 : 0;
-    var cr = 0.8 + clamp(player.charge, 0, 1) * 0.55;
+    view3.chargeRing.material.opacity = player.charging ? 0.35 + clamp$1(player.charge, 0, 1) * 0.6 : 0;
+    var cr = 0.8 + clamp$1(player.charge, 0, 1) * 0.55;
     view3.chargeRing.scale.set(cr, cr, 1);
     for (var i = 0; i < trailSprites.length; i++) {
       var sp = trailSprites[i], tp = trail[trail.length - 1 - i];
@@ -14246,7 +14399,7 @@ body .wrap {
       }
       sp.visible = true;
       sp.position.set(tp.x, tp.z, tp.y);
-      var age = clamp(tp.life / 0.3, 0, 1);
+      var age = clamp$1(tp.life / 0.3, 0, 1);
       sp.material.opacity = 0.65 * (1 - age);
       sp.material.color.set(tp.hot ? "#ff7a3a" : tp.color || "#ffffff");
       var ss = (tp.hot ? 0.34 : 0.24) * (1 - age * 0.55);
@@ -14444,25 +14597,25 @@ body .wrap {
       },
       setCam: function(o) {
         if (o.camHeight !== void 0)
-          motionConfig.params.camHeight = clamp(o.camHeight, CAM_RANGES.camHeight[0], CAM_RANGES.camHeight[1]);
+          motionConfig.params.camHeight = clamp$1(o.camHeight, CAM_RANGES.camHeight[0], CAM_RANGES.camHeight[1]);
         if (o.camDist !== void 0)
-          motionConfig.params.camDist = clamp(o.camDist, CAM_RANGES.camDist[0], CAM_RANGES.camDist[1]);
+          motionConfig.params.camDist = clamp$1(o.camDist, CAM_RANGES.camDist[0], CAM_RANGES.camDist[1]);
         if (o.camWidth !== void 0)
-          motionConfig.params.camWidth = clamp(o.camWidth, CAM_RANGES.camWidth[0], CAM_RANGES.camWidth[1]);
+          motionConfig.params.camWidth = clamp$1(o.camWidth, CAM_RANGES.camWidth[0], CAM_RANGES.camWidth[1]);
         if (o.camX !== void 0)
-          motionConfig.params.camX = clamp(o.camX, CAM_RANGES.camX[0], CAM_RANGES.camX[1]);
+          motionConfig.params.camX = clamp$1(o.camX, CAM_RANGES.camX[0], CAM_RANGES.camX[1]);
         if (o.camYaw !== void 0)
-          motionConfig.params.camYaw = clamp(o.camYaw, CAM_RANGES.camYaw[0], CAM_RANGES.camYaw[1]);
+          motionConfig.params.camYaw = clamp$1(o.camYaw, CAM_RANGES.camYaw[0], CAM_RANGES.camYaw[1]);
         if (o.camFov !== void 0)
-          motionConfig.params.camFov = clamp(o.camFov, CAM_RANGES.camFov[0], CAM_RANGES.camFov[1]);
+          motionConfig.params.camFov = clamp$1(o.camFov, CAM_RANGES.camFov[0], CAM_RANGES.camFov[1]);
         if (o.pitch !== void 0)
-          motionConfig.params.camPitchOff = clamp(
+          motionConfig.params.camPitchOff = clamp$1(
             o.pitch - aimPitch(motionConfig.params.camHeight, motionConfig.params.camDist),
             CAM_RANGES.camPitchOff[0],
             CAM_RANGES.camPitchOff[1]
           );
         if (o.camPitchOff !== void 0)
-          motionConfig.params.camPitchOff = clamp(
+          motionConfig.params.camPitchOff = clamp$1(
             o.camPitchOff,
             CAM_RANGES.camPitchOff[0],
             CAM_RANGES.camPitchOff[1]
@@ -14810,9 +14963,158 @@ body .wrap {
     touch.addEventListener("change", sync);
     sync();
   }
+  const storageKey = "star.touch.layout.v1";
+  const get$1 = (id) => document.getElementById(id);
+  const clamp = (n, low, high) => Math.max(low, Math.min(n, high));
+  function initKeyLayout(menu) {
+    const mobile = matchMedia("(orientation: landscape) and (pointer: coarse)");
+    const size = get$1("keySize"), fade = get$1("keyFade"), targets = get$1("keyTargets");
+    let layouts = {}, keys = [], mode, selected, editing = false;
+    try {
+      const data = JSON.parse(localStorage.getItem(storageKey));
+      if (data && typeof data === "object" && !Array.isArray(data)) layouts = data;
+    } catch {
+    }
+    function paint(key) {
+      const { node, rect, x, y, scale, opacity, target: target2 } = key;
+      node.style.translate = x + "px " + y + "px";
+      node.style.scale = scale;
+      node.style.opacity = opacity === 1 ? "" : opacity;
+      if (target2)
+        Object.assign(target2.style, {
+          left: rect.left + x + "px",
+          top: rect.top + y + "px",
+          width: rect.width + "px",
+          height: rect.height + "px",
+          scale
+        });
+    }
+    function place(key, x, y, scale) {
+      const { rect, node } = key;
+      const w = rect.width * scale / 2, h = rect.height * scale / 2;
+      const cx = clamp(
+        rect.x + rect.width / 2 + x,
+        (node === get$1("joy") ? 0 : innerWidth / 2) + w + 4,
+        (node === get$1("joy") ? innerWidth / 2 : innerWidth) - w - 4
+      );
+      const cy = clamp(
+        rect.y + rect.height / 2 + y,
+        get$1("switch26").getBoundingClientRect().bottom + h + 3,
+        innerHeight - h - 4
+      );
+      if (cy + h > innerHeight || Math.min(w, h) < 20) return false;
+      for (const other of keys) {
+        if (other === key) continue;
+        const r = other.node.getBoundingClientRect();
+        const dx = (cx - r.x - r.width / 2) / (w + r.width / 2);
+        const dy = (cy - r.y - r.height / 2) / (h + r.height / 2);
+        if (dx * dx + dy * dy < 0.99) return false;
+      }
+      Object.assign(key, { x: cx - rect.x - rect.width / 2, y: cy - rect.y - rect.height / 2, scale });
+      paint(key);
+      return true;
+    }
+    function select(key) {
+      selected = key;
+      for (const item of keys) item.target.classList.toggle("chosen", item === key);
+      size.value = Math.round(key.scale * 100);
+      fade.value = Math.round(key.opacity * 100);
+      get$1("keyTitle").textContent = key.name;
+    }
+    function addTarget(key) {
+      const button = document.createElement("button");
+      key.target = button;
+      button.setAttribute("aria-label", key.name);
+      targets.append(button);
+      paint(key);
+      let drag;
+      button.onpointerdown = (e) => {
+        select(key);
+        button.setPointerCapture(e.pointerId);
+        drag = { id: e.pointerId, x: e.clientX - key.x, y: e.clientY - key.y };
+      };
+      button.onpointermove = (e) => {
+        if (drag?.id === e.pointerId) place(key, e.clientX - drag.x, e.clientY - drag.y, key.scale);
+      };
+      button.onlostpointercapture = () => {
+        drag = null;
+      };
+      button.onclick = () => select(key);
+    }
+    function load(reset = false) {
+      for (const { node } of keys) Object.assign(node.style, { translate: "", scale: "", opacity: "" });
+      targets.replaceChildren();
+      keys = [];
+      if (!mobile.matches) return;
+      mode = get$1("pad3").hidden ? "sixpad" : "pad3";
+      const nodes = [get$1("joy"), ...get$1(mode).children, get$1("step36")];
+      keys = nodes.map((node, i) => ({
+        node,
+        rect: node.getBoundingClientRect(),
+        x: 0,
+        y: 0,
+        scale: 1,
+        opacity: 1,
+        name: i === 0 ? "摇杆" : i === nodes.length - 1 ? "步法" : "击球 " + i
+      }));
+      if (!reset)
+        keys.forEach((key, i) => {
+          const saved = layouts[mode]?.[i];
+          if (!Array.isArray(saved) || saved.length !== 4 || !saved.every(Number.isFinite)) return;
+          const [x, y, s, a] = saved;
+          key.opacity = clamp(a, 0.35, 1);
+          Object.assign(key, { x: x * innerWidth, y: y * innerHeight, scale: clamp(s, 0.8, 1.35) });
+          paint(key);
+        });
+      if (!reset && layouts[mode] && keys.some((k) => !place(k, k.x, k.y, k.scale))) return load(true);
+      if (editing) {
+        keys.forEach(addTarget);
+        select(keys[1]);
+      }
+    }
+    size.oninput = () => {
+      if (!place(selected, selected.x, selected.y, +size.value / 100))
+        size.value = Math.round(selected.scale * 100);
+    };
+    fade.oninput = () => {
+      selected.opacity = +fade.value / 100;
+      paint(selected);
+    };
+    get$1("editKeys").onclick = () => {
+      editing = true;
+      menu.classList.add("editing");
+      menu.scrollTop = 0;
+      load();
+    };
+    get$1("resetKeys").onclick = () => load(true);
+    function close() {
+      editing = false;
+      menu.classList.remove("editing");
+      load();
+    }
+    get$1("cancelKeys").onclick = close;
+    get$1("saveKeys").onclick = () => {
+      layouts[mode] = keys.map((k) => [k.x / innerWidth, k.y / innerHeight, k.scale, k.opacity]);
+      try {
+        localStorage.setItem(storageKey, JSON.stringify(layouts));
+      } catch {
+        get$1("editKeys").textContent = "自定义横屏键位 · 仅本次有效";
+      }
+      close();
+    };
+    get$1("switch26").addEventListener("click", () => load());
+    window.addEventListener("resize", close);
+    load();
+  }
   function initPause(clearMovement2) {
     const menu = document.getElementById("battleMenu");
     let wasPaused = false;
+    initKeyLayout(menu);
+    document.addEventListener("visibilitychange", () => {
+      if (document.hidden && !gameState.paused && !document.querySelector("dialog[open]") && ["serveWait", "rally", "pointEnd"].includes(gameState.state)) {
+        document.getElementById("battlePause").click();
+      }
+    });
     document.getElementById("battlePause").onclick = () => {
       wasPaused = gameState.paused;
       gameState.paused = true;
@@ -14828,7 +15130,8 @@ body .wrap {
     document.getElementById("resumeBattle").onclick = resume;
     menu.oncancel = (event) => {
       event.preventDefault();
-      resume();
+      if (menu.classList.contains("editing")) document.getElementById("cancelKeys").click();
+      else resume();
     };
     menu.addEventListener(
       "click",
@@ -14847,8 +15150,8 @@ body .wrap {
   function clearMovement() {
     arrows26.clear();
     input.keys = {};
-    input.joyX = input.joyY = 0;
-    input.dragTarget = null;
+    resetPointers();
+    resetTouchStep();
     resetStep36(player);
     clear26();
     clearAtkInput();

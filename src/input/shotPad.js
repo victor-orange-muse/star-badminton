@@ -299,6 +299,9 @@ function finish26(token) {
 
 const stepBtn36 = document.querySelector("#step36");
 let touchStep36 = null;
+export function resetTouchStep() {
+  touchStep36 = null;
+}
 
 function pushIncoming37() {
   return gameState.state === "rally" && gameState.shot?.hitter === "cpu" && isPush36(gameState.shot);

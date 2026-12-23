@@ -96,7 +96,25 @@ test("离线单文件与 Vite 开发版行为一致", { timeout: 60000 }, async 
         );
         await p.tap("#switch26");
       }
-      await p.tap("#battlePause");
+      await p.evaluate(() => {
+        Object.defineProperty(document, "hidden", { configurable: true, value: true });
+        document.dispatchEvent(new Event("visibilitychange"));
+        delete document.hidden;
+      });
+      await p.tap("#editKeys");
+      await p.locator("#keyFade").fill("65");
+      await p.locator("#keySize").fill("90");
+      await p.tap("#saveKeys");
+      const keyStyle = () =>
+        p
+          .locator("#pad3 button")
+          .first()
+          .evaluate((el) => [el.style.opacity, el.style.scale]);
+      assert.deepEqual(await keyStyle(), ["0.65", "0.9"]);
+      await p.tap("#editKeys");
+      await p.tap("#resetKeys");
+      await p.tap("#cancelKeys");
+      assert.deepEqual(await keyStyle(), ["0.65", "0.9"]);
       assert.equal(await p.evaluate(() => __gameTest.getState().paused), true);
       await p.keyboard.press("Escape");
       await p.waitForFunction(() => !__gameTest.getState().paused);
@@ -187,6 +205,24 @@ test("离线单文件与 Vite 开发版行为一致", { timeout: 60000 }, async 
       await p.keyboard.press("Space");
       assert.equal(await p.evaluate(() => __gameTest.getState().state), "serveWait");
       assert.equal(await p.locator("#overOverlay").isVisible(), false);
+      await p.setViewportSize({ width: 667, height: 375 });
+      await p.waitForFunction(() => document.querySelector("#pad3 button").style.opacity === "0.65");
+      const touch = await p.context().newCDPSession(p);
+      const sendTouch = (type, x) =>
+        touch.send("Input.dispatchTouchEvent", {
+          type,
+          touchPoints: x ? [{ x, y: 190, id: 1 }] : [],
+        });
+      await sendTouch("touchStart", 200);
+      await sendTouch("touchMove", 230);
+      await p.waitForFunction(
+        () =>
+          document.querySelector("#joyNub").style.transform.startsWith("translate(") &&
+          !document.querySelector("#joyNub").style.transform.startsWith("translate(0px"),
+      );
+      await sendTouch("touchEnd");
+      assert.equal(await p.locator("#joy").evaluate((el) => el.style.transform), "");
+      await touch.detach();
       assert.deepEqual(errors, []);
     }
     snapshots.push(snapshot);
