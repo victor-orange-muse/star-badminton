@@ -1110,7 +1110,7 @@ body:has(#menuOverlay:not([hidden])) {
   border-color: #70ccdf;
   color: #b4faf7;
 }
-@media (orientation: portrait), (max-width: 630px) {
+@media (orientation: portrait), (max-width: 559px) {
   #menuOverlay {
     background:
       radial-gradient(ellipse at 60% 54%, #693ccc88, transparent 52%),
@@ -1159,7 +1159,7 @@ body:has(#menuOverlay:not([hidden])) {
     top: 69%;
   }
 }
-@media (orientation: landscape) and (max-height: 530px) and (min-width: 631px) {
+@media (orientation: landscape) and (max-height: 530px) and (min-width: 560px) {
   .lobby-content {
     min-height: 320px;
     padding: 46px 0 5px;
@@ -1179,6 +1179,83 @@ body:has(#menuOverlay:not([hidden])) {
   }
   .lobby-bar {
     top: 8px;
+  }
+}
+
+#menuOverlay #openDifficulty {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  min-height: 40px;
+  padding: 0 14px;
+  color: #eeeaff;
+  background: #171441b3;
+  border: 1px solid #ac9dff9c;
+  border-radius: 20px;
+}
+#levelName {
+  color: #83ffe2;
+  font-size: 15px;
+}
+#lobbyDialog #difficultyList button {
+  position: relative;
+  padding: 10px 40px 10px 16px;
+  margin-top: 8px;
+  color: white;
+}
+#lobbyDialog #difficultyList [aria-pressed="true"] {
+  color: #84ffe1;
+  border-color: #77f8dc;
+  background: #174448;
+}
+#difficultyList [aria-pressed="true"]::after {
+  content: "✓";
+  position: absolute;
+  right: 16px;
+  top: 50%;
+  transform: translateY(-50%);
+}
+#difficultyList button:focus-visible {
+  outline: 2px solid #ffdc69;
+  outline-offset: 2px;
+}
+#resultDifficulty {
+  display: block;
+  font-size: 12px;
+}
+#pauseDifficulty {
+  margin-left: 10px;
+  font-size: 12px;
+  color: #8cf9dc;
+}
+@media (orientation: landscape) and (max-height: 530px) {
+  #lobbyDialog:has(#difficultyList:not([hidden])) {
+    width: min(96vw, 665px);
+    max-height: 96dvh;
+    padding: 10px 16px;
+  }
+  #difficultyList:not([hidden]) {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px;
+  }
+  #lobbyDialog #difficultyList button {
+    margin: 0;
+    padding-block: 6px;
+  }
+  #lobbyDialog #difficultyList p {
+    grid-column: 1 / -1;
+    margin: 0;
+  }
+  .lobby-title div {
+    gap: 8px;
+    font-size: 13px;
+    letter-spacing: 1px;
+  }
+  #menuOverlay #openDifficulty {
+    min-height: 36px;
+    padding-inline: 10px;
+    gap: 6px;
   }
 }
 
@@ -2195,7 +2272,9 @@ body .wrap {
   <div class="lobby-content">
     <div class="lobby-title">
       <h1><span>星星</span>羽毛球</h1>
-      <div>七分制单打<i></i>对战星云 AI</div>
+      <div>七分制单打<i></i><button id="openDifficulty" aria-haspopup="dialog" aria-controls="lobbyDialog">
+        AI 难度 <b id="levelName"></b><svg width="12" height="8" viewBox="0 0 12 8" aria-hidden="true"><path d="M1 1.5 6 6.5 11 1.5" fill="none" stroke="currentColor" stroke-width="2"/></svg>
+      </button></div>
     </div>
     <svg class="lobby-art" viewBox="0 0 620 540" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
   <defs>
@@ -2263,6 +2342,9 @@ body .wrap {
 </main>
 <dialog id="lobbyDialog" aria-labelledby="lobbyDialogTitle">
   <header><h2 id="lobbyDialogTitle"></h2><button id="dismissLobbyDialog" aria-label="关闭">×</button></header>
+  <section id="difficultyList" hidden>
+    <p>各档跑速相同。难度越高，星云 AI 反应越快，选球越稳。</p>
+  </section>
   <section id="practiceList" hidden>
     <button data-practice="deep-clear">后场高远<small>退到底线附近，长按 Z 回高远球</small></button>
     <button data-practice="net-shot">网前小球<small>上网后长按 X，轻放到网前</small></button>
@@ -2376,7 +2458,7 @@ body .wrap {
       <button id="toggleReport" type="button" aria-expanded="true">收起战报</button>
     </header>
     <h1 id="overTitle"></h1>
-    <div id="overScore"><span>你</span><strong id="homeScore"></strong><i>:</i><strong id="awayScore"></strong><span>星云 AI</span></div>
+    <div id="overScore"><span>你</span><strong id="homeScore"></strong><i>:</i><strong id="awayScore"></strong><span>星云 AI<small id="resultDifficulty"></small></span></div>
     <div class="report-details">
       <div class="stat-lines" id="statLines"></div>
       <div class="point-heading"><b>逐分回顾</b><span id="longest"></span></div>
@@ -2516,7 +2598,7 @@ body .wrap {
 
 </div>
 <dialog id="battleMenu" aria-labelledby="pauseTitle">
-<header><strong id="pauseTitle">已暂停</strong><button id="resumeBattle" autofocus>继续比赛</button></header>
+<header><strong id="pauseTitle">已暂停<small id="pauseDifficulty"></small></strong><button id="resumeBattle" autofocus>继续比赛</button></header>
 <div class="themePicker" aria-label="电脑画面风格">
 <button data-theme="A">赛事转播</button><button data-theme="B">星际街机</button><button data-theme="C">极简训练</button>
 </div>
@@ -15994,6 +16076,51 @@ body .wrap {
     desktop.addEventListener("change", apply);
     apply();
   }
+  const storageKey$1 = "star.ai.strength";
+  const hints = {
+    rookie: "反应较慢，适合练习发球和接球",
+    amateur: "留有回位时间，试试连续对拉",
+    standard: "攻守均衡，适合日常对局",
+    expert: "回球更稳，试着调动对手",
+    pro: "反应最快，留意每一拍的落点"
+  };
+  function syncDifficulty() {
+    const active = profile.aiStrengthId;
+    const name = AI_STRENGTHS[active].name;
+    document.getElementById("levelName").textContent = name;
+    document.getElementById("resultDifficulty").textContent = name;
+    document.getElementById("pauseDifficulty").textContent = "AI · " + name;
+    for (const button of document.querySelectorAll("#difficultyList button")) {
+      button.setAttribute("aria-pressed", String(button.dataset.level === active));
+    }
+  }
+  function initDifficulty() {
+    const list = document.getElementById("difficultyList");
+    for (const [id, level] of Object.entries(AI_STRENGTHS)) {
+      const button = document.createElement("button");
+      button.dataset.level = id;
+      button.append(level.name);
+      const hint = document.createElement("small");
+      hint.textContent = hints[id];
+      button.append(hint);
+      button.onclick = () => {
+        applyAiProfile(profile.aiStyleId, id);
+        try {
+          localStorage.setItem(storageKey$1, id);
+        } catch {
+        }
+        document.getElementById("lobbyDialog").close();
+      };
+      list.append(button);
+    }
+    let saved;
+    try {
+      saved = localStorage.getItem(storageKey$1);
+    } catch {
+    }
+    if (saved && Object.hasOwn(AI_STRENGTHS, saved)) applyAiProfile(profile.aiStyleId, saved);
+    else syncDifficulty();
+  }
   const touch = matchMedia("(pointer: coarse)");
   const root = document.documentElement;
   let owned = false;
@@ -16252,6 +16379,10 @@ body .wrap {
       for (const panel of dialog.querySelectorAll("section")) panel.hidden = panel.id !== id;
       get("lobbyDialogTitle").textContent = title;
       dialog.showModal();
+    };
+    get("openDifficulty").onclick = () => {
+      open("difficultyList", "选择 AI 难度");
+      dialog.querySelector('#difficultyList [aria-pressed="true"]').focus();
     };
     get("openHelp").onclick = () => open("lobbyHelp", "玩法说明");
     get("openPractice").onclick = () => open("practiceList", "专项训练");
@@ -16539,9 +16670,11 @@ body .wrap {
   initCamera();
   onProfileChanged(() => {
     refreshProfileControls();
+    syncDifficulty();
     syncTrainUI();
   });
   initTrainingPanel();
+  initDifficulty();
   initTestApi();
   initShotPad();
   initDrills();

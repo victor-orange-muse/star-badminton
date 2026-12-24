@@ -259,7 +259,7 @@ body:has(#menuOverlay:not([hidden])) {
   border-color: #70ccdf;
   color: #b4faf7;
 }
-@media (orientation: portrait), (max-width: 630px) {
+@media (orientation: portrait), (max-width: 559px) {
   #menuOverlay {
     background:
       radial-gradient(ellipse at 60% 54%, #693ccc88, transparent 52%),
@@ -308,7 +308,7 @@ body:has(#menuOverlay:not([hidden])) {
     top: 69%;
   }
 }
-@media (orientation: landscape) and (max-height: 530px) and (min-width: 631px) {
+@media (orientation: landscape) and (max-height: 530px) and (min-width: 560px) {
   .lobby-content {
     min-height: 320px;
     padding: 46px 0 5px;
@@ -328,5 +328,82 @@ body:has(#menuOverlay:not([hidden])) {
   }
   .lobby-bar {
     top: 8px;
+  }
+}
+
+#menuOverlay #openDifficulty {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  min-height: 40px;
+  padding: 0 14px;
+  color: #eeeaff;
+  background: #171441b3;
+  border: 1px solid #ac9dff9c;
+  border-radius: 20px;
+}
+#levelName {
+  color: #83ffe2;
+  font-size: 15px;
+}
+#lobbyDialog #difficultyList button {
+  position: relative;
+  padding: 10px 40px 10px 16px;
+  margin-top: 8px;
+  color: white;
+}
+#lobbyDialog #difficultyList [aria-pressed="true"] {
+  color: #84ffe1;
+  border-color: #77f8dc;
+  background: #174448;
+}
+#difficultyList [aria-pressed="true"]::after {
+  content: "✓";
+  position: absolute;
+  right: 16px;
+  top: 50%;
+  transform: translateY(-50%);
+}
+#difficultyList button:focus-visible {
+  outline: 2px solid #ffdc69;
+  outline-offset: 2px;
+}
+#resultDifficulty {
+  display: block;
+  font-size: 12px;
+}
+#pauseDifficulty {
+  margin-left: 10px;
+  font-size: 12px;
+  color: #8cf9dc;
+}
+@media (orientation: landscape) and (max-height: 530px) {
+  #lobbyDialog:has(#difficultyList:not([hidden])) {
+    width: min(96vw, 665px);
+    max-height: 96dvh;
+    padding: 10px 16px;
+  }
+  #difficultyList:not([hidden]) {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px;
+  }
+  #lobbyDialog #difficultyList button {
+    margin: 0;
+    padding-block: 6px;
+  }
+  #lobbyDialog #difficultyList p {
+    grid-column: 1 / -1;
+    margin: 0;
+  }
+  .lobby-title div {
+    gap: 8px;
+    font-size: 13px;
+    letter-spacing: 1px;
+  }
+  #menuOverlay #openDifficulty {
+    min-height: 36px;
+    padding-inline: 10px;
+    gap: 6px;
   }
 }

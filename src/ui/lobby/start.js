@@ -66,6 +66,10 @@ function initStart() {
     get("lobbyDialogTitle").textContent = title;
     dialog.showModal();
   };
+  get("openDifficulty").onclick = () => {
+    open("difficultyList", "选择 AI 难度");
+    dialog.querySelector('#difficultyList [aria-pressed="true"]').focus();
+  };
   get("openHelp").onclick = () => open("lobbyHelp", "玩法说明");
   get("openPractice").onclick = () => open("practiceList", "专项训练");
   get("dismissLobbyDialog").onclick = get("cancelLeave").onclick = () => dialog.close();

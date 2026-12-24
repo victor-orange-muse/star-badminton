@@ -64,6 +64,33 @@ test("离线单文件与 Vite 开发版行为一致", { timeout: 60000 }, async 
     if (url !== versions[2]) {
       p.setDefaultTimeout(4500);
       assert.equal(await p.locator("#menuOverlay .lobby-art").isVisible(), true);
+      assert.equal(await p.textContent("#levelName"), "职业");
+      for (const [level, react, error, noise] of [
+        ["rookie", 420, 22, 0.34],
+        ["amateur", 350, 16, 0.26],
+        ["expert", 260, 6, 0.1],
+        ["pro", 225, 3.5, 0.06],
+        ["standard", 300, 10, 0.16],
+      ]) {
+        await p.tap("#openDifficulty");
+        await p.tap('[data-level="' + level + '"]');
+        const ai = await p.evaluate(() => {
+          const { strength, noise } = __gameTest.trainer.profile();
+          const { aiReact, aiError, aiSpeed, playerSpeed } = __gameTest.getParams();
+          return [strength, aiReact, aiError, noise, aiSpeed === playerSpeed];
+        });
+        assert.deepEqual(ai, [level, react, error, noise, true]);
+      }
+      await p.reload();
+      await p.waitForFunction(() => window.__gameTest?.frameTiming().frames >= 2);
+      assert.equal(await p.textContent("#levelName"), "标准");
+      assert.equal(await p.evaluate(() => __gameTest.trainer.profile().strength), "standard");
+      await p.setViewportSize({ width: 568, height: 320 });
+      assert.ok(await p.locator("#startBtn").evaluate((el) => el.getBoundingClientRect().bottom <= innerHeight));
+      await p.tap("#openDifficulty");
+      assert.equal(await p.getAttribute('[data-level="standard"]', "aria-pressed"), "true");
+      await p.keyboard.press("Escape");
+      await p.setViewportSize({ width: 390, height: 844 });
       await p.tap("#openHelp");
       await p.keyboard.press("Escape");
       await p.tap("#lobbySound");
@@ -75,6 +102,8 @@ test("离线单文件与 Vite 开发版行为一致", { timeout: 60000 }, async 
         await p.tap("#courtHome");
       }
       await p.tap("#startBtn");
+      assert.equal(await p.evaluate(() => __gameTest.getParams().aiReact), 300);
+      assert.equal(await p.textContent("#pauseDifficulty"), "AI · 标准");
       await p.setViewportSize({ width: 667, height: 375 });
       await p.waitForFunction(() => document.querySelector("#game").clientWidth === 667);
       assert.equal(await p.locator("#game").evaluate((canvas) => canvas.clientHeight), 375);
@@ -232,6 +261,7 @@ test("离线单文件与 Vite 开发版行为一致", { timeout: 60000 }, async 
         return rows;
       });
       for (const result of results) assert.deepEqual(result, [false, 7, "7", "7", true, true]);
+      assert.equal(await p.textContent("#resultDifficulty"), "标准");
       await p.locator("#lastReplay").tap({ timeout: 3000 });
       assert.equal(await p.locator("#point37").isVisible(), true);
       assert.equal(await p.locator("#point37 .active[data-angle]").getAttribute("data-angle"), "follow");

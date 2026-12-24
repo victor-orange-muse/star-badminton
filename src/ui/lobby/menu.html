@@ -11,7 +11,9 @@
   <div class="lobby-content">
     <div class="lobby-title">
       <h1><span>星星</span>羽毛球</h1>
-      <div>七分制单打<i></i>对战星云 AI</div>
+      <div>七分制单打<i></i><button id="openDifficulty" aria-haspopup="dialog" aria-controls="lobbyDialog">
+        AI 难度 <b id="levelName"></b><svg width="12" height="8" viewBox="0 0 12 8" aria-hidden="true"><path d="M1 1.5 6 6.5 11 1.5" fill="none" stroke="currentColor" stroke-width="2"/></svg>
+      </button></div>
     </div>
     <!-- include ui/lobby/mascot.svg -->
     <nav aria-label="选择模式">
@@ -28,6 +30,9 @@
 </main>
 <dialog id="lobbyDialog" aria-labelledby="lobbyDialogTitle">
   <header><h2 id="lobbyDialogTitle"></h2><button id="dismissLobbyDialog" aria-label="关闭">×</button></header>
+  <section id="difficultyList" hidden>
+    <p>各档跑速相同。难度越高，星云 AI 反应越快，选球越稳。</p>
+  </section>
   <section id="practiceList" hidden>
     <button data-practice="deep-clear">后场高远<small>退到底线附近，长按 Z 回高远球</small></button>
     <button data-practice="net-shot">网前小球<small>上网后长按 X，轻放到网前</small></button>
