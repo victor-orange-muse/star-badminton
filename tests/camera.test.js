@@ -10,6 +10,11 @@ function sampleViews({ fps, modes, scenarios }) {
   const a = window.audit;
   const { player, ball, view3 } = a;
   const v = new THREE.Vector3();
+  const { standMesh, crowdMesh, chair, signs } = view3.arena;
+  const environment = [standMesh, crowdMesh, chair, ...signs];
+  const ray = new THREE.Raycaster();
+  const direction = new THREE.Vector3();
+  view3.scene3.updateMatrixWorld(true);
   const samples = [];
   const traces = new Map();
   const random = Math.random;
@@ -58,6 +63,15 @@ function sampleViews({ fps, modes, scenarios }) {
           const extent = Math.max(Math.abs(v.x), Math.abs(v.y), Math.abs(v.z));
           if (!Number.isFinite(extent)) throw Error("Invalid projection " + mode + " " + id);
           const out = extent > 1;
+          // Projection alone misses a stand or a board between the camera and the shuttle.
+          if (!out && fps === 60 && i % 5 === 0) {
+            direction.set(ball.x, ball.z, ball.y).sub(cam.position);
+            ray.near = cam.near;
+            ray.far = direction.length() - 0.01;
+            ray.set(cam.position, direction.normalize());
+            const hit = ray.intersectObjects(environment, true)[0];
+            if (hit) throw Error(`Arena blocks shuttle: ${mode} ${id} frame ${i} ${hit.object.geometry.type}`);
+          }
           stats.frames++;
           if (out) stats.out++;
           if (ball.y > player.y) {

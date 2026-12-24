@@ -1,16 +1,21 @@
-const tones = [0x34425b, 0x17263b, 0x63697a, 0x24324c, 0x67313f, 0x152232, 0x364879, 0x614b4b];
+const tones = [0x304060, 0x442c48, 0x36476b, 0x32727c, 0x713942, 0x263350, 0x547187, 0x64483d];
+const faces = [0x7c5441, 0x533c36, 0x8a6854, 0x674739];
 
-// Keep occupancy and colours deterministic for each seat, including across replays.
+// A stable mix of seated poses, with no per-frame animation cost or game RNG calls.
 export function addSpectator(place, people, heads, { wall, row, col, a, h, z }) {
-  const seed = (col * 157 + row * 53 + wall * 67 + 173) % 101;
-  if (seed % 8 === 0) return;
-  const y = h + 0.82 + (seed % 5) * 0.03;
-  const shirt = tones[seed % tones.length];
-  place(people, a, y, z, 0.39, 0.56, 0.29, shirt);
+  const seat = col + 71 * row + 1021 * (wall + 1);
+  const seed = Math.imul(seat ^ (seat << 7), 0x45d9f3b) >>> 0;
+  if ((seed >>> 24) < 27) return;
+  const y = h + 0.8 + ((seed >>> 9) % 5) * 0.03;
+  const shirt = tones[(seed >>> 20) & 7];
+  const lean = ((seed >>> 14) % 3 - 1) * 0.065;
+  place(people, a, y, z, 0.39, 0.56, 0.29, shirt, lean);
   for (const s of [-1, 1]) {
-    place(people, a + s * 0.206, y - 0.018, z - 0.054, 0.115, 0.36, 0.145, shirt);
-    place(people, a + s * 0.125, y - 0.233, z - 0.132, 0.178, 0.18, 0.36, 0x161c2c);
+    const cheer = ((seed >>> 17) & 7) === 0;
+    place(people, a + s * 0.214, y + (cheer ? 0.25 : -0.04), z - 0.07,
+      0.115, 0.41, 0.145, shirt, s * (cheer ? -0.47 : 0.16));
+    place(people, a + s * 0.115, y - 0.235, z - 0.14, 0.18, 0.18, 0.36, 0x162033);
   }
-  place(heads, a, y + 0.4, z - 0.035, 0.126, 0.164, 0.135, seed % 3 ? 0x775746 : 0x4a3835);
-  place(heads, a, y + 0.485, z - 0.01, 0.134, 0.109, 0.14, 0x101827);
+  place(heads, a - lean, y + 0.4, z - 0.042, 0.13, 0.164, 0.14, faces[(seed >>> 7) & 3]);
+  place(heads, a - lean, y + 0.49, z - 0.01, 0.14, 0.11, 0.15, seed & 8 ? 0x171728 : 0x291c22);
 }
