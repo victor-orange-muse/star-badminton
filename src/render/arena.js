@@ -31,7 +31,7 @@ export function buildArena(g) {
   const cube = new THREE.BoxGeometry(1, 1, 1);
   // Theme and replay visibility propagate to the heads, light bars and courtside props.
   const standMesh = batch(g, cube, blocks);
-  const crowdMesh = batch(g, new THREE.CylinderGeometry(0.53, 0.42, 1, 7), people);
+  const crowdMesh = batch(g, new THREE.CylinderGeometry(0.53, 0.42, 1, 6), people);
   batch(crowdMesh, new THREE.IcosahedronGeometry(1, 0), heads);
   batch(standMesh, cube, lights, false);
   const fixtures = new THREE.Group();

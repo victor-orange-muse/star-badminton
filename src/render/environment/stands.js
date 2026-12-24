@@ -1,39 +1,53 @@
 import { addSpectator } from "./crowd.js";
 import { addLightRig } from "./lighting.js";
 
+// Shared edges keep the fascia graphics flush with the three seating sections.
+export const balcony = { x: 11.15, z: 15.15, y: 3.52, height: 0.68 };
+export const barrier = { x: 6.8, z: 9.76, y: 0.34, height: 0.82 };
+
 export function layoutStands() {
-  const blocks = [],
-    people = [],
-    heads = [],
-    lights = [];
+  const blocks = [], people = [], heads = [], lights = [];
   for (const wall of [-1, 0, 1]) {
     const ry = (-wall * Math.PI) / 2;
-    // Each stand uses local seat offset, height and depth measured from the front row.
-    function place(list, a, b, depth, w, h, d, color) {
-      list.push([wall ? wall * (7.8 + depth) : a, b, wall ? a : -11.8 - depth, w, h, d, color, ry]);
+    // Local coordinates run along the row, up, and away from the court.
+    function place(list, a, b, depth, w, h, d, color, tilt = 0) {
+      list.push([wall ? wall * (7.8 + depth) : a, b, wall ? a : -11.8 - depth, w, h, d, color, ry, tilt]);
     }
     for (let row = 0; row < 10; row++) {
-      const z = row * 0.77,
-        h = row * 0.49 + (row > 4 ? 0.6 : 0);
-      const count = wall ? 36 + row * 2 : 24 + row * 2;
-      place(blocks, 0, h + 0.16, z, count * 0.65, 0.62, 0.83, row === 5 ? 0x672439 : 0x141c2b);
+      const upper = row >= 5;
+      const z = row * 0.77 + (upper ? 0.48 : 0);
+      const h = row * 0.47 + (upper ? 1.29 : 0);
+      const count = (wall ? 36 : 24) + row * 2;
+      place(blocks, 0, h + 0.13, z, count * 0.65, 0.58, 0.83, 0x152136);
       for (let col = 0; col < count; col++) {
         const a = (col - (count - 1) / 2) * 0.64;
-        if (col % 9 === 4) {
-          place(lights, a, h + 0.46, z - 0.38, 0.34, 0.032, 0.05, 0x8f8a78);
+        // Keep stairways aligned as the outer rows widen.
+        const aisle = (col - row + 90) % 9;
+        if (aisle === (wall ? 4 : 7)) {
+          place(blocks, a, h + 0.03, z - 0.5, 0.63, 0.3, 0.3, 0x39455a);
+          place(lights, a, h + 0.39, z - 0.421, 0.45, 0.045, 0.02, 0xb08353);
           continue;
         }
-        place(blocks, a, h + 0.72, z + 0.23, 0.55, 0.57, 0.11, row < 5 ? 0x442036 : 0x232338);
+        place(blocks, a, h + 0.71, z + 0.23, 0.54, 0.58, 0.12, upper ? 0x203450 : 0x164452);
         addSpectator(place, people, heads, { wall, row, col, a, h, z });
       }
     }
-    place(blocks, 0, 4.7, 8.1, 42, 10, 0.25, 0x101525);
-    place(blocks, 0, 8.56, 3.9, 42, 0.22, 9, 0x0c1829);
-    addLightRig(place, blocks, lights);
-    place(blocks, 0, 2.89, 3.46, 22, 0.49, 0.15, 0x55162c);
+    const span = wall ? 30 : 22.6;
+    // Dark front risers and illuminated aisle edges frame the upper seats.
+    place(blocks, 0, 3.9, 4.0, span, 0.35, 0.43, 0x0d1e35);
+    for (let i = -5; i <= 5; i++) {
+      place(blocks, i * 3.12, 6.22, 8.04, 0.32, 5.6, 0.74, 0x263956);
+      place(lights, i * 3.12, 6.41, 7.65, 0.07, 1.48, 0.04, 0x356381);
+    }
+    place(blocks, 0, 6, 8.5, 44, 14, 0.3, 0x101b2e);
+    place(blocks, 0, 3.1, 5.8, span, 0.45, 4.4, 0x081522);
+    place(blocks, 0, balcony.y, 3.45, span, balcony.height, 0.2, 0x122036);
+    place(lights, 0, balcony.y + 0.35, 3.33, span, 0.036, 0.045, 0x279caa);
+    place(lights, 0, balcony.y - 0.35, 3.33, span, 0.026, 0.045, 0x186178);
+    addLightRig(place, blocks, lights, wall);
     if (wall) {
-      place(blocks, 0, 0.32, -1, 20, 0.78, 0.22, 0x123a82);
-      place(blocks, 0, 0.71, -1, 20, 0.045, 0.26, 0x3782bc);
+      place(blocks, 0, barrier.y, barrier.x - 7.8, 20, barrier.height, 0.22, 0x10233e);
+      place(lights, 0, 0.77, -1, 20, 0.038, 0.23, 0x269298);
     }
   }
   return { blocks, people, heads, lights };

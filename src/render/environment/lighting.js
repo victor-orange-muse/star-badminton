@@ -19,10 +19,35 @@ export function buildLighting(scene) {
   return key;
 }
 
-export function addLightRig(place, blocks, lights) {
-  for (let i = -5; i <= 5; i++) {
-    place(blocks, i * 2, 7.15, 4, 1.98, 0.39, 0.46, 0x202c3c);
-    for (let n = -4; n <= 4; n++) place(lights, i * 2 + n * 0.188, 7.15, 3.75, 0.139, 0.16, 0.04, 0xc4e4ff);
+
+// Keep the central flight path dark. Lit panels sit in separate banks on the truss.
+export function addLightRig(place, blocks, lights, wall) {
+  const length = wall ? 30 : 24;
+  place(blocks, 0, 9.05, 4.3, length + 6, 0.32, 9, 0x1e2f48);
+  for (const y of [7.48, 8.16]) place(blocks, 0, y, 2.75, length, 0.09, 0.16, 0x46596e);
+  for (let x = -length / 2; x < length / 2; x++) {
+    place(blocks, x + 0.5, 7.82, 2.75, 1.21, 0.055, 0.08, 0x3f526a, x % 2 ? 0.6 : -0.6);
+    if (x % 3 === 0) place(blocks, x, 8.57, 2.75, 0.055, 0.91, 0.075, 0x596b80);
   }
-  place(lights, 0, 3.12, 3.35, 22, 0.025, 0.05, 0x896058);
+  for (let i = -4; i <= 4; i++) {
+    if (!wall && Math.abs(i) < 2) continue;
+    const x = i * (wall ? 3 : 2.55);
+    place(blocks, x, 7.8, 2.42, 1.97, 0.6, 0.51, 0x0e1d32);
+    for (let n = -3; n <= 3; n++) {
+      place(lights, x + n * 0.252, 7.82, 2.15, 0.206, 0.22, 0.05, 0x8ab7da);
+      place(lights, x + n * 0.252, 7.61, 2.15, 0.206, 0.08, 0.05, 0x316688);
+    }
+  }
+  place(lights, 0, 8.92, -0.21, length, 0.04, 0.05, 0x1c526b);
+  if (wall === 0) {
+    // The roof stays above the 20 m custom camera limit.
+    place(lights, 0, 21.5, -11.8, 66, 0.2, 74, 0x081223);
+    for (let i = -5; i <= 5; i++) {
+      place(lights, 0, 21.24, -11.8 + i * 5.4, 50, 0.32, 0.26, 0x112337);
+      place(lights, 0, 21.06, -11.8 + i * 5.4, 50, 0.045, 0.35, 0x1c3042);
+    }
+    for (let i = -3; i <= 3; i++) {
+      place(lights, i * 4.4, 21.29, -11.8, 0.16, 0.17, 62, 0x102039);
+    }
+  }
 }
