@@ -2901,7 +2901,7 @@ body:has(#battleMenu.viewing)
 <footer><small>轻点 Z 打平高，长按 X 慢吊，长按 Z 高远。键盘也可直接用 U、K、J。</small><button id="old34">头顶后场</button></footer>
 </article></dialog>
 
-<dialog id="point37" aria-label="上一分慢放"><header><strong>开发模式　/　上一分慢放</strong><button id="assist37" aria-pressed="true" title="切换远景放大和短球迹">显球辅助</button><button id="close37">返回</button></header>
+<dialog id="point37" aria-label="上一分慢放"><header><strong>开发模式　/　上一分慢放</strong><button id="assist37" aria-pressed="true" title="显示或隐藏飞行拖尾">球迹开</button><button id="close37">返回</button></header>
 <div id="angles"><button data-angle="follow">近景跟拍</button><button data-angle="rear">全场</button><button data-angle="side">侧面</button><button data-angle="top">俯视</button><button data-angle="chart">数据图</button></div>
 <output></output><section><canvas width="1440" height="540"></canvas>
 <summary></summary><div class="timeline"><div id="contacts37" aria-hidden="true"></div><input type="range" min="0" step=".001" aria-label="回放进度"></div>
@@ -11085,6 +11085,88 @@ body:has(#battleMenu.viewing)
   function emitMatchEvent(type, detail = {}) {
     target.dispatchEvent(new CustomEvent(type, { detail: Object.freeze(detail) }));
   }
+  var _matCache = {};
+  function mat3(color, rough, metal) {
+    var key = color + "|" + (rough === void 0 ? 0.65 : rough) + "|" + (metal || 0);
+    if (!_matCache[key])
+      _matCache[key] = new THREE.MeshStandardMaterial({
+        color,
+        roughness: rough === void 0 ? 0.65 : rough,
+        metalness: metal || 0
+      });
+    return _matCache[key];
+  }
+  function canvasTex(w, h, drawFn) {
+    var c = document.createElement("canvas");
+    c.width = w;
+    c.height = h;
+    drawFn(c.getContext("2d"), w, h);
+    var t = new THREE.CanvasTexture(c);
+    t.anisotropy = 4;
+    return t;
+  }
+  function box3(w, h, d, color, x, y, z, rough) {
+    var m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat3(color, rough));
+    m.position.set(x, y, z);
+    m.receiveShadow = true;
+    return m;
+  }
+  function flatPlane(w, d, color, x, z, opacity) {
+    var m = new THREE.Mesh(
+      new THREE.PlaneGeometry(w, d),
+      opacity === void 0 ? mat3(color, 0.9) : new THREE.MeshBasicMaterial({ color, transparent: true, opacity, depthWrite: false })
+    );
+    m.rotation.x = -Math.PI / 2;
+    m.position.set(x, 0.012, z);
+    m.receiveShadow = true;
+    return m;
+  }
+  const SKIRT_DIAMETER = 0.063;
+  const MESH_DIAMETER = 0.244;
+  function pixelsPerMeter(camera, position, height) {
+    const m = camera.matrixWorldInverse.elements;
+    const depth = -(m[2] * position.x + m[6] * position.y + m[10] * position.z + m[14]);
+    const lens = camera.projectionMatrix.elements;
+    const focalLength = height * Math.max(lens[5], lens[0] * camera.aspect) / 2;
+    return focalLength / Math.max(camera.near, depth);
+  }
+  function firstPersonDiameter(camera, position, height, shot, highContrast) {
+    const serving = shot?.type === "serveShort" || shot?.type === "serveFlick";
+    const flight = !shot ? 0 : serving ? sstep(0, 0.12, shot.t * shot.dur) : 1;
+    const target2 = lerp(5.5, highContrast ? 9 : 8, flight);
+    return clamp$1(target2 / pixelsPerMeter(camera, position, height), SKIRT_DIAMETER, lerp(0.095, 0.15, flight));
+  }
+  function makeShuttle3(count = 12) {
+    const group = new THREE.Group();
+    const cork = new THREE.Mesh(new THREE.SphereGeometry(0.047, 10, 7), mat3(16775920, 0.7));
+    group.add(cork);
+    const band = new THREE.Mesh(new THREE.CylinderGeometry(0.049, 0.049, 0.025, 12), mat3(14762819, 0.6));
+    band.rotation.x = Math.PI / 2;
+    band.position.z = -0.03;
+    group.add(band);
+    const vertices = [];
+    function point(angle, r, z) {
+      return [Math.cos(angle) * r, Math.sin(angle) * r, z];
+    }
+    for (let i = 0; i < count; i++) {
+      const a = i * 2 * Math.PI / count;
+      const root2 = point(a, 0.032, -0.039), tip = point(a, MESH_DIAMETER / 2, -0.234);
+      for (const side2 of [-1, 1]) {
+        const edge = a + side2 * 0.249 * 12 / count;
+        const base = point(edge, 0.045, -0.08), end = point(edge, 0.104, -0.215);
+        vertices.push(...root2, ...base, ...tip, ...base, ...end, ...tip);
+      }
+    }
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute("position", new THREE.Float32BufferAttribute(vertices, 3));
+    geo.computeVertexNormals();
+    const skirt = new THREE.Mesh(
+      geo,
+      new THREE.MeshStandardMaterial({ side: THREE.DoubleSide, flatShading: true, emissive: 7829367 })
+    );
+    group.add(skirt);
+    return group;
+  }
   function drawFlight(c) {
     const shot = gameState.shot;
     if (!ball.visible || gameState.state !== "rally" || !shot?.path) return;
@@ -11095,10 +11177,11 @@ body:has(#battleMenu.viewing)
     const smash = shot.type === "smash";
     const color = smash ? "#ff823d" : "#71faff";
     const head = proj(ball.x, ball.y, ball.z);
-    const r = Math.max(4, Math.min(7, view3.H / 95));
     c.save();
     c.lineCap = "round";
     if (view3.theme !== "A" && gameState.trailOn && !reducedMotion && shot.dur > 0) {
+      const first = view3.followMode === "first";
+      const width = first ? Math.max(4, Math.min(7, view3.H / 95)) * (smash ? 2.6 : 1.7) : Math.min(3, SKIRT_DIAMETER * pixelsPerMeter(view3.camera3, view3.shuttle3.position, view3.H) * 0.65);
       const span = Math.min(shot.t, (smash ? 0.105 : view3.theme === "C" ? 0.045 : 0.08) / shot.dur);
       let prev = head;
       for (let i = 1; i <= 8; i++) {
@@ -11110,7 +11193,7 @@ body:has(#battleMenu.viewing)
         c.lineTo(next.x, next.y);
         c.strokeStyle = color;
         c.globalAlpha = 0.85 * weight;
-        c.lineWidth = r * weight * (smash ? 2.6 : 1.7);
+        c.lineWidth = width * weight;
         c.stroke();
         c.strokeStyle = "#fff";
         c.lineWidth *= 0.4;
@@ -12174,86 +12257,6 @@ body:has(#battleMenu.viewing)
     }
     frame$1(camera, left, right, bottom, top, padding);
   }
-  var _matCache = {};
-  function mat3(color, rough, metal) {
-    var key = color + "|" + (rough === void 0 ? 0.65 : rough) + "|" + (metal || 0);
-    if (!_matCache[key])
-      _matCache[key] = new THREE.MeshStandardMaterial({
-        color,
-        roughness: rough === void 0 ? 0.65 : rough,
-        metalness: metal || 0
-      });
-    return _matCache[key];
-  }
-  function canvasTex(w, h, drawFn) {
-    var c = document.createElement("canvas");
-    c.width = w;
-    c.height = h;
-    drawFn(c.getContext("2d"), w, h);
-    var t = new THREE.CanvasTexture(c);
-    t.anisotropy = 4;
-    return t;
-  }
-  function box3(w, h, d, color, x, y, z, rough) {
-    var m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat3(color, rough));
-    m.position.set(x, y, z);
-    m.receiveShadow = true;
-    return m;
-  }
-  function flatPlane(w, d, color, x, z, opacity) {
-    var m = new THREE.Mesh(
-      new THREE.PlaneGeometry(w, d),
-      opacity === void 0 ? mat3(color, 0.9) : new THREE.MeshBasicMaterial({ color, transparent: true, opacity, depthWrite: false })
-    );
-    m.rotation.x = -Math.PI / 2;
-    m.position.set(x, 0.012, z);
-    m.receiveShadow = true;
-    return m;
-  }
-  const SKIRT_DIAMETER = 0.063;
-  const MESH_DIAMETER = 0.244;
-  function matchDiameter(camera, position, height, shot, highContrast) {
-    const m = camera.matrixWorldInverse.elements;
-    const depth = -(m[2] * position.x + m[6] * position.y + m[10] * position.z + m[14]);
-    const lens = camera.projectionMatrix.elements;
-    const focalLength = height * Math.max(lens[5], lens[0] * camera.aspect) / 2;
-    const pixelsPerMeter = focalLength / Math.max(camera.near, depth);
-    const serving = shot?.type === "serveShort" || shot?.type === "serveFlick";
-    const flight = !shot ? 0 : serving ? sstep(0, 0.12, shot.t * shot.dur) : 1;
-    const target2 = lerp(5.5, highContrast ? 9 : 8, flight);
-    return clamp$1(target2 / pixelsPerMeter, SKIRT_DIAMETER, lerp(0.095, 0.15, flight));
-  }
-  function makeShuttle3(count = 12) {
-    const group = new THREE.Group();
-    const cork = new THREE.Mesh(new THREE.SphereGeometry(0.047, 10, 7), mat3(16775920, 0.7));
-    group.add(cork);
-    const band = new THREE.Mesh(new THREE.CylinderGeometry(0.049, 0.049, 0.025, 12), mat3(14762819, 0.6));
-    band.rotation.x = Math.PI / 2;
-    band.position.z = -0.03;
-    group.add(band);
-    const vertices = [];
-    function point(angle, r, z) {
-      return [Math.cos(angle) * r, Math.sin(angle) * r, z];
-    }
-    for (let i = 0; i < count; i++) {
-      const a = i * 2 * Math.PI / count;
-      const root2 = point(a, 0.032, -0.039), tip = point(a, MESH_DIAMETER / 2, -0.234);
-      for (const side2 of [-1, 1]) {
-        const edge = a + side2 * 0.249 * 12 / count;
-        const base = point(edge, 0.045, -0.08), end = point(edge, 0.104, -0.215);
-        vertices.push(...root2, ...base, ...tip, ...base, ...end, ...tip);
-      }
-    }
-    const geo = new THREE.BufferGeometry();
-    geo.setAttribute("position", new THREE.Float32BufferAttribute(vertices, 3));
-    geo.computeVertexNormals();
-    const skirt = new THREE.Mesh(
-      geo,
-      new THREE.MeshStandardMaterial({ side: THREE.DoubleSide, flatShading: true, emissive: 7829367 })
-    );
-    group.add(skirt);
-    return group;
-  }
   let actors, replay;
   function collect(roots) {
     const nodes = [];
@@ -12294,6 +12297,7 @@ body:has(#battleMenu.viewing)
     }
     const roots = [view3.starYou.root, view3.starCpu.root].map((o) => mapping.get(o));
     const shuttle = makeShuttle3(16);
+    shuttle.scale.setScalar(SKIRT_DIAMETER / MESH_DIAMETER);
     scene.add(shuttle);
     const arms = [view3.starYou, view3.starCpu].map((actor) => {
       const arm = actor.limbs[0];
@@ -12391,6 +12395,7 @@ body:has(#battleMenu.viewing)
     const dist = Math.hypot(dx, dy);
     const length = Math.min(dist, 0.13 * height);
     const gap = diameterPx * unit * 0.65;
+    const halfWidth = Math.min(1.6 * unit, gap * 0.5);
     if (length < gap + 3 * unit) return;
     ctx.save();
     ctx.translate(x, y);
@@ -12400,9 +12405,9 @@ body:has(#battleMenu.viewing)
     gradient.addColorStop(1, "rgba(255,237,157,0)");
     ctx.fillStyle = gradient;
     ctx.beginPath();
-    ctx.moveTo(gap, -1.6 * unit);
+    ctx.moveTo(gap, -halfWidth);
     ctx.lineTo(length, 0);
-    ctx.lineTo(gap, 1.6 * unit);
+    ctx.lineTo(gap, halfWidth);
     ctx.fill();
     ctx.restore();
   }
@@ -12433,16 +12438,15 @@ body:has(#battleMenu.viewing)
     if (dir.lengthSq() > 0) shuttle.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), dir.normalize());
     else shuttle.quaternion.identity();
     positionReplayCamera(r, clip, angle, t, ctx.canvas);
-    const depth = -r.v.copy(shuttle.position).applyMatrix4(camera.matrixWorldInverse).z;
-    const pixelsPerMeter = ctx.canvas.clientHeight * camera.projectionMatrix.elements[5] / (2 * depth);
-    const diameter = assist ? Math.max(SKIRT_DIAMETER, Math.min(0.135, 7 / pixelsPerMeter)) : SKIRT_DIAMETER;
-    shuttle.scale.setScalar(diameter / MESH_DIAMETER);
-    shadow.scale.setScalar((diameter + 0.025) / 0.28);
+    shadow.scale.setScalar((SKIRT_DIAMETER + 0.025) / 0.28);
     const renderer = view3.renderer3;
     renderer.render(scene, camera);
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.drawImage(renderer.domElement, 0, 0, ctx.canvas.width, ctx.canvas.height);
-    if (assist) drawTrail(ctx, r, shot, t, diameter * pixelsPerMeter);
+    if (assist) {
+      const scale = pixelsPerMeter(camera, shuttle.position, ctx.canvas.clientHeight);
+      drawTrail(ctx, r, shot, t, SKIRT_DIAMETER * scale);
+    }
   }
   const replay37 = (() => {
     let poses = [], recent, best, angle = "rear";
@@ -12612,7 +12616,7 @@ body:has(#battleMenu.viewing)
     assist.onclick = () => {
       const enabled = assist.getAttribute("aria-pressed") !== "true";
       assist.setAttribute("aria-pressed", String(enabled));
-      assist.textContent = enabled ? "显球辅助" : "原比例";
+      assist.textContent = enabled ? "球迹开" : "球迹关";
       paint(pos);
     };
     bar.oninput = () => {
@@ -16877,13 +16881,13 @@ body:has(#battleMenu.viewing)
         position.y -= 0.11;
         view3.shuttle3.rotation.set(Math.PI / 2, 0, side2 * 0.46, "ZXY");
       } else position.set(ball.x, ball.z, ball.y);
-      const diameter = matchDiameter(
+      const diameter = view3.followMode === "first" ? firstPersonDiameter(
         view3.camera3,
         position,
         view3.H,
         gameState.state === "rally" ? gameState.shot : null,
         view3.theme === "B"
-      );
+      ) : SKIRT_DIAMETER;
       view3.shuttle3.scale.setScalar(diameter / MESH_DIAMETER);
       var dir = null;
       if (gameState.state === "rally" && gameState.shot) {

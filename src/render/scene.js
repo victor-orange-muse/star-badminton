@@ -1,4 +1,4 @@
-import { makeShuttle3, matchDiameter, MESH_DIAMETER } from "./shuttle.js";
+import { firstPersonDiameter, makeShuttle3, MESH_DIAMETER, SKIRT_DIAMETER } from "./shuttle.js";
 import { createHands } from "./hands.js";
 import { COURT, TUNING, motionConfig } from "../game/config/defaults.js";
 import { evaluateContact } from "../game/contact.js";
@@ -131,13 +131,16 @@ function draw() {
       position.y -= 0.11;
       view3.shuttle3.rotation.set(Math.PI / 2, 0, side * 0.46, "ZXY");
     } else position.set(ball.x, ball.z, ball.y);
-    const diameter = matchDiameter(
-      view3.camera3,
-      position,
-      view3.H,
-      gameState.state === "rally" ? gameState.shot : null,
-      view3.theme === "B",
-    );
+    // All external cameras use the same world scale as the players and court.
+    const diameter = view3.followMode === "first"
+      ? firstPersonDiameter(
+          view3.camera3,
+          position,
+          view3.H,
+          gameState.state === "rally" ? gameState.shot : null,
+          view3.theme === "B",
+        )
+      : SKIRT_DIAMETER;
     view3.shuttle3.scale.setScalar(diameter / MESH_DIAMETER);
     var dir = null;
     if (gameState.state === "rally" && gameState.shot) {

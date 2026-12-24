@@ -1,5 +1,5 @@
 import { positionReplayCamera } from "./replayCamera.js";
-import { makeShuttle3, MESH_DIAMETER, SKIRT_DIAMETER } from "./shuttle.js";
+import { makeShuttle3, MESH_DIAMETER, pixelsPerMeter, SKIRT_DIAMETER } from "./shuttle.js";
 import { view3, trailSprites } from "./state.js";
 
 let actors, replay;
@@ -46,6 +46,7 @@ function makeReplay() {
   }
   const roots = [view3.starYou.root, view3.starCpu.root].map((o) => mapping.get(o));
   const shuttle = makeShuttle3(16);
+  shuttle.scale.setScalar(SKIRT_DIAMETER / MESH_DIAMETER);
   scene.add(shuttle);
   const arms = [view3.starYou, view3.starCpu].map((actor) => {
     const arm = actor.limbs[0];
@@ -155,6 +156,7 @@ function drawTrail(ctx, r, shot, t, diameterPx) {
   const dist = Math.hypot(dx, dy);
   const length = Math.min(dist, 0.13 * height);
   const gap = diameterPx * unit * 0.65;
+  const halfWidth = Math.min(1.6 * unit, gap * 0.5);
   if (length < gap + 3 * unit) return;
   ctx.save();
   ctx.translate(x, y);
@@ -164,9 +166,9 @@ function drawTrail(ctx, r, shot, t, diameterPx) {
   gradient.addColorStop(1, "rgba(255,237,157,0)");
   ctx.fillStyle = gradient;
   ctx.beginPath();
-  ctx.moveTo(gap, -1.6 * unit);
+  ctx.moveTo(gap, -halfWidth);
   ctx.lineTo(length, 0);
-  ctx.lineTo(gap, 1.6 * unit);
+  ctx.lineTo(gap, halfWidth);
   ctx.fill();
   ctx.restore();
 }
@@ -198,16 +200,13 @@ export function renderReplay(ctx, clip, t, v, a, b, angle, assist, shot) {
   if (dir.lengthSq() > 0) shuttle.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), dir.normalize());
   else shuttle.quaternion.identity();
   positionReplayCamera(r, clip, angle, t, ctx.canvas);
-  const depth = -r.v.copy(shuttle.position).applyMatrix4(camera.matrixWorldInverse).z;
-  const pixelsPerMeter = (ctx.canvas.clientHeight * camera.projectionMatrix.elements[5]) / (2 * depth);
-  const diameter = assist
-    ? Math.max(SKIRT_DIAMETER, Math.min(0.135, 7 / pixelsPerMeter))
-    : SKIRT_DIAMETER;
-  shuttle.scale.setScalar(diameter / MESH_DIAMETER);
-  shadow.scale.setScalar((diameter + 0.025) / 0.28);
+  shadow.scale.setScalar((SKIRT_DIAMETER + 0.025) / 0.28);
   const renderer = view3.renderer3;
   renderer.render(scene, camera);
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   ctx.drawImage(renderer.domElement, 0, 0, ctx.canvas.width, ctx.canvas.height);
-  if (assist) drawTrail(ctx, r, shot, t, diameter * pixelsPerMeter);
+  if (assist) {
+    const scale = pixelsPerMeter(camera, shuttle.position, ctx.canvas.clientHeight);
+    drawTrail(ctx, r, shot, t, SKIRT_DIAMETER * scale);
+  }
 }

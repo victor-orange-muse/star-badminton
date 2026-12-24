@@ -256,7 +256,7 @@ const replay37 = (() => {
   assist.onclick = () => {
     const enabled = assist.getAttribute("aria-pressed") !== "true";
     assist.setAttribute("aria-pressed", String(enabled));
-    assist.textContent = enabled ? "显球辅助" : "原比例";
+    assist.textContent = enabled ? "球迹开" : "球迹关";
     paint(pos);
   };
   bar.oninput = () => {

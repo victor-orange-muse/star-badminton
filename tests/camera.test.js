@@ -189,6 +189,18 @@ function checkCueLifecycle() {
 function checkShuttleSize(modes) {
   const { view3, draw, ball } = window.audit;
   const g = window.__gameTest;
+  // Measure the actual feather tips, including any scale inherited from a parent.
+  function measure(shuttle) {
+    const skirt = shuttle.children[2];
+    const vertices = skirt.geometry.attributes.position;
+    const tip = new THREE.Vector3();
+    let radius = 0;
+    for (let i = 0; i < vertices.count; i++) {
+      tip.fromBufferAttribute(vertices, i);
+      radius = Math.max(radius, Math.hypot(tip.x, tip.y));
+    }
+    return 2 * radius * skirt.getWorldScale(tip).x;
+  }
   const render = view3.renderer3.render;
   view3.renderer3.render = () => {};
   try {
@@ -201,18 +213,23 @@ function checkShuttleSize(modes) {
         draw();
         const first = mode === "first" && server === "you";
         const shuttle = first ? view3.hands.children.at(-1) : view3.shuttle3;
-        const diameter = shuttle.scale.x * 0.244;
-        if (!shuttle.visible || !(diameter >= 0.063 - 1e-6 && diameter <= (first ? 0.063 : 0.095) + 1e-6))
+        const diameter = measure(shuttle);
+        const maxHeld = mode === "first" && server === "cpu" ? 0.095 : 0.063;
+        if (!shuttle.visible || !(diameter >= 0.063 - 1e-6 && diameter <= maxHeld + 1e-6))
           throw Error("Invalid serve size " + [mode, server, diameter]);
         g.serve("short");
-        g.step(0.16);
-        draw();
-        const flying = view3.shuttle3;
-        const size = flying.scale.x * 0.244;
-        if (!flying.visible || !(size >= 0.063 - 1e-6 && size <= 0.15 + 1e-6))
-          throw Error("Invalid flight size " + [mode, server, size]);
-        if (!flying.position.equals(new THREE.Vector3(ball.x, ball.z, ball.y)))
-          throw Error("Shuttle diverged from shot " + mode);
+        for (const dt of [0.04, 0.12, 0.15]) {
+          g.step(dt);
+          draw();
+          const flying = view3.shuttle3;
+          const size = measure(flying);
+          const valid = mode === "first"
+            ? size >= 0.063 - 1e-6 && size <= 0.15 + 1e-6
+            : Math.abs(size - 0.063) < 1e-6;
+          if (!flying.visible || !valid) throw Error("Invalid flight size " + [mode, server, size]);
+          if (!flying.position.equals(new THREE.Vector3(ball.x, ball.z, ball.y)))
+            throw Error("Shuttle diverged from shot " + mode);
+        }
       }
     }
   } finally {

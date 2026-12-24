@@ -67,14 +67,17 @@ test("杀球回放保留击球人、真实比例和稳定的逐帧定位", { tim
     const projected = [actor.position, shuttle.position].map((p) => p.clone().project(camera).toArray());
     $("#prevFrame37").click();
     const back = frame();
-    $('[data-angle="rear"]').click();
-    const assisted = diameter();
-    $("#assist37").click();
-    const real = diameter();
+    const sizes = [];
+    for (const angle of ["follow", "side", "top", "rear"]) {
+      $('[data-angle="' + angle + '"]').click();
+      sizes.push(diameter());
+      $("#assist37").click();
+      sizes.push(diameter());
+    }
     const fixed = camera.projectionMatrix.toArray();
     $("#nextFrame37").click();
     const stationary = camera.projectionMatrix.equals(new THREE.Matrix4().fromArray(fixed));
-    return { before, after: live(), first, back, projected, real, assisted, stationary,
+    return { before, after: live(), first, back, projected, sizes, stationary,
       contact: local.toArray(), smash: !!marker, step: next - atHit, paused: $("#toggle37").textContent };
   });
   assert.deepEqual(errors, []);
@@ -83,7 +86,7 @@ test("杀球回放保留击球人、真实比例和稳定的逐帧定位", { tim
   assert.deepEqual(result.first, result.back);
   assert.equal(result.paused, "播放");
   assert.ok(Math.abs(result.step - 1 / 60) < 0.001);
-  assert.ok(Math.abs(result.real - 0.063) < 1e-6 && result.assisted > result.real && result.assisted <= 0.135);
+  for (const diameter of result.sizes) assert.ok(Math.abs(diameter - 0.063) < 1e-6);
   const [x, y, z] = result.contact;
   assert.ok(Math.hypot(x, y) < 0.15 && Math.abs(z) < 0.03);
   for (const [x, y] of result.projected) assert.ok(Math.abs(x) < 1 && Math.abs(y) < 1);
