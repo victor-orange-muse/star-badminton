@@ -21,8 +21,7 @@ var ART = {
 /* 相机参数（米/度）：camYaw 绕球场中心左右环绕（0=正后方、±85°近侧面），camFov 是视野倍率（>1广角、<1长焦）；
    camPitchOff 是相对「对准球场中心」瞄准角的俯仰偏移，
    面板显示/复制的是实际俯仰角 = 瞄准角 + 偏移，这样单独拖高度或距离时
-   画面仍以球场为中心展开/缩放，不会把球场拖出框。默认标准机位比上一版
-   转播低机位略高（5.2m）、略宽（0.72），四角边线完整在框内。 */
+   画面仍以球场为中心展开/缩放，不会把球场拖出框。 */
 /* 跑位对等·侧身判定换移速（Victor 定）：判定改椭圆（身前1.50/两侧约1.86/身后约1.77m，
    职业过渡球侧身、身后都能打，只是发力弱，见 postureOf/reachEllipse），够球范围扩大后
    双方常速 6.0→5.4 小砍一档——侧向多够约0.36m≈省0.07s跑动，覆盖不降；前后向没扩，
@@ -94,6 +93,89 @@ var DEFAULTS = {
   aiHeight: 1.78,
 };
 var CAM_PRESETS = {
+  match: {
+    label: "正后转播",
+    camHeight: 5.65,
+    pitch: 21,
+    camDist: 7.8,
+    camWidth: 0.68,
+    camX: 0,
+    camYaw: 0,
+    camFov: 1.1,
+  },
+  low: {
+    label: "正后平视",
+    camHeight: 2.35,
+    pitch: 7.8,
+    camDist: 4.1,
+    camWidth: 0.65,
+    camX: 0,
+    camYaw: 0,
+    camFov: 1.38,
+  },
+  overhead: {
+    label: "全场俯瞰",
+    camHeight: 12,
+    pitch: 39.5,
+    camDist: 9,
+    camWidth: 0.72,
+    camX: 0,
+    camYaw: 0,
+    camFov: 1,
+  },
+  corner: {
+    label: "斜后场边",
+    camHeight: 4.35,
+    pitch: 14.4,
+    camDist: 8.2,
+    camWidth: 0.65,
+    camX: 0.18,
+    camYaw: 24,
+    camFov: 1.08,
+  },
+  side: {
+    label: "场边平视",
+    camHeight: 2.22,
+    pitch: 8.7,
+    camDist: 4.7,
+    camWidth: 0.65,
+    camX: 0,
+    camYaw: 6,
+    camFov: 1.24,
+    follow: true,
+  },
+  shoulder: {
+    label: "肩后追踪",
+    camHeight: 3.1,
+    pitch: 14.8,
+    camDist: 5.6,
+    camWidth: 0.65,
+    camX: 0,
+    camYaw: 0,
+    camFov: 1.5,
+    follow: true,
+  },
+  first: {
+    label: "第一人称",
+    camHeight: 1.68,
+    pitch: 14,
+    camDist: 2.5,
+    camWidth: 0.65,
+    camX: 0,
+    camYaw: 0,
+    camFov: 1.7,
+    follow: true,
+  },
+  classic: {
+    label: "经典",
+    camHeight: 5.4,
+    pitch: (Math.atan2(5.4, 9 + COURT.halfLen) * 180) / Math.PI - 5.7,
+    camDist: 9,
+    camWidth: 0.84,
+    camX: 0,
+    camYaw: 0,
+    camFov: 1.19,
+  },
   broadcast: {
     label: "转播低机位",
     camHeight: 4.2,
@@ -109,35 +191,15 @@ var CAM_PRESETS = {
     camHeight: 5.4,
     pitch: 19.5,
     camDist: 9.0,
-    camWidth: 0.75,
+    camWidth: 0.68,
     camX: 0,
     camYaw: 0,
-    camFov: 1.0,
-  },
-  overhead: {
-    label: "俯瞰机位",
-    camHeight: 10.0,
-    pitch: 31,
-    camDist: 12.0,
-    camWidth: 0.92,
-    camX: 0,
-    camYaw: 0,
-    camFov: 1.0,
-  },
-  side: {
-    label: "侧面机位",
-    camHeight: 6.5,
-    pitch: 22,
-    camDist: 10.5,
-    camWidth: 0.85,
-    camX: 0,
-    camYaw: 55,
     camFov: 1.0,
   },
   sky: {
     label: "高空全景",
     camHeight: 16.0,
-    pitch: 42,
+    pitch: 35,
     camDist: 16.0,
     camWidth: 0.95,
     camX: 0,
@@ -147,7 +209,7 @@ var CAM_PRESETS = {
 };
 /* 视角自由度放宽（Victor 定）：高度贴地1m到高空20m、距离2.5-24m、俯仰可抬到看天/压到近俯视、
    左右偏移±7m，另加左右环绕 camYaw（绕球场中心转到侧面，±85°）与视野 camFov（广角/长焦倍率）。
-   默认标准机位不变，放宽的只是可调范围。 */
+   比赛默认机位由视角面板初始化。 */
 var CAM_RANGES = {
   camHeight: [1.0, 20.0],
   camPitchOff: [-30, 40],

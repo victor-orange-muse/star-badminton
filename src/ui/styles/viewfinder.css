@@ -1,0 +1,427 @@
+#openView {
+  position: absolute;
+  top: 20px;
+  right: 158px;
+  z-index: 7;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  justify-content: center;
+  height: 35px;
+  padding: 0 12px;
+  color: white;
+  background: var(--glass, #20173deb);
+  border: 1px solid #ffffff42;
+  border-radius: 10px;
+  font: 700 13px system-ui;
+  cursor: pointer;
+}
+#openView svg {
+  color: var(--accent, #80f2dc);
+}
+#camToggle {
+  width: 100%;
+}
+#camSummary {
+  margin-left: auto;
+  color: #71eed7;
+  font-size: 14px;
+}
+#battleMenu.viewing {
+  --edge-x: max(12px, env(safe-area-inset-left), env(safe-area-inset-right));
+  --edge-y: max(12px, env(safe-area-inset-top), env(safe-area-inset-bottom));
+  --panel: clamp(170px, 22vw, 310px);
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100dvh;
+  max-height: none;
+  max-width: none;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+}
+#battleMenu.viewing::backdrop {
+  background: transparent;
+}
+#battleMenu.viewing > :not(#camPanel),
+#battleMenu.viewing #camToggle {
+  display: none;
+}
+#battleMenu.viewing #camPanel {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+}
+body:has(#battleMenu.viewing)
+  .wrap
+  :is(
+    .hud,
+    .controls,
+    #joy,
+    #rightHand,
+    #hot,
+    #tips,
+    #feedback,
+    #openView,
+    #battleScreen,
+    #serveTip,
+    #chipDuel,
+    .velocity,
+    #banner
+  ) {
+  visibility: hidden;
+}
+#camPresets,
+.lensEditor,
+.lensActions {
+  position: absolute;
+  background: #100f2bea;
+  border: 1px solid #b4bdea52;
+  border-radius: 16px;
+  padding: 10px;
+  box-shadow: 0 5px 24px #09051f3d;
+}
+#camPresets {
+  display: grid;
+  gap: 5px;
+  left: var(--edge-x);
+  top: 50%;
+  transform: translateY(-50%);
+  max-height: calc(100% - 2 * var(--edge-y));
+  overflow: auto;
+}
+#camBody button {
+  font: 700 14px system-ui;
+  cursor: pointer;
+  border: 1px solid transparent;
+  color: #eef4ff;
+  background: #ffffff10;
+  border-radius: 9px;
+  min-height: 38px;
+  padding: 0 12px;
+}
+#camBody button:hover {
+  border-color: #89efda;
+}
+#camPresets button {
+  min-width: 100px;
+}
+#camPresets button[aria-pressed="true"] {
+  color: #09182a;
+  background: #78f3d3;
+}
+.lensEditor,
+.lensActions {
+  right: var(--edge-x);
+  width: var(--panel);
+}
+.lensEditor {
+  top: var(--edge-y);
+  max-height: calc(100% - 2 * var(--edge-y) - 68px);
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: 12px 16px;
+  scrollbar-width: thin;
+}
+.lensBar,
+.lensActions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+#camBody #camResetBtn {
+  color: #fff0b2;
+  background: none;
+  padding: 0 4px;
+  font-size: 13px;
+  min-height: 32px;
+}
+#camSliders {
+  display: grid;
+  gap: 4px;
+  margin: 8px 0;
+  grid-template-columns: 1fr;
+}
+#camSliders .slider-row {
+  grid-template-columns: 1fr auto;
+  grid-template-areas: "label out" "input input";
+  gap: 0;
+}
+#camSliders label {
+  grid-area: label;
+  font-size: 13px;
+  color: #dae1ff;
+}
+#camSliders output {
+  grid-area: out;
+  font-size: 13px;
+  color: #78f3d3;
+}
+#camSliders input[type="range"] {
+  grid-area: input;
+  margin: 0;
+  height: 28px;
+  accent-color: #78f3d3;
+}
+#battleMenu #camTransfer summary {
+  cursor: pointer;
+  font-size: 13px;
+  color: #b7bde2;
+  margin: 4px 0;
+}
+#camStatus {
+  font-size: 12px;
+  color: #84f5cf;
+}
+#camStatus.err {
+  color: #ffb9bd;
+}
+.lensActions {
+  bottom: var(--edge-y);
+  padding: 8px;
+}
+#applyView {
+  flex: 1;
+}
+#camBody #applyView {
+  background: #ffdc63;
+  color: #211534;
+}
+@media (pointer: coarse), (max-width: 799px), (orientation: portrait) {
+  #openView {
+    right: auto;
+    left: max(14px, calc(50vw - 30dvh));
+    top: 78px;
+    width: 40px;
+    padding: 0;
+  }
+  #openView span {
+    display: none;
+  }
+}
+@media (orientation: landscape) and (pointer: coarse) {
+  #openView {
+    top: calc(var(--top, 8px) + 4px);
+    left: calc(max(14px, env(safe-area-inset-left)) + 58px);
+    height: 32px;
+  }
+}
+@media (max-height: 550px), (max-width: 900px) {
+  #camPresets,
+  .lensActions,
+  .lensEditor {
+    padding: 6px;
+    border-radius: 12px;
+  }
+  #camBody button {
+    font-size: 12px;
+    min-height: 32px;
+    padding: 0 6px;
+  }
+  #camPresets button {
+    min-width: 70px;
+    min-height: clamp(27px, 8dvh, 34px);
+  }
+  #camSliders label,
+  #camSliders output {
+    font-size: 12px;
+  }
+  #camPresets,
+  #camSliders {
+    gap: 2px;
+  }
+  .lensEditor {
+    max-height: calc(100% - 2 * var(--edge-y) - 52px);
+  }
+}
+@media (orientation: portrait) {
+  #battleMenu.viewing {
+    --panel: calc(100% - 2 * var(--edge-x));
+  }
+  #camPresets {
+    width: var(--panel);
+    top: var(--edge-y);
+    transform: none;
+    grid-template-columns: repeat(3, 1fr);
+  }
+  #camPresets button {
+    min-width: 0;
+    padding: 0 1px;
+    font-size: clamp(10px, 2.9vw, 14px);
+  }
+  .lensEditor {
+    top: auto;
+    bottom: calc(var(--edge-y) + 64px);
+    max-height: 26dvh;
+  }
+  #camSliders {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 16px;
+  }
+}
+#camHint,
+#toggleHot,
+.viewShortcut {
+  display: none;
+}
+.tracking #camHint {
+  display: block;
+  font-size: 13px;
+  color: #cbd6ee;
+  line-height: 1.6;
+  margin: 4px;
+}
+.tracking :is(#camSliders, #camTransfer) {
+  display: none;
+}
+@media (pointer: fine) and (min-width: 800px) and (orientation: landscape) {
+  .A .wrap .hud .side {
+    top: 24px;
+    left: 3.5vw;
+    height: 32px;
+    width: clamp(154px, 14vw, 220px);
+    border: 0;
+    border-radius: 2px;
+    background: #071422e8;
+  }
+  .A .wrap .hud .side.cpu {
+    top: 57px;
+  }
+  .A .wrap .hud .side .name:before {
+    content: "";
+    display: inline-block;
+    width: 8px;
+    height: 8px;
+    transform: rotate(45deg);
+    margin-right: 12px;
+    background: #ff5a4f;
+  }
+  .A .wrap .hud .cpu .name:before {
+    background: #90c9ff;
+  }
+  .A .wrap .hud .side .pts {
+    font-size: 19px;
+    line-height: 32px;
+    width: 38px;
+  }
+  .A .wrap .hud .mid {
+    top: 91px;
+    left: 3.5vw;
+    height: 24px;
+    width: clamp(154px, 14vw, 220px);
+    border-radius: 2px;
+    background: #081729b3;
+  }
+  .A .wrap .hud .goal,
+  .A .wrap .hud #chipRally {
+    font-size: 11px;
+  }
+  .A .wrap .hud button,
+  .A #openView {
+    top: 24px;
+    border-radius: 4px;
+    background: #071422dd;
+    border-color: #ffffff1f;
+  }
+  .A .wrap #serveTip {
+    top: 28px;
+    max-width: 30vw;
+    margin: auto;
+    font-size: 14px;
+  }
+  .A .wrap #feedback {
+    bottom: 2.5%;
+    min-width: 30vw;
+    text-align: center;
+    padding: 7px 16px;
+    background: #031725b8;
+    border-radius: 3px;
+  }
+  .A .wrap .velocity {
+    bottom: 2.5%;
+    padding: 6px 12px;
+    border-radius: 4px;
+  }
+  .A .wrap .velocity b {
+    font-size: 18px;
+  }
+  .A .wrap #hot {
+    left: auto;
+    right: 3.5vw;
+    bottom: auto;
+    top: 47%;
+    transform: translateY(-50%);
+    display: grid;
+    gap: 0;
+    min-width: clamp(142px, 12vw, 185px);
+    background: linear-gradient(150deg, #0b2036ec, #081723d9);
+    border: 1px solid #a6c6da42;
+    border-radius: 9px;
+    padding: 0 12px;
+    font-size: 13px;
+    box-shadow: 0 6px 26px #020d1b2e;
+  }
+  .A #toggleHot {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    color: white;
+    background: none;
+    border: none;
+    padding: 10px 0;
+    font: 700 13px system-ui;
+    cursor: pointer;
+    pointer-events: auto;
+  }
+  .A #toggleHot:after {
+    content: "−";
+    font-size: 16px;
+    color: #78f3d3;
+  }
+  .A #toggleHot[aria-expanded="false"]:after {
+    content: "＋";
+  }
+  .A .wrap #hot span {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 5px 0;
+  }
+  .A .wrap #hot span:nth-child(2),
+  .A .wrap #hot span:nth-child(4),
+  .A .wrap #hot span:last-child {
+    border-top: 1px solid #b6d4e326;
+    padding-top: 9px;
+  }
+  .A .wrap #hot span:last-child {
+    margin-bottom: 6px;
+    color: #81f2d5;
+  }
+  .A .wrap #hot kbd {
+    font-size: 12px;
+    border: 1px solid #eaf7ff54;
+    background: #c5edff0c;
+    border-radius: 4px;
+    padding: 1px 5px;
+  }
+  .A .wrap #toggleHot[aria-expanded="false"] ~ span {
+    display: none;
+  }
+  .A .wrap #hot:has(#toggleHot[aria-expanded="false"]) {
+    top: 73px;
+    transform: none;
+    min-width: 105px;
+  }
+  .A .wrap:has(#openView[data-mode="first"]) #feedback {
+    top: 67px;
+    bottom: auto;
+  }
+}

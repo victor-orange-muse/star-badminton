@@ -1,27 +1,25 @@
-<section class="cam" id="camPanel" aria-label="视角调节"><div class="cam-head">
-<button class="cam-toggle" id="camToggle" type="button" aria-expanded="true" aria-controls="camBody">
-<span>视角调节 · 自己微调角度</span>
-<span class="cam-summary" id="camSummary"></span>
-<span class="chev" id="camChev">收起 ▴</span>
+<section class="cam" id="camPanel" aria-label="比赛视角">
+<button class="cam-toggle" id="camToggle" type="button" aria-expanded="false" aria-controls="camBody">
+<span>比赛视角</span><span id="camSummary"></span><span aria-hidden="true">调整 ›</span>
 </button>
-</div>
-<div class="cam-body" id="camBody">
-<div class="btn-row" id="camPresets" style="margin-top:2px">
-<button class="scen-btn" type="button" data-cam-preset="broadcast">转播低机位</button>
-<button class="scen-btn" type="button" data-cam-preset="standard">标准机位</button>
-<button class="scen-btn" type="button" data-cam-preset="overhead">俯瞰机位</button>
-<button class="scen-btn" type="button" data-cam-preset="side">侧面机位</button>
-<button class="scen-btn" type="button" data-cam-preset="sky">高空全景</button>
-</div>
-<p class="hint">拖动实时生效，边拖边看球场：<b>高度</b>↑更俯瞰 · <b>俯仰</b>↑画面上移 · <b>距离</b>↑拉远缩小 · <b>环绕</b>左右绕到侧面看 · <b>视野</b>↑广角/↓长焦 · <b>宽度</b>↑横向变宽 · <b>偏移</b>左右移。范围已放宽，贴地、侧面、高空都能摆；挑球弧顶9m看不全就切「高空全景」。调好点「复制视角参数」发回来定默认。</p>
-<div id="camSliders"></div>
-<textarea id="camText" rows="2" aria-label="视角参数文本，可粘贴导入" placeholder="视角参数会出现在这里；也可以把别人发的视角参数粘贴进来，点「导入」生效。"></textarea>
-<div class="btn-row">
-<button class="tool-btn" id="camCopyBtn" type="button">复制视角参数</button>
-<button class="tool-btn" id="camImportBtn" type="button">导入粘贴的参数</button>
-<button class="tool-btn" id="camResetBtn" type="button">恢复默认视角</button>
-<span class="status" id="camStatus"></span>
-</div>
+<div id="camBody" hidden>
+  <div id="camPresets" role="group" aria-label="选择比赛视角"></div>
+  <div class="lensEditor">
+    <div class="lensBar"><strong id="camName"></strong><button id="camResetBtn">恢复默认</button></div>
+    <p id="camHint"></p>
+    <div id="camSliders"></div>
+    <details id="camTransfer">
+      <summary>复制或导入参数</summary>
+      <textarea id="camText" rows="3" aria-label="视角参数"></textarea>
+      <button id="camCopyBtn">复制</button>
+      <button id="camImportBtn">导入</button>
+    </details>
+    <div id="camStatus" role="status"></div>
+  </div>
+  <div class="lensActions">
+    <button id="cancelView">取消</button>
+    <button id="applyView">使用视角</button>
+  </div>
 </div>
 </section>
 

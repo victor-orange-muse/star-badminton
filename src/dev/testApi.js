@@ -270,6 +270,8 @@ function initTestApi() {
         ok: !!view3.renderer3,
         scene: !!view3.scene3,
         starYou: !!view3.starYou,
+        playerVisible: view3.starYou?.root.visible,
+        handsVisible: view3.hands?.visible,
         cam: view3.camera3
           ? {
               x: view3.camera3.position.x,

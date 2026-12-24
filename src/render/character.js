@@ -367,4 +367,4 @@ function animateStar3(m, a, me, dt) {
   }
 }
 
-export { animateStar3, makeStar3 };
+export { animateStar3, makeStar3, makeRacket3 };

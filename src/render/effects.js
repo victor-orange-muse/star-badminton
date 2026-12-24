@@ -43,6 +43,10 @@ function drawFxOverlay() {
       ball.z <= effReachOf(player) + 0.1
     ) {
       var wp = proj(player.x, player.y, 1.95);
+      if (view3.followMode === "first") {
+        wp.x = view3.W / 2;
+        wp.y = view3.H * 0.67;
+      }
       const back30 = (shotInput.held26?.ctx || gameState.pendingHit?.ctx || contextOf(player)) === "back";
       const low30 = wc.z < (back30 ? 1.48 : 1.32);
       const hint30 = low30

@@ -86,7 +86,9 @@ test("离线单文件与 Vite 开发版行为一致", { timeout: 60000 }, async 
       assert.equal(await p.textContent("#levelName"), "标准");
       assert.equal(await p.evaluate(() => __gameTest.trainer.profile().strength), "standard");
       await p.setViewportSize({ width: 568, height: 320 });
-      assert.ok(await p.locator("#startBtn").evaluate((el) => el.getBoundingClientRect().bottom <= innerHeight));
+      assert.ok(
+        await p.locator("#startBtn").evaluate((el) => el.getBoundingClientRect().bottom <= innerHeight),
+      );
       await p.tap("#openDifficulty");
       assert.equal(await p.getAttribute('[data-level="standard"]', "aria-pressed"), "true");
       await p.keyboard.press("Escape");
@@ -104,9 +106,78 @@ test("离线单文件与 Vite 开发版行为一致", { timeout: 60000 }, async 
       await p.tap("#startBtn");
       assert.equal(await p.evaluate(() => __gameTest.getParams().aiReact), 300);
       assert.equal(await p.textContent("#pauseDifficulty"), "AI · 标准");
+      // Check the real camera projection after the renderer has applied each preview.
+      assert.equal(await p.evaluate(() => __gameTest.getCam().preset), "match");
+      await p.tap("#openView");
+      assert.equal(await p.evaluate(() => __gameTest.getState().paused), true);
+      const presets = await p
+        .locator("[data-cam-preset]")
+        .evaluateAll((items) => items.map((item) => item.dataset.camPreset).filter((id) => id !== "custom"));
+      for (const id of presets) {
+        await p.tap('[data-cam-preset="' + id + '"]');
+        const camera = await p.evaluate(async () => {
+          await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+          return __gameTest.getCam();
+        });
+        assert.equal(camera.preset, id);
+        if (["match", "overhead", "classic"].includes(id))
+          assert.ok(camera.cornersIn, id + " clips the court in portrait");
+        assert.ok(Number.isFinite(camera.netPct));
+        const rig = await p.evaluate(() => __gameTest.three());
+        assert.equal(rig.handsVisible, id === "first");
+        assert.equal(rig.playerVisible, id !== "first");
+        if (id === "shoulder" || id === "first") {
+          const moved = await p.evaluate(async () => {
+            const { x, y } = __gameTest.getState().player;
+            __gameTest.setPlayer(x + 0.5, y);
+            await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+            const position = __gameTest.three().cam.x;
+            __gameTest.setPlayer(x, y);
+            return position;
+          });
+          assert.ok(moved > rig.cam.x + 0.35);
+        }
+      }
+      await p.keyboard.press("Escape");
+      assert.equal(await p.evaluate(() => __gameTest.getCam().preset), "match");
+      assert.equal(await p.evaluate(() => __gameTest.getState().paused), false);
+      const apex = await p.evaluate(async () => {
+        const g = __gameTest;
+        g.scenario("deep-clear");
+        g.step(g.getState().shot.dur * 0.45);
+        g.setPaused(true);
+        await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+        const { x, y, z } = g.getState().ball;
+        const screenY = g.proj(x, y, z).y;
+        g.setPaused(false);
+        g.start();
+        return { z, screenY };
+      });
+      assert.ok(apex.z > 5 && apex.screenY > 0, JSON.stringify(apex));
+      await p.keyboard.press("v");
+      assert.equal(await p.evaluate(() => __gameTest.getCam().preset), "low");
+      await p.tap("#openView");
+      await p.tap('[data-cam-preset="corner"]');
+      await p.locator("#camslider-camHeight").fill("6.3");
+      await p.tap("#applyView");
+      await p.reload();
+      await p.waitForFunction(() => window.__gameTest?.frameTiming().frames >= 2);
+      assert.equal(await p.evaluate(() => __gameTest.getCam().height), 6.3);
+      assert.equal(await p.evaluate(() => __gameTest.getCam().camYaw), 24);
+      await p.tap("#startBtn");
       await p.setViewportSize({ width: 667, height: 375 });
       await p.waitForFunction(() => document.querySelector("#game").clientWidth === 667);
       assert.equal(await p.locator("#game").evaluate((canvas) => canvas.clientHeight), 375);
+      await p.tap("#openView");
+      await p.tap("#camResetBtn");
+      await p.tap("#applyView");
+      assert.equal(await p.evaluate(() => __gameTest.getCam().preset), "match");
+      await p.tap("#battlePause");
+      await p.tap("#camToggle");
+      await p.tap('[data-cam-preset="custom"]');
+      assert.equal(await p.evaluate(() => __gameTest.getCam().height), 6.3);
+      await p.tap("#cancelView");
+      assert.equal(await p.evaluate(() => __gameTest.getCam().preset), "match");
       for (const selector of ["#pad3", "#sixpad"]) {
         const keys = p.locator(selector + " button");
         assert.equal(await keys.nth(2).isDisabled(), true);

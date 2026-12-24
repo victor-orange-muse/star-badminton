@@ -1,10 +1,10 @@
 import { view3 } from "../../render/state.js";
 
 const palettes = {
-  A: [0x061729, 0x0e283e, 0x087165, 0x069071, 0x4e6274, 0x0c1930],
+  A: [0x080f20, 0x3163a0, 0x17654f, 0x2e9b69, 0xffffff, 0xffffff],
   B: [0x150d31, 0x321b62, 0x155f94, 0x237fc0, 0x8065a8, 0x241257],
   C: [0x101d23, 0x17343c, 0x16625b, 0x218471, 0xffffff, 0x241257],
-  mobile: [0x12082e, 0x1d0f4a, 0x0f9d68, 0x12b578, 0xffffff, 0x241257],
+  mobile: [0x080f20, 0x3163a0, 0x17654f, 0x2e9b69, 0xffffff, 0xffffff],
 };
 export function initTheme() {
   const desktop = matchMedia("(pointer:fine) and (min-width:800px) and (orientation:landscape)");
@@ -28,7 +28,7 @@ export function initTheme() {
     view3.scene3.fog.color.setHex(colors[0]);
     [floor, mat, matInner, crowdMesh, standMesh].forEach((o, i) => o.material.color.setHex(colors[i + 1]));
     crowdMesh.visible = standMesh.visible = theme !== "C";
-    signs.forEach((o) => (o.visible = !theme));
+    signs.forEach((o) => (o.visible = theme !== "C"));
     view3.shuttle3.children[2].material.color.setHex(theme === "C" ? 0xe1ff6a : 0xffffff);
   }
   for (const button of buttons)

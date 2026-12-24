@@ -1,3 +1,4 @@
+import { createHands } from "./hands.js";
 import { COURT, TUNING, motionConfig } from "../game/config/defaults.js";
 import { evaluateContact } from "../game/contact.js";
 import { clamp } from "../game/math.js";
@@ -65,6 +66,7 @@ function makeShuttle3() {
   group.add(skirt);
   return group;
 }
+let drawHands;
 function init3D() {
   if (view3.renderer3 || typeof THREE === "undefined") return !!view3.renderer3;
   try {
@@ -105,9 +107,9 @@ function init3D() {
   view3.scene3.add(fill);
   // 砍掉聚光灯：半球+主光(阴影)+补光三灯足够，少一盏少一遍光照计算
   view3.scene3.add(buildCourt3());
-  view3.starYou = makeStar3(0xffc21e, 0xff5e7a, 0xff3860);
+  view3.starYou = makeStar3(0xbd2438, 0xffc05a, 0xff3860);
   view3.scene3.add(view3.starYou.root);
-  view3.starCpu = makeStar3(0x9b6bff, 0x37e0ff, 0x37e0ff);
+  view3.starCpu = makeStar3(0xedeff4, 0x167ed6, 0x37e0ff);
   view3.scene3.add(view3.starCpu.root);
   view3.shuttle3 = makeShuttle3();
   view3.shuttle3.scale.setScalar(1.4);
@@ -138,6 +140,7 @@ function init3D() {
     view3.scene3.add(sp);
     trailSprites.push(sp);
   }
+  drawHands = createHands();
   drawScoreBoard3();
   return true;
 }
@@ -157,7 +160,7 @@ function draw() {
   var nowMs = performance.now();
   var dt = clamp((nowMs - _lastDrawTs) / 1000 || 0.016, 0.001, 0.05);
   _lastDrawTs = nowMs;
-  updateCamera3();
+  updateCamera3(gameState.paused ? 0 : dt);
   drawScoreBoard3();
   animateStar3(view3.starYou, player, true, dt);
   animateStar3(view3.starCpu, cpu, false, dt);
@@ -167,8 +170,10 @@ function draw() {
   if (ball.visible) {
     view3.shuttle3.position.set(ball.x, ball.z, ball.y);
     const distance = view3.camera3.position.distanceTo(view3.shuttle3.position);
-    const unit = view3.H / (2 * distance * Math.tan((view3.camera3.fov * Math.PI) / 360));
-    view3.shuttle3.scale.setScalar(clamp((view3.theme === "B" ? 92 : 76) / unit, 1.25, 4.5));
+    const unit = (view3.H * view3.camera3.projectionMatrix.elements[5]) / (2 * distance);
+    view3.shuttle3.scale.setScalar(
+      clamp((view3.theme === "B" ? 92 : 76) / unit, view3.followMode === "first" ? 0.4 : 1.25, 4.5),
+    );
     var dir = null;
     if (gameState.state === "rally" && gameState.shot) {
       var ahead = trajectoryPoint(gameState.shot, clamp(gameState.shot.t + 0.03, 0, 1));
@@ -217,7 +222,11 @@ function draw() {
     view3.landBeam.material.color.setHex(col);
   }
   // 发球区高亮
-  var showServe = gameState.state === "serveWait" && gameState.serveInfo;
+  var showServe =
+    view3.theme !== "A" &&
+    view3.followMode !== "first" &&
+    gameState.state === "serveWait" &&
+    gameState.serveInfo;
   view3.serveZoneA.visible = !!showServe;
   view3.serveZoneB.visible = !!showServe;
   if (showServe) {
@@ -245,6 +254,7 @@ function draw() {
   }
   view3.windowRing.material.color.setHex(ringCol);
   view3.windowRing.material.opacity = ringOp;
+  view3.windowRing.visible = view3.followMode !== "first" && (view3.theme !== "A" || ringOp > 0.5);
   /* 判定环=侧身椭圆：横向两侧1.50×1.24≈1.86m，纵向身前1.50/身后1.77m（环心向身后偏0.14m） */
   var _sideR = motionConfig.params.hitRadius * TUNING.sideReachMul,
     _backR = motionConfig.params.hitRadius * TUNING.behindReachMul;
@@ -270,6 +280,7 @@ function draw() {
     var ss = (tp.hot ? 0.34 : 0.24) * (1 - age * 0.55);
     sp.scale.set(ss, ss, 1);
   }
+  drawHands();
   view3.renderer3.render(view3.scene3, view3.camera3);
   frameTiming.drawCalls = view3.renderer3.info.render.calls;
   frameTiming.triangles = view3.renderer3.info.render.triangles;

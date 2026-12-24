@@ -125,34 +125,9 @@ border-radius: 16px; padding: 9px 14px 10px; margin: 0 0 10px; font-variant-nume
 .slider-row output { font-size: 14px; font-weight: 800; color: #7df9ff; text-align: right; font-variant-numeric: tabular-nums;}
 .slider-row input[type="range"] { width: 100%; height: 34px; accent-color: #ffb340; cursor: pointer;}
 .dev textarea, .cam textarea { width: 100%; margin-top: 10px; border-radius: 10px; border: 1px solid rgba(255,255,255,.3); background: #12082e; color: #aef3ff; font-family: ui-monospace, monospace; font-size: 12.5px; padding: 10px; resize: vertical;}
-.dev span.status, .cam span.status { font-size: 13px; color: #8dffb0; min-height: 18px;}
-.cam span.status.err { color: #ff9db1;}
-
-/* 视角调节面板：常驻球场正下方，展开时不遮挡球场 */
+.dev span.status { font-size: 13px; color: #8dffb0; min-height: 18px;}
 .cam { margin-top: 10px; background: #1e1150; border: 1px solid rgba(255,210,63,.45); border-radius: 16px; padding: 8px 14px 12px;}
-.cam-head { display: flex; align-items: center; gap: 8px;}
 .cam-toggle { flex: 1; display: flex; align-items: center; justify-content: space-between; gap: 8px; border: 0; background: none; color: #fff; font: inherit; font-size: 16px; font-weight: 900; padding: 8px 2px; min-height: 44px; cursor: pointer; text-align: left;}
-.cam-toggle .cam-summary { font-size: 12.5px; font-weight: 700; color: #7df9ff; font-variant-numeric: tabular-nums; text-align: right;}
-.cam-toggle .chev { color: #ffd23f; font-size: 15px; flex: none;}
-.cam-body[hidden] { display: none;}
-.cam .hint { margin: 2px 0 4px; font-size: 12.5px; line-height: 1.55; color: #cdbfff;}
-.cam .slider-row { grid-template-columns: 104px 1fr 66px; padding: 2px 0;}
-.cam .slider-row input[type="range"] { height: 38px;}
-@media (max-width: 430px) {.cam .slider-row { grid-template-columns: 92px 1fr 60px; gap: 8px;}.cam-toggle .cam-summary { display: none;}}
-/* 手机端展开时是底部调节栏：球场在上方同屏可见，边拖边看；收起后恢复常驻条 */
-@media (max-width: 720px) {
-body.cam-open .cam { position: fixed; left: 8px; right: 8px; z-index: 30; margin: 0;
-bottom: calc(8px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)));
-max-height: 38dvh; overflow-y: auto; overscroll-behavior: contain;
-box-shadow: 0 -10px 34px rgba(0,0,0,.6), 0 0 0 1px rgba(255,210,63,.35);}
-.cam .hint { display: none;}
-.cam .scen-btn { padding: 8px 9px; font-size: 13px; min-height: 38px;}
-#camSliders { display: grid; grid-template-columns: 1fr 1fr; gap: 0 16px;}
-.cam .slider-row { grid-template-columns: 1fr auto; grid-template-areas: "label out" "input input"; padding: 1px 0;}
-.cam .slider-row label { grid-area: label; font-size: 13.5px;}
-.cam .slider-row output { grid-area: out; font-size: 13.5px;}
-.cam .slider-row input[type="range"] { grid-area: input; height: 34px;}
-}
 @media (max-width: 520px) {
 .overlay { justify-content: flex-start; padding: 14px 16px; gap: 9px;}
 .overlay h1 { font-size: 32px;}
@@ -2256,6 +2231,434 @@ body .wrap {
   }
 }
 
+#openView {
+  position: absolute;
+  top: 20px;
+  right: 158px;
+  z-index: 7;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  justify-content: center;
+  height: 35px;
+  padding: 0 12px;
+  color: white;
+  background: var(--glass, #20173deb);
+  border: 1px solid #ffffff42;
+  border-radius: 10px;
+  font: 700 13px system-ui;
+  cursor: pointer;
+}
+#openView svg {
+  color: var(--accent, #80f2dc);
+}
+#camToggle {
+  width: 100%;
+}
+#camSummary {
+  margin-left: auto;
+  color: #71eed7;
+  font-size: 14px;
+}
+#battleMenu.viewing {
+  --edge-x: max(12px, env(safe-area-inset-left), env(safe-area-inset-right));
+  --edge-y: max(12px, env(safe-area-inset-top), env(safe-area-inset-bottom));
+  --panel: clamp(170px, 22vw, 310px);
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100dvh;
+  max-height: none;
+  max-width: none;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+}
+#battleMenu.viewing::backdrop {
+  background: transparent;
+}
+#battleMenu.viewing > :not(#camPanel),
+#battleMenu.viewing #camToggle {
+  display: none;
+}
+#battleMenu.viewing #camPanel {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+}
+body:has(#battleMenu.viewing)
+  .wrap
+  :is(
+    .hud,
+    .controls,
+    #joy,
+    #rightHand,
+    #hot,
+    #tips,
+    #feedback,
+    #openView,
+    #battleScreen,
+    #serveTip,
+    #chipDuel,
+    .velocity,
+    #banner
+  ) {
+  visibility: hidden;
+}
+#camPresets,
+.lensEditor,
+.lensActions {
+  position: absolute;
+  background: #100f2bea;
+  border: 1px solid #b4bdea52;
+  border-radius: 16px;
+  padding: 10px;
+  box-shadow: 0 5px 24px #09051f3d;
+}
+#camPresets {
+  display: grid;
+  gap: 5px;
+  left: var(--edge-x);
+  top: 50%;
+  transform: translateY(-50%);
+  max-height: calc(100% - 2 * var(--edge-y));
+  overflow: auto;
+}
+#camBody button {
+  font: 700 14px system-ui;
+  cursor: pointer;
+  border: 1px solid transparent;
+  color: #eef4ff;
+  background: #ffffff10;
+  border-radius: 9px;
+  min-height: 38px;
+  padding: 0 12px;
+}
+#camBody button:hover {
+  border-color: #89efda;
+}
+#camPresets button {
+  min-width: 100px;
+}
+#camPresets button[aria-pressed="true"] {
+  color: #09182a;
+  background: #78f3d3;
+}
+.lensEditor,
+.lensActions {
+  right: var(--edge-x);
+  width: var(--panel);
+}
+.lensEditor {
+  top: var(--edge-y);
+  max-height: calc(100% - 2 * var(--edge-y) - 68px);
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: 12px 16px;
+  scrollbar-width: thin;
+}
+.lensBar,
+.lensActions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+#camBody #camResetBtn {
+  color: #fff0b2;
+  background: none;
+  padding: 0 4px;
+  font-size: 13px;
+  min-height: 32px;
+}
+#camSliders {
+  display: grid;
+  gap: 4px;
+  margin: 8px 0;
+  grid-template-columns: 1fr;
+}
+#camSliders .slider-row {
+  grid-template-columns: 1fr auto;
+  grid-template-areas: "label out" "input input";
+  gap: 0;
+}
+#camSliders label {
+  grid-area: label;
+  font-size: 13px;
+  color: #dae1ff;
+}
+#camSliders output {
+  grid-area: out;
+  font-size: 13px;
+  color: #78f3d3;
+}
+#camSliders input[type="range"] {
+  grid-area: input;
+  margin: 0;
+  height: 28px;
+  accent-color: #78f3d3;
+}
+#battleMenu #camTransfer summary {
+  cursor: pointer;
+  font-size: 13px;
+  color: #b7bde2;
+  margin: 4px 0;
+}
+#camStatus {
+  font-size: 12px;
+  color: #84f5cf;
+}
+#camStatus.err {
+  color: #ffb9bd;
+}
+.lensActions {
+  bottom: var(--edge-y);
+  padding: 8px;
+}
+#applyView {
+  flex: 1;
+}
+#camBody #applyView {
+  background: #ffdc63;
+  color: #211534;
+}
+@media (pointer: coarse), (max-width: 799px), (orientation: portrait) {
+  #openView {
+    right: auto;
+    left: max(14px, calc(50vw - 30dvh));
+    top: 78px;
+    width: 40px;
+    padding: 0;
+  }
+  #openView span {
+    display: none;
+  }
+}
+@media (orientation: landscape) and (pointer: coarse) {
+  #openView {
+    top: calc(var(--top, 8px) + 4px);
+    left: calc(max(14px, env(safe-area-inset-left)) + 58px);
+    height: 32px;
+  }
+}
+@media (max-height: 550px), (max-width: 900px) {
+  #camPresets,
+  .lensActions,
+  .lensEditor {
+    padding: 6px;
+    border-radius: 12px;
+  }
+  #camBody button {
+    font-size: 12px;
+    min-height: 32px;
+    padding: 0 6px;
+  }
+  #camPresets button {
+    min-width: 70px;
+    min-height: clamp(27px, 8dvh, 34px);
+  }
+  #camSliders label,
+  #camSliders output {
+    font-size: 12px;
+  }
+  #camPresets,
+  #camSliders {
+    gap: 2px;
+  }
+  .lensEditor {
+    max-height: calc(100% - 2 * var(--edge-y) - 52px);
+  }
+}
+@media (orientation: portrait) {
+  #battleMenu.viewing {
+    --panel: calc(100% - 2 * var(--edge-x));
+  }
+  #camPresets {
+    width: var(--panel);
+    top: var(--edge-y);
+    transform: none;
+    grid-template-columns: repeat(3, 1fr);
+  }
+  #camPresets button {
+    min-width: 0;
+    padding: 0 1px;
+    font-size: clamp(10px, 2.9vw, 14px);
+  }
+  .lensEditor {
+    top: auto;
+    bottom: calc(var(--edge-y) + 64px);
+    max-height: 26dvh;
+  }
+  #camSliders {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 16px;
+  }
+}
+#camHint,
+#toggleHot,
+.viewShortcut {
+  display: none;
+}
+.tracking #camHint {
+  display: block;
+  font-size: 13px;
+  color: #cbd6ee;
+  line-height: 1.6;
+  margin: 4px;
+}
+.tracking :is(#camSliders, #camTransfer) {
+  display: none;
+}
+@media (pointer: fine) and (min-width: 800px) and (orientation: landscape) {
+  .A .wrap .hud .side {
+    top: 24px;
+    left: 3.5vw;
+    height: 32px;
+    width: clamp(154px, 14vw, 220px);
+    border: 0;
+    border-radius: 2px;
+    background: #071422e8;
+  }
+  .A .wrap .hud .side.cpu {
+    top: 57px;
+  }
+  .A .wrap .hud .side .name:before {
+    content: "";
+    display: inline-block;
+    width: 8px;
+    height: 8px;
+    transform: rotate(45deg);
+    margin-right: 12px;
+    background: #ff5a4f;
+  }
+  .A .wrap .hud .cpu .name:before {
+    background: #90c9ff;
+  }
+  .A .wrap .hud .side .pts {
+    font-size: 19px;
+    line-height: 32px;
+    width: 38px;
+  }
+  .A .wrap .hud .mid {
+    top: 91px;
+    left: 3.5vw;
+    height: 24px;
+    width: clamp(154px, 14vw, 220px);
+    border-radius: 2px;
+    background: #081729b3;
+  }
+  .A .wrap .hud .goal,
+  .A .wrap .hud #chipRally {
+    font-size: 11px;
+  }
+  .A .wrap .hud button,
+  .A #openView {
+    top: 24px;
+    border-radius: 4px;
+    background: #071422dd;
+    border-color: #ffffff1f;
+  }
+  .A .wrap #serveTip {
+    top: 28px;
+    max-width: 30vw;
+    margin: auto;
+    font-size: 14px;
+  }
+  .A .wrap #feedback {
+    bottom: 2.5%;
+    min-width: 30vw;
+    text-align: center;
+    padding: 7px 16px;
+    background: #031725b8;
+    border-radius: 3px;
+  }
+  .A .wrap .velocity {
+    bottom: 2.5%;
+    padding: 6px 12px;
+    border-radius: 4px;
+  }
+  .A .wrap .velocity b {
+    font-size: 18px;
+  }
+  .A .wrap #hot {
+    left: auto;
+    right: 3.5vw;
+    bottom: auto;
+    top: 47%;
+    transform: translateY(-50%);
+    display: grid;
+    gap: 0;
+    min-width: clamp(142px, 12vw, 185px);
+    background: linear-gradient(150deg, #0b2036ec, #081723d9);
+    border: 1px solid #a6c6da42;
+    border-radius: 9px;
+    padding: 0 12px;
+    font-size: 13px;
+    box-shadow: 0 6px 26px #020d1b2e;
+  }
+  .A #toggleHot {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    color: white;
+    background: none;
+    border: none;
+    padding: 10px 0;
+    font: 700 13px system-ui;
+    cursor: pointer;
+    pointer-events: auto;
+  }
+  .A #toggleHot:after {
+    content: "−";
+    font-size: 16px;
+    color: #78f3d3;
+  }
+  .A #toggleHot[aria-expanded="false"]:after {
+    content: "＋";
+  }
+  .A .wrap #hot span {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 5px 0;
+  }
+  .A .wrap #hot span:nth-child(2),
+  .A .wrap #hot span:nth-child(4),
+  .A .wrap #hot span:last-child {
+    border-top: 1px solid #b6d4e326;
+    padding-top: 9px;
+  }
+  .A .wrap #hot span:last-child {
+    margin-bottom: 6px;
+    color: #81f2d5;
+  }
+  .A .wrap #hot kbd {
+    font-size: 12px;
+    border: 1px solid #eaf7ff54;
+    background: #c5edff0c;
+    border-radius: 4px;
+    padding: 1px 5px;
+  }
+  .A .wrap #toggleHot[aria-expanded="false"] ~ span {
+    display: none;
+  }
+  .A .wrap #hot:has(#toggleHot[aria-expanded="false"]) {
+    top: 73px;
+    transform: none;
+    min-width: 105px;
+  }
+  .A .wrap:has(#openView[data-mode="first"]) #feedback {
+    top: 67px;
+    bottom: auto;
+  }
+}
+
 </style>
 </head>
 <body>
@@ -2366,6 +2769,9 @@ body .wrap {
 </dialog>
 
 <div class="wrap">
+<button id="openView" aria-haspopup="dialog" aria-label="比赛视角" title="切换视角（V）">
+<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 6h4l2-3h6l2 3h4a1 1 0 0 1 1 1v12H2V7a1 1 0 0 1 1-1Z"/><circle cx="12" cy="12" r="4"/></svg><span></span>
+</button>
 <button id="battleScreen" hidden>全屏</button>
 <div class="hud" aria-live="polite">
 <button id="courtHome">大厅</button>
@@ -2476,7 +2882,7 @@ body .wrap {
 </div>
 
 </div>
-<footer id="hot"><span><kbd>WASD</kbd> 移动</span><span><kbd>↑↓←→</kbd> 瞄准</span><span><kbd>Z</kbd> 拉球</span><span><kbd>X</kbd> 吊球</span><span><kbd>C</kbd> 杀球</span><span><kbd>Shift</kbd> 提速</span><span><kbd>空格</kbd> 起跳</span></footer>
+<footer id="hot"><button type="button" id="toggleHot" aria-expanded="true">按键提示</button><span><kbd>WASD</kbd> 移动</span><span><kbd>↑↓←→</kbd> 瞄准</span><span><kbd>Z</kbd> 拉球</span><span><kbd>X</kbd> 吊球</span><span><kbd>C</kbd> 杀球</span><span><kbd>Shift</kbd> 提速</span><span><kbd>空格</kbd> 起跳</span><span class="viewShortcut"><kbd>V</kbd> 切换视角</span></footer>
 <div id="feedback">选好球路，松手锁定</div><div id="tips">WASD 跑位　↑↓←→ 瞄准<br>Shift 提速 · 双击起跳<br>第二下按方向跳，松方向原地跳<br>空中 Z 拉　X 吊　C 杀<br>空格也能跳</div>
 
 <div class="controls">
@@ -2612,30 +3018,28 @@ body .wrap {
 </div>
 <div id="keyTargets"></div>
 </section>
-<section class="cam" id="camPanel" aria-label="视角调节"><div class="cam-head">
-<button class="cam-toggle" id="camToggle" type="button" aria-expanded="true" aria-controls="camBody">
-<span>视角调节 · 自己微调角度</span>
-<span class="cam-summary" id="camSummary"></span>
-<span class="chev" id="camChev">收起 ▴</span>
+<section class="cam" id="camPanel" aria-label="比赛视角">
+<button class="cam-toggle" id="camToggle" type="button" aria-expanded="false" aria-controls="camBody">
+<span>比赛视角</span><span id="camSummary"></span><span aria-hidden="true">调整 ›</span>
 </button>
-</div>
-<div class="cam-body" id="camBody">
-<div class="btn-row" id="camPresets" style="margin-top:2px">
-<button class="scen-btn" type="button" data-cam-preset="broadcast">转播低机位</button>
-<button class="scen-btn" type="button" data-cam-preset="standard">标准机位</button>
-<button class="scen-btn" type="button" data-cam-preset="overhead">俯瞰机位</button>
-<button class="scen-btn" type="button" data-cam-preset="side">侧面机位</button>
-<button class="scen-btn" type="button" data-cam-preset="sky">高空全景</button>
-</div>
-<p class="hint">拖动实时生效，边拖边看球场：<b>高度</b>↑更俯瞰 · <b>俯仰</b>↑画面上移 · <b>距离</b>↑拉远缩小 · <b>环绕</b>左右绕到侧面看 · <b>视野</b>↑广角/↓长焦 · <b>宽度</b>↑横向变宽 · <b>偏移</b>左右移。范围已放宽，贴地、侧面、高空都能摆；挑球弧顶9m看不全就切「高空全景」。调好点「复制视角参数」发回来定默认。</p>
-<div id="camSliders"></div>
-<textarea id="camText" rows="2" aria-label="视角参数文本，可粘贴导入" placeholder="视角参数会出现在这里；也可以把别人发的视角参数粘贴进来，点「导入」生效。"></textarea>
-<div class="btn-row">
-<button class="tool-btn" id="camCopyBtn" type="button">复制视角参数</button>
-<button class="tool-btn" id="camImportBtn" type="button">导入粘贴的参数</button>
-<button class="tool-btn" id="camResetBtn" type="button">恢复默认视角</button>
-<span class="status" id="camStatus"></span>
-</div>
+<div id="camBody" hidden>
+  <div id="camPresets" role="group" aria-label="选择比赛视角"></div>
+  <div class="lensEditor">
+    <div class="lensBar"><strong id="camName"></strong><button id="camResetBtn">恢复默认</button></div>
+    <p id="camHint"></p>
+    <div id="camSliders"></div>
+    <details id="camTransfer">
+      <summary>复制或导入参数</summary>
+      <textarea id="camText" rows="3" aria-label="视角参数"></textarea>
+      <button id="camCopyBtn">复制</button>
+      <button id="camImportBtn">导入</button>
+    </details>
+    <div id="camStatus" role="status"></div>
+  </div>
+  <div class="lensActions">
+    <button id="cancelView">取消</button>
+    <button id="applyView">使用视角</button>
+  </div>
 </div>
 </section>
 
@@ -2757,6 +3161,89 @@ body .wrap {
     aiHeight: 1.78
   };
   var CAM_PRESETS = {
+    match: {
+      label: "正后转播",
+      camHeight: 5.65,
+      pitch: 21,
+      camDist: 7.8,
+      camWidth: 0.68,
+      camX: 0,
+      camYaw: 0,
+      camFov: 1.1
+    },
+    low: {
+      label: "正后平视",
+      camHeight: 2.35,
+      pitch: 7.8,
+      camDist: 4.1,
+      camWidth: 0.65,
+      camX: 0,
+      camYaw: 0,
+      camFov: 1.38
+    },
+    overhead: {
+      label: "全场俯瞰",
+      camHeight: 12,
+      pitch: 39.5,
+      camDist: 9,
+      camWidth: 0.72,
+      camX: 0,
+      camYaw: 0,
+      camFov: 1
+    },
+    corner: {
+      label: "斜后场边",
+      camHeight: 4.35,
+      pitch: 14.4,
+      camDist: 8.2,
+      camWidth: 0.65,
+      camX: 0.18,
+      camYaw: 24,
+      camFov: 1.08
+    },
+    side: {
+      label: "场边平视",
+      camHeight: 2.22,
+      pitch: 8.7,
+      camDist: 4.7,
+      camWidth: 0.65,
+      camX: 0,
+      camYaw: 6,
+      camFov: 1.24,
+      follow: true
+    },
+    shoulder: {
+      label: "肩后追踪",
+      camHeight: 3.1,
+      pitch: 14.8,
+      camDist: 5.6,
+      camWidth: 0.65,
+      camX: 0,
+      camYaw: 0,
+      camFov: 1.5,
+      follow: true
+    },
+    first: {
+      label: "第一人称",
+      camHeight: 1.68,
+      pitch: 14,
+      camDist: 2.5,
+      camWidth: 0.65,
+      camX: 0,
+      camYaw: 0,
+      camFov: 1.7,
+      follow: true
+    },
+    classic: {
+      label: "经典",
+      camHeight: 5.4,
+      pitch: Math.atan2(5.4, 9 + COURT.halfLen) * 180 / Math.PI - 5.7,
+      camDist: 9,
+      camWidth: 0.84,
+      camX: 0,
+      camYaw: 0,
+      camFov: 1.19
+    },
     broadcast: {
       label: "转播低机位",
       camHeight: 4.2,
@@ -2772,35 +3259,15 @@ body .wrap {
       camHeight: 5.4,
       pitch: 19.5,
       camDist: 9,
-      camWidth: 0.75,
+      camWidth: 0.68,
       camX: 0,
       camYaw: 0,
-      camFov: 1
-    },
-    overhead: {
-      label: "俯瞰机位",
-      camHeight: 10,
-      pitch: 31,
-      camDist: 12,
-      camWidth: 0.92,
-      camX: 0,
-      camYaw: 0,
-      camFov: 1
-    },
-    side: {
-      label: "侧面机位",
-      camHeight: 6.5,
-      pitch: 22,
-      camDist: 10.5,
-      camWidth: 0.85,
-      camX: 0,
-      camYaw: 55,
       camFov: 1
     },
     sky: {
       label: "高空全景",
       camHeight: 16,
-      pitch: 42,
+      pitch: 35,
       camDist: 16,
       camWidth: 0.95,
       camX: 0,
@@ -4840,8 +5307,8 @@ body .wrap {
     var slack = flight - need;
     var risk = K.risk + Math.max(0, laneMagEst - 2.05) * 0.1 + (1 - opp) * 0.07 * K.attack + (type === "net" && control < 0.45 ? 0.05 : 0) + (type === "net" ? (o.netStreak || 0) * 8e-3 : 0);
     var followDepth = K.base + (K.land < 2.4 ? station[1] : station[0]);
-    var followX = clamp$1(landX * 0.35 + station[2] * (o.playerLaneBias || 0) * 0.3, -1.15, 1.15);
-    var recNeed = (def.recover || 0.35) + travelTime(dist2(cpuX, cpuDepth, followX, followDepth), aiSpeedNow(), motionConfig.AI_ACCEL);
+    var followX2 = clamp$1(landX * 0.35 + station[2] * (o.playerLaneBias || 0) * 0.3, -1.15, 1.15);
+    var recNeed = (def.recover || 0.35) + travelTime(dist2(cpuX, cpuDepth, followX2, followDepth), aiSpeedNow(), motionConfig.AI_ACCEL);
     var recSlack = clamp$1(flight + 0.35 - recNeed, -0.6, 1.2);
     var oppFit = K.attack * (opp - 0.55) + (1 - K.attack) * (0.55 - opp) * 0.8;
     var fit = 0;
@@ -4956,7 +5423,7 @@ body .wrap {
         risk,
         dist,
         followDepth,
-        followX,
+        followX: followX2,
         pWeak,
         press: pressEst,
         zone,
@@ -7254,8 +7721,54 @@ body .wrap {
   function camString() {
     return "机位高度=" + motionConfig.params.camHeight.toFixed(1) + "m，俯仰角度=" + camPitchDeg().toFixed(1) + "°，机位距离=" + motionConfig.params.camDist.toFixed(1) + "m，画面宽度=" + motionConfig.params.camWidth.toFixed(2) + "，左右偏移=" + motionConfig.params.camX.toFixed(2) + "m，左右环绕=" + (motionConfig.params.camYaw || 0).toFixed(0) + "°，视野倍率=" + (motionConfig.params.camFov || 1).toFixed(2);
   }
-  function updateCamera3() {
+  function courtFov(aspect, radius, height, yaw, pitch) {
+    const base = aspect < 0.85 ? 43 : aspect < 1.15 ? 40 : 36;
+    if (aspect >= 1.6) return base;
+    const cos = Math.cos(yaw), sin = Math.sin(yaw);
+    const stretch = 0.68 * clamp$1(aspect / 0.7767, 0.92, 1.15) / 0.75;
+    let tangent = 0;
+    for (const x of [-3.05, COURT.doublesHalf]) {
+      const across = Math.abs(x * cos - COURT.halfLen * sin);
+      const forward = radius - Math.abs(x * sin + COURT.halfLen * cos);
+      const depth = forward * Math.cos(pitch) + height * Math.sin(pitch);
+      if (depth > 0) tangent = Math.max(tangent, across * stretch / (depth * aspect * 0.94));
+    }
+    return Math.max(base, 360 * Math.atan(tangent) / Math.PI);
+  }
+  let lastMode, followX, followZ, elevation;
+  function updateTrackingCamera(dt) {
+    const mode = view3.followMode, camera = view3.camera3;
+    const eye = mode === "first";
+    const side2 = mode === "side";
+    const snap = lastMode !== mode || gameState.state !== "rally";
+    const blend = snap || eye || reducedMotion ? 1 : 1 - Math.exp(-dt * 12);
+    followX = snap ? player.x : followX + (player.x - followX) * blend;
+    followZ = snap ? player.y : followZ + (player.y - followZ) * blend;
+    const rise = jumpHeightOf(player);
+    const x = eye ? followX : side2 ? 1.28 + followX * 0.31 : followX * 0.9;
+    const z = followZ + (eye ? 0.13 : side2 ? 4.7 : 5.6);
+    const y = eye ? 1.68 + rise * 0.78 : side2 ? 2.22 : 3.1;
+    const ax = eye ? -followX * 0.15 : side2 ? -0.15 : -followX * 0.45;
+    const az = eye ? -4.7 : -2;
+    const azimuth = Math.atan2(ax - x, z - az);
+    const base = eye ? -18 : side2 ? -7.8 : -14.8;
+    const flying = gameState.state === "rally" && ball.visible;
+    const toBall = flying ? Math.atan2(ball.z - y, Math.max(eye ? 1.1 : 2, z - ball.y)) * 180 / Math.PI : base;
+    const lift = reducedMotion ? 0 : clamp$1(toBall - base - (eye ? 18 : 15), 0, eye ? 54 : 15);
+    elevation = snap ? base : elevation + (base + lift - elevation) * (1 - Math.exp(-dt * 9));
+    const pitch = elevation * Math.PI / 180;
+    camera.position.set(x, y, z);
+    camera.lookAt(x + Math.sin(azimuth), y + Math.tan(pitch), z - Math.cos(azimuth));
+    camera.aspect = view3.W / Math.max(1, view3.H);
+    camera.fov = (eye ? 78 : side2 ? 46 : 55) + clamp$1(1.45 - camera.aspect, 0, 0.8) * (eye ? 15 : 23);
+    camera.updateProjectionMatrix();
+    camera.updateMatrixWorld();
+    lastMode = mode;
+  }
+  function updateCamera3(dt = 1 / 60) {
     if (!view3.camera3) return;
+    if (view3.followMode) return updateTrackingCamera(dt);
+    lastMode = null;
     var c = camSetup();
     var pitch = c.pitch * Math.PI / 180;
     var yaw = (c.yaw || 0) * Math.PI / 180;
@@ -7276,14 +7789,31 @@ body .wrap {
     }
     view3.camera3.aspect = view3.W / Math.max(1, view3.H);
     view3.camera3.fov = clamp$1(
-      (view3.camera3.aspect < 0.85 ? 43 : view3.camera3.aspect < 1.15 ? 40 : 36) * c.fovScale,
+      courtFov(view3.camera3.aspect, camR, c.height, yaw, pitch) * c.fovScale,
       16,
       85
     );
     view3.camera3.updateProjectionMatrix();
     view3.camera3.projectionMatrix.elements[0] *= c.width / 0.75;
-    view3.camera3.projectionMatrixInverse.copy(view3.camera3.projectionMatrix).invert();
     view3.camera3.updateMatrixWorld();
+    if (view3.frameClears && !reducedMotion && ball.visible && gameState.state === "rally") {
+      frameHighShuttle(view3.camera3);
+    }
+    view3.camera3.projectionMatrixInverse.copy(view3.camera3.projectionMatrix).invert();
+  }
+  function frameHighShuttle(camera) {
+    _pv ?? (_pv = new THREE.Vector3());
+    const y = _pv.set(ball.x, ball.z, ball.y).project(camera).y;
+    const ceiling = view3.theme === "A" ? 0.78 : 0.6;
+    const excess = y - ceiling;
+    if (excess <= -0.14) return;
+    const ease = excess < 0.14 ? (excess + 0.14) ** 2 / 0.56 : excess;
+    const anchor = 0.74;
+    const scale = 1 - ease / (y + anchor);
+    const m = camera.projectionMatrix.elements;
+    m[0] *= scale;
+    m[5] *= scale;
+    m[9] = (1 - scale) * anchor;
   }
   var _pv = null;
   function proj(x, y, z) {
@@ -10473,6 +11003,10 @@ body .wrap {
       var wc = evaluateContact(player, true);
       if (wc.dxy <= playerReachFor(wc, gameState.shot.type) && ball.z >= 0.05 && ball.z <= effReachOf(player) + 0.1) {
         var wp = proj(player.x, player.y, 1.95);
+        if (view3.followMode === "first") {
+          wp.x = view3.W / 2;
+          wp.y = view3.H * 0.67;
+        }
         const back30 = (shotInput.held26?.ctx || gameState.pendingHit?.ctx || contextOf(player)) === "back";
         const low30 = wc.z < (back30 ? 1.48 : 1.32);
         const hint30 = low30 ? back30 ? "点低 · 杀球易下网" : "点低 · 长按 Z 挑球" : wc.sweet30 ? "抢到高点" : wc.handDetail === "反手" ? "侧身回球" : wc.quality === "perfect" ? "好点" : "可击球";
@@ -11342,6 +11876,7 @@ body .wrap {
     const original = collect([view3.scene3]), copies = collect([scene]);
     original.forEach((o, i) => mapping.set(o, copies[i]));
     for (const o of [
+      view3.hands,
       view3.landRing,
       view3.landBeam,
       view3.windowRing,
@@ -11448,6 +11983,7 @@ body .wrap {
         node.scale.fromArray(left.values, k + 7).lerp(r.v.fromArray(right.values, k + 7), u);
       });
     }
+    roots[0].visible = true;
     roots[0].position.set(v(7), 0, v(4));
     roots[1].position.set(v(8), 0, v(5));
     shuttle.visible = shadow.visible = true;
@@ -12430,6 +12966,42 @@ body .wrap {
       document.getElementById("copyStatus").textContent = "已恢复默认参数";
     });
   }
+  const get$2 = (id) => document.getElementById(id);
+  const views = ["match", "low", "overhead", "side", "shoulder", "corner", "first", "classic"];
+  const storageKey$2 = "star.match.camera.v1";
+  let custom, previous, editingCustom = false;
+  function snapshot() {
+    return Object.fromEntries(CAM_SLIDERS.map(({ key }) => [key, motionConfig.params[key]]));
+  }
+  function valid(data) {
+    return data && CAM_SLIDERS.every(
+      ({ key, min, max }) => Number.isFinite(data[key]) && data[key] >= min && data[key] <= max
+    );
+  }
+  function restore(data) {
+    for (const { key } of CAM_SLIDERS) motionConfig.params[key] = data[key];
+    syncCamUI();
+  }
+  function persist() {
+    const active = activeCamPreset();
+    if (!active) custom = snapshot();
+    try {
+      localStorage.setItem(storageKey$2, JSON.stringify({ active: active || "custom", custom }));
+    } catch {
+    }
+  }
+  function choose(id) {
+    editingCustom = id === "custom";
+    if (editingCustom) {
+      if (custom) restore(custom);
+      else if (view3.followMode) {
+        applyCamPreset("match");
+        editingCustom = true;
+        syncCamUI();
+      } else syncCamUI();
+    } else applyCamPreset(id);
+    camStatus("");
+  }
   var CAM_SLIDERS = [
     {
       key: "camHeight",
@@ -12453,7 +13025,7 @@ body .wrap {
     },
     {
       key: "camDist",
-      label: "机位距离/缩放",
+      label: "机位距离",
       min: CAM_RANGES.camDist[0],
       max: CAM_RANGES.camDist[1],
       step: 0.1,
@@ -12493,7 +13065,7 @@ body .wrap {
     },
     {
       key: "camFov",
-      label: "视野广角/长焦",
+      label: "视野倍率",
       min: CAM_RANGES.camFov[0],
       max: CAM_RANGES.camFov[1],
       step: 0.01,
@@ -12508,10 +13080,11 @@ body .wrap {
     camStatusEl.classList.toggle("err", !!isErr);
   }
   function activeCamPreset() {
+    if (editingCustom) return null;
     var found = null;
     Object.keys(CAM_PRESETS).forEach(function(id) {
       var pr = CAM_PRESETS[id];
-      if (Math.abs(motionConfig.params.camHeight - pr.camHeight) < 0.011 && Math.abs(motionConfig.params.camDist - pr.camDist) < 0.011 && Math.abs(motionConfig.params.camWidth - pr.camWidth) < 0.011 && Math.abs(motionConfig.params.camX - pr.camX) < 0.011 && Math.abs((motionConfig.params.camYaw || 0) - (pr.camYaw || 0)) < 0.6 && Math.abs((motionConfig.params.camFov || 1) - (pr.camFov || 1)) < 0.011 && Math.abs(camPitchDeg() - pr.pitch) < 0.06)
+      if (Math.abs(motionConfig.params.camHeight - pr.camHeight) < 1e-5 && Math.abs(motionConfig.params.camDist - pr.camDist) < 1e-5 && Math.abs(motionConfig.params.camWidth - pr.camWidth) < 1e-5 && Math.abs(motionConfig.params.camX - pr.camX) < 1e-5 && Math.abs((motionConfig.params.camYaw || 0) - (pr.camYaw || 0)) < 1e-5 && Math.abs((motionConfig.params.camFov || 1) - (pr.camFov || 1)) < 1e-5 && Math.abs(camPitchDeg() - pr.pitch) < 1e-5)
         found = id;
     });
     return found;
@@ -12524,16 +13097,27 @@ body .wrap {
       rec.out.textContent = cfg.fmt();
     });
     var active = activeCamPreset();
-    document.querySelectorAll("[data-cam-preset]").forEach(function(b) {
-      b.classList.toggle("on", b.dataset.camPreset === active);
-    });
-    camSummaryEl.textContent = "高" + motionConfig.params.camHeight.toFixed(1) + "m · 俯仰" + camPitchDeg().toFixed(0) + "° · 距离" + motionConfig.params.camDist.toFixed(1) + "m · 宽×" + motionConfig.params.camWidth.toFixed(2) + (Math.abs(motionConfig.params.camYaw || 0) > 0.5 ? " · 环绕" + (motionConfig.params.camYaw || 0).toFixed(0) + "°" : "") + (active ? " · " + CAM_PRESETS[active].label : " · 自定义");
+    view3.frameClears = ["match", "low", "overhead", "corner"].includes(active);
+    view3.followMode = CAM_PRESETS[active]?.follow ? active : null;
+    get$2("camPanel").classList.toggle("tracking", !!view3.followMode);
+    get$2("camHint").textContent = view3.followMode === "first" ? "从球员眼前看球，随跑位和来球调整视线。" : "镜头跟随你的跑位。";
+    const name = active ? CAM_PRESETS[active].label : "自定义";
+    const sameCustom = custom && CAM_SLIDERS.every(({ key }) => custom[key] === motionConfig.params[key]);
+    for (const button of get$2("camPresets").children) {
+      button.setAttribute("aria-pressed", String(button.dataset.camPreset === (active || "custom")));
+    }
+    camSummaryEl.textContent = name;
+    get$2("openView").dataset.mode = active || "custom";
+    get$2("openView").querySelector("span").textContent = name;
+    get$2("camName").textContent = name;
+    get$2("applyView").textContent = active || sameCustom ? "使用视角" : custom ? "更新自定义" : "保存为自定义";
     camTextEl.value = "星星对打视角：" + camString();
     if (typeof refreshParamText === "function" && document.getElementById("paramText")) refreshParamText();
   }
   function applyCamPreset(id) {
     var pr = CAM_PRESETS[id];
     if (!pr) return false;
+    editingCustom = false;
     motionConfig.params.camHeight = pr.camHeight;
     motionConfig.params.camDist = pr.camDist;
     motionConfig.params.camWidth = pr.camWidth;
@@ -12546,9 +13130,7 @@ body .wrap {
       CAM_RANGES.camPitchOff[1]
     );
     syncCamUI();
-    camStatus(
-      "已切到" + pr.label + "（高" + pr.camHeight.toFixed(1) + "m · 俯仰" + pr.pitch + "° · 距离" + pr.camDist.toFixed(1) + "m · 宽×" + pr.camWidth.toFixed(2) + (pr.camYaw ? " · 环绕" + pr.camYaw + "°" : "") + "），可继续拖滑杆微调"
-    );
+    camStatus("");
     return true;
   }
   function importCamText(text) {
@@ -12581,70 +13163,93 @@ body .wrap {
       );
     }
     syncCamUI();
-    camStatus("已导入视角参数：" + camString());
+    camStatus("参数已导入，点击保存即可使用");
     return true;
   }
   function setCamOpen(open) {
-    var body = document.getElementById("camBody"), toggle = document.getElementById("camToggle"), chev = document.getElementById("camChev");
-    if (!body || !toggle) return;
-    body.hidden = !open;
-    toggle.setAttribute("aria-expanded", String(!!open));
-    if (chev) chev.textContent = open ? "收起 ▴" : "展开 ▾";
-    document.body.classList.toggle("cam-open", !!open);
+    if (open) {
+      previous = { params: snapshot(), editingCustom };
+      get$2("camTransfer").open = false;
+      get$2("battleMenu").scrollTop = 0;
+      camStatus("");
+      syncCamUI();
+    }
+    get$2("camBody").hidden = !open;
+    get$2("battleMenu").classList.toggle("viewing", open);
+    get$2("camToggle").setAttribute("aria-expanded", String(open));
+    if (open) {
+      document.querySelector(".lensEditor").scrollTop = 0;
+      get$2("applyView").focus({ preventScroll: true });
+    }
   }
   function initCamera() {
-    (function initCamPanel() {
-      var box = document.getElementById("camSliders");
-      CAM_SLIDERS.forEach(function(cfg) {
-        var row = document.createElement("div");
-        row.className = "slider-row";
-        var label = document.createElement("label");
-        label.textContent = cfg.label;
-        label.htmlFor = "camslider-" + cfg.key;
-        var inputEl = document.createElement("input");
-        inputEl.type = "range";
-        inputEl.id = "camslider-" + cfg.key;
-        inputEl.min = cfg.min;
-        inputEl.max = cfg.max;
-        inputEl.step = cfg.step;
-        inputEl.value = motionConfig.params[cfg.key];
-        inputEl.setAttribute("aria-label", cfg.label);
-        var out = document.createElement("output");
-        inputEl.addEventListener("input", function() {
-          motionConfig.params[cfg.key] = clamp$1(parseFloat(inputEl.value), cfg.min, cfg.max);
-          syncCamUI();
-          camStatus("");
-        });
-        row.appendChild(label);
-        row.appendChild(inputEl);
-        row.appendChild(out);
-        box.appendChild(row);
-        camSliderEls[cfg.key] = { input: inputEl, out, cfg };
+    var box = document.getElementById("camSliders");
+    CAM_SLIDERS.forEach(function(cfg) {
+      var row = document.createElement("div");
+      row.className = "slider-row";
+      var label = document.createElement("label");
+      label.textContent = cfg.label;
+      label.htmlFor = "camslider-" + cfg.key;
+      var inputEl = document.createElement("input");
+      inputEl.type = "range";
+      inputEl.id = "camslider-" + cfg.key;
+      inputEl.min = cfg.min;
+      inputEl.max = cfg.max;
+      inputEl.step = cfg.step;
+      inputEl.value = motionConfig.params[cfg.key];
+      inputEl.setAttribute("aria-label", cfg.label);
+      var out = document.createElement("output");
+      inputEl.addEventListener("input", function() {
+        motionConfig.params[cfg.key] = clamp$1(parseFloat(inputEl.value), cfg.min, cfg.max);
+        syncCamUI();
+        camStatus("");
       });
-      document.querySelectorAll("[data-cam-preset]").forEach(function(b) {
-        b.addEventListener("click", function() {
-          applyCamPreset(b.dataset.camPreset);
-        });
-      });
-      var toggle = document.getElementById("camToggle");
-      toggle.addEventListener("click", function() {
-        setCamOpen(document.getElementById("camBody").hidden);
-      });
-      setCamOpen(false);
-      document.getElementById("camCopyBtn").addEventListener("click", function() {
-        camTextEl.select();
-        copyText(camTextEl.value, camStatusEl, "已复制，发回来就能定为默认机位");
-        camStatusEl.classList.remove("err");
-      });
-      document.getElementById("camImportBtn").addEventListener("click", function() {
-        importCamText(camTextEl.value);
-      });
-      document.getElementById("camResetBtn").addEventListener("click", function() {
-        applyCamPreset("standard");
-        camStatus("已恢复默认视角（标准机位）");
-      });
+      row.appendChild(label);
+      row.appendChild(inputEl);
+      row.appendChild(out);
+      box.appendChild(row);
+      camSliderEls[cfg.key] = { input: inputEl, out, cfg };
+    });
+    for (const id of [...views, "custom"]) {
+      const button = document.createElement("button");
+      button.dataset.camPreset = id;
+      button.textContent = id === "custom" ? "自定义" : CAM_PRESETS[id].label;
+      button.onclick = () => choose(id);
+      get$2("camPresets").append(button);
+    }
+    get$2("camToggle").onclick = () => setCamOpen(true);
+    get$2("camCopyBtn").onclick = () => {
+      camTextEl.select();
+      copyText(camTextEl.value, camStatusEl, "已复制视角参数");
+    };
+    get$2("camImportBtn").onclick = () => importCamText(camTextEl.value);
+    get$2("camResetBtn").onclick = () => choose("match");
+    get$2("cancelView").onclick = () => {
+      editingCustom = previous.editingCustom;
+      restore(previous.params);
+      get$2("resumeBattle").click();
+    };
+    get$2("applyView").onclick = () => {
+      persist();
       syncCamUI();
-    })();
+      get$2("resumeBattle").click();
+    };
+    let active = "match";
+    try {
+      const saved = JSON.parse(localStorage.getItem(storageKey$2));
+      if (valid(saved?.custom)) custom = saved.custom;
+      if (views.includes(saved?.active) || custom && saved?.active === "custom") active = saved.active;
+    } catch {
+    }
+    choose(active);
+    window.addEventListener("keydown", (event) => {
+      if (event.code !== "KeyV" || event.repeat || event.altKey || event.ctrlKey || event.metaKey || !get$2("menuOverlay").hidden || !get$2("overOverlay").hidden || document.querySelector("dialog[open]"))
+        return;
+      const ids = custom ? [...views, "custom"] : views;
+      const current = activeCamPreset() || "custom";
+      choose(ids[(ids.indexOf(current) + 1) % ids.length]);
+      persist();
+    });
   }
   function resetPositions() {
     for (const a of [player, cpu])
@@ -14524,16 +15129,12 @@ body .wrap {
   function canvasToCourt(clientX, clientY) {
     var r = canvas.getBoundingClientRect();
     var px = (clientX - r.left) / r.width * view3.W, py = (clientY - r.top) / r.height * view3.H;
-    var best = null, bestD = 1e18;
-    for (var yy = 0.3; yy <= 6.9; yy += 0.22) {
-      var p = proj(0, yy, 0);
-      var d = Math.abs(p.groundY - py);
-      if (d < bestD) {
-        bestD = d;
-        best = { y: yy, unit: p.xUnit };
-      }
-    }
-    return { x: clamp$1((px - view3.W / 2) / best.unit - motionConfig.params.camX, -3, 3), y: best.y };
+    const camera = view3.camera3;
+    if (!camera) return null;
+    const direction = new THREE.Vector3(2 * px / view3.W - 1, 1 - 2 * py / view3.H, 0.5).unproject(camera).sub(camera.position);
+    if (direction.y >= -1e-6) return null;
+    const hit = direction.multiplyScalar(-camera.position.y / direction.y).add(camera.position);
+    return { x: clamp$1(hit.x, -3, 3), y: clamp$1(hit.z, 0.3, 6.9) };
   }
   var KEY_DIRS = { a: "left", d: "right", w: "up", s: "down" };
   function resetJoy() {
@@ -14946,17 +15547,343 @@ body .wrap {
       l.hand.position.copy(hand);
     }
   }
+  function createHands() {
+    const rig = new THREE.Group(), skin = mat3(13140820), band = mat3(1121849);
+    const up = new THREE.Vector3(0, 1, 0), axis = new THREE.Vector3();
+    function piece(parent, geometry, material, x = 0, y = 0, z = 0) {
+      const mesh = new THREE.Mesh(geometry, material);
+      mesh.position.set(x, y, z);
+      parent.add(mesh);
+      return mesh;
+    }
+    function arm(side2) {
+      const hand = new THREE.Group();
+      rig.add(hand);
+      const forearm = piece(rig, new THREE.CylinderGeometry(0.046, 0.078, 1, 14), skin);
+      const wrist = piece(rig, new THREE.CylinderGeometry(0.054, 0.058, 0.074, 16), band);
+      const trim = piece(rig, new THREE.CylinderGeometry(0.056, 0.056, 0.012, 16), mat3(16105799));
+      const palm = piece(hand, new THREE.SphereGeometry(0.068, 14, 10), skin);
+      palm.scale.set(1.02, 0.85, 1.26);
+      for (let i = 0; i < 4; i++) {
+        const finger = piece(
+          hand,
+          new THREE.SphereGeometry(0.022, 10, 8),
+          skin,
+          (i - 1.5) * 0.032,
+          -0.012,
+          -0.055
+        );
+        finger.scale.set(0.84, 1.44, 1.65);
+      }
+      const thumb = piece(hand, new THREE.SphereGeometry(0.029, 10, 8), skin, -side2 * 0.052, 0.026, -0.022);
+      thumb.scale.set(1, 1, 1.74);
+      thumb.rotation.y = -side2 * 0.49;
+      const origin = new THREE.Vector3();
+      return {
+        hand,
+        move(x, y, z) {
+          origin.set(side2 * 0.43, -0.41, -0.21);
+          hand.position.set(x, y, z);
+          axis.subVectors(hand.position, origin);
+          forearm.scale.y = axis.length();
+          forearm.position.lerpVectors(origin, hand.position, 0.5);
+          forearm.quaternion.setFromUnitVectors(up, axis.normalize());
+          wrist.position.copy(hand.position).addScaledVector(axis, -0.112);
+          trim.position.copy(hand.position).addScaledVector(axis, -0.095);
+          wrist.quaternion.copy(forearm.quaternion);
+          trim.quaternion.copy(forearm.quaternion);
+        }
+      };
+    }
+    const left = arm(-1), right = arm(1);
+    const racket = makeRacket3(15773237);
+    racket.children[0].material = mat3(2107964);
+    racket.scale.setScalar(0.71);
+    racket.traverse((node) => {
+      node.castShadow = false;
+    });
+    rig.add(racket);
+    piece(racket, new THREE.CylinderGeometry(0.035, 0.042, 0.23, 16), mat3(15987967), 0, -0.01);
+    const held = view3.shuttle3.clone();
+    held.scale.setScalar(0.42);
+    held.rotation.x = Math.PI / 2;
+    rig.add(held);
+    rig.visible = false;
+    view3.hands = rig;
+    view3.scene3.add(rig);
+    return function drawHands2() {
+      const first = view3.followMode === "first";
+      view3.starYou.root.visible = !first;
+      rig.visible = first;
+      if (!first) return;
+      const cam = view3.camera3;
+      rig.position.copy(cam.position);
+      rig.quaternion.copy(cam.quaternion);
+      const serving = gameState.state === "serveWait" && gameState.serveInfo?.server === "you";
+      const narrow = Math.min(1, cam.aspect / 1.22);
+      const hit = Math.sin(player.swing * Math.PI);
+      const ready = player.charging ? 0.12 : 0;
+      left.move((serving ? -0.12 : -0.34) * narrow, serving ? -0.304 : -0.48, -0.84);
+      right.move((0.34 - 0.2 * hit) * narrow, -0.439 + 0.29 * hit + ready, -0.75 - 0.22 * hit);
+      racket.position.copy(right.hand.position);
+      if (serving) racket.rotation.set(1.28, 0, 1.56, "XZY");
+      else racket.rotation.set(-0.45, 0.2, 0.05 + hit * 1.74, "ZXY");
+      held.visible = serving;
+      if (serving) {
+        held.position.copy(left.hand.position);
+        held.position.x += 0.08;
+        held.position.y -= 0.062;
+        view3.shuttle3.visible = view3.shuttleShadow.visible = false;
+      }
+    };
+  }
+  function buildArena(g) {
+    const T = THREE;
+    const blocks = [], people = [], heads = [], lights = [], equipment = [];
+    function batch(parent, geometry, items, lit = true) {
+      const material = lit ? new T.MeshStandardMaterial({ roughness: 0.88 }) : new T.MeshBasicMaterial({ toneMapped: false });
+      const mesh = new T.InstancedMesh(geometry, material, items.length);
+      const o = new T.Object3D(), color = new T.Color();
+      items.forEach(([x, y, z, w, h, d, c, ry = 0, rz = 0], i) => {
+        o.position.set(x, y, z);
+        o.scale.set(w, h, d);
+        o.rotation.set(0, ry, rz);
+        o.updateMatrix();
+        mesh.setMatrixAt(i, o.matrix);
+        mesh.setColorAt(i, color.setHex(c));
+      });
+      parent.add(mesh);
+      return mesh;
+    }
+    const cube = new T.BoxGeometry(1, 1, 1);
+    const tones = [3424859, 1517115, 6515066, 2372172, 6762815, 1385010, 3557497, 6376267];
+    for (const wall of [-1, 0, 1]) {
+      let place = function(list, a, b, depth, w, h, d, color) {
+        list.push([wall ? wall * (7.8 + depth) : a, b, wall ? a : -11.8 - depth, w, h, d, color, ry]);
+      };
+      const ry = -wall * Math.PI / 2;
+      for (let row = 0; row < 10; row++) {
+        const z = row * 0.77, h = row * 0.49 + (row > 4 ? 0.6 : 0);
+        const count = wall ? 36 + row * 2 : 24 + row * 2;
+        place(blocks, 0, h + 0.16, z, count * 0.65, 0.62, 0.83, row === 5 ? 6759481 : 1317931);
+        for (let col = 0; col < count; col++) {
+          const a = (col - (count - 1) / 2) * 0.64;
+          const seed = (col * 157 + row * 53 + wall * 67 + 173) % 101;
+          if (col % 9 === 4) {
+            place(lights, a, h + 0.46, z - 0.38, 0.34, 0.032, 0.05, 9407096);
+            continue;
+          }
+          place(blocks, a, h + 0.72, z + 0.23, 0.55, 0.57, 0.11, row < 5 ? 4464694 : 2302776);
+          if (seed % 8 === 0) continue;
+          const y = h + 0.82 + seed % 5 * 0.03;
+          const shirt = tones[seed % tones.length];
+          place(people, a, y, z, 0.39, 0.56, 0.29, shirt);
+          for (const s of [-1, 1]) {
+            place(people, a + s * 0.206, y - 0.018, z - 0.054, 0.115, 0.36, 0.145, shirt);
+            place(people, a + s * 0.125, y - 0.233, z - 0.132, 0.178, 0.18, 0.36, 1449004);
+          }
+          place(heads, a, y + 0.4, z - 0.035, 0.126, 0.164, 0.135, seed % 3 ? 7821126 : 4864053);
+          place(heads, a, y + 0.485, z - 0.01, 0.134, 0.109, 0.14, 1054759);
+        }
+      }
+      place(blocks, 0, 4.7, 8.1, 42, 10, 0.25, 1053989);
+      place(blocks, 0, 8.56, 3.9, 42, 0.22, 9, 792617);
+      for (let i = -5; i <= 5; i++) {
+        place(blocks, i * 2, 7.15, 4, 1.98, 0.39, 0.46, 2108476);
+        for (let n = -4; n <= 4; n++) place(lights, i * 2 + n * 0.188, 7.15, 3.75, 0.139, 0.16, 0.04, 12903679);
+      }
+      place(blocks, 0, 2.89, 3.46, 22, 0.49, 0.15, 5576236);
+      place(lights, 0, 3.12, 3.35, 22, 0.025, 0.05, 9003096);
+      if (wall) {
+        place(blocks, 0, 0.32, -1, 20, 0.78, 0.22, 1194626);
+        place(blocks, 0, 0.71, -1, 20, 0.045, 0.26, 3637948);
+      }
+    }
+    const standMesh = batch(g, cube, blocks);
+    const crowdMesh = batch(g, new T.CylinderGeometry(0.53, 0.42, 1, 7), people);
+    batch(crowdMesh, new T.IcosahedronGeometry(1, 0), heads);
+    batch(standMesh, cube, lights, false);
+    const fixtures = new T.Group();
+    g.add(fixtures);
+    function panel(w, h, x, y, z, texture, rotation = 0) {
+      texture.colorSpace = T.SRGBColorSpace;
+      const m = new T.Mesh(
+        new T.PlaneGeometry(w, h),
+        new T.MeshBasicMaterial({ map: texture, toneMapped: false })
+      );
+      m.position.set(x, y, z);
+      m.rotation.y = rotation;
+      fixtures.add(m);
+    }
+    const banner = canvasTex(2048, 256, (c, w, h) => {
+      const grad = c.createLinearGradient(0, 0, 0, h);
+      grad.addColorStop(0, "#ec3547");
+      grad.addColorStop(1, "#790820");
+      c.fillStyle = grad;
+      c.fillRect(0, 0, w, h);
+      for (let i = 0; i < 16; i++) {
+        c.fillStyle = i % 2 ? "#ff786c21" : "#79072227";
+        c.beginPath();
+        c.moveTo((i - 3) * 160, 0);
+        c.lineTo(i * 167, h);
+        c.lineTo(i * 158 + 215, h);
+        c.fill();
+      }
+      c.textAlign = "center";
+      c.fillStyle = "#fff6ed";
+      c.font = "900 italic 124px Microsoft YaHei";
+      c.fillText("星 星 对 打", w * 0.5, 153);
+      c.font = "bold 34px Arial";
+      c.fillText("S T A R    •    B A D M I N T O N", w * 0.5, 213);
+      c.font = "italic 900 52px Arial";
+      c.fillText("STAR   /   01", w * 0.13, 146);
+      c.fillText("OPEN   SERIES", w * 0.86, 146);
+    });
+    panel(14, 1.86, 0, 1.41, -10.65, banner);
+    equipment.push([0, 0.3, -9.76, 14, 0.76, 0.45, 9246005], [0, 0.72, -9.7, 14, 0.06, 0.55, 15027798]);
+    const brand = canvasTex(512, 80, (c, w, h) => {
+      c.fillStyle = "#ffffffbb";
+      c.font = "italic 900 48px Arial";
+      c.textAlign = "center";
+      c.fillText("STAR  BADMINTON", w / 2, 59);
+    });
+    const logo = new T.Mesh(
+      new T.PlaneGeometry(1.8, 0.28),
+      new T.MeshBasicMaterial({ map: brand, transparent: true, depthWrite: false })
+    );
+    logo.position.set(0, 0.017, 0.85);
+    logo.rotation.x = -Math.PI / 2;
+    fixtures.add(logo);
+    view3.scoreCanvas = document.createElement("canvas");
+    view3.scoreCanvas.width = 512;
+    view3.scoreCanvas.height = 192;
+    view3.scoreTex = new T.CanvasTexture(view3.scoreCanvas);
+    panel(2.24, 0.96, 4.74, 1, -5.6, view3.scoreTex, -0.37);
+    for (const sign of [-1, 1]) {
+      equipment.push(
+        [4.74 + sign * 0.75, 0.23, -5.6 + sign * 0.29, 0.06, 0.62, 0.06, 1055279],
+        [sign * 3.12, 0.067, 0, 0.34, 0.14, 0.65, 668555]
+      );
+      equipment.push([sign * 5.45, -0.077, 0, 3.34, 0.018, 2.46, 10041899]);
+      equipment.push(
+        [sign * 4.86, 0.17, 2.64, 1.28, 0.47, 0.78, 926017],
+        [sign * 4.86, 0.42, 2.64, 1.22, 0.05, 0.69, 4216432]
+      );
+      for (let k = 0; k < 4; k++)
+        equipment.push([
+          sign * 4.86 + k * 0.14 - 0.25,
+          0.57,
+          2.52,
+          0.09,
+          0.25,
+          0.09,
+          k % 2 ? 6601668 : 15789548
+        ]);
+    }
+    function official(x, y, z, angle) {
+      equipment.push(
+        [x, y + 0.3, z, 0.41, 0.54, 0.26, 1982308, angle],
+        [x, y + 0.7, z, 0.25, 0.29, 0.24, 12354655, angle],
+        [x, y + 0.84, z, 0.27, 0.12, 0.26, 1316385, angle]
+      );
+      for (const side2 of [-1, 1]) {
+        equipment.push([
+          x + side2 * Math.cos(angle) * 0.245,
+          y + 0.34,
+          z - side2 * Math.sin(angle) * 0.245,
+          0.1,
+          0.36,
+          0.13,
+          3168122,
+          angle
+        ]);
+        equipment.push([
+          x + side2 * Math.cos(angle) * 0.245 + Math.sin(angle) * 0.11,
+          y + 0.18,
+          z - side2 * Math.sin(angle) * 0.245 + Math.cos(angle) * 0.11,
+          0.1,
+          0.095,
+          0.31,
+          13143403,
+          angle
+        ]);
+        equipment.push([
+          x + side2 * Math.cos(angle) * 0.114 + Math.sin(angle) * 0.17,
+          y,
+          z - side2 * Math.sin(angle) * 0.114 + Math.cos(angle) * 0.17,
+          0.16,
+          0.17,
+          0.47,
+          1382700,
+          angle
+        ]);
+      }
+    }
+    official(-4.32, 2.06, 0, Math.PI / 2);
+    equipment.push([-4.28, 1, 0, 0.75, 1.94, 0.76, 7610166], [4.28, 0.33, 0, 0.8, 0.86, 1.46, 1847631]);
+    official(4.79, 0.51, 0, -Math.PI / 2);
+    for (const x of [-3.4, -1.7, 1.7, 3.4]) official(x, 0.41, -10.14, 0);
+    const number = canvasTex(128, 256, (c) => {
+      c.fillStyle = "#fff";
+      c.font = "bold 120px Arial";
+      c.fillText("1", 33, 138);
+    });
+    panel(0.69, 1.57, -4.28, 1.04, 0.392, number);
+    fixtures.children.at(-1).material.transparent = true;
+    const props = batch(fixtures, cube, equipment);
+    props.castShadow = true;
+    props.receiveShadow = true;
+    const shadow = canvasTex(64, 64, (c) => {
+      const shade2 = c.createRadialGradient(32, 32, 0, 32, 32, 32);
+      shade2.addColorStop(0, "#020818cd");
+      shade2.addColorStop(0.55, "#0208187a");
+      shade2.addColorStop(1, "#02081800");
+      c.fillStyle = shade2;
+      c.fillRect(0, 0, 64, 64);
+    });
+    const shade = new T.MeshBasicMaterial({ map: shadow, transparent: true, depthWrite: false });
+    for (const [x, z, w, h] of [
+      [4.74, -5.6, 3.6, 1.45],
+      [-4.86, 2.64, 2.4, 1.6],
+      [4.86, 2.64, 2.4, 1.6],
+      [4.38, 0, 2.1, 2.7],
+      [-4.3, 0, 1.9, 1.7],
+      [0, -9.76, 17, 2]
+    ]) {
+      const blob = new T.Mesh(new T.PlaneGeometry(w, h), shade);
+      blob.position.set(x, -0.06, z);
+      blob.rotation.x = -Math.PI / 2;
+      fixtures.add(blob);
+    }
+    return { crowdMesh, standMesh, signs: [fixtures] };
+  }
   function buildCourt3() {
     var g = new THREE.Group();
     var floor = new THREE.Mesh(new THREE.PlaneGeometry(60, 60), mat3(1904458, 0.95));
     floor.rotation.x = -Math.PI / 2;
     floor.position.y = -0.09;
     floor.receiveShadow = true;
+    function pool(mesh, edge) {
+      mesh.material = mesh.material.clone();
+      const map = canvasTex(256, 256, (ctx) => {
+        const fade = ctx.createRadialGradient(128, 128, 4, 128, 128, 166);
+        fade.addColorStop(0, "#ffffff");
+        fade.addColorStop(0.62, "#e5e8ee");
+        fade.addColorStop(1, edge);
+        ctx.fillStyle = fade;
+        ctx.fillRect(0, 0, 256, 256);
+      });
+      map.colorSpace = THREE.SRGBColorSpace;
+      mesh.material.map = map;
+    }
+    floor.scale.set(0.39, 0.49, 1);
+    pool(floor, "#3b506e");
     g.add(floor);
-    var mat = box3(8.8, 0.09, 17.8, 1023336, 0, -0.045, 0, 0.85);
+    var mat = box3(7.35, 0.09, 15.3, 1023336, 0, -0.045, 0, 0.85);
     g.add(mat);
     var matInner = flatPlane(6.7, 14.6, 1226104, 0, 0);
     matInner.position.y = 6e-3;
+    pool(matInner, "#b1c6c1");
     g.add(matInner);
     var S = COURT.singlesHalf, D = COURT.doublesHalf, L = COURT.halfLen, SS = COURT.shortServe, DB = COURT.doublesBack;
     var lineSpecs = [];
@@ -15006,13 +15933,13 @@ body .wrap {
       post.position.set(x, 0.775, 0);
       post.castShadow = true;
       g.add(post);
-      var cap = new THREE.Mesh(new THREE.SphereGeometry(0.055, 12, 10), mat3(16765503, 0.4));
+      var cap = new THREE.Mesh(new THREE.SphereGeometry(0.055, 12, 10), mat3(15921901, 0.4));
       cap.position.set(x, 1.57, 0);
       g.add(cap);
     });
     var netTex = canvasTex(256, 64, function(c, w, h) {
       c.clearRect(0, 0, w, h);
-      c.strokeStyle = "rgba(240,246,255,0.9)";
+      c.strokeStyle = "rgba(6,23,37,0.55)";
       c.lineWidth = 1.4;
       for (var x = 0; x <= w; x += 10) {
         c.beginPath();
@@ -15028,7 +15955,7 @@ body .wrap {
       }
     });
     netTex.wrapS = netTex.wrapT = THREE.RepeatWrapping;
-    netTex.repeat.set(3, 1);
+    netTex.repeat.set(5, 2);
     var netGeo = new THREE.PlaneGeometry(6.24, 0.76, 32, 1);
     var pos = netGeo.attributes.position;
     for (var i = 0; i < pos.count; i++) {
@@ -15043,7 +15970,7 @@ body .wrap {
         map: netTex,
         transparent: true,
         side: THREE.DoubleSide,
-        alphaTest: 0.08,
+        alphaTest: 0.025,
         depthWrite: false
       })
     );
@@ -15055,60 +15982,16 @@ body .wrap {
       tapePts.push(new THREE.Vector3(tx, 1.555 - 0.026 * (1 - Math.pow(tx / 3.12, 2)), 0));
     }
     var tape = new THREE.Mesh(
-      new THREE.TubeGeometry(new THREE.CatmullRomCurve3(tapePts), 32, 0.032, 8),
+      new THREE.TubeGeometry(new THREE.CatmullRomCurve3(tapePts), 32, 0.019, 8),
       mat3(16777215, 0.6)
     );
     tape.scale.z = 0.55;
     tape.castShadow = true;
     g.add(tape);
-    var boardTex = canvasTex(1024, 96, function(c, w, h) {
-      var cols = ["#3d2a8f", "#ff3860", "#0b6e7a", "#b25b00"];
-      for (var i2 = 0; i2 < 4; i2++) {
-        c.fillStyle = cols[i2];
-        c.fillRect(i2 * w / 4, 0, w / 4, h);
-      }
-      c.fillStyle = "#ffffff";
-      c.font = "900 52px 'PingFang SC','Microsoft YaHei',sans-serif";
-      c.textAlign = "center";
-      c.textBaseline = "middle";
-      c.fillText("★ 星星对打", w * 0.125, h / 2);
-      c.fillText("STAR RALLY", w * 0.375, h / 2);
-      c.fillText("★ 高远 · 吊球 · 杀球", w * 0.625, h / 2);
-      c.fillText("先到 7 分", w * 0.875, h / 2);
-    });
-    function board(w, x, z, ry) {
-      var m = new THREE.Mesh(
-        new THREE.PlaneGeometry(w, 0.72),
-        new THREE.MeshStandardMaterial({ map: boardTex, roughness: 0.7, side: THREE.DoubleSide })
-      );
-      m.position.set(x, 0.36, z);
-      m.rotation.y = ry;
-      m.receiveShadow = true;
-      return m;
-    }
-    g.add(board(11, 0, -9.6, 0));
-    g.add(board(15, -5.6, 0, Math.PI / 2));
-    g.add(board(15, 5.6, 0, -Math.PI / 2));
-    g.add(board(11, 0, 10.4, Math.PI));
-    view3.scoreCanvas = document.createElement("canvas");
-    view3.scoreCanvas.width = 512;
-    view3.scoreCanvas.height = 192;
-    view3.scoreTex = new THREE.CanvasTexture(view3.scoreCanvas);
-    var scoreBoard = new THREE.Mesh(
-      new THREE.PlaneGeometry(4.4, 1.65),
-      new THREE.MeshBasicMaterial({ map: view3.scoreTex })
-    );
-    scoreBoard.position.set(0, 3.1, -10.6);
-    g.add(scoreBoard);
-    const signs = [scoreBoard, ...g.children.filter((o) => o.material?.map === boardTex)];
-    [-1.8, 1.8].forEach(function(x) {
-      var leg = box3(0.16, 2.4, 0.16, 2764613, x, 1.2, -10.6, 0.5);
-      g.add(leg);
-      signs.push(leg);
-    });
+    const { standMesh, crowdMesh, signs } = buildArena(g);
     var chair = new THREE.Group();
-    chair.add(box3(0.7, 0.1, 0.7, 4008591, 0, 1.95, 0));
-    chair.add(box3(0.7, 0.85, 0.1, 4008591, -0.32, 2.4, 0));
+    chair.add(box3(0.7, 0.1, 0.7, 1583682, 0, 1.95, 0));
+    chair.add(box3(0.7, 0.85, 0.1, 1583682, -0.32, 2.4, 0));
     [
       [-0.3, -0.3],
       [0.3, -0.3],
@@ -15117,77 +16000,16 @@ body .wrap {
     ].forEach(function(p) {
       chair.add(box3(0.08, 1.95, 0.08, 9081784, p[0], 0.98, p[1], 0.4));
     });
-    var stair = box3(0.62, 0.06, 1.55, 9081784, 0, 1, 0.42);
-    stair.rotation.x = 0.85;
-    chair.add(stair);
+    for (const x of [-0.26, 0.26]) {
+      const rail = box3(0.035, 2.05, 0.035, 7967406, x, 0.96, 0.76);
+      rail.rotation.x = -0.38;
+      chair.add(rail);
+    }
+    for (let i2 = 0; i2 < 6; i2++)
+      chair.add(box3(0.54, 0.042, 0.06, 10795209, 0, 0.21 + 0.29 * i2, 1.06 - 0.116 * i2));
     chair.position.set(-4.35, 0, 0);
     chair.rotation.y = Math.PI / 2;
     g.add(chair);
-    var standMesh = new THREE.InstancedMesh(new THREE.BoxGeometry(20, 0.55, 1.1), mat3(2363991, 0.95), 12);
-    var _sd = new THREE.Object3D(), _si = 0;
-    [
-      [-8.6, 0, Math.PI / 2],
-      [8.6, 0, -Math.PI / 2],
-      [0, -13.5, 0]
-    ].forEach(function(s) {
-      for (var tier = 0; tier < 4; tier++) {
-        var backOff = -tier * 1.05;
-        _sd.position.set(s[0] + Math.sin(s[2]) * backOff, 0.8 + tier * 0.62, s[1] + Math.cos(s[2]) * backOff);
-        _sd.rotation.set(0, s[2], 0);
-        _sd.scale.set(1, 1, 1);
-        _sd.updateMatrix();
-        standMesh.setMatrixAt(_si++, _sd.matrix);
-      }
-    });
-    standMesh.instanceMatrix.needsUpdate = true;
-    g.add(standMesh);
-    var crowdGeo = new THREE.LatheGeometry(
-      [
-        [0, -0.31],
-        [0.175, -0.31],
-        [0.185, -0.13],
-        [0.16, -0.07],
-        [0.075, -0.028],
-        [0.07, 0.012],
-        [0.1, 0.06],
-        [0.105, 0.14],
-        [0.08, 0.19],
-        [0, 0.21]
-      ].map((v) => new THREE.Vector2(...v)),
-      8
-    );
-    var crowdMesh = new THREE.InstancedMesh(crowdGeo, new THREE.MeshStandardMaterial({ roughness: 0.9 }), 240);
-    var dummy = new THREE.Object3D(), ccol = new THREE.Color();
-    var crowdCols = [16735866, 16765503, 8255999, 11766015, 9306032, 16777215, 16752451];
-    var ci3 = 0;
-    function crowdRow(cx, cz, ry, len) {
-      for (var tier = 0; tier < 4 && ci3 < 240; tier++) {
-        for (var k = 0; k < len && ci3 < 240; k++) {
-          if (Math.random() < 0.22) continue;
-          var along = -8.6 + k * (17.2 / len) + rand(-0.14, 0.14);
-          var back = tier * 1.05;
-          var lx = Math.cos(ry) * along - Math.sin(ry) * -back;
-          var lz = -Math.sin(ry) * along - Math.cos(ry) * -back;
-          dummy.position.set(cx + lx, 1.35 + tier * 0.62 + rand(-0.05, 0.08), cz + lz);
-          dummy.scale.set(1, rand(1.15, 1.45), 1);
-          dummy.rotation.set(0, 0, 0);
-          dummy.updateMatrix();
-          crowdMesh.setMatrixAt(ci3, dummy.matrix);
-          crowdMesh.setColorAt(
-            ci3,
-            ccol.setHex(crowdCols[ci3 % crowdCols.length]).multiplyScalar(rand(0.55, 1))
-          );
-          ci3++;
-        }
-      }
-    }
-    crowdRow(0, -13.5, 0, 34);
-    crowdRow(-8.6, 0, Math.PI / 2, 24);
-    crowdRow(8.6, 0, -Math.PI / 2, 24);
-    crowdMesh.count = ci3;
-    crowdMesh.instanceMatrix.needsUpdate = true;
-    if (crowdMesh.instanceColor) crowdMesh.instanceColor.needsUpdate = true;
-    g.add(crowdMesh);
     view3.arena = { floor, mat, matInner, crowdMesh, standMesh, signs, chair };
     view3.landRing = new THREE.Mesh(
       new THREE.RingGeometry(0.3, 0.4, 40),
@@ -15254,27 +16076,18 @@ body .wrap {
     if (key === view3.lastScoreDrawn || !view3.scoreCanvas) return;
     view3.lastScoreDrawn = key;
     var c = view3.scoreCanvas.getContext("2d"), w = 512, h = 192;
-    c.fillStyle = "#0d0630";
+    c.fillStyle = "#09182a";
     c.fillRect(0, 0, w, h);
-    c.strokeStyle = "#ffd23f";
-    c.lineWidth = 6;
-    c.strokeRect(8, 8, w - 16, h - 16);
-    c.textAlign = "center";
-    c.fillStyle = "#7df9ff";
-    c.font = "900 34px 'PingFang SC','Microsoft YaHei',sans-serif";
-    c.fillText("★ 星星对打 · 先到7分", w / 2, 48);
-    c.font = "900 84px 'PingFang SC','Microsoft YaHei',sans-serif";
-    c.fillStyle = "#ffd23f";
-    c.fillText(String(gameState.scoreYou), w * 0.3, 148);
-    c.fillStyle = "#ffffff";
-    c.fillText(":", w / 2, 140);
-    c.fillStyle = "#b388ff";
-    c.fillText(String(gameState.scoreCpu), w * 0.7, 148);
-    c.font = "700 26px 'PingFang SC','Microsoft YaHei',sans-serif";
-    c.fillStyle = "#ffd23f";
-    c.fillText("你", w * 0.3, 182);
-    c.fillStyle = "#b388ff";
-    c.fillText("星云AI", w * 0.7, 182);
+    c.fillStyle = "#416477";
+    c.fillRect(16, 94, w - 32, 3);
+    c.font = "bold 54px Arial";
+    c.fillStyle = "#e4f8ff";
+    c.fillText("YOU", 26, 68);
+    c.fillText("CPU", 26, 165);
+    c.fillStyle = "#ffda72";
+    c.textAlign = "right";
+    c.fillText(gameState.scoreYou, 465, 68);
+    c.fillText(gameState.scoreCpu, 465, 165);
     if (view3.scoreTex) view3.scoreTex.needsUpdate = true;
   }
   function resize() {
@@ -15325,6 +16138,7 @@ body .wrap {
     group.add(skirt);
     return group;
   }
+  let drawHands;
   function init3D() {
     if (view3.renderer3 || typeof THREE === "undefined") return !!view3.renderer3;
     try {
@@ -15364,9 +16178,9 @@ body .wrap {
     fill.position.set(-7, 8, -6);
     view3.scene3.add(fill);
     view3.scene3.add(buildCourt3());
-    view3.starYou = makeStar3(16761374, 16735866, 16726112);
+    view3.starYou = makeStar3(12395576, 16760922, 16726112);
     view3.scene3.add(view3.starYou.root);
-    view3.starCpu = makeStar3(10185727, 3662079, 3662079);
+    view3.starCpu = makeStar3(15593460, 1474262, 3662079);
     view3.scene3.add(view3.starCpu.root);
     view3.shuttle3 = makeShuttle3();
     view3.shuttle3.scale.setScalar(1.4);
@@ -15395,9 +16209,11 @@ body .wrap {
       view3.scene3.add(sp);
       trailSprites.push(sp);
     }
+    drawHands = createHands();
     drawScoreBoard3();
     return true;
   }
+  var _lastDrawTs = 0;
   function draw() {
     refresh26();
     if (!init3D()) {
@@ -15410,8 +16226,10 @@ body .wrap {
       }
       return;
     }
-    performance.now();
-    updateCamera3();
+    var nowMs = performance.now();
+    var dt = clamp$1((nowMs - _lastDrawTs) / 1e3 || 0.016, 1e-3, 0.05);
+    _lastDrawTs = nowMs;
+    updateCamera3(gameState.paused ? 0 : dt);
     drawScoreBoard3();
     animateStar3(view3.starYou, player, true);
     animateStar3(view3.starCpu, cpu, false);
@@ -15420,8 +16238,10 @@ body .wrap {
     if (ball.visible) {
       view3.shuttle3.position.set(ball.x, ball.z, ball.y);
       const distance = view3.camera3.position.distanceTo(view3.shuttle3.position);
-      const unit = view3.H / (2 * distance * Math.tan(view3.camera3.fov * Math.PI / 360));
-      view3.shuttle3.scale.setScalar(clamp$1((view3.theme === "B" ? 92 : 76) / unit, 1.25, 4.5));
+      const unit = view3.H * view3.camera3.projectionMatrix.elements[5] / (2 * distance);
+      view3.shuttle3.scale.setScalar(
+        clamp$1((view3.theme === "B" ? 92 : 76) / unit, view3.followMode === "first" ? 0.4 : 1.25, 4.5)
+      );
       var dir = null;
       if (gameState.state === "rally" && gameState.shot) {
         var ahead = trajectoryPoint(gameState.shot, clamp$1(gameState.shot.t + 0.03, 0, 1));
@@ -15457,7 +16277,7 @@ body .wrap {
       view3.landRing.material.color.setHex(col);
       view3.landBeam.material.color.setHex(col);
     }
-    var showServe = gameState.state === "serveWait" && gameState.serveInfo;
+    var showServe = view3.theme !== "A" && view3.followMode !== "first" && gameState.state === "serveWait" && gameState.serveInfo;
     view3.serveZoneA.visible = !!showServe;
     view3.serveZoneB.visible = !!showServe;
     if (showServe) {
@@ -15483,6 +16303,7 @@ body .wrap {
     }
     view3.windowRing.material.color.setHex(ringCol);
     view3.windowRing.material.opacity = ringOp;
+    view3.windowRing.visible = view3.followMode !== "first" && (view3.theme !== "A" || ringOp > 0.5);
     var _sideR = motionConfig.params.hitRadius * TUNING.sideReachMul, _backR = motionConfig.params.hitRadius * TUNING.behindReachMul;
     view3.windowRing.position.set(player.x, 0.022, player.y + (_backR - motionConfig.params.hitRadius) / 2);
     view3.windowRing.scale.set(_sideR / 0.57, (_backR + motionConfig.params.hitRadius) / 2 / 0.57, 1);
@@ -15504,6 +16325,7 @@ body .wrap {
       var ss = (tp.hot ? 0.34 : 0.24) * (1 - age * 0.55);
       sp.scale.set(ss, ss, 1);
     }
+    drawHands();
     view3.renderer3.render(view3.scene3, view3.camera3);
     frameTiming.drawCalls = view3.renderer3.info.render.calls;
     frameTiming.triangles = view3.renderer3.info.render.triangles;
@@ -15754,6 +16576,8 @@ body .wrap {
           ok: !!view3.renderer3,
           scene: !!view3.scene3,
           starYou: !!view3.starYou,
+          playerVisible: view3.starYou?.root.visible,
+          handsVisible: view3.hands?.visible,
           cam: view3.camera3 ? {
             x: view3.camera3.position.x,
             y: view3.camera3.position.y,
@@ -16033,10 +16857,10 @@ body .wrap {
       });
   }
   const palettes = {
-    A: [399145, 927806, 553317, 430193, 5137012, 792880],
+    A: [528160, 3236768, 1533263, 3054441, 16777215, 16777215],
     B: [1379633, 3283810, 1400724, 2326464, 8414632, 2363991],
     C: [1056035, 1520700, 1466971, 2196593, 16777215, 2363991],
-    mobile: [1181742, 1904458, 1023336, 1226104, 16777215, 2363991]
+    mobile: [528160, 3236768, 1533263, 3054441, 16777215, 16777215]
   };
   function initTheme() {
     const desktop = matchMedia("(pointer:fine) and (min-width:800px) and (orientation:landscape)");
@@ -16061,7 +16885,7 @@ body .wrap {
       view3.scene3.fog.color.setHex(colors[0]);
       [floor, mat, matInner, crowdMesh, standMesh].forEach((o, i) => o.material.color.setHex(colors[i + 1]));
       crowdMesh.visible = standMesh.visible = theme !== "C";
-      signs.forEach((o) => o.visible = !theme);
+      signs.forEach((o) => o.visible = theme !== "C");
       view3.shuttle3.children[2].material.color.setHex(theme === "C" ? 14810986 : 16777215);
     }
     for (const button of buttons)
@@ -16298,6 +17122,8 @@ body .wrap {
     const menu = document.getElementById("battleMenu");
     let wasPaused = false;
     initKeyLayout(menu);
+    const hot = document.getElementById("toggleHot");
+    hot.onclick = () => hot.setAttribute("aria-expanded", String(hot.getAttribute("aria-expanded") !== "true"));
     document.addEventListener("visibilitychange", () => {
       if (document.hidden && !gameState.paused && !document.querySelector("dialog[open]") && ["serveWait", "rally", "pointEnd"].includes(gameState.state)) {
         document.getElementById("battlePause").click();
@@ -16310,6 +17136,10 @@ body .wrap {
       menu.showModal();
       menu.scrollTop = 0;
     };
+    document.getElementById("openView").onclick = () => {
+      document.getElementById("battlePause").click();
+      setCamOpen(true);
+    };
     function resume() {
       setCamOpen(false);
       menu.close();
@@ -16318,7 +17148,8 @@ body .wrap {
     document.getElementById("resumeBattle").onclick = resume;
     menu.oncancel = (event) => {
       event.preventDefault();
-      if (menu.classList.contains("editing")) document.getElementById("cancelKeys").click();
+      if (menu.classList.contains("viewing")) document.getElementById("cancelView").click();
+      else if (menu.classList.contains("editing")) document.getElementById("cancelKeys").click();
       else resume();
     };
     menu.addEventListener(

@@ -27,6 +27,7 @@ function makeReplay() {
     copies = collect([scene]);
   original.forEach((o, i) => mapping.set(o, copies[i]));
   for (const o of [
+    view3.hands,
     view3.landRing,
     view3.landBeam,
     view3.windowRing,
@@ -147,6 +148,7 @@ export function renderReplay(ctx, clip, t, v, a, b, angle) {
       node.scale.fromArray(left.values, k + 7).lerp(r.v.fromArray(right.values, k + 7), u);
     });
   }
+  roots[0].visible = true;
   roots[0].position.set(v(7), 0, v(4));
   roots[1].position.set(v(8), 0, v(5));
   shuttle.visible = shadow.visible = true;
