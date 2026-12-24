@@ -1,5 +1,6 @@
 import { ball, gameState } from "../game/state.js";
 import { trajectoryPoint } from "../game/physics/trajectory.js";
+import { pixelsPerMeter, SKIRT_DIAMETER } from "./shuttle.js";
 import { proj } from "./camera.js";
 import { reducedMotion, view3 } from "./state.js";
 
@@ -14,10 +15,14 @@ export function drawFlight(c) {
   const smash = shot.type === "smash";
   const color = smash ? "#ff823d" : "#71faff";
   const head = proj(ball.x, ball.y, ball.z);
-  const r = Math.max(4, Math.min(7, view3.H / 95));
   c.save();
   c.lineCap = "round";
   if (view3.theme !== "A" && gameState.trailOn && !reducedMotion && shot.dur > 0) {
+    // A thick round line cap used to cover the entire shuttle on wide shots.
+    const first = view3.followMode === "first";
+    const width = first
+      ? Math.max(4, Math.min(7, view3.H / 95)) * (smash ? 2.6 : 1.7)
+      : Math.min(3, SKIRT_DIAMETER * pixelsPerMeter(view3.camera3, view3.shuttle3.position, view3.H) * 0.65);
     const span = Math.min(shot.t, (smash ? 0.105 : view3.theme === "C" ? 0.045 : 0.08) / shot.dur);
     let prev = head;
     for (let i = 1; i <= 8; i++) {
@@ -29,7 +34,7 @@ export function drawFlight(c) {
       c.lineTo(next.x, next.y);
       c.strokeStyle = color;
       c.globalAlpha = 0.85 * weight;
-      c.lineWidth = r * weight * (smash ? 2.6 : 1.7);
+      c.lineWidth = width * weight;
       c.stroke();
       c.strokeStyle = "#fff";
       c.lineWidth *= 0.4;

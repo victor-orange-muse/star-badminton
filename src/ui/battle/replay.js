@@ -35,6 +35,7 @@ const replay37 = (() => {
       r = s.record32;
     src = s;
     part = {
+      hitter: feed ? null : s.hitter,
       smash: s.type === "smash",
       speed: s.speedKmh,
       brace: a.brace374?.hold,
@@ -66,7 +67,7 @@ const replay37 = (() => {
     const f = part.frames,
       n = f.length;
     const frame = [elapsed, p.y, p.z, speedKmhOf(p.speed), player.y, cpu.y, p.x, player.x, cpu.x];
-    if (n >= 2 && f[n - 1][0] - f[n - 2][0] < 1 / 60) f[n - 1] = frame;
+    if (n >= 2 && f[n - 1][0] - f[n - 2][0] < 1 / 60 - 0.0001) f[n - 1] = frame;
     else f.push(frame);
   }
   function finish(w) {
@@ -98,6 +99,7 @@ const replay37 = (() => {
     get = (s) => d.querySelector(s),
     bar = get("input"),
     toggle = get("#toggle37"),
+    assist = get("#assist37"),
     nav = get("nav"),
     ctx = get("canvas").getContext("2d");
   let raf = 0,
@@ -111,7 +113,7 @@ const replay37 = (() => {
     toggle.textContent = "播放";
   }
   function paint(t) {
-    pos = Math.min(t, last.duration);
+    pos = clamp(t, 0, last.duration);
     bar.value = pos;
     let i = 0;
     while (i + 1 < last.list.length && last.list[i + 1].start <= pos) i++;
@@ -134,7 +136,7 @@ const replay37 = (() => {
     get("span").textContent = pos.toFixed(2) + " / " + last.duration.toFixed(2) + " s";
     if (angle !== "chart") {
       get("summary").textContent = s.name + "　" + Math.round(v(3)) + " km/h";
-      renderReplay(ctx, last, pos, v, a, b, angle);
+      renderReplay(ctx, last, pos, v, a, b, angle, assist.getAttribute("aria-pressed") === "true", s);
       return;
     }
     const side =
@@ -238,6 +240,25 @@ const replay37 = (() => {
     raf = requestAnimationFrame(tick);
   }
   toggle.onclick = () => (raf ? stop() : play());
+  function step(direction) {
+    stop();
+    paint(pos + direction / 60);
+  }
+  get("#prevFrame37").onclick = () => step(-1);
+  get("#nextFrame37").onclick = () => step(1);
+  d.onkeydown = (e) => {
+    if (!last || e.target.tagName === "SELECT" || e.altKey || e.ctrlKey || e.metaKey) return;
+    if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
+    e.preventDefault();
+    e.stopPropagation();
+    step(e.key === "ArrowLeft" ? -1 : 1);
+  };
+  assist.onclick = () => {
+    const enabled = assist.getAttribute("aria-pressed") !== "true";
+    assist.setAttribute("aria-pressed", String(enabled));
+    assist.textContent = enabled ? "球迹开" : "球迹关";
+    paint(pos);
+  };
   bar.oninput = () => {
     stop();
     paint(+bar.value);
@@ -254,6 +275,7 @@ const replay37 = (() => {
     angle = value;
     const chart = value === "chart";
     d.classList.toggle("cinema", !chart);
+    assist.hidden = chart || !last;
     get("canvas").height = chart ? 540 : 810;
     get("canvas").width = chart ? 1440 : Math.min(1920, Math.round((810 * innerWidth) / innerHeight));
     for (const button of d.querySelectorAll("[data-angle]"))
@@ -286,6 +308,8 @@ const replay37 = (() => {
     top = 4;
     bar.max = last.duration;
     nav.replaceChildren();
+    const contacts = get("#contacts37");
+    contacts.replaceChildren();
     const jump = get("#jumpShot");
     jump.replaceChildren();
     jump.onchange = () => {
@@ -294,6 +318,12 @@ const replay37 = (() => {
     };
     last.list.forEach((s, i) => {
       for (const f of s.frames) top = Math.max(top, Math.ceil(f[2]));
+      if (i && last.duration) {
+        const marker = document.createElement("i");
+        marker.style.left = (100 * s.start) / last.duration + "%";
+        marker.classList.toggle("smash", s.smash);
+        contacts.append(marker);
+      }
       const b = document.createElement("button");
       b.textContent = i + 1 + " " + s.name;
       b.onclick = () => {
@@ -340,7 +370,7 @@ const replay37 = (() => {
     watch,
     showing: () => d.open,
     capture() {
-      if (src && gameState.state === "rally") recordPose(poses, elapsed);
+      if (src && gameState.state === "rally") recordPose(poses, elapsed, elapsed - part.start < 0.12);
     },
   };
 })();

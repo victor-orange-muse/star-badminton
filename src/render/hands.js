@@ -1,6 +1,7 @@
 import { gameState, player } from "../game/state.js";
 import { makeRacket3 } from "./character.js";
 import { mat3 } from "./materials.js";
+import { MESH_DIAMETER, SKIRT_DIAMETER } from "./shuttle.js";
 import { view3 } from "./state.js";
 
 // A local view model shares the player's swing clock and the match racket geometry.
@@ -66,7 +67,7 @@ export function createHands() {
   rig.add(racket);
   piece(racket, new THREE.CylinderGeometry(0.035, 0.042, 0.23, 16), mat3(0xf3f4ff), 0, -0.01);
   const held = view3.shuttle3.clone();
-  held.scale.setScalar(0.42);
+  held.scale.setScalar(SKIRT_DIAMETER / MESH_DIAMETER);
   held.rotation.x = Math.PI / 2;
   rig.add(held);
   rig.visible = false;

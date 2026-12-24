@@ -68,5 +68,5 @@ test("球馆随主题切换，计分牌刷新，慢放独立控制看台", { tim
   assert.deepEqual(a, restored);
   assert.equal(new Set([a[0], b[0], c[0]]).size, 3);
   for (const row of [a, b, c]) assert.ok(row.slice(1).every((visible) => visible === (row !== c)));
-  assert.deepEqual(result.angles, [[true, true], [false, false], [false, false], [false, false]]);
+  assert.deepEqual(result.angles, [[true, true], [false, false], [false, false], [true, true]]);
 });

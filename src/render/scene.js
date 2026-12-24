@@ -1,3 +1,4 @@
+import { firstPersonDiameter, makeShuttle3, MESH_DIAMETER, SKIRT_DIAMETER } from "./shuttle.js";
 import { createHands } from "./hands.js";
 import { COURT, TUNING, motionConfig } from "../game/config/defaults.js";
 import { evaluateContact } from "../game/contact.js";
@@ -11,7 +12,7 @@ import { animateStar3, makeStar3 } from "./character.js";
 import { buildLighting, drawScoreBoard3 } from "./arena.js";
 import { buildCourt3 } from "./court.js";
 import { drawFxOverlay } from "./effects.js";
-import { canvasTex, mat3 } from "./materials.js";
+import { canvasTex } from "./materials.js";
 import { frameTiming, trailSprites, view3 } from "./state.js";
 import { canvas } from "../ui/components/elements.js";
 
@@ -32,40 +33,6 @@ function resize() {
     view3.renderer3.setSize(view3.W, view3.H, false);
     updateCamera3();
   }
-}
-function makeShuttle3() {
-  const group = new THREE.Group();
-  const cork = new THREE.Mesh(new THREE.SphereGeometry(0.047, 10, 7), mat3(0xfffaf0, 0.7));
-  group.add(cork);
-  const band = new THREE.Mesh(new THREE.CylinderGeometry(0.049, 0.049, 0.025, 12), mat3(0xe14343, 0.6));
-  band.rotation.x = Math.PI / 2;
-  band.position.z = -0.03;
-  group.add(band);
-  // Feather roots join the cork at -Z. Each folded vane shares one draw call.
-  const vertices = [];
-  function point(angle, r, z) {
-    return [Math.cos(angle) * r, Math.sin(angle) * r, z];
-  }
-  for (let i = 0; i < 12; i++) {
-    const a = (i * Math.PI) / 6;
-    const root = point(a, 0.032, -0.039),
-      tip = point(a, 0.122, -0.234);
-    for (const side of [-1, 1]) {
-      const edge = a + side * 0.249;
-      const base = point(edge, 0.045, -0.08),
-        end = point(edge, 0.104, -0.215);
-      vertices.push(...root, ...base, ...tip, ...base, ...end, ...tip);
-    }
-  }
-  const geo = new THREE.BufferGeometry();
-  geo.setAttribute("position", new THREE.Float32BufferAttribute(vertices, 3));
-  geo.computeVertexNormals();
-  const skirt = new THREE.Mesh(
-    geo,
-    new THREE.MeshStandardMaterial({ side: THREE.DoubleSide, flatShading: true, emissive: 0x777777 }),
-  );
-  group.add(skirt);
-  return group;
 }
 let drawHands;
 function init3D() {
@@ -96,8 +63,7 @@ function init3D() {
   view3.starCpu = makeStar3(0xedeff4, 0x167ed6, 0x37e0ff);
   view3.scene3.add(view3.starCpu.root);
   view3.shuttle3 = makeShuttle3();
-  view3.shuttle3.scale.setScalar(1.4);
-  view3.scene3.add(view3.shuttle3); // 羽毛球略放大保可读性
+  view3.scene3.add(view3.shuttle3);
   view3.shuttleShadow = new THREE.Mesh(
     new THREE.CircleGeometry(0.14, 20),
     new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.4, depthWrite: false }),
@@ -152,12 +118,30 @@ function draw() {
   view3.shuttle3.visible = ball.visible;
   view3.shuttleShadow.visible = ball.visible;
   if (ball.visible) {
-    view3.shuttle3.position.set(ball.x, ball.z, ball.y);
-    const distance = view3.camera3.position.distanceTo(view3.shuttle3.position);
-    const unit = (view3.H * view3.camera3.projectionMatrix.elements[5]) / (2 * distance);
-    view3.shuttle3.scale.setScalar(
-      clamp((view3.theme === "B" ? 92 : 76) / unit, view3.followMode === "first" ? 0.4 : 1.25, 4.5),
-    );
+    const position = view3.shuttle3.position;
+    const waiting = gameState.state === "serveWait" && gameState.serveInfo;
+    if (waiting) {
+      // Display the held shuttle at the free hand until the simulation releases it.
+      const ownServe = waiting.server === "you";
+      const server = ownServe ? view3.starYou : view3.starCpu;
+      const hand = server.limbs.find((limb) => limb.side > 0).hand;
+      hand.getWorldPosition(position);
+      const side = Math.sign(position.x - server.root.position.x);
+      position.x += side * 0.084;
+      position.y -= 0.11;
+      view3.shuttle3.rotation.set(Math.PI / 2, 0, side * 0.46, "ZXY");
+    } else position.set(ball.x, ball.z, ball.y);
+    // All external cameras use the same world scale as the players and court.
+    const diameter = view3.followMode === "first"
+      ? firstPersonDiameter(
+          view3.camera3,
+          position,
+          view3.H,
+          gameState.state === "rally" ? gameState.shot : null,
+          view3.theme === "B",
+        )
+      : SKIRT_DIAMETER;
+    view3.shuttle3.scale.setScalar(diameter / MESH_DIAMETER);
     var dir = null;
     if (gameState.state === "rally" && gameState.shot) {
       var ahead = trajectoryPoint(gameState.shot, clamp(gameState.shot.t + 0.03, 0, 1));
@@ -173,9 +157,9 @@ function draw() {
         ); // 滚网翻滚
         view3.shuttle3.quaternion.multiply(rollQ);
       }
-    } else view3.shuttle3.rotation.set(0.4, 0, 0);
-    var shS = 1 + clamp(ball.z, 0, 4) * 0.22;
-    view3.shuttleShadow.position.set(ball.x, 0.02, ball.y);
+    } else if (!waiting) view3.shuttle3.rotation.set(0.4, 0, 0);
+    const shS = (diameter + 0.015 * clamp(position.y, 0, 4)) / 0.28;
+    view3.shuttleShadow.position.set(position.x, 0.02, position.z);
     view3.shuttleShadow.scale.set(shS, shS, 1);
     view3.shuttleShadow.material.opacity = clamp(0.46 - ball.z * 0.07, 0.16, 0.46);
   }
@@ -261,7 +245,7 @@ function draw() {
     var age = clamp(tp.life / 0.3, 0, 1);
     sp.material.opacity = 0.35 * (1 - age);
     sp.material.color.set(tp.hot ? "#ff7a3a" : tp.color || "#ffffff");
-    var ss = (tp.hot ? 0.34 : 0.24) * (1 - age * 0.55);
+    const ss = view3.shuttle3.scale.x * (tp.hot ? 0.34 : 0.24) * (1 - age * 0.55);
     sp.scale.set(ss, ss, 1);
   }
   drawHands();
