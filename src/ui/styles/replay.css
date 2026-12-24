@@ -60,8 +60,9 @@
   margin-top: 10px;
 }
 #point37 input {
+  display: block;
   width: 100%;
-  margin: 10px 0;
+  margin: 0;
   accent-color: #82ebd8;
 }
 #point37 summary {
@@ -140,7 +141,7 @@
 #point37.cinema header,
 #point37.cinema #angles,
 #point37.cinema footer,
-#point37.cinema input,
+#point37.cinema .timeline,
 #point37.cinema summary,
 #point37.cinema output {
   position: absolute;
@@ -197,7 +198,7 @@
   margin-left: auto;
   max-width: 30vw;
 }
-#point37.cinema input {
+#point37.cinema .timeline {
   left: var(--gap);
   width: calc(100% - 2 * var(--gap));
   bottom: calc(40px + max(12px, env(safe-area-inset-bottom)));
@@ -252,7 +253,76 @@
     padding-top: 14px;
     padding-bottom: 5px;
   }
-  #point37.cinema input {
+  #point37.cinema .timeline {
     bottom: 37px;
+  }
+}
+
+#point37 .timeline {
+  position: relative;
+  margin: 12px 0;
+}
+#contacts37 {
+  position: absolute;
+  inset: -4px 8px auto;
+  pointer-events: none;
+}
+#contacts37 i {
+  position: absolute;
+  width: 2px;
+  height: 5px;
+  background: white;
+  border-radius: 2px;
+}
+#contacts37 .smash {
+  background: #ffd575;
+  height: 8px;
+  top: -3px;
+}
+#point37 #assist37[aria-pressed="true"] {
+  color: #90fce3;
+  border-color: #56bba7;
+  background: #0e353bed;
+}
+#point37 #prevFrame37, #point37 #nextFrame37 {
+  width: 32px;
+  height: 30px;
+  padding: 0;
+  font: 22px/1 system-ui;
+}
+#point37.cinema footer > * {
+  white-space: nowrap;
+}
+#point37.cinema #jumpShot {
+  min-width: 0;
+}
+@media (max-width: 1000px) and (min-width: 651px) {
+  #point37.cinema header strong {
+    visibility: hidden;
+    width: 0;
+  }
+}
+@media (max-height: 480px) {
+  #point37.cinema header strong {
+    display: none;
+  }
+  #point37.cinema #close37 {
+    margin-left: auto;
+  }
+}
+@media (max-width: 480px) {
+  #point37.cinema #start37 {
+    display: none;
+  }
+  #point37.cinema #jumpShot {
+    max-width: 42vw;
+  }
+  #point37.cinema header strong {
+    font-size: 12px;
+  }
+}
+@media (max-width: 485px) and (max-height: 480px) {
+  #point37.cinema #angles {
+    top: 42px;
   }
 }
