@@ -1,5 +1,5 @@
 import { positionReplayCamera } from "./replayCamera.js";
-import { makeShuttle3 } from "./shuttle.js";
+import { makeShuttle3, MESH_DIAMETER, SKIRT_DIAMETER } from "./shuttle.js";
 import { view3, trailSprites } from "./state.js";
 
 let actors, replay;
@@ -200,8 +200,10 @@ export function renderReplay(ctx, clip, t, v, a, b, angle, assist, shot) {
   positionReplayCamera(r, clip, angle, t, ctx.canvas);
   const depth = -r.v.copy(shuttle.position).applyMatrix4(camera.matrixWorldInverse).z;
   const pixelsPerMeter = (ctx.canvas.clientHeight * camera.projectionMatrix.elements[5]) / (2 * depth);
-  const diameter = assist ? Math.max(0.063, Math.min(0.135, 7 / pixelsPerMeter)) : 0.063;
-  shuttle.scale.setScalar(diameter / 0.244);
+  const diameter = assist
+    ? Math.max(SKIRT_DIAMETER, Math.min(0.135, 7 / pixelsPerMeter))
+    : SKIRT_DIAMETER;
+  shuttle.scale.setScalar(diameter / MESH_DIAMETER);
   shadow.scale.setScalar((diameter + 0.025) / 0.28);
   const renderer = view3.renderer3;
   renderer.render(scene, camera);

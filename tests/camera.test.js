@@ -186,6 +186,40 @@ function checkCueLifecycle() {
   return { labels, cleared, fixed, stable, reset: view3.shuttleCue === null };
 }
 
+function checkShuttleSize(modes) {
+  const { view3, draw, ball } = window.audit;
+  const g = window.__gameTest;
+  const render = view3.renderer3.render;
+  view3.renderer3.render = () => {};
+  try {
+    for (const mode of [...modes, "custom"]) {
+      g.start();
+      if (mode === "custom") g.setCam({ camHeight: 6.2, camYaw: 7, camWidth: 1.1 });
+      else g.camPreset(mode);
+      for (const server of ["you", "cpu"]) {
+        g.forceServe(0, 0, server);
+        draw();
+        const first = mode === "first" && server === "you";
+        const shuttle = first ? view3.hands.children.at(-1) : view3.shuttle3;
+        const diameter = shuttle.scale.x * 0.244;
+        if (!shuttle.visible || !(diameter >= 0.063 - 1e-6 && diameter <= (first ? 0.063 : 0.095) + 1e-6))
+          throw Error("Invalid serve size " + [mode, server, diameter]);
+        g.serve("short");
+        g.step(0.16);
+        draw();
+        const flying = view3.shuttle3;
+        const size = flying.scale.x * 0.244;
+        if (!flying.visible || !(size >= 0.063 - 1e-6 && size <= 0.15 + 1e-6))
+          throw Error("Invalid flight size " + [mode, server, size]);
+        if (!flying.position.equals(new THREE.Vector3(ball.x, ball.z, ball.y)))
+          throw Error("Shuttle diverged from shot " + mode);
+      }
+    }
+  } finally {
+    view3.renderer3.render = render;
+  }
+}
+
 test("比赛镜头追踪身前来球，并提示第一人称身后球", { timeout: 60000 }, async (t) => {
   const executablePath =
     process.env.EDGE_PATH ||
@@ -242,6 +276,7 @@ test("比赛镜头追踪身前来球，并提示第一人称身后球", { timeou
         }
       }
     }
+    await page.evaluate(checkShuttleSize, modes);
     assert.deepEqual(await page.evaluate(checkCueLifecycle), {
       labels: ["左后方", "正后方", "右后方"],
       cleared: true,

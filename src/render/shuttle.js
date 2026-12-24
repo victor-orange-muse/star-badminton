@@ -1,4 +1,23 @@
+import { clamp, lerp, sstep } from "../game/math.js";
 import { mat3 } from "./materials.js";
+
+// Diameters at the feather tips, in metres.
+export const SKIRT_DIAMETER = 0.063;
+export const MESH_DIAMETER = 0.244;
+
+export function matchDiameter(camera, position, height, shot, highContrast) {
+  // Use optical depth rather than distance so panning does not enlarge the shuttle.
+  const m = camera.matrixWorldInverse.elements;
+  const depth = -(m[2] * position.x + m[6] * position.y + m[10] * position.z + m[14]);
+  const lens = camera.projectionMatrix.elements;
+  const focalLength = (height * Math.max(lens[5], lens[0] * camera.aspect)) / 2;
+  const pixelsPerMeter = focalLength / Math.max(camera.near, depth);
+  // Ease into the tracking aid on serve, with a physical cap even on small screens.
+  const serving = shot?.type === "serveShort" || shot?.type === "serveFlick";
+  const flight = !shot ? 0 : serving ? sstep(0, 0.12, shot.t * shot.dur) : 1;
+  const target = lerp(5.5, highContrast ? 9 : 8, flight);
+  return clamp(target / pixelsPerMeter, SKIRT_DIAMETER, lerp(0.095, 0.15, flight));
+}
 
 export function makeShuttle3(count = 12) {
   const group = new THREE.Group();
@@ -16,7 +35,7 @@ export function makeShuttle3(count = 12) {
   for (let i = 0; i < count; i++) {
     const a = (i * 2 * Math.PI) / count;
     const root = point(a, 0.032, -0.039),
-      tip = point(a, 0.122, -0.234);
+      tip = point(a, MESH_DIAMETER / 2, -0.234);
     for (const side of [-1, 1]) {
       const edge = a + (side * 0.249 * 12) / count;
       const base = point(edge, 0.045, -0.08),

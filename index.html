@@ -12210,6 +12210,19 @@ body:has(#battleMenu.viewing)
     m.receiveShadow = true;
     return m;
   }
+  const SKIRT_DIAMETER = 0.063;
+  const MESH_DIAMETER = 0.244;
+  function matchDiameter(camera, position, height, shot, highContrast) {
+    const m = camera.matrixWorldInverse.elements;
+    const depth = -(m[2] * position.x + m[6] * position.y + m[10] * position.z + m[14]);
+    const lens = camera.projectionMatrix.elements;
+    const focalLength = height * Math.max(lens[5], lens[0] * camera.aspect) / 2;
+    const pixelsPerMeter = focalLength / Math.max(camera.near, depth);
+    const serving = shot?.type === "serveShort" || shot?.type === "serveFlick";
+    const flight = !shot ? 0 : serving ? sstep(0, 0.12, shot.t * shot.dur) : 1;
+    const target2 = lerp(5.5, highContrast ? 9 : 8, flight);
+    return clamp$1(target2 / pixelsPerMeter, SKIRT_DIAMETER, lerp(0.095, 0.15, flight));
+  }
   function makeShuttle3(count = 12) {
     const group = new THREE.Group();
     const cork = new THREE.Mesh(new THREE.SphereGeometry(0.047, 10, 7), mat3(16775920, 0.7));
@@ -12224,7 +12237,7 @@ body:has(#battleMenu.viewing)
     }
     for (let i = 0; i < count; i++) {
       const a = i * 2 * Math.PI / count;
-      const root2 = point(a, 0.032, -0.039), tip = point(a, 0.122, -0.234);
+      const root2 = point(a, 0.032, -0.039), tip = point(a, MESH_DIAMETER / 2, -0.234);
       for (const side2 of [-1, 1]) {
         const edge = a + side2 * 0.249 * 12 / count;
         const base = point(edge, 0.045, -0.08), end = point(edge, 0.104, -0.215);
@@ -12422,8 +12435,8 @@ body:has(#battleMenu.viewing)
     positionReplayCamera(r, clip, angle, t, ctx.canvas);
     const depth = -r.v.copy(shuttle.position).applyMatrix4(camera.matrixWorldInverse).z;
     const pixelsPerMeter = ctx.canvas.clientHeight * camera.projectionMatrix.elements[5] / (2 * depth);
-    const diameter = assist ? Math.max(0.063, Math.min(0.135, 7 / pixelsPerMeter)) : 0.063;
-    shuttle.scale.setScalar(diameter / 0.244);
+    const diameter = assist ? Math.max(SKIRT_DIAMETER, Math.min(0.135, 7 / pixelsPerMeter)) : SKIRT_DIAMETER;
+    shuttle.scale.setScalar(diameter / MESH_DIAMETER);
     shadow.scale.setScalar((diameter + 0.025) / 0.28);
     const renderer = view3.renderer3;
     renderer.render(scene, camera);
@@ -16021,7 +16034,7 @@ body:has(#battleMenu.viewing)
     rig.add(racket);
     piece(racket, new THREE.CylinderGeometry(0.035, 0.042, 0.23, 16), mat3(15987967), 0, -0.01);
     const held = view3.shuttle3.clone();
-    held.scale.setScalar(0.42);
+    held.scale.setScalar(SKIRT_DIAMETER / MESH_DIAMETER);
     held.rotation.x = Math.PI / 2;
     rig.add(held);
     rig.visible = false;
@@ -16800,7 +16813,6 @@ body:has(#battleMenu.viewing)
     view3.starCpu = makeStar3(15593460, 1474262, 3662079);
     view3.scene3.add(view3.starCpu.root);
     view3.shuttle3 = makeShuttle3();
-    view3.shuttle3.scale.setScalar(1.4);
     view3.scene3.add(view3.shuttle3);
     view3.shuttleShadow = new THREE.Mesh(
       new THREE.CircleGeometry(0.14, 20),
@@ -16853,12 +16865,26 @@ body:has(#battleMenu.viewing)
     view3.shuttle3.visible = ball.visible;
     view3.shuttleShadow.visible = ball.visible;
     if (ball.visible) {
-      view3.shuttle3.position.set(ball.x, ball.z, ball.y);
-      const distance = view3.camera3.position.distanceTo(view3.shuttle3.position);
-      const unit = view3.H * view3.camera3.projectionMatrix.elements[5] / (2 * distance);
-      view3.shuttle3.scale.setScalar(
-        clamp$1((view3.theme === "B" ? 92 : 76) / unit, view3.followMode === "first" ? 0.4 : 1.25, 4.5)
+      const position = view3.shuttle3.position;
+      const waiting = gameState.state === "serveWait" && gameState.serveInfo;
+      if (waiting) {
+        const ownServe = waiting.server === "you";
+        const server = ownServe ? view3.starYou : view3.starCpu;
+        const hand = server.limbs.find((limb) => limb.side > 0).hand;
+        hand.getWorldPosition(position);
+        const side2 = Math.sign(position.x - server.root.position.x);
+        position.x += side2 * 0.084;
+        position.y -= 0.11;
+        view3.shuttle3.rotation.set(Math.PI / 2, 0, side2 * 0.46, "ZXY");
+      } else position.set(ball.x, ball.z, ball.y);
+      const diameter = matchDiameter(
+        view3.camera3,
+        position,
+        view3.H,
+        gameState.state === "rally" ? gameState.shot : null,
+        view3.theme === "B"
       );
+      view3.shuttle3.scale.setScalar(diameter / MESH_DIAMETER);
       var dir = null;
       if (gameState.state === "rally" && gameState.shot) {
         var ahead = trajectoryPoint(gameState.shot, clamp$1(gameState.shot.t + 0.03, 0, 1));
@@ -16874,9 +16900,9 @@ body:has(#battleMenu.viewing)
           );
           view3.shuttle3.quaternion.multiply(rollQ);
         }
-      } else view3.shuttle3.rotation.set(0.4, 0, 0);
-      var shS = 1 + clamp$1(ball.z, 0, 4) * 0.22;
-      view3.shuttleShadow.position.set(ball.x, 0.02, ball.y);
+      } else if (!waiting) view3.shuttle3.rotation.set(0.4, 0, 0);
+      const shS = (diameter + 0.015 * clamp$1(position.y, 0, 4)) / 0.28;
+      view3.shuttleShadow.position.set(position.x, 0.02, position.z);
       view3.shuttleShadow.scale.set(shS, shS, 1);
       view3.shuttleShadow.material.opacity = clamp$1(0.46 - ball.z * 0.07, 0.16, 0.46);
     }
@@ -16939,7 +16965,7 @@ body:has(#battleMenu.viewing)
       var age = clamp$1(tp.life / 0.3, 0, 1);
       sp.material.opacity = 0.35 * (1 - age);
       sp.material.color.set(tp.hot ? "#ff7a3a" : tp.color || "#ffffff");
-      var ss = (tp.hot ? 0.34 : 0.24) * (1 - age * 0.55);
+      const ss = view3.shuttle3.scale.x * (tp.hot ? 0.34 : 0.24) * (1 - age * 0.55);
       sp.scale.set(ss, ss, 1);
     }
     drawHands();
