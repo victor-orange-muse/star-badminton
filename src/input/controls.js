@@ -12,7 +12,6 @@ import { startMatch } from "../game/match.js";
 import { clamp } from "../game/math.js";
 import { playerJumpInput, release361, step361 } from "../game/movement.js";
 import { gameState, input, player } from "../game/state.js";
-import { proj } from "../render/camera.js";
 import { view3 } from "../render/state.js";
 import { canvas } from "../ui/components/elements.js";
 
@@ -86,17 +85,15 @@ function canvasToCourt(clientX, clientY) {
   var r = canvas.getBoundingClientRect();
   var px = ((clientX - r.left) / r.width) * view3.W,
     py = ((clientY - r.top) / r.height) * view3.H;
-  var best = null,
-    bestD = 1e18;
-  for (var yy = 0.3; yy <= 6.9; yy += 0.22) {
-    var p = proj(0, yy, 0);
-    var d = Math.abs(p.groundY - py);
-    if (d < bestD) {
-      bestD = d;
-      best = { y: yy, unit: p.xUnit };
-    }
-  }
-  return { x: clamp((px - view3.W / 2) / best.unit - motionConfig.params.camX, -3.0, 3.0), y: best.y };
+  // Intersect the screen ray with the floor, including off-centre and rotated views.
+  const camera = view3.camera3;
+  if (!camera) return null;
+  const direction = new THREE.Vector3((2 * px) / view3.W - 1, 1 - (2 * py) / view3.H, 0.5)
+    .unproject(camera)
+    .sub(camera.position);
+  if (direction.y >= -1e-6) return null;
+  const hit = direction.multiplyScalar(-camera.position.y / direction.y).add(camera.position);
+  return { x: clamp(hit.x, -3, 3), y: clamp(hit.z, 0.3, 6.9) };
 }
 
 var KEY_DIRS = { a: "left", d: "right", w: "up", s: "down" };

@@ -1,6 +1,8 @@
 import { COURT, motionConfig } from "../game/config/defaults.js";
-import { clamp, rand } from "../game/math.js";
-import { gameState } from "../game/state.js";
+import { trajectoryPoint } from "../game/physics/trajectory.js";
+import { clamp, rand, sstep } from "../game/math.js";
+import { jumpHeightOf } from "../game/movement.js";
+import { ball, cpu, gameState, player } from "../game/state.js";
 import { reducedMotion, view3 } from "./state.js";
 
 /* ============ 投影：真相机模型，视角七项独立可调 ============
@@ -8,7 +10,7 @@ import { reducedMotion, view3 } from "./state.js";
    camYaw 绕球场中心左右环绕（0=正后方、±85°近侧面）、camFov 视野倍率，
    针孔透视投影；画面宽度 width 是横向拉伸倍率（竖屏 anamorphic，独立于高度），
    camX 是画面左右偏移。pitch 相对「对准球场中心」的瞄准角存偏移量，
-   单独拖高度/距离时画面以球场为中心展开/缩放。机位固定，无飞行中变焦。 */
+   单独拖高度/距离时画面以球场为中心展开/缩放。自定义机位保持固定。 */
 function aimPitch(height, dist) {
   return (Math.atan2(height, dist + COURT.halfLen) * 180) / Math.PI;
 }
@@ -99,8 +101,143 @@ function camString() {
   );
 }
 
-function updateCamera3() {
+// Fit the court at neutral lens settings on narrow screens. Keep the player's
+// zoom, horizontal stretch and pan independent so editing never snaps the view.
+function courtFov(aspect, radius, height, yaw, pitch) {
+  const base = aspect < 0.85 ? 43 : aspect < 1.15 ? 40 : 36;
+  if (aspect >= 1.6) return base;
+  const cos = Math.cos(yaw),
+    sin = Math.sin(yaw);
+  const stretch = (0.68 * clamp(aspect / 0.7767, 0.92, 1.15)) / 0.75;
+  let tangent = 0;
+  // Opposite corners have equal horizontal offsets. Only the nearer one limits the fit.
+  for (const x of [-COURT.doublesHalf, COURT.doublesHalf]) {
+    const across = Math.abs(x * cos - COURT.halfLen * sin);
+    const forward = radius - Math.abs(x * sin + COURT.halfLen * cos);
+    const depth = forward * Math.cos(pitch) + height * Math.sin(pitch);
+    if (depth > 0) tangent = Math.max(tangent, (across * stretch) / (depth * aspect * 0.94));
+  }
+  return Math.max(base, (360 * Math.atan(tangent)) / Math.PI);
+}
+
+// Follow modes use a player-relative rig. The body is never moved by the camera.
+let lastMode,
+  lastScenario,
+  followX,
+  followZ,
+  elevation,
+  gazeYaw,
+  lensScale = 1,
+  lensOffset = 0;
+
+// Lead a fast descending shuttle slightly. Once it passes overhead, keep facing
+// the net and ease back to neutral rather than flipping the camera backwards.
+function eyeGaze(x, y, z, heading, base) {
+  const shot = gameState.shot;
+  if (reducedMotion || !ball.visible || gameState.state !== "rally" || !shot?.path) {
+    return { pitch: base, yaw: 0 };
+  }
+  const lead = shot.hitter === "cpu" ? 0.065 : 0.035;
+  const next = trajectoryPoint(shot, shot.t + lead / shot.dur);
+  const forward = z - next.y,
+    lateral = next.x - x;
+  const depth = Math.max(0.36, forward);
+  const vertical = (Math.atan2(next.z - y, Math.hypot(depth, lateral)) * 180) / Math.PI;
+  const turn = Math.atan2(lateral, depth) - heading;
+  // Keep looking up until the shuttle crosses the player's head. Then return
+  // gradually to the net. Near the zenith lateral noise must not spin the view.
+  const ahead = 1 - sstep(0.05, 0.96, ball.y - player.y);
+  const target = clamp(vertical, -52, 77);
+  // Dead zone around the normal viewing direction prevents constant head bob.
+  const pitch = target > base ? Math.max(base, target - 13) : Math.min(base, target + 10);
+  return {
+    pitch: base + (pitch - base) * ahead,
+    yaw: clamp(turn * 0.58, -0.46, 0.46) * ahead * sstep(0.2, 1.4, depth),
+  };
+}
+
+// Aim only part of the way to a high clear or a low fast return. The lens
+// takes up the rest, keeping the near player in view throughout the stroke.
+function followPitch(x, y, z, azimuth, base) {
+  const shot = gameState.shot;
+  if (reducedMotion || !ball.visible || gameState.state !== "rally" || !shot?.path) return base;
+  const next = trajectoryPoint(shot, shot.t + 0.105 / shot.dur);
+  const depth = (z - next.y) * Math.cos(azimuth) + (next.x - x) * Math.sin(azimuth);
+  const pitch = (Math.atan2(next.z - y, Math.max(0.5, depth)) * 180) / Math.PI;
+  const delta = pitch - base;
+  return base + clamp((delta - clamp(delta, -11, 8)) * 0.53, -17, 16);
+}
+
+function trackCue(camera, first) {
+  view3.shuttleCue = null;
+  if (gameState.state !== "rally" || !ball.visible || gameState.shot?.hitter !== "cpu") return;
+  _pv ??= new THREE.Vector3();
+  const v = _pv.set(ball.x, ball.z, ball.y).project(camera);
+  const dx = ball.x - player.x;
+  if (first && ball.y > player.y) {
+    view3.shuttleCue = { behind: true, dx: Math.abs(dx) < 0.18 ? 0 : Math.sign(dx), dy: 1 };
+    return;
+  }
+  const top = !view3.theme && Math.abs(v.x) < 0.5 ? 0.56 : 0.83;
+  if (Math.abs(v.x) <= 0.95 && v.y <= top && v.y >= -0.88 && Math.abs(v.z) <= 1) return;
+  // At/behind the near plane the perspective divide reverses both axes.
+  if (Math.abs(v.z) > 1 || !Number.isFinite(v.x + v.y)) {
+    view3.shuttleCue = { behind: false, dx: Math.sign(dx), dy: Math.sign(camera.position.y - ball.z) };
+  } else {
+    const size = Math.max(Math.abs(v.x), Math.abs(v.y));
+    view3.shuttleCue = { behind: false, dx: v.x / size, dy: -v.y / size };
+  }
+}
+function updateTrackingCamera(dt) {
+  const mode = view3.followMode,
+    camera = view3.camera3;
+  const eye = mode === "first";
+  const side = mode === "side";
+  const snap =
+    lastMode !== mode ||
+    lastScenario !== gameState.scenarioCount ||
+    gameState.state === "serveWait" ||
+    gameState.state === "menu";
+  lastScenario = gameState.scenarioCount;
+  const blend = snap || eye || reducedMotion ? 1 : 1 - Math.exp(-dt * 12);
+  followX = snap ? player.x : followX + (player.x - followX) * blend;
+  followZ = snap ? player.y : followZ + (player.y - followZ) * blend;
+  const rise = jumpHeightOf(player);
+  const x = eye ? followX : side ? 1.28 + followX * 0.31 : followX * 0.9;
+  const z = followZ + (eye ? 0.25 : side ? 4.7 : 5.6);
+  const y = eye ? 1.68 + rise * 0.78 : side ? 2.22 : 3.1;
+  const ax = eye ? -followX * 0.15 : side ? -0.15 : -followX * 0.45;
+  const az = eye ? -4.7 : -2;
+  let azimuth = Math.atan2(ax - x, z - az);
+  const base = eye ? -18 : side ? -7.8 : -14.8;
+  const gaze = eye ? eyeGaze(x, y, z, azimuth, base) : { pitch: followPitch(x, y, z, azimuth, base), yaw: 0 };
+  const damping = 1 - Math.exp(-dt * 12);
+  const maxPitchStep = dt * (eye ? 180 : 115);
+  elevation = snap
+    ? gaze.pitch
+    : elevation + clamp((gaze.pitch - elevation) * damping, -maxPitchStep, maxPitchStep);
+  gazeYaw = snap ? gaze.yaw : gazeYaw + (gaze.yaw - gazeYaw) * damping;
+  azimuth += gazeYaw;
+  const pitch = (elevation * Math.PI) / 180;
+  camera.position.set(x, y, z);
+  camera.lookAt(x + Math.sin(azimuth), y + Math.tan(pitch), z - Math.cos(azimuth));
+  camera.aspect = view3.W / Math.max(1, view3.H);
+  camera.fov = (eye ? 78 : side ? 46 : 55) + clamp(1.45 - camera.aspect, 0, 0.8) * (eye ? 15 : 23);
+  camera.updateProjectionMatrix();
+  camera.updateMatrixWorld();
+  if (snap) {
+    lensScale = 1;
+    lensOffset = 0;
+  }
+  if (!eye && !reducedMotion) fitTrackedShuttle(camera, dt);
+  trackCue(camera, eye);
+  lastMode = mode;
+}
+function updateCamera3(dt = 1 / 60) {
   if (!view3.camera3) return;
+  if (view3.followMode) return updateTrackingCamera(dt);
+  lastMode = null;
+  view3.shuttleCue = null;
   var c = camSetup();
   var pitch = (c.pitch * Math.PI) / 180;
   var yaw = ((c.yaw || 0) * Math.PI) / 180;
@@ -124,14 +261,71 @@ function updateCamera3() {
   }
   view3.camera3.aspect = view3.W / Math.max(1, view3.H);
   view3.camera3.fov = clamp(
-    (view3.camera3.aspect < 0.85 ? 43 : view3.camera3.aspect < 1.15 ? 40 : 36) * (c.fovScale || 1),
+    courtFov(view3.camera3.aspect, camR, c.height, yaw, pitch) * (c.fovScale || 1),
     16,
     85,
   ); // 视野倍率：>1广角看全9m弧顶，<1长焦贴脸
   view3.camera3.updateProjectionMatrix();
   view3.camera3.projectionMatrix.elements[0] *= c.width / 0.75; // 画面宽度：横向变形倍率
-  view3.camera3.projectionMatrixInverse.copy(view3.camera3.projectionMatrix).invert();
   view3.camera3.updateMatrixWorld();
+  if (view3.frameClears && !reducedMotion && ball.visible && gameState.state === "rally") {
+    frameHighShuttle(view3.camera3);
+  }
+  view3.camera3.projectionMatrixInverse.copy(view3.camera3.projectionMatrix).invert();
+  if (reducedMotion && view3.frameClears) trackCue(view3.camera3, false);
+}
+// Fit the shuttle and both players into the usable vertical span. The offset
+// moves the frame only as far as necessary. Expand immediately to avoid clipping,
+// then ease back to avoid a sudden jump after a return or an unplayed smash.
+function fitTrackedShuttle(camera, dt) {
+  _pv ??= new THREE.Vector3();
+  const v = _pv.set(ball.x, ball.z, ball.y).project(camera);
+  const active = ball.visible && gameState.state === "rally" && Math.abs(v.z) <= 1;
+  const top = view3.theme ? 0.77 : 0.54;
+  const bottom = -0.8;
+  let scale = 1,
+    offset = 0;
+  const release = 1 - Math.exp(-dt * 9);
+  if (active) {
+    const sx = v.x,
+      sy = v.y;
+    const feet = _pv.set(player.x, 0, player.y).project(camera).y;
+    const head = _pv.set(cpu.x, 1.8 + jumpHeightOf(cpu), cpu.y).project(camera).y;
+    // The fixed margins prevent zooming in when all three subjects converge.
+    const high = Math.max(sy, head, 0.48);
+    const low = Math.min(sy, feet, -0.6);
+    const span = Math.max((high - low) / (top - bottom), Math.abs(sx) / 0.9);
+    if (span > 0.93) scale = 1 / (span < 1.07 ? 1 + (span - 0.93) ** 2 / 0.28 : span);
+    scale = Math.min(scale, lensScale + (1 - lensScale) * release);
+    offset = clamp(lensOffset * (1 - release), high * scale - top, low * scale - bottom);
+  } else {
+    scale = lensScale + (1 - lensScale) * release;
+    offset = lensOffset * (1 - release);
+  }
+  lensScale = scale;
+  lensOffset = offset;
+  const m = camera.projectionMatrix.elements;
+  m[0] *= scale;
+  m[5] *= scale;
+  m[9] = offset;
+  camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert();
+}
+
+// Widen the lens only as a clear approaches the top edge. Anchor the near
+// baseline in screen space so the player and the touch target stay in place.
+function frameHighShuttle(camera) {
+  _pv ??= new THREE.Vector3();
+  const y = _pv.set(ball.x, ball.z, ball.y).project(camera).y;
+  const ceiling = view3.theme === "A" ? 0.78 : 0.56;
+  const excess = y - ceiling;
+  if (excess <= -0.14) return;
+  const ease = excess < 0.14 ? (excess + 0.14) ** 2 / 0.56 : excess;
+  const anchor = 0.74;
+  const scale = 1 - ease / (y + anchor);
+  const m = camera.projectionMatrix.elements;
+  m[0] *= scale;
+  m[5] *= scale;
+  m[9] = (1 - scale) * anchor;
 }
 var _pv = null;
 function proj(x, y, z) {

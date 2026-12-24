@@ -6,6 +6,8 @@ export function initPause(clearMovement) {
   const menu = document.getElementById("battleMenu");
   let wasPaused = false;
   initKeyLayout(menu);
+  const hot = document.getElementById("toggleHot");
+  hot.onclick = () => hot.setAttribute("aria-expanded", String(hot.getAttribute("aria-expanded") !== "true"));
   document.addEventListener("visibilitychange", () => {
     if (
       document.hidden &&
@@ -25,6 +27,11 @@ export function initPause(clearMovement) {
     menu.scrollTop = 0;
   };
 
+  document.getElementById("openView").onclick = () => {
+    document.getElementById("battlePause").click();
+    setCamOpen(true);
+  };
+
   function resume() {
     setCamOpen(false);
     menu.close();
@@ -34,7 +41,8 @@ export function initPause(clearMovement) {
   document.getElementById("resumeBattle").onclick = resume;
   menu.oncancel = (event) => {
     event.preventDefault();
-    if (menu.classList.contains("editing")) document.getElementById("cancelKeys").click();
+    if (menu.classList.contains("viewing")) document.getElementById("cancelView").click();
+    else if (menu.classList.contains("editing")) document.getElementById("cancelKeys").click();
     else resume();
   };
   // Restore the original pause state before another dialog captures it.

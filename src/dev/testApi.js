@@ -62,7 +62,7 @@ import {
 import { update } from "../game/update.js";
 import { pressKey, releaseKey } from "../input/controls.js";
 import { data26 } from "../input/shotPad.js";
-import { aimPitch, camInfo, camString, proj } from "../render/camera.js";
+import { aimPitch, camInfo, camString, proj, updateCamera3 } from "../render/camera.js";
 import { animateStar3 } from "../render/character.js";
 import { draw } from "../render/scene.js";
 import { MODEL_RAW_H, frameTiming, view3 } from "../render/state.js";
@@ -270,6 +270,8 @@ function initTestApi() {
         ok: !!view3.renderer3,
         scene: !!view3.scene3,
         starYou: !!view3.starYou,
+        playerVisible: view3.starYou?.root.visible,
+        handsVisible: view3.hands?.visible,
         cam: view3.camera3
           ? {
               x: view3.camera3.position.x,
@@ -542,6 +544,7 @@ function initTestApi() {
       input,
       gameState,
       view3,
+      updateCamera3,
       draw,
       animateStar3,
       planted374,

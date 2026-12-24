@@ -176,6 +176,7 @@ function launchScenario(id, repeat) {
   if (id === "stance33")
     document.querySelectorAll("[data-drill]").forEach((b) => b.classList.remove("active"));
   clear26();
+  feedback26.textContent = "";
   gameState.scenario = id;
   gameState.scenarioCount++;
   gameState.serveInfo = null;

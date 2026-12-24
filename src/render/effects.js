@@ -43,6 +43,12 @@ function drawFxOverlay() {
       ball.z <= effReachOf(player) + 0.1
     ) {
       var wp = proj(player.x, player.y, 1.95);
+      if (view3.followMode === "first") {
+        wp.x = view3.W / 2;
+        const target = proj(ball.x, ball.y, ball.z);
+        // Give the cork a clear lane on low returns, including the full hint width.
+        wp.y = view3.H * (view3.shuttleCue?.behind || target.y < view3.H * 0.55 ? 0.67 : 0.4);
+      }
       const back30 = (shotInput.held26?.ctx || gameState.pendingHit?.ctx || contextOf(player)) === "back";
       const low30 = wc.z < (back30 ? 1.48 : 1.32);
       const hint30 = low30
@@ -105,8 +111,9 @@ function chargeFX29(c) {
   if (h && h.index === 2 && h.fixed == null && gameState.state === "rally") {
     const v = fill29(h),
       p = proj(player.x, player.y, 0);
-    const x = clamp(p.x, 35, view3.W - 35),
-      y = clamp(p.y + 18, 12, view3.H - 12);
+    const eye = view3.followMode === "first";
+    const x = eye ? view3.W * 0.5 : clamp(p.x, 35, view3.W - 35),
+      y = eye ? view3.H * 0.71 : clamp(p.y + 18, 12, view3.H - 12);
     c.lineCap = "round";
     c.lineWidth = 7;
     c.strokeStyle = "#21133cd0";
