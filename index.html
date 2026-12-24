@@ -9992,8 +9992,8 @@ body:has(#battleMenu.viewing)
     var cpuDepth = ctx === "net" ? 0.8 + rng() * 1.5 : 2.6 + rng() * 3.4;
     var cpuX = clamp$1(gaussOf(rng) * 1.05, -2.4, 2.4);
     var px = clamp$1(gaussOf(rng), -2.4, 2.4), py = clamp$1(A.baseY + gaussOf(rng) * 0.85, 1.2, 6.2);
-    var pool = ctx === "net" ? ["net", "drop", "push", "serveShort", "lift"] : ["clear", "lift", "drop", "net", "push", "flatClear", "drive", "smash", "serveShort"];
-    var incoming = pool[Math.floor(rng() * pool.length)];
+    var pool2 = ctx === "net" ? ["net", "drop", "push", "serveShort", "lift"] : ["clear", "lift", "drop", "net", "push", "flatClear", "drive", "smash", "serveShort"];
+    var incoming = pool2[Math.floor(rng() * pool2.length)];
     var ease = TRAIN_EASE[incoming] || 0.45;
     if (incoming === "clear" || incoming === "lift") ease = cpuDepth < 4.7 ? 0.82 : cpuDepth < 6 ? 0.36 : 0.2;
     var contact = clamp$1(0.57 + gaussOf(rng) * 0.2, 0.08, 0.97);
@@ -15771,128 +15771,9 @@ body:has(#battleMenu.viewing)
       }
     };
   }
-  function buildArena(g) {
-    const T = THREE;
-    const blocks = [], people = [], heads = [], lights = [], equipment = [];
-    function batch(parent, geometry, items, lit = true) {
-      const material = lit ? new T.MeshStandardMaterial({ roughness: 0.88 }) : new T.MeshBasicMaterial({ toneMapped: false });
-      const mesh = new T.InstancedMesh(geometry, material, items.length);
-      const o = new T.Object3D(), color = new T.Color();
-      items.forEach(([x, y, z, w, h, d, c, ry = 0, rz = 0], i) => {
-        o.position.set(x, y, z);
-        o.scale.set(w, h, d);
-        o.rotation.set(0, ry, rz);
-        o.updateMatrix();
-        mesh.setMatrixAt(i, o.matrix);
-        mesh.setColorAt(i, color.setHex(c));
-      });
-      parent.add(mesh);
-      return mesh;
-    }
-    const cube = new T.BoxGeometry(1, 1, 1);
-    const tones = [3424859, 1517115, 6515066, 2372172, 6762815, 1385010, 3557497, 6376267];
-    for (const wall of [-1, 0, 1]) {
-      let place = function(list, a, b, depth, w, h, d, color) {
-        list.push([wall ? wall * (7.8 + depth) : a, b, wall ? a : -11.8 - depth, w, h, d, color, ry]);
-      };
-      const ry = -wall * Math.PI / 2;
-      for (let row = 0; row < 10; row++) {
-        const z = row * 0.77, h = row * 0.49 + (row > 4 ? 0.6 : 0);
-        const count = wall ? 36 + row * 2 : 24 + row * 2;
-        place(blocks, 0, h + 0.16, z, count * 0.65, 0.62, 0.83, row === 5 ? 6759481 : 1317931);
-        for (let col = 0; col < count; col++) {
-          const a = (col - (count - 1) / 2) * 0.64;
-          const seed = (col * 157 + row * 53 + wall * 67 + 173) % 101;
-          if (col % 9 === 4) {
-            place(lights, a, h + 0.46, z - 0.38, 0.34, 0.032, 0.05, 9407096);
-            continue;
-          }
-          place(blocks, a, h + 0.72, z + 0.23, 0.55, 0.57, 0.11, row < 5 ? 4464694 : 2302776);
-          if (seed % 8 === 0) continue;
-          const y = h + 0.82 + seed % 5 * 0.03;
-          const shirt = tones[seed % tones.length];
-          place(people, a, y, z, 0.39, 0.56, 0.29, shirt);
-          for (const s of [-1, 1]) {
-            place(people, a + s * 0.206, y - 0.018, z - 0.054, 0.115, 0.36, 0.145, shirt);
-            place(people, a + s * 0.125, y - 0.233, z - 0.132, 0.178, 0.18, 0.36, 1449004);
-          }
-          place(heads, a, y + 0.4, z - 0.035, 0.126, 0.164, 0.135, seed % 3 ? 7821126 : 4864053);
-          place(heads, a, y + 0.485, z - 0.01, 0.134, 0.109, 0.14, 1054759);
-        }
-      }
-      place(blocks, 0, 4.7, 8.1, 42, 10, 0.25, 1053989);
-      place(blocks, 0, 8.56, 3.9, 42, 0.22, 9, 792617);
-      for (let i = -5; i <= 5; i++) {
-        place(blocks, i * 2, 7.15, 4, 1.98, 0.39, 0.46, 2108476);
-        for (let n = -4; n <= 4; n++) place(lights, i * 2 + n * 0.188, 7.15, 3.75, 0.139, 0.16, 0.04, 12903679);
-      }
-      place(blocks, 0, 2.89, 3.46, 22, 0.49, 0.15, 5576236);
-      place(lights, 0, 3.12, 3.35, 22, 0.025, 0.05, 9003096);
-      if (wall) {
-        place(blocks, 0, 0.32, -1, 20, 0.78, 0.22, 1194626);
-        place(blocks, 0, 0.71, -1, 20, 0.045, 0.26, 3637948);
-      }
-    }
-    const standMesh = batch(g, cube, blocks);
-    const crowdMesh = batch(g, new T.CylinderGeometry(0.53, 0.42, 1, 7), people);
-    batch(crowdMesh, new T.IcosahedronGeometry(1, 0), heads);
-    batch(standMesh, cube, lights, false);
-    const fixtures = new T.Group();
-    g.add(fixtures);
-    function panel(w, h, x, y, z, texture, rotation = 0) {
-      texture.colorSpace = T.SRGBColorSpace;
-      const m = new T.Mesh(
-        new T.PlaneGeometry(w, h),
-        new T.MeshBasicMaterial({ map: texture, toneMapped: false })
-      );
-      m.position.set(x, y, z);
-      m.rotation.y = rotation;
-      fixtures.add(m);
-    }
-    const banner = canvasTex(2048, 256, (c, w, h) => {
-      const grad = c.createLinearGradient(0, 0, 0, h);
-      grad.addColorStop(0, "#ec3547");
-      grad.addColorStop(1, "#790820");
-      c.fillStyle = grad;
-      c.fillRect(0, 0, w, h);
-      for (let i = 0; i < 16; i++) {
-        c.fillStyle = i % 2 ? "#ff786c21" : "#79072227";
-        c.beginPath();
-        c.moveTo((i - 3) * 160, 0);
-        c.lineTo(i * 167, h);
-        c.lineTo(i * 158 + 215, h);
-        c.fill();
-      }
-      c.textAlign = "center";
-      c.fillStyle = "#fff6ed";
-      c.font = "900 italic 124px Microsoft YaHei";
-      c.fillText("星 星 对 打", w * 0.5, 153);
-      c.font = "bold 34px Arial";
-      c.fillText("S T A R    •    B A D M I N T O N", w * 0.5, 213);
-      c.font = "italic 900 52px Arial";
-      c.fillText("STAR   /   01", w * 0.13, 146);
-      c.fillText("OPEN   SERIES", w * 0.86, 146);
-    });
-    panel(14, 1.86, 0, 1.41, -10.65, banner);
+  function layoutEquipment() {
+    const equipment = [];
     equipment.push([0, 0.3, -9.76, 14, 0.76, 0.45, 9246005], [0, 0.72, -9.7, 14, 0.06, 0.55, 15027798]);
-    const brand = canvasTex(512, 80, (c, w, h) => {
-      c.fillStyle = "#ffffffbb";
-      c.font = "italic 900 48px Arial";
-      c.textAlign = "center";
-      c.fillText("STAR  BADMINTON", w / 2, 59);
-    });
-    const logo = new T.Mesh(
-      new T.PlaneGeometry(1.8, 0.28),
-      new T.MeshBasicMaterial({ map: brand, transparent: true, depthWrite: false })
-    );
-    logo.position.set(0, 0.017, 0.85);
-    logo.rotation.x = -Math.PI / 2;
-    fixtures.add(logo);
-    view3.scoreCanvas = document.createElement("canvas");
-    view3.scoreCanvas.width = 512;
-    view3.scoreCanvas.height = 192;
-    view3.scoreTex = new T.CanvasTexture(view3.scoreCanvas);
-    panel(2.24, 0.96, 4.74, 1, -5.6, view3.scoreTex, -0.37);
     for (const sign of [-1, 1]) {
       equipment.push(
         [4.74 + sign * 0.75, 0.23, -5.6 + sign * 0.29, 0.06, 0.62, 0.06, 1055279],
@@ -15957,16 +15838,9 @@ body:has(#battleMenu.viewing)
     equipment.push([-4.28, 1, 0, 0.75, 1.94, 0.76, 7610166], [4.28, 0.33, 0, 0.8, 0.86, 1.46, 1847631]);
     official(4.79, 0.51, 0, -Math.PI / 2);
     for (const x of [-3.4, -1.7, 1.7, 3.4]) official(x, 0.41, -10.14, 0);
-    const number = canvasTex(128, 256, (c) => {
-      c.fillStyle = "#fff";
-      c.font = "bold 120px Arial";
-      c.fillText("1", 33, 138);
-    });
-    panel(0.69, 1.57, -4.28, 1.04, 0.392, number);
-    fixtures.children.at(-1).material.transparent = true;
-    const props = batch(fixtures, cube, equipment);
-    props.castShadow = true;
-    props.receiveShadow = true;
+    return equipment;
+  }
+  function addEquipmentShadows(fixtures) {
     const shadow = canvasTex(64, 64, (c) => {
       const shade2 = c.createRadialGradient(32, 32, 0, 32, 32, 32);
       shade2.addColorStop(0, "#020818cd");
@@ -15975,7 +15849,7 @@ body:has(#battleMenu.viewing)
       c.fillStyle = shade2;
       c.fillRect(0, 0, 64, 64);
     });
-    const shade = new T.MeshBasicMaterial({ map: shadow, transparent: true, depthWrite: false });
+    const shade = new THREE.MeshBasicMaterial({ map: shadow, transparent: true, depthWrite: false });
     for (const [x, z, w, h] of [
       [4.74, -5.6, 3.6, 1.45],
       [-4.86, 2.64, 2.4, 1.6],
@@ -15984,41 +15858,255 @@ body:has(#battleMenu.viewing)
       [-4.3, 0, 1.9, 1.7],
       [0, -9.76, 17, 2]
     ]) {
-      const blob = new T.Mesh(new T.PlaneGeometry(w, h), shade);
+      const blob = new THREE.Mesh(new THREE.PlaneGeometry(w, h), shade);
       blob.position.set(x, -0.06, z);
       blob.rotation.x = -Math.PI / 2;
       fixtures.add(blob);
     }
-    return { crowdMesh, standMesh, signs: [fixtures] };
   }
-  function buildCourt3() {
-    var g = new THREE.Group();
-    var floor = new THREE.Mesh(new THREE.PlaneGeometry(60, 60), mat3(1904458, 0.95));
+  function buildChair(g) {
+    const chair = new THREE.Group();
+    chair.add(box3(0.7, 0.1, 0.7, 1583682, 0, 1.95, 0));
+    chair.add(box3(0.7, 0.85, 0.1, 1583682, -0.32, 2.4, 0));
+    [
+      [-0.3, -0.3],
+      [0.3, -0.3],
+      [-0.3, 0.3],
+      [0.3, 0.3]
+    ].forEach(function(p) {
+      chair.add(box3(0.08, 1.95, 0.08, 9081784, p[0], 0.98, p[1], 0.4));
+    });
+    for (const x of [-0.26, 0.26]) {
+      const rail = box3(0.035, 2.05, 0.035, 7967406, x, 0.96, 0.76);
+      rail.rotation.x = -0.38;
+      chair.add(rail);
+    }
+    for (let i = 0; i < 6; i++)
+      chair.add(box3(0.54, 0.042, 0.06, 10795209, 0, 0.21 + 0.29 * i, 1.06 - 0.116 * i));
+    chair.position.set(-4.35, 0, 0);
+    chair.rotation.y = Math.PI / 2;
+    g.add(chair);
+    return chair;
+  }
+  function buildSignage(fixtures) {
+    function panel(w, h, x, y, z, texture, rotation = 0) {
+      texture.colorSpace = THREE.SRGBColorSpace;
+      const m = new THREE.Mesh(
+        new THREE.PlaneGeometry(w, h),
+        new THREE.MeshBasicMaterial({ map: texture, toneMapped: false })
+      );
+      m.position.set(x, y, z);
+      m.rotation.y = rotation;
+      fixtures.add(m);
+      return m;
+    }
+    const banner = canvasTex(2048, 256, (c, w, h) => {
+      const grad = c.createLinearGradient(0, 0, 0, h);
+      grad.addColorStop(0, "#ec3547");
+      grad.addColorStop(1, "#790820");
+      c.fillStyle = grad;
+      c.fillRect(0, 0, w, h);
+      for (let i = 0; i < 16; i++) {
+        c.fillStyle = i % 2 ? "#ff786c21" : "#79072227";
+        c.beginPath();
+        c.moveTo((i - 3) * 160, 0);
+        c.lineTo(i * 167, h);
+        c.lineTo(i * 158 + 215, h);
+        c.fill();
+      }
+      c.textAlign = "center";
+      c.fillStyle = "#fff6ed";
+      c.font = "900 italic 124px Microsoft YaHei";
+      c.fillText("星 星 对 打", w * 0.5, 153);
+      c.font = "bold 34px Arial";
+      c.fillText("S T A R    •    B A D M I N T O N", w * 0.5, 213);
+      c.font = "italic 900 52px Arial";
+      c.fillText("STAR   /   01", w * 0.13, 146);
+      c.fillText("OPEN   SERIES", w * 0.86, 146);
+    });
+    panel(14, 1.86, 0, 1.41, -10.65, banner);
+    const brand = canvasTex(512, 80, (c, w, h) => {
+      c.fillStyle = "#ffffffbb";
+      c.font = "italic 900 48px Arial";
+      c.textAlign = "center";
+      c.fillText("STAR  BADMINTON", w / 2, 59);
+    });
+    const logo = new THREE.Mesh(
+      new THREE.PlaneGeometry(1.8, 0.28),
+      new THREE.MeshBasicMaterial({ map: brand, transparent: true, depthWrite: false })
+    );
+    logo.position.set(0, 0.017, 0.85);
+    logo.rotation.x = -Math.PI / 2;
+    fixtures.add(logo);
+    view3.scoreCanvas = document.createElement("canvas");
+    view3.scoreCanvas.width = 512;
+    view3.scoreCanvas.height = 192;
+    view3.scoreTex = new THREE.CanvasTexture(view3.scoreCanvas);
+    view3.lastScoreDrawn = "";
+    panel(2.24, 0.96, 4.74, 1, -5.6, view3.scoreTex, -0.37);
+    const number = canvasTex(128, 256, (c) => {
+      c.fillStyle = "#fff";
+      c.font = "bold 120px Arial";
+      c.fillText("1", 33, 138);
+    });
+    panel(0.69, 1.57, -4.28, 1.04, 0.392, number).material.transparent = true;
+  }
+  function drawScoreBoard3() {
+    const key = gameState.scoreYou + ":" + gameState.scoreCpu + ":" + gameState.rally;
+    if (key === view3.lastScoreDrawn || !view3.scoreCanvas) return;
+    view3.lastScoreDrawn = key;
+    const c = view3.scoreCanvas.getContext("2d");
+    const { width: w, height: h } = view3.scoreCanvas;
+    c.fillStyle = "#09182a";
+    c.fillRect(0, 0, w, h);
+    c.fillStyle = "#416477";
+    c.fillRect(16, 94, w - 32, 3);
+    c.font = "bold 54px Arial";
+    c.fillStyle = "#e4f8ff";
+    c.fillText("YOU", 26, 68);
+    c.fillText("CPU", 26, 165);
+    c.fillStyle = "#ffda72";
+    c.textAlign = "right";
+    c.fillText(gameState.scoreYou, 465, 68);
+    c.fillText(gameState.scoreCpu, 465, 165);
+    if (view3.scoreTex) view3.scoreTex.needsUpdate = true;
+  }
+  const tones = [3424859, 1517115, 6515066, 2372172, 6762815, 1385010, 3557497, 6376267];
+  function addSpectator(place, people, heads, { wall, row, col, a, h, z }) {
+    const seed = (col * 157 + row * 53 + wall * 67 + 173) % 101;
+    if (seed % 8 === 0) return;
+    const y = h + 0.82 + seed % 5 * 0.03;
+    const shirt = tones[seed % tones.length];
+    place(people, a, y, z, 0.39, 0.56, 0.29, shirt);
+    for (const s of [-1, 1]) {
+      place(people, a + s * 0.206, y - 0.018, z - 0.054, 0.115, 0.36, 0.145, shirt);
+      place(people, a + s * 0.125, y - 0.233, z - 0.132, 0.178, 0.18, 0.36, 1449004);
+    }
+    place(heads, a, y + 0.4, z - 0.035, 0.126, 0.164, 0.135, seed % 3 ? 7821126 : 4864053);
+    place(heads, a, y + 0.485, z - 0.01, 0.134, 0.109, 0.14, 1054759);
+  }
+  function buildLighting(scene) {
+    scene.add(new THREE.HemisphereLight(14674687, 2759534, 0.95));
+    const key = new THREE.DirectionalLight(16777215, 2.1);
+    key.position.set(6, 13, 7);
+    key.castShadow = true;
+    key.shadow.mapSize.set(512, 512);
+    key.shadow.camera.left = -9;
+    key.shadow.camera.right = 9;
+    key.shadow.camera.top = 12;
+    key.shadow.camera.bottom = -12;
+    key.shadow.camera.near = 2;
+    key.shadow.camera.far = 34;
+    key.shadow.bias = -6e-4;
+    scene.add(key);
+    const fill = new THREE.DirectionalLight(10475775, 0.55);
+    fill.position.set(-7, 8, -6);
+    scene.add(fill);
+    return key;
+  }
+  function addLightRig(place, blocks, lights) {
+    for (let i = -5; i <= 5; i++) {
+      place(blocks, i * 2, 7.15, 4, 1.98, 0.39, 0.46, 2108476);
+      for (let n = -4; n <= 4; n++) place(lights, i * 2 + n * 0.188, 7.15, 3.75, 0.139, 0.16, 0.04, 12903679);
+    }
+    place(lights, 0, 3.12, 3.35, 22, 0.025, 0.05, 9003096);
+  }
+  function layoutStands() {
+    const blocks = [], people = [], heads = [], lights = [];
+    for (const wall of [-1, 0, 1]) {
+      let place = function(list, a, b, depth, w, h, d, color) {
+        list.push([wall ? wall * (7.8 + depth) : a, b, wall ? a : -11.8 - depth, w, h, d, color, ry]);
+      };
+      const ry = -wall * Math.PI / 2;
+      for (let row = 0; row < 10; row++) {
+        const z = row * 0.77, h = row * 0.49 + (row > 4 ? 0.6 : 0);
+        const count = wall ? 36 + row * 2 : 24 + row * 2;
+        place(blocks, 0, h + 0.16, z, count * 0.65, 0.62, 0.83, row === 5 ? 6759481 : 1317931);
+        for (let col = 0; col < count; col++) {
+          const a = (col - (count - 1) / 2) * 0.64;
+          if (col % 9 === 4) {
+            place(lights, a, h + 0.46, z - 0.38, 0.34, 0.032, 0.05, 9407096);
+            continue;
+          }
+          place(blocks, a, h + 0.72, z + 0.23, 0.55, 0.57, 0.11, row < 5 ? 4464694 : 2302776);
+          addSpectator(place, people, heads, { wall, row, col, a, h, z });
+        }
+      }
+      place(blocks, 0, 4.7, 8.1, 42, 10, 0.25, 1053989);
+      place(blocks, 0, 8.56, 3.9, 42, 0.22, 9, 792617);
+      addLightRig(place, blocks, lights);
+      place(blocks, 0, 2.89, 3.46, 22, 0.49, 0.15, 5576236);
+      if (wall) {
+        place(blocks, 0, 0.32, -1, 20, 0.78, 0.22, 1194626);
+        place(blocks, 0, 0.71, -1, 20, 0.045, 0.26, 3637948);
+      }
+    }
+    return { blocks, people, heads, lights };
+  }
+  function pool(mesh, edge) {
+    mesh.material = mesh.material.clone();
+    const map = canvasTex(256, 256, (ctx) => {
+      const fade = ctx.createRadialGradient(128, 128, 4, 128, 128, 166);
+      fade.addColorStop(0, "#ffffff");
+      fade.addColorStop(0.62, "#e5e8ee");
+      fade.addColorStop(1, edge);
+      ctx.fillStyle = fade;
+      ctx.fillRect(0, 0, 256, 256);
+    });
+    map.colorSpace = THREE.SRGBColorSpace;
+    mesh.material.map = map;
+  }
+  function buildFloor(g) {
+    const floor = new THREE.Mesh(new THREE.PlaneGeometry(60, 60), mat3(1904458, 0.95));
     floor.rotation.x = -Math.PI / 2;
     floor.position.y = -0.09;
     floor.receiveShadow = true;
-    function pool(mesh, edge) {
-      mesh.material = mesh.material.clone();
-      const map = canvasTex(256, 256, (ctx) => {
-        const fade = ctx.createRadialGradient(128, 128, 4, 128, 128, 166);
-        fade.addColorStop(0, "#ffffff");
-        fade.addColorStop(0.62, "#e5e8ee");
-        fade.addColorStop(1, edge);
-        ctx.fillStyle = fade;
-        ctx.fillRect(0, 0, 256, 256);
-      });
-      map.colorSpace = THREE.SRGBColorSpace;
-      mesh.material.map = map;
-    }
     floor.scale.set(0.39, 0.49, 1);
     pool(floor, "#3b506e");
     g.add(floor);
-    var mat = box3(7.35, 0.09, 15.3, 1023336, 0, -0.045, 0, 0.85);
+    const mat = box3(7.35, 0.09, 15.3, 1023336, 0, -0.045, 0, 0.85);
     g.add(mat);
-    var matInner = flatPlane(6.7, 14.6, 1226104, 0, 0);
+    const matInner = flatPlane(6.7, 14.6, 1226104, 0, 0);
     matInner.position.y = 6e-3;
     pool(matInner, "#b1c6c1");
     g.add(matInner);
+    return { floor, mat, matInner };
+  }
+  function batch(parent, geometry, items, lit = true) {
+    const material = lit ? new THREE.MeshStandardMaterial({ roughness: 0.88 }) : new THREE.MeshBasicMaterial({ toneMapped: false });
+    const mesh = new THREE.InstancedMesh(geometry, material, items.length);
+    const o = new THREE.Object3D(), color = new THREE.Color();
+    items.forEach(([x, y, z, w, h, d, c, ry = 0, rz = 0], i) => {
+      o.position.set(x, y, z);
+      o.scale.set(w, h, d);
+      o.rotation.set(0, ry, rz);
+      o.updateMatrix();
+      mesh.setMatrixAt(i, o.matrix);
+      mesh.setColorAt(i, color.setHex(c));
+    });
+    parent.add(mesh);
+    return mesh;
+  }
+  function buildArena(g) {
+    const { blocks, people, heads, lights } = layoutStands();
+    const cube = new THREE.BoxGeometry(1, 1, 1);
+    const standMesh = batch(g, cube, blocks);
+    const crowdMesh = batch(g, new THREE.CylinderGeometry(0.53, 0.42, 1, 7), people);
+    batch(crowdMesh, new THREE.IcosahedronGeometry(1, 0), heads);
+    batch(standMesh, cube, lights, false);
+    const fixtures = new THREE.Group();
+    g.add(fixtures);
+    buildSignage(fixtures);
+    const props = batch(fixtures, cube, layoutEquipment());
+    props.castShadow = true;
+    props.receiveShadow = true;
+    addEquipmentShadows(fixtures);
+    const chair = buildChair(g);
+    return { crowdMesh, standMesh, signs: [fixtures], chair };
+  }
+  function buildCourt3() {
+    var g = new THREE.Group();
+    const surface = buildFloor(g);
     var S = COURT.singlesHalf, D = COURT.doublesHalf, L = COURT.halfLen, SS = COURT.shortServe, DB = COURT.doublesBack;
     var lineSpecs = [];
     [-S, S, -D, D].forEach(function(x) {
@@ -16122,29 +16210,7 @@ body:has(#battleMenu.viewing)
     tape.scale.z = 0.55;
     tape.castShadow = true;
     g.add(tape);
-    const { standMesh, crowdMesh, signs } = buildArena(g);
-    var chair = new THREE.Group();
-    chair.add(box3(0.7, 0.1, 0.7, 1583682, 0, 1.95, 0));
-    chair.add(box3(0.7, 0.85, 0.1, 1583682, -0.32, 2.4, 0));
-    [
-      [-0.3, -0.3],
-      [0.3, -0.3],
-      [-0.3, 0.3],
-      [0.3, 0.3]
-    ].forEach(function(p) {
-      chair.add(box3(0.08, 1.95, 0.08, 9081784, p[0], 0.98, p[1], 0.4));
-    });
-    for (const x of [-0.26, 0.26]) {
-      const rail = box3(0.035, 2.05, 0.035, 7967406, x, 0.96, 0.76);
-      rail.rotation.x = -0.38;
-      chair.add(rail);
-    }
-    for (let i2 = 0; i2 < 6; i2++)
-      chair.add(box3(0.54, 0.042, 0.06, 10795209, 0, 0.21 + 0.29 * i2, 1.06 - 0.116 * i2));
-    chair.position.set(-4.35, 0, 0);
-    chair.rotation.y = Math.PI / 2;
-    g.add(chair);
-    view3.arena = { floor, mat, matInner, crowdMesh, standMesh, signs, chair };
+    view3.arena = { ...surface, ...buildArena(g) };
     view3.landRing = new THREE.Mesh(
       new THREE.RingGeometry(0.3, 0.4, 40),
       new THREE.MeshBasicMaterial({
@@ -16204,25 +16270,6 @@ body:has(#battleMenu.viewing)
     view3.chargeRing.renderOrder = 2;
     g.add(view3.chargeRing);
     return g;
-  }
-  function drawScoreBoard3() {
-    var key = gameState.scoreYou + ":" + gameState.scoreCpu + ":" + gameState.rally;
-    if (key === view3.lastScoreDrawn || !view3.scoreCanvas) return;
-    view3.lastScoreDrawn = key;
-    var c = view3.scoreCanvas.getContext("2d"), w = 512, h = 192;
-    c.fillStyle = "#09182a";
-    c.fillRect(0, 0, w, h);
-    c.fillStyle = "#416477";
-    c.fillRect(16, 94, w - 32, 3);
-    c.font = "bold 54px Arial";
-    c.fillStyle = "#e4f8ff";
-    c.fillText("YOU", 26, 68);
-    c.fillText("CPU", 26, 165);
-    c.fillStyle = "#ffda72";
-    c.textAlign = "right";
-    c.fillText(gameState.scoreYou, 465, 68);
-    c.fillText(gameState.scoreCpu, 465, 165);
-    if (view3.scoreTex) view3.scoreTex.needsUpdate = true;
   }
   function resize() {
     var r = canvas.getBoundingClientRect(), dpr = Math.min(window.devicePixelRatio || 1, view3.adaptiveDpr);
@@ -16294,23 +16341,7 @@ body:has(#battleMenu.viewing)
     view3.scene3.background = new THREE.Color(1181742);
     view3.scene3.fog = new THREE.Fog(1181742, 26, 52);
     view3.camera3 = new THREE.PerspectiveCamera(42, view3.W / view3.H, 0.1, 90);
-    view3.scene3.add(new THREE.HemisphereLight(14674687, 2759534, 0.95));
-    var key = new THREE.DirectionalLight(16777215, 2.1);
-    view3.keyLight3 = key;
-    key.position.set(6, 13, 7);
-    key.castShadow = true;
-    key.shadow.mapSize.set(512, 512);
-    key.shadow.camera.left = -9;
-    key.shadow.camera.right = 9;
-    key.shadow.camera.top = 12;
-    key.shadow.camera.bottom = -12;
-    key.shadow.camera.near = 2;
-    key.shadow.camera.far = 34;
-    key.shadow.bias = -6e-4;
-    view3.scene3.add(key);
-    var fill = new THREE.DirectionalLight(10475775, 0.55);
-    fill.position.set(-7, 8, -6);
-    view3.scene3.add(fill);
+    view3.keyLight3 = buildLighting(view3.scene3);
     view3.scene3.add(buildCourt3());
     view3.starYou = makeStar3(12395576, 16760922, 16726112);
     view3.scene3.add(view3.starYou.root);

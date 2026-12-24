@@ -8,7 +8,8 @@ import { ball, cpu, gameState, player, trail } from "../game/state.js";
 import { refresh26 } from "../input/shotPad.js";
 import { updateCamera3 } from "./camera.js";
 import { animateStar3, makeStar3 } from "./character.js";
-import { buildCourt3, drawScoreBoard3 } from "./court.js";
+import { buildLighting, drawScoreBoard3 } from "./arena.js";
+import { buildCourt3 } from "./court.js";
 import { drawFxOverlay } from "./effects.js";
 import { canvasTex, mat3 } from "./materials.js";
 import { frameTiming, trailSprites, view3 } from "./state.js";
@@ -88,24 +89,7 @@ function init3D() {
   view3.scene3.background = new THREE.Color(0x12082e);
   view3.scene3.fog = new THREE.Fog(0x12082e, 26, 52);
   view3.camera3 = new THREE.PerspectiveCamera(42, view3.W / view3.H, 0.1, 90);
-  view3.scene3.add(new THREE.HemisphereLight(0xdfeaff, 0x2a1b6e, 0.95));
-  var key = new THREE.DirectionalLight(0xffffff, 2.1);
-  view3.keyLight3 = key;
-  key.position.set(6, 13, 7);
-  key.castShadow = true;
-  key.shadow.mapSize.set(512, 512); // 阴影512(原1024)
-  key.shadow.camera.left = -9;
-  key.shadow.camera.right = 9;
-  key.shadow.camera.top = 12;
-  key.shadow.camera.bottom = -12;
-  key.shadow.camera.near = 2;
-  key.shadow.camera.far = 34;
-  key.shadow.bias = -0.0006;
-  view3.scene3.add(key);
-  var fill = new THREE.DirectionalLight(0x9fd8ff, 0.55);
-  fill.position.set(-7, 8, -6);
-  view3.scene3.add(fill);
-  // 砍掉聚光灯：半球+主光(阴影)+补光三灯足够，少一盏少一遍光照计算
+  view3.keyLight3 = buildLighting(view3.scene3);
   view3.scene3.add(buildCourt3());
   view3.starYou = makeStar3(0xbd2438, 0xffc05a, 0xff3860);
   view3.scene3.add(view3.starYou.root);

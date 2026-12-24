@@ -1,47 +1,11 @@
 import { COURT } from "../game/config/defaults.js";
-import { buildArena } from "./arena.js";
-import { gameState } from "../game/state.js";
-import { box3, canvasTex, flatPlane, mat3 } from "./materials.js";
+import { buildArena, buildFloor } from "./arena.js";
+import { canvasTex, flatPlane, mat3 } from "./materials.js";
 import { view3 } from "./state.js";
 
-function courtLine3(x1, z1, x2, z2) {
-  var w = Math.abs(x2 - x1) || 0.045,
-    d = Math.abs(z2 - z1) || 0.045;
-  var m = flatPlane(w, d, 0xffffff, (x1 + x2) / 2, (z1 + z2) / 2);
-  m.position.y = 0.016;
-  return m;
-}
-
-function buildCourt3() {
+export function buildCourt3() {
   var g = new THREE.Group();
-  // 馆内地面 + 球场垫（真实单打线 13.40×5.18，双打外线 6.10）
-  var floor = new THREE.Mesh(new THREE.PlaneGeometry(60, 60), mat3(0x1d0f4a, 0.95));
-  floor.rotation.x = -Math.PI / 2;
-  floor.position.y = -0.09;
-  floor.receiveShadow = true;
-  // Baked light pools give the court a brighter centre without extra real-time lights.
-  function pool(mesh, edge) {
-    mesh.material = mesh.material.clone();
-    const map = canvasTex(256, 256, (ctx) => {
-      const fade = ctx.createRadialGradient(128, 128, 4, 128, 128, 166);
-      fade.addColorStop(0, "#ffffff");
-      fade.addColorStop(0.62, "#e5e8ee");
-      fade.addColorStop(1, edge);
-      ctx.fillStyle = fade;
-      ctx.fillRect(0, 0, 256, 256);
-    });
-    map.colorSpace = THREE.SRGBColorSpace;
-    mesh.material.map = map;
-  }
-  floor.scale.set(0.39, 0.49, 1);
-  pool(floor, "#3b506e");
-  g.add(floor);
-  var mat = box3(7.35, 0.09, 15.3, 0x0f9d68, 0, -0.045, 0, 0.85);
-  g.add(mat);
-  var matInner = flatPlane(6.7, 14.6, 0x12b578, 0, 0);
-  matInner.position.y = 0.006;
-  pool(matInner, "#b1c6c1");
-  g.add(matInner);
+  const surface = buildFloor(g);
   var S = COURT.singlesHalf,
     D = COURT.doublesHalf,
     L = COURT.halfLen,
@@ -154,30 +118,7 @@ function buildCourt3() {
   tape.scale.z = 0.55;
   tape.castShadow = true;
   g.add(tape);
-  const { standMesh, crowdMesh, signs } = buildArena(g);
-  // 裁判椅（网侧）
-  var chair = new THREE.Group();
-  chair.add(box3(0.7, 0.1, 0.7, 0x182a42, 0, 1.95, 0));
-  chair.add(box3(0.7, 0.85, 0.1, 0x182a42, -0.32, 2.4, 0));
-  [
-    [-0.3, -0.3],
-    [0.3, -0.3],
-    [-0.3, 0.3],
-    [0.3, 0.3],
-  ].forEach(function (p) {
-    chair.add(box3(0.08, 1.95, 0.08, 0x8a93b8, p[0], 0.98, p[1], 0.4));
-  });
-  for (const x of [-0.26, 0.26]) {
-    const rail = box3(0.035, 2.05, 0.035, 0x7992ae, x, 0.96, 0.76);
-    rail.rotation.x = -0.38;
-    chair.add(rail);
-  }
-  for (let i = 0; i < 6; i++)
-    chair.add(box3(0.54, 0.042, 0.06, 0xa4b8c9, 0, 0.21 + 0.29 * i, 1.06 - 0.116 * i));
-  chair.position.set(-4.35, 0, 0);
-  chair.rotation.y = Math.PI / 2;
-  g.add(chair);
-  view3.arena = { floor, mat, matInner, crowdMesh, standMesh, signs, chair };
+  view3.arena = { ...surface, ...buildArena(g) };
   // 落点标记环 + 光柱
   view3.landRing = new THREE.Mesh(
     new THREE.RingGeometry(0.3, 0.4, 40),
@@ -239,26 +180,3 @@ function buildCourt3() {
   g.add(view3.chargeRing);
   return g;
 }
-function drawScoreBoard3() {
-  var key = gameState.scoreYou + ":" + gameState.scoreCpu + ":" + gameState.rally;
-  if (key === view3.lastScoreDrawn || !view3.scoreCanvas) return;
-  view3.lastScoreDrawn = key;
-  var c = view3.scoreCanvas.getContext("2d"),
-    w = 512,
-    h = 192;
-  c.fillStyle = "#09182a";
-  c.fillRect(0, 0, w, h);
-  c.fillStyle = "#416477";
-  c.fillRect(16, 94, w - 32, 3);
-  c.font = "bold 54px Arial";
-  c.fillStyle = "#e4f8ff";
-  c.fillText("YOU", 26, 68);
-  c.fillText("CPU", 26, 165);
-  c.fillStyle = "#ffda72";
-  c.textAlign = "right";
-  c.fillText(gameState.scoreYou, 465, 68);
-  c.fillText(gameState.scoreCpu, 465, 165);
-  if (view3.scoreTex) view3.scoreTex.needsUpdate = true;
-}
-
-export { buildCourt3, drawScoreBoard3 };
