@@ -7637,6 +7637,7 @@ body:has(#battleMenu.viewing)
   view3.renderer3 = null;
   view3.scene3 = null;
   view3.camera3 = null;
+  view3.shuttleCue = null;
   view3.fxCanvas = null;
   view3.fxCtx = null;
   view3.starYou = null;
@@ -7735,27 +7736,77 @@ body:has(#battleMenu.viewing)
     }
     return Math.max(base, 360 * Math.atan(tangent) / Math.PI);
   }
-  let lastMode, followX, followZ, elevation;
+  let lastMode, lastScenario, followX, followZ, elevation, gazeYaw, lensScale = 1, lensOffset = 0;
+  function eyeGaze(x, y, z, heading, base) {
+    const shot = gameState.shot;
+    if (reducedMotion || !ball.visible || gameState.state !== "rally" || !shot?.path) {
+      return { pitch: base, yaw: 0 };
+    }
+    const lead = shot.hitter === "cpu" ? 0.065 : 0.035;
+    const next = trajectoryPoint(shot, shot.t + lead / shot.dur);
+    const forward = z - next.y, lateral = next.x - x;
+    const depth = Math.max(0.36, forward);
+    const vertical = Math.atan2(next.z - y, Math.hypot(depth, lateral)) * 180 / Math.PI;
+    const turn = Math.atan2(lateral, depth) - heading;
+    const ahead = 1 - sstep(0.05, 0.96, ball.y - player.y);
+    const target2 = clamp$1(vertical, -52, 77);
+    const pitch = target2 > base ? Math.max(base, target2 - 13) : Math.min(base, target2 + 10);
+    return {
+      pitch: base + (pitch - base) * ahead,
+      yaw: clamp$1(turn * 0.58, -0.46, 0.46) * ahead * sstep(0.2, 1.4, depth)
+    };
+  }
+  function followPitch(x, y, z, azimuth, base) {
+    const shot = gameState.shot;
+    if (reducedMotion || !ball.visible || gameState.state !== "rally" || !shot?.path) return base;
+    const next = trajectoryPoint(shot, shot.t + 0.105 / shot.dur);
+    const depth = (z - next.y) * Math.cos(azimuth) + (next.x - x) * Math.sin(azimuth);
+    const pitch = Math.atan2(next.z - y, Math.max(0.5, depth)) * 180 / Math.PI;
+    const delta = pitch - base;
+    return base + clamp$1((delta - clamp$1(delta, -11, 8)) * 0.53, -17, 16);
+  }
+  function trackCue(camera, first) {
+    view3.shuttleCue = null;
+    if (gameState.state !== "rally" || !ball.visible || gameState.shot?.hitter !== "cpu") return;
+    _pv ?? (_pv = new THREE.Vector3());
+    const v = _pv.set(ball.x, ball.z, ball.y).project(camera);
+    const dx = ball.x - player.x;
+    if (first && ball.y > player.y) {
+      view3.shuttleCue = { behind: true, dx: Math.abs(dx) < 0.18 ? 0 : Math.sign(dx), dy: 1 };
+      return;
+    }
+    const top = !view3.theme && Math.abs(v.x) < 0.5 ? 0.56 : 0.83;
+    if (Math.abs(v.x) <= 0.95 && v.y <= top && v.y >= -0.88 && Math.abs(v.z) <= 1) return;
+    if (Math.abs(v.z) > 1 || !Number.isFinite(v.x + v.y)) {
+      view3.shuttleCue = { behind: false, dx: Math.sign(dx), dy: Math.sign(camera.position.y - ball.z) };
+    } else {
+      const size = Math.max(Math.abs(v.x), Math.abs(v.y));
+      view3.shuttleCue = { behind: false, dx: v.x / size, dy: -v.y / size };
+    }
+  }
   function updateTrackingCamera(dt) {
     const mode = view3.followMode, camera = view3.camera3;
     const eye = mode === "first";
     const side2 = mode === "side";
-    const snap = lastMode !== mode || gameState.state !== "rally";
+    const snap = lastMode !== mode || lastScenario !== gameState.scenarioCount || gameState.state === "serveWait" || gameState.state === "menu";
+    lastScenario = gameState.scenarioCount;
     const blend = snap || eye || reducedMotion ? 1 : 1 - Math.exp(-dt * 12);
     followX = snap ? player.x : followX + (player.x - followX) * blend;
     followZ = snap ? player.y : followZ + (player.y - followZ) * blend;
     const rise = jumpHeightOf(player);
     const x = eye ? followX : side2 ? 1.28 + followX * 0.31 : followX * 0.9;
-    const z = followZ + (eye ? 0.13 : side2 ? 4.7 : 5.6);
+    const z = followZ + (eye ? 0.25 : side2 ? 4.7 : 5.6);
     const y = eye ? 1.68 + rise * 0.78 : side2 ? 2.22 : 3.1;
     const ax = eye ? -followX * 0.15 : side2 ? -0.15 : -followX * 0.45;
     const az = eye ? -4.7 : -2;
-    const azimuth = Math.atan2(ax - x, z - az);
+    let azimuth = Math.atan2(ax - x, z - az);
     const base = eye ? -18 : side2 ? -7.8 : -14.8;
-    const flying = gameState.state === "rally" && ball.visible;
-    const toBall = flying ? Math.atan2(ball.z - y, Math.max(eye ? 1.1 : 2, z - ball.y)) * 180 / Math.PI : base;
-    const lift = reducedMotion ? 0 : clamp$1(toBall - base - (eye ? 18 : 15), 0, eye ? 54 : 15);
-    elevation = snap ? base : elevation + (base + lift - elevation) * (1 - Math.exp(-dt * 9));
+    const gaze = eye ? eyeGaze(x, y, z, azimuth, base) : { pitch: followPitch(x, y, z, azimuth, base), yaw: 0 };
+    const damping = 1 - Math.exp(-dt * 12);
+    const maxPitchStep = dt * (eye ? 180 : 115);
+    elevation = snap ? gaze.pitch : elevation + clamp$1((gaze.pitch - elevation) * damping, -maxPitchStep, maxPitchStep);
+    gazeYaw = snap ? gaze.yaw : gazeYaw + (gaze.yaw - gazeYaw) * damping;
+    azimuth += gazeYaw;
     const pitch = elevation * Math.PI / 180;
     camera.position.set(x, y, z);
     camera.lookAt(x + Math.sin(azimuth), y + Math.tan(pitch), z - Math.cos(azimuth));
@@ -7763,12 +7814,19 @@ body:has(#battleMenu.viewing)
     camera.fov = (eye ? 78 : side2 ? 46 : 55) + clamp$1(1.45 - camera.aspect, 0, 0.8) * (eye ? 15 : 23);
     camera.updateProjectionMatrix();
     camera.updateMatrixWorld();
+    if (snap) {
+      lensScale = 1;
+      lensOffset = 0;
+    }
+    if (!eye && !reducedMotion) fitTrackedShuttle(camera, dt);
+    trackCue(camera, eye);
     lastMode = mode;
   }
   function updateCamera3(dt = 1 / 60) {
     if (!view3.camera3) return;
     if (view3.followMode) return updateTrackingCamera(dt);
     lastMode = null;
+    view3.shuttleCue = null;
     var c = camSetup();
     var pitch = c.pitch * Math.PI / 180;
     var yaw = (c.yaw || 0) * Math.PI / 180;
@@ -7800,11 +7858,42 @@ body:has(#battleMenu.viewing)
       frameHighShuttle(view3.camera3);
     }
     view3.camera3.projectionMatrixInverse.copy(view3.camera3.projectionMatrix).invert();
+    if (reducedMotion && view3.frameClears) trackCue(view3.camera3, false);
+  }
+  function fitTrackedShuttle(camera, dt) {
+    _pv ?? (_pv = new THREE.Vector3());
+    const v = _pv.set(ball.x, ball.z, ball.y).project(camera);
+    const active = ball.visible && gameState.state === "rally" && Math.abs(v.z) <= 1;
+    const top = view3.theme ? 0.77 : 0.54;
+    const bottom = -0.8;
+    let scale = 1, offset = 0;
+    const release = 1 - Math.exp(-dt * 9);
+    if (active) {
+      const sx = v.x, sy = v.y;
+      const feet = _pv.set(player.x, 0, player.y).project(camera).y;
+      const head = _pv.set(cpu.x, 1.8 + jumpHeightOf(cpu), cpu.y).project(camera).y;
+      const high = Math.max(sy, head, 0.48);
+      const low = Math.min(sy, feet, -0.6);
+      const span = Math.max((high - low) / (top - bottom), Math.abs(sx) / 0.9);
+      if (span > 0.93) scale = 1 / (span < 1.07 ? 1 + (span - 0.93) ** 2 / 0.28 : span);
+      scale = Math.min(scale, lensScale + (1 - lensScale) * release);
+      offset = clamp$1(lensOffset * (1 - release), high * scale - top, low * scale - bottom);
+    } else {
+      scale = lensScale + (1 - lensScale) * release;
+      offset = lensOffset * (1 - release);
+    }
+    lensScale = scale;
+    lensOffset = offset;
+    const m = camera.projectionMatrix.elements;
+    m[0] *= scale;
+    m[5] *= scale;
+    m[9] = offset;
+    camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert();
   }
   function frameHighShuttle(camera) {
     _pv ?? (_pv = new THREE.Vector3());
     const y = _pv.set(ball.x, ball.z, ball.y).project(camera).y;
-    const ceiling = view3.theme === "A" ? 0.78 : 0.6;
+    const ceiling = view3.theme === "A" ? 0.78 : 0.56;
     const excess = y - ceiling;
     if (excess <= -0.14) return;
     const ease = excess < 0.14 ? (excess + 0.14) ** 2 / 0.56 : excess;
@@ -10929,6 +11018,10 @@ body:has(#battleMenu.viewing)
   function drawFlight(c) {
     const shot = gameState.shot;
     if (!ball.visible || gameState.state !== "rally" || !shot?.path) return;
+    if (view3.shuttleCue) {
+      drawDirection(c, view3.shuttleCue);
+      return;
+    }
     const smash = shot.type === "smash";
     const color = smash ? "#ff823d" : "#71faff";
     const head = proj(ball.x, ball.y, ball.z);
@@ -10974,6 +11067,44 @@ body:has(#battleMenu.viewing)
     }
     c.restore();
   }
+  function drawDirection(c, { behind, dx, dy }) {
+    const w = view3.W, h = view3.H;
+    const small = h < 500;
+    const marginX = !view3.theme ? 0.2 : 0.1;
+    const x = behind ? w * (0.5 + dx * 0.12) : w * (0.5 + dx * (0.5 - marginX));
+    const y = behind ? h * 0.78 : h * (0.5 + dy * (!view3.theme ? 0.23 : 0.3));
+    const label = dx < 0 ? "左后方" : dx > 0 ? "右后方" : "正后方";
+    const color = behind ? "#ffdd77" : "#82ffe2";
+    c.save();
+    c.translate(x, y);
+    if (small) c.scale(0.88, 0.88);
+    c.fillStyle = "rgba(5,18,34,.94)";
+    c.strokeStyle = color;
+    c.lineWidth = 1.5;
+    c.beginPath();
+    const width = behind ? 90 : 30;
+    c.roundRect(-width / 2, -15, width, 30, 15);
+    c.fill();
+    c.stroke();
+    if (behind) {
+      c.font = "bold 14px system-ui";
+      c.fillStyle = color;
+      c.textAlign = "center";
+      c.textBaseline = "middle";
+      c.fillText(label, 10, 0);
+      c.translate(-26, 0);
+    }
+    c.rotate(Math.atan2(dy, dx));
+    c.fillStyle = color;
+    c.beginPath();
+    c.moveTo(8, 0);
+    c.lineTo(-6, -7);
+    c.lineTo(-3, 0);
+    c.lineTo(-6, 7);
+    c.closePath();
+    c.fill();
+    c.restore();
+  }
   function addFloat(x, y, z, text, color, size) {
     var p = proj(x, y, z);
     floats.push({ x: p.x, y: p.y, text, color, size: size || 28, life: 0, max: 1 });
@@ -11005,7 +11136,8 @@ body:has(#battleMenu.viewing)
         var wp = proj(player.x, player.y, 1.95);
         if (view3.followMode === "first") {
           wp.x = view3.W / 2;
-          wp.y = view3.H * 0.67;
+          const target2 = proj(ball.x, ball.y, ball.z);
+          wp.y = view3.H * (view3.shuttleCue?.behind || target2.y < view3.H * 0.55 ? 0.67 : 0.4);
         }
         const back30 = (shotInput.held26?.ctx || gameState.pendingHit?.ctx || contextOf(player)) === "back";
         const low30 = wc.z < (back30 ? 1.48 : 1.32);
@@ -11057,7 +11189,8 @@ body:has(#battleMenu.viewing)
     c.save();
     if (h && h.index === 2 && h.fixed == null && gameState.state === "rally") {
       const v = fill29(h), p = proj(player.x, player.y, 0);
-      const x = clamp$1(p.x, 35, view3.W - 35), y = clamp$1(p.y + 18, 12, view3.H - 12);
+      const eye = view3.followMode === "first";
+      const x = eye ? view3.W * 0.5 : clamp$1(p.x, 35, view3.W - 35), y = eye ? view3.H * 0.71 : clamp$1(p.y + 18, 12, view3.H - 12);
       c.lineCap = "round";
       c.lineWidth = 7;
       c.strokeStyle = "#21133cd0";
@@ -12417,6 +12550,7 @@ body:has(#battleMenu.viewing)
     if (id === "stance33")
       document.querySelectorAll("[data-drill]").forEach((b) => b.classList.remove("active"));
     clear26();
+    feedback26.textContent = "";
     gameState.scenario = id;
     gameState.scenarioCount++;
     gameState.serveInfo = null;
@@ -16840,6 +16974,7 @@ body:has(#battleMenu.viewing)
         input,
         gameState,
         view3,
+        updateCamera3,
         draw,
         animateStar3,
         planted374,

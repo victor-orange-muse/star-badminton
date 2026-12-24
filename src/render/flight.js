@@ -7,6 +7,10 @@ import { reducedMotion, view3 } from "./state.js";
 export function drawFlight(c) {
   const shot = gameState.shot;
   if (!ball.visible || gameState.state !== "rally" || !shot?.path) return;
+  if (view3.shuttleCue) {
+    drawDirection(c, view3.shuttleCue);
+    return;
+  }
   const smash = shot.type === "smash";
   const color = smash ? "#ff823d" : "#71faff";
   const head = proj(ball.x, ball.y, ball.z);
@@ -51,5 +55,47 @@ export function drawFlight(c) {
       c.stroke();
     }
   }
+  c.restore();
+}
+
+// Cue coordinates come from the current ball, never from the predicted landing.
+// Keep the central lane clear and leave room for the player's thumbs on mobile.
+function drawDirection(c, { behind, dx, dy }) {
+  const w = view3.W,
+    h = view3.H;
+  const small = h < 500;
+  const marginX = !view3.theme ? 0.2 : 0.1;
+  const x = behind ? w * (0.5 + dx * 0.12) : w * (0.5 + dx * (0.5 - marginX));
+  const y = behind ? h * 0.78 : h * (0.5 + dy * (!view3.theme ? 0.23 : 0.30));
+  const label = dx < 0 ? "左后方" : dx > 0 ? "右后方" : "正后方";
+  const color = behind ? "#ffdd77" : "#82ffe2";
+  c.save();
+  c.translate(x, y);
+  if (small) c.scale(0.88, 0.88);
+  c.fillStyle = "rgba(5,18,34,.94)";
+  c.strokeStyle = color;
+  c.lineWidth = 1.5;
+  c.beginPath();
+  const width = behind ? 90 : 30;
+  c.roundRect(-width / 2, -15, width, 30, 15);
+  c.fill();
+  c.stroke();
+  if (behind) {
+    c.font = "bold 14px system-ui";
+    c.fillStyle = color;
+    c.textAlign = "center";
+    c.textBaseline = "middle";
+    c.fillText(label, 10, 0);
+    c.translate(-26, 0);
+  }
+  c.rotate(Math.atan2(dy, dx));
+  c.fillStyle = color;
+  c.beginPath();
+  c.moveTo(8, 0);
+  c.lineTo(-6, -7);
+  c.lineTo(-3, 0);
+  c.lineTo(-6, 7);
+  c.closePath();
+  c.fill();
   c.restore();
 }

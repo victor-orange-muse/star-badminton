@@ -12,6 +12,7 @@ view3.H = 670;
 view3.renderer3 = null;
 view3.scene3 = null;
 view3.camera3 = null;
+view3.shuttleCue = null;
 view3.fxCanvas = null;
 view3.fxCtx = null;
 view3.starYou = null;
