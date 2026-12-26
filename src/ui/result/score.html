@@ -9,13 +9,15 @@
     <div id="overScore"><span>你</span><strong id="homeScore"></strong><i>:</i><strong id="awayScore"></strong><span>星云 AI<small id="resultDifficulty"></small></span></div>
     <div class="report-details">
       <div class="stat-lines" id="statLines"></div>
-      <div class="point-heading"><b>逐分回顾</b><span id="longest"></span></div>
-      <div id="pointStrip" aria-label="选择一分查看详情"></div>
-      <p id="overText" aria-live="polite"></p>
+      <section class="point-review" aria-label="逐分回顾">
+        <div class="point-heading"><b>逐分回顾</b><button id="bestSmash" type="button" hidden>精彩杀球</button><span id="longest"></span></div>
+        <div id="pointStrip" aria-label="选择一分查看详情"></div>
+        <p id="overText" aria-live="polite"></p>
+      </section>
     </div>
     <footer>
       <button id="lastReplay" type="button">▷ 末分慢放</button>
-      <button id="bestSmash" hidden>精彩杀球</button>
+      <button id="practicePoint" type="button" hidden></button>
       <button id="againBtn" type="button">再来一局</button>
     </footer>
     <button class="ghost-btn" id="adBtn" type="button">模拟广告复活（占位）</button>

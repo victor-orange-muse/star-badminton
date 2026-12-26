@@ -488,9 +488,32 @@ canvas { display: block; width: 100%; aspect-ratio: 4 / 5.15; touch-action: none
 #point37 footer span {
   font-size: 12px;
 }
-.report footer #bestSmash:not([hidden]) {
-  color: #ffd779;
-  padding: 4px;
+#point37 #practice37 {
+  background: #90f5dd;
+  border: 0;
+  border-radius: 12px;
+  color: #102834;
+  font-weight: 800;
+  font-size: 13px;
+  line-height: 1.25;
+  padding: 7px 12px;
+}
+#point37 #practice37 small {
+  display: block;
+  font-size: 10px;
+  font-weight: 650;
+}
+#point37.cinema #practice37 {
+  position: absolute;
+  z-index: 2;
+  left: max(var(--gap), env(safe-area-inset-left));
+  bottom: calc(63px + max(12px, env(safe-area-inset-bottom)));
+  box-shadow: 0 2px 12px #05122566;
+}
+@media (max-height: 480px) {
+  #point37.cinema #practice37 {
+    bottom: 58px;
+  }
 }
 
 #point37:not(.cinema) #jumpShot {
@@ -855,7 +878,7 @@ canvas { display: block; width: 100%; aspect-ratio: 4 / 5.15; touch-action: none
 }
 #pointStrip button {
   font: 750 12px system-ui;
-  flex: 1 0 26px;
+  flex: 1 0 calc((100% + 4px) / var(--columns, 7) - 4.1px);
   min-width: 0;
   min-height: 36px;
   border-radius: 7px;
@@ -877,7 +900,8 @@ canvas { display: block; width: 100%; aspect-ratio: 4 / 5.15; touch-action: none
   color: #e3ddfa;
 }
 .report footer button {
-  font-size: 15px;
+  font-size: clamp(12px, 3.4vw, 15px);
+  white-space: nowrap;
   font-weight: 800;
   background: #39315d;
   border-radius: 14px;
@@ -933,6 +957,62 @@ canvas { display: block; width: 100%; aspect-ratio: 4 / 5.15; touch-action: none
   #overText {
     margin-block: 8px;
   }
+}
+
+.report #bestSmash {
+  font-size: 12px;
+  font-weight: 700;
+  color: #ffe18a;
+  padding: 6px 9px;
+  border-radius: 8px;
+  background: #fdb32b18;
+}
+.report #practicePoint {
+  color: #96ffe6;
+  background: #143c45;
+  border: 1px solid #4ae3c559;
+  line-height: 1.2;
+}
+.report #practicePoint small {
+  display: block;
+  font-weight: 550;
+  font-size: 10px;
+  margin-bottom: 2px;
+}
+.report #lastReplay:disabled {
+  font-size: 12px;
+  color: #bfb3ce;
+}
+#pointStrip [aria-pressed="true"] {
+  background: #ffffff26;
+}
+@media (orientation: landscape) and (min-width: 550px) and (max-height: 620px) {
+  #overOverlay:not(.folded) .report {
+    width: min(100%, 804px);
+    padding: 10px clamp(14px, 3vw, 24px) 16px;
+    display: grid;
+    grid-template-columns: minmax(0, .96fr) minmax(0, 1.12fr);
+    grid-template-areas:
+      "bar bar"
+      "title points"
+      "score points"
+      "stats points"
+      "stats actions";
+    column-gap: clamp(16px, 4vw, 40px);
+    background: radial-gradient(ellipse at 18% 0, #493684, transparent 53%), #191535;
+  }
+  .report header { grid-area: bar; }
+  #overTitle { grid-area: title; }
+  #overScore { grid-area: score; margin: 0 0 6px; }
+  .report-details { display: contents; }
+  .report .stat-lines { grid-area: stats; padding-block: 6px; border-bottom: 0; }
+  .report .stat-lines > div { grid-template-columns: auto 1fr 92px 1fr auto; gap: 3px; font-size: 12px; }
+  .point-review { grid-area: points; align-self: center; }
+  .report .point-heading { margin: 2px 0 10px; }
+  .report footer { grid-area: actions; gap: 6px; align-self: center; }
+  .report footer button { font-size: clamp(12px, 1.9vw, 15px); }
+  #againBtn { flex: 1; }
+  #overText { min-height: 2.8em; }
 }
 
 /* Keep the court measurable while the full-screen lobby is open. */
@@ -1384,6 +1464,15 @@ body .wrap {
 .hud button:active,
 #resumeBattle:active {
   transform: translateY(2px);
+}
+/* Keep the completed match score off the practice court. */
+.hud.report-practice .side .pts {
+  display: none;
+}
+.hud.report-practice #courtHome {
+  background: #143c45;
+  border-color: #69dac4;
+  color: #96ffe6;
 }
 .hud .side {
   display: flex;
@@ -2889,6 +2978,8 @@ body:has(#battleMenu.viewing)
     <button data-practice="serve-short">短发接球<small>提前点按 X，试着把球挡回去</small></button>
   </section>
   <section id="lobbyHelp" hidden>
+    <h3>V38.7 · Preview 8</h3>
+    <p>赛后点选一分看慢放。出现「同类练习」时可直接练球，点左上角「战报」返回。</p>
     <p>单打对战，先得 7 分获胜。发球时选 Z 发长球，选 X 发短球。</p>
     <h3>手机操作</h3>
     <p>左手摇杆跑位，右手按住击球键滑动瞄准，松手出拍。轻点打快球，长按切换球路。原地按提速键起跳，跑动提速配合杀球可突击。</p>
@@ -2953,6 +3044,7 @@ body:has(#battleMenu.viewing)
 </article></dialog>
 
 <dialog id="point37" aria-label="上一分慢放"><header><strong>开发模式　/　上一分慢放</strong><button id="assist37" aria-pressed="true" title="显示或隐藏飞行拖尾">球迹开</button><button id="close37">返回</button></header>
+<button id="practice37" type="button" hidden></button>
 <div id="angles" role="group" aria-label="回放机位">
   <button data-angle="auto">导播<small id="onAir37"></small></button>
   <button data-angle="court">场边</button>
@@ -3009,13 +3101,15 @@ body:has(#battleMenu.viewing)
     <div id="overScore"><span>你</span><strong id="homeScore"></strong><i>:</i><strong id="awayScore"></strong><span>星云 AI<small id="resultDifficulty"></small></span></div>
     <div class="report-details">
       <div class="stat-lines" id="statLines"></div>
-      <div class="point-heading"><b>逐分回顾</b><span id="longest"></span></div>
-      <div id="pointStrip" aria-label="选择一分查看详情"></div>
-      <p id="overText" aria-live="polite"></p>
+      <section class="point-review" aria-label="逐分回顾">
+        <div class="point-heading"><b>逐分回顾</b><button id="bestSmash" type="button" hidden>精彩杀球</button><span id="longest"></span></div>
+        <div id="pointStrip" aria-label="选择一分查看详情"></div>
+        <p id="overText" aria-live="polite"></p>
+      </section>
     </div>
     <footer>
       <button id="lastReplay" type="button">▷ 末分慢放</button>
-      <button id="bestSmash" hidden>精彩杀球</button>
+      <button id="practicePoint" type="button" hidden></button>
       <button id="againBtn" type="button">再来一局</button>
     </footer>
     <button class="ghost-btn" id="adBtn" type="button">模拟广告复活（占位）</button>
@@ -12264,6 +12358,59 @@ body:has(#battleMenu.viewing)
       draw32();
     };
   }
+  const drills = {
+    "deep-clear": { label: "后场高远", hint: "退到底线附近，长按拉球回高远" },
+    "net-shot": { label: "网前小球", hint: "提前上网，长按吊球轻放网前" },
+    "short-high": { label: "高点击杀", hint: "抢到球下方，按住杀球蓄力，松手击球" },
+    "serve-short": { label: "接短发", hint: "提前上网，试着把短发球挡回去" },
+    "defense-block": { label: "接杀防守", hint: "看准来球，轻点挡网化解杀球" }
+  };
+  function relatedDrill(shots) {
+    const final = shots.at(-1);
+    if (final?.hitter === "you" && final.type === "smash") return "short-high";
+    const incoming = final?.hitter === "cpu" ? final : shots.at(-2);
+    if (incoming?.hitter !== "cpu") return null;
+    switch (incoming?.type) {
+      case "serveShort":
+        return "serve-short";
+      case "smash":
+        return "defense-block";
+      case "clear":
+      case "flatClear":
+      case "serveFlick":
+      case "lift":
+        return "deep-clear";
+      case "drop":
+      case "net":
+        return "net-shot";
+      default:
+        return null;
+    }
+  }
+  function createPointArchive(budget = 24 * 1024 * 1024) {
+    const points = [];
+    let bytes = 0;
+    return {
+      reset() {
+        points.length = 0;
+        bytes = 0;
+      },
+      get(index) {
+        return points[index];
+      },
+      add(clip, highlight) {
+        const size = clip ? clip.poses.reduce((sum, pose) => sum + pose.values.byteLength, 0) + clip.list.reduce((sum, shot) => sum + shot.frames.length * 128, 0) : 0;
+        points.push({ clip, size, drill: clip && relatedDrill(clip.list) });
+        bytes += size;
+        for (const point of points) {
+          if (bytes <= budget) break;
+          if (!point.clip || point.clip === clip || point.clip === highlight) continue;
+          bytes -= point.size;
+          point.clip = null;
+        }
+      }
+    };
+  }
   function landingView(clip) {
     const f = clip.list.at(-1).frames.at(-1);
     const side2 = Math.abs(Math.abs(f[6]) - COURT.singlesHalf);
@@ -14000,12 +14147,38 @@ body:has(#battleMenu.viewing)
   }
   const replay37 = (() => {
     let poses2 = [], recent, best, cuts, angle = "auto";
+    const archive = createPointArchive();
     const highlight = document.getElementById("bestSmash");
-    onMatchEvent("match:start", () => {
+    const replayButton = document.getElementById("lastReplay");
+    let selectedPoint = null;
+    function bindDrill(button, id) {
+      const drill = drills[id];
+      button.hidden = !drill;
+      button.dataset.drillTarget = drill ? id : "";
+      button.replaceChildren();
+      if (drill) {
+        const label = document.createElement("small");
+        label.textContent = "同类练习";
+        button.append(label, drill.label);
+      }
+    }
+    function selectPoint(index2) {
+      selectedPoint = index2;
+      const point = archive.get(index2);
+      replayButton.disabled = !point?.clip;
+      replayButton.textContent = point?.clip ? "第 " + (index2 + 1) + " 分慢放" : "慢放未保留";
+      replayButton.setAttribute("aria-label", "第 " + (index2 + 1) + " 分" + (point?.clip ? "慢放" : "慢放未保留"));
+      bindDrill(document.getElementById("practicePoint"), point?.drill);
+    }
+    function clearMatch() {
+      archive.reset();
+      selectedPoint = null;
+      replayButton.disabled = false;
       best = recent = last = null;
       highlight.hidden = true;
       reset();
-    });
+    }
+    onMatchEvent("match:start", clearMatch);
     let live = [], last, src, part, elapsed = 0;
     function reset() {
       poses2 = [];
@@ -14018,6 +14191,7 @@ body:has(#battleMenu.viewing)
       src = s;
       part = {
         hitter: feed ? null : s.hitter,
+        type: s.type,
         smash: s.type === "smash",
         netFault: s.fault === "net",
         speed: s.speedKmh,
@@ -14060,6 +14234,7 @@ body:has(#battleMenu.viewing)
           }
         }
       }
+      if (!gameState.scenario) archive.add(live.length ? last : null, best?.clip);
       reset();
     }
     const d = document.getElementById("point37"), get2 = (s) => d.querySelector(s), bar = get2("input"), toggle = get2("#toggle37"), assist = get2("#assist37"), nav = get2("nav"), lenses = get2("#lenses37"), more = get2("#more37"), onAir = get2("#onAir37"), buttons = [...d.querySelectorAll("[data-angle]")], labels = Object.fromEntries(buttons.map((button) => [button.dataset.angle, button.textContent])), ctx = get2("canvas").getContext("2d");
@@ -14233,8 +14408,9 @@ body:has(#battleMenu.viewing)
         paint(pos);
       }
     });
-    function openClip(clip, title, view, focus = clip?.list.at(-1)) {
+    function openClip(clip, title, view, focus = clip?.list.at(-1), drill = null) {
       last = clip;
+      bindDrill(get2("#practice37"), drill);
       cuts = reducedMotion ? [{ at: 0, angle: "rear" }] : clip ? replayCuts(clip, focus) : [];
       const start = view === "auto" ? Math.max(0, (focus?.start || 0) - 0.65) : 0;
       get2("strong").textContent = title;
@@ -14280,14 +14456,20 @@ body:has(#battleMenu.viewing)
       play();
     }
     document.getElementById("dev37").onclick = () => openClip(recent, "上一分复盘", "chart");
-    document.getElementById("lastReplay").onclick = () => openClip(recent, "末分慢放", "auto");
+    replayButton.onclick = () => {
+      if (selectedPoint === null) return openClip(recent, "末分慢放", "auto");
+      const point = archive.get(selectedPoint);
+      if (point?.clip)
+        openClip(point.clip, "第 " + (selectedPoint + 1) + " 分慢放", "auto", void 0, point.drill);
+    };
     highlight.onclick = () => {
       if (best)
         openClip(
           best.clip,
           "精彩杀球 · " + Math.round(best.speed) + " km/h",
           "auto",
-          best.shot
+          best.shot,
+          relatedDrill([best.shot])
         );
     };
     function watch(s, p) {
@@ -14307,6 +14489,8 @@ body:has(#battleMenu.viewing)
       sample,
       finish,
       watch,
+      selectPoint,
+      clearMatch,
       showing: () => d.open,
       capture() {
         if (src && gameState.state === "rally") recordPose(poses2, elapsed, elapsed - part.start < 0.12);
@@ -19145,6 +19329,7 @@ body:has(#battleMenu.viewing)
   }
   function returnHome() {
     leaveBattleScreen();
+    replay37.clearMatch();
     clearMovement();
     resetPositions();
     Object.assign(gameState, {
@@ -19200,24 +19385,91 @@ body:has(#battleMenu.viewing)
         window.scrollTo(0, 0);
       };
     }
+    function practice(id, hint) {
+      ensureAudio();
+      clearMovement();
+      gameState.paused = false;
+      setCamOpen(false);
+      document.querySelectorAll("[data-drill]").forEach((b) => b.classList.toggle("active", b.dataset.drill === id));
+      launchScenario(id);
+      get("feedback").textContent = hint;
+      get("numbers").textContent = "";
+      window.scrollTo(0, 0);
+    }
     for (const button of dialog.querySelectorAll("[data-practice]")) {
       button.onclick = () => {
-        const id = button.dataset.practice;
         dialog.close();
-        ensureAudio();
-        clearMovement();
-        gameState.paused = false;
-        setCamOpen(false);
-        document.querySelectorAll("[data-drill]").forEach((b) => b.classList.toggle("active", b.dataset.drill === id));
-        launchScenario(id);
+        practice(button.dataset.practice, button.querySelector("small").textContent);
         enterBattleScreen();
-        get("feedback").textContent = button.querySelector("small").textContent;
-        get("numbers").textContent = "";
-        window.scrollTo(0, 0);
       };
     }
+    const back = get("courtHome");
+    const report = get("overOverlay");
+    let completed = null;
+    function clearReturn() {
+      completed = null;
+      back.closest(".hud").classList.remove("report-practice");
+      back.textContent = "大厅";
+      back.removeAttribute("aria-label");
+    }
+    onMatchEvent("match:start", clearReturn);
+    for (const button of [get("practicePoint"), get("practice37")]) {
+      button.onclick = () => {
+        const id = button.dataset.drillTarget;
+        if (!drills[id] || report.hidden || gameState.state !== "over") return;
+        if (get("point37").open) get("point37").close();
+        const keys = [
+          "scoreYou",
+          "scoreCpu",
+          "server",
+          "rally",
+          "bestRally",
+          "lastShot",
+          "prevShot",
+          "lastPointReason",
+          "lastVerdict",
+          "lastReason",
+          "lastContact",
+          "lastServe",
+          "timeScale"
+        ];
+        completed = {
+          state: Object.fromEntries(keys.map((key2) => [key2, gameState[key2]])),
+          scroll: report.scrollTop
+        };
+        back.closest(".hud").classList.add("report-practice");
+        back.textContent = "战报";
+        back.setAttribute("aria-label", "返回本局战报");
+        practice(id, drills[id].hint);
+      };
+    }
+    function returnToReport() {
+      clearMovement();
+      replay37.reset();
+      resetPositions();
+      Object.assign(gameState, completed.state, {
+        state: "over",
+        stateTimer: 0,
+        scenario: null,
+        shot: null,
+        serveInfo: null,
+        pendingHit: null,
+        paused: false,
+        stepOnce: false
+      });
+      ball.visible = false;
+      get("tip34").hidden = true;
+      get("feedback").textContent = get("serveTip").textContent = "";
+      document.querySelectorAll("[data-drill].active").forEach((b) => b.classList.remove("active"));
+      updateHud();
+      report.hidden = false;
+      report.scrollTop = completed.scroll;
+      get("pointStrip").querySelector('[aria-pressed="true"]')?.focus({ preventScroll: true });
+      clearReturn();
+    }
     let resume = false;
-    get("courtHome").onclick = () => {
+    back.onclick = () => {
+      if (completed) return returnToReport();
       if (gameState.scenario || gameState.state === "over") return returnHome();
       clearMovement();
       resume = !gameState.paused;
@@ -19289,6 +19541,8 @@ body:has(#battleMenu.viewing)
     byId("longest").textContent = "最长回合 " + longest + " 拍";
     const strip = byId("pointStrip");
     strip.replaceChildren();
+    const columns = points.length > 7 ? Math.ceil(points.length / 2) : 7;
+    strip.style.setProperty("--columns", columns);
     const detail = byId("overText");
     detail.textContent = "本局暂无逐分记录";
     points.forEach(({ winner, you, cpu: cpu2, strokes, reason, lastShot }, i) => {
@@ -19301,6 +19555,7 @@ body:has(#battleMenu.viewing)
       button.onclick = () => {
         strip.querySelector('[aria-pressed="true"]')?.setAttribute("aria-pressed", "false");
         button.setAttribute("aria-pressed", "true");
+        replay37.selectPoint(i);
         detail.textContent = "第 " + (i + 1) + " 分　" + you + " : " + cpu2 + "　·　" + strokes + " 拍　·　" + reason + (lastShot ? "（" + lastShot + "）" : "");
       };
       strip.append(button);
