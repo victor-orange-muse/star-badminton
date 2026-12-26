@@ -52,10 +52,31 @@ export function chain383(shoulder, point, shaft, back, age) {
   return w > .01 ? elbow.normalize() : null;
 }
 
+function aim384(type, lane, depth) {
+  const rise = {smash:-.26, netKill:-.36, clear:.42, lift:.52, net:.29, drop:-.06};
+  return V(clamp(lane / Math.max(1,depth),-.68,.68),rise[type] ?? .09,1).normalize();
+}
+
+// Use the elbow's spare reach to turn the shaft across a low incoming ball.
+// Project onto the reachable cone instead of twisting a forward-pointing rod.
+export function lowAxis384(axis,dir,d,type,lane,depth,weight) {
+  if (d < .09 || d >= 1.27) return;
+  const aim = aim384(type,lane,depth);
+  const target = dir.clone().addScaledVector(aim,-dir.dot(aim));
+  if (target.lengthSq()<.006) target.set(dir.x<0 ? -1 : 1,-.26,0);
+  target.normalize();
+  const cos = clamp((d*d+.6**2-.665**2)/(1.2*d),-1,1);
+  if (target.dot(dir)<cos) {
+    target.addScaledVector(dir,-target.dot(dir)).normalize()
+      .multiplyScalar(Math.sqrt(1-cos*cos)).addScaledVector(dir,cos);
+  }
+  axis.lerp(target,weight).normalize();
+}
+
 // Shoulder-local hand and racket are retargeted together. The target is an
 // already adjudicated contact, never an input to the gameplay reach test.
 export function stroke383({hand, sh, pole, racket, stored, ready, guard, release, back,
-  follow, age, high, strike, axis, hit, type, lunge, lane, depth}) {
+  follow, age, high, strike, axis, hit, type, lunge, lane, depth, attackLoad=0, slice=false, shortLoad=0}) {
   const q = racket.quaternion;
   const neutral = frame383(V(-.24,.62,.74),V(-1,0,0),-78*rad);
   // In a singles guard the backhand bevel presents the strings towards
@@ -75,36 +96,50 @@ export function stroke383({hand, sh, pole, racket, stored, ready, guard, release
       pole.lerp(arm.pole,load);
       q.slerp(orient,load);
       // Raise the elbow during the approach. No forward stroke on a missed ball.
-      const prep = sample383(smash, -260 + 55*stored.raise);
-      // Hold an upright V grip. The racket drops behind the forearm only
-      // once a stroke is committed, not throughout the rear-court wait.
-      const draw = V(-.32,.87,-.37).normalize();
-      prep.q = frame383(draw,V(-1,0,0),-78*rad);
-      prep.hand.set(-.24,.235,-.25);
-      prep.pole.set(-.76,-.22,-.64);
+      const draw = V(-.19,.94,-.28).normalize();
+      const face = draw.clone().cross(V(.16,.07,1));
       const w = load * stored.raise;
-      hand.lerp(sh.clone().add(prep.hand),w);
-      pole.lerp(prep.pole,w);
-      q.slerp(prep.q,w);
+      hand.lerp(sh.clone().add(V(-.24,.235,-.25)),w);
+      pole.lerp(V(-.76,-.22,-.64),w);
+      q.slerp(frame383(draw,face,0),w);
+      // Elbow leads a cocked forearm. Hold the head outside and behind
+      // the shoulder until the late release, never sweep on a missed feed.
+      const lag = attackLoad*(1-back);
+      hand.lerp(sh.clone().add(V(-.32,.35,-.19)),lag);
+      pole.lerp(V(-.83,.46,.44),lag);
+      const trail = V(-.43,-.43,-.8).normalize();
+      q.slerp(frame383(trail,V(-1,0,0),-.47),lag);
+      twist = -.44*lag;
     }
     if (back || release) {
-      const pose = sample383(back ? backhand : smash, lerp(-130,-20,release));
+      const pose = sample383(back ? backhand : smash, lerp(-130,-14,release));
+      // Keep the shaft behind while the upper arm advances. Release
+      // is driven by the buffered input, never by an unplayed high feed.
       const weight = Math.max(back,release);
       hand.lerp(sh.clone().add(pose.hand),weight);
       pole.lerp(pose.pole,weight);
-      q.slerp(pose.q,weight);
+      q.slerp(pose.q,back ? weight : weight*weight);
       twist = pose.twist * weight;
     }
   }
   // A short block has almost no follow-through. Keep the strings across the
   // path without forcing the longer overhead stroke onto low defensive balls.
-  const across = axis.clone().cross(V(0,.21,1));
+  const aim = aim384(type,lane,depth);
+  const across = axis.clone().cross(aim);
   const contact = frame383(axis, across.lengthSq() > .01 ? across : V(-1,0,0), 0);
   if (strike > 0) {
     const w = follow ? follow * (1-sstep(.08,.25,age)) : strike*(1-ready);
-    const carry = follow ? sstep(0,.09,age)*(1-.6*lunge) : 0;
+    const compact = type==="net" ? .24 : type==="push" ? .52 : type==="lift" ? 1 : .43;
+    const carry = follow ? sstep(0,.085,age)*(1-.45*lunge)*compact : 0;
     hand.lerp(hit.clone().add(V(0,.07,.1).multiplyScalar(carry)),w);
+    // Short strokes still have a late release. The frame at age zero is
+    // always square. Push and net blocks use only a small fraction of a lift.
+    const flick = follow ? carry : -shortLoad*.62;
+    const hinge = axis.clone().cross(aim);
+    if (hinge.lengthSq()>.001)
+      contact.premultiply(Q().setFromAxisAngle(hinge.normalize(),flick*.48));
     q.slerp(contact,w);
+    twist += flick*.38;
     pole.lerp(V(back ? -.35 : -.72,-.65,-.42),w);
   }
   if (follow && high > 0) {
@@ -119,11 +154,9 @@ export function stroke383({hand, sh, pole, racket, stored, ready, guard, release
     frame.q.premultiply(Q().slerp(delta,adapt));
     // Square the string plane at impact by rolling about the shaft. The
     // outgoing direction belongs to the completed shot, not a prediction.
-    const aim = V(clamp(lane / Math.max(1,depth),-.68,.68),
-      type === "smash" ? -.26 : type === "clear" ? .42 : .09,1);
     const lateral = axis.clone().cross(aim);
     if (lateral.lengthSq()>.01) {
-      const square = frame383(axis,lateral,0);
+      const square = frame383(axis,lateral,slice ? .36 : 0);
       frame.q.slerp(square,1-sstep(0,.031,age));
     }
     frame.hand.add(sh).addScaledVector(hit.clone().sub(sh).sub(ref.hand),adapt);
@@ -147,11 +180,11 @@ export function stroke383({hand, sh, pole, racket, stored, ready, guard, release
 // An offset palm connects the arm to the handle. Limit the angle of the
 // shaft relative to the forearm, not world vertical. This is an animation
 // envelope, not a clinical wrist angle. Preserve the authored axial roll.
-export function wrist383(limb, racket, elbow, grip, free, guard) {
+export function wrist383(limb, racket, elbow, grip, free, guard, load=0) {
   const fore = grip.clone().sub(elbow).normalize();
   const rod = up().applyQuaternion(racket.quaternion);
   const angle = fore.angleTo(rod);
-  const limit = lerp(68,82,guard)*rad;
+  const limit = lerp(68,82,guard)*rad + load*12*rad;
   if (angle > limit && free > 0) {
     const correction = Q().setFromUnitVectors(rod,fore);
     racket.quaternion.premultiply(Q().slerp(correction,free*(angle-limit)/angle));

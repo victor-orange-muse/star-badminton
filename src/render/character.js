@@ -1,4 +1,4 @@
-import { stroke383, wrist383, chain383 } from "./swing383.js";
+import { lowAxis384, stroke383, wrist383, chain383 } from "./swing383.js";
 import { ready38 } from "./ready38.js";
 import { attachStudio, dressFoot, motion38 } from "./studio38.js";
 import { gait38, placeFoot38 } from "./footwork38.js";
@@ -247,6 +247,12 @@ function animateStar3(m, a, me, dt) {
   const hipAngle = motion38.pose === "auto" ? sideAngle * lerp(.55,.79,full) : .79*sideAngle;
   const backPrep = studio && prep?.hand === "反手" ? sstep(.24,.06,left) : 0;
   const releaseWeight = studio ? releaseIntent : 0;
+  const jumpPhase = a.jumpT >= 0 ? clamp(a.jumpT/Math.max(.1,a.jumpLock?.dur || a.jumpDur || .45),0,1) : 0;
+  // A raised elbow can preload the racket. Only an actual strike releases
+  // the head through the shuttle. Keep the waiting pose stable on a pass.
+  const attackLoad = studio && reading && ready && Number.isFinite(left)
+    ? ready * Math.max(air*sstep(.04,.31,jumpPhase),
+        (queued || a.charging || !me) ? sstep(.26,.065,left)*sstep(1.85,.9,span372) : 0) : 0;
   const raised = ready ? sstep(.68,.33,left) * sstep(.085,.36,elapsed) : 0;
   const stored = studio && ready > 0 ? ready38(motion38.pose,timeToTurn,ready,
     -sideAngle*(1-.76*releaseWeight),raised) : null;
@@ -285,14 +291,14 @@ function animateStar3(m, a, me, dt) {
   const backStroke = follow && a.stroke30 === "反手";
   const backBlend = backStroke ? follow * (1-sstep(.09,.28,age)) : backPrep;
   const torsoTurn = stored ? lerp(baseYaw,stored.yaw,ready) : baseYaw+.32*wind;
-  const unwind = stored ? .21*sstep(.21,.03,left) : 0;
+  const unwind = stored ? .21*sstep(.21,.03,left) + .30*attackLoad : 0;
   const hipTurn = stored ? lerp(baseYaw,-hipAngle*(1-unwind)*(1-.91*releaseWeight),ready) : baseYaw;
   let yaw = studio ? lerp(hipTurn,1.52,backBlend) : baseYaw;
-  let chestYaw = studio ? lerp(torsoTurn,1.87,backBlend) : baseYaw+.32*wind;
+  let chestYaw = studio ? lerp(torsoTurn + .32*attackLoad*(1-releaseWeight),1.87,backBlend) : baseYaw+.32*wind;
   // Keep the previously planted hip angle across the change of shot. A late
   // press may accelerate the arm immediately but cannot teleport the feet.
   if (studio && rally && !follow) {
-    m.lastCoil = { yaw, chestYaw, time:gameState.timeNow, mirror };
+    m.lastCoil = { yaw, chestYaw, time:gameState.timeNow, mirror, attackLoad };
   } else if (studio && follow && m.lastCoil?.mirror === mirror && high > .35) {
     const gap = a.strikeTime30 - m.lastCoil.time;
     if (gap > 0 && gap < .09 && !backStroke) {
@@ -315,13 +321,14 @@ function animateStar3(m, a, me, dt) {
   // Preload before the opponent strikes. The bounce never changes physical jump height.
   const preload = studio && !receiving && gameState.state === "rally" && left > 0.13 && left < 0.25
     ? Math.sin(Math.PI * (left - 0.13) / 0.12) * (1 - run) : 0;
-  const pushOff = studio && ready && Number.isFinite(left) ? ready*(1-air)*sstep(.68,.53,left)*(1-sstep(.51,.34,left)) : 0;
+  const pushOff = studio && ready && Number.isFinite(left)
+    ? ready*(1-air)*sstep(.68,.53,left)*(1-sstep(.51,.34,left)) : 0;
   const sink = .064*pushOff +
     0.105 * (studio ? guardWeight : threat) + 0.09 * (a.crouch || 0) + 0.06 * land + 0.07 * (a.landSquashT > 0 ? 1 : 0) + (receive ? 0.085 : 0);
   m.bodyG.position.y = jump + (studio ? 0.048 * split + gait.lift : 0.044 * split);
   m.bodyG.scale.set(mirror * scale, scale, scale);
   m.blob.material.opacity = 0.34 - 0.16 * air;
-  const h =
+  let h =
     0.87 - (studio ? 0.037 * run + gait.dip + 0.056 * preload + 0.031 * guardWeight : 0) +
     0.012 * Math.cos(gameState.timeNow * 3) -
     0.22 * lunge -
@@ -329,6 +336,14 @@ function animateStar3(m, a, me, dt) {
     sink -
     0.04 * run +
     0.055 * high;
+  if (studio && !diveMix) {
+    // During a lunge the reaching shoe plants before the deepest knee bend.
+    // Let the centre of mass travel over that foot, then push off to recover.
+    const absorb = follow ? sstep(0,.067,age)*(1-sstep(.085,.24,age)) : 0;
+    h += .045*lunge*(1-1.75*absorb);
+    h -= .06*ready*sstep(.015,.09,jumpPhase)*(1-sstep(.09,.25,jumpPhase));
+    h += .044*air*(1-sstep(.49,.82,jumpPhase));
+  }
   const pelvis = V(0, lerp(h, 0.205, diveMix), 0).addScaledVector(forward, 0.37 * stride + 0.17 * diveMix);
   const tilt = clamp(0.12 + 0.76 * lunge * low + 0.22 * lunge + 0.34 * diveMix, 0, 1.42);
   const shoulder = pelvis
@@ -342,12 +357,20 @@ function animateStar3(m, a, me, dt) {
     )
     .addScaledVector(studio && (!target || stored) ? V(0, 0, 1) : forward, 0.49 * Math.sin(tilt));
   if (studio) {
-    // Extension in the air, then trunk flexion and recovery. Preserve spine length.
-    const arch = ready*(.09 + .22*air)*(1-releaseWeight)
-      + (backStroke ? 0 : air*high*.11*(1-sstep(0,.052,age)));
-    const fold = overhead*follow*sstep(0,.11,age)*(1-sstep(.12,.29,age));
-    shoulder.z += .115*guardWeight + .15*fold - arch - .06*raised;
-    shoulder.x += .095*fastHead*ready + .12*high*ux;
+    // Loading opens the chest while the hips move forward. The shoulders
+    // pass the pelvis during follow-through, before the legs absorb landing.
+    const loaded = follow && m.lastCoil && a.strikeTime30 >= m.lastCoil.time && a.strikeTime30-m.lastCoil.time < .10
+      ? m.lastCoil.attackLoad : attackLoad;
+    const extendAir = air*sstep(.05,.31,jumpPhase)*(1-sstep(.46,.88,jumpPhase));
+    const arch = (1-backBlend) * (follow
+      ? (.11*air + .055*loaded)*high*(1-sstep(0,.07,age))
+      : ready*(.09+.22*extendAir+.075*attackLoad)*(1-.60*releaseWeight));
+    const fold = overhead*sstep(0,.105,age)*(1-sstep(.115,.27,age));
+    const crush = fold*(.135 + .135*air);
+    shoulder.z += .115*guardWeight + crush - arch - .045*raised;
+    shoulder.x += .095*fastHead*ready + .12*high*ux + .07*fold;
+    shoulder.y -= .13*fold;
+    pelvis.z += .09*arch - .035*fold;
     shoulder.sub(pelvis).setLength(.50).add(pelvis);
     // If the point lies outside arm + shaft reach, drive the sternum
     // towards it before solving the elbow. Keep the planted feet and root.
@@ -376,9 +399,10 @@ function animateStar3(m, a, me, dt) {
     .clone()
     .add(V(0, (studio ? 0.183 : 0.215) - 0.095 * lunge, 0.047))
     .addScaledVector(forward, 0.11 * lunge);
+  if (studio) chin.z += .11*(shoulder.z-pelvis.z);
   link(m.neck, shoulder, chin);
   m.head.position.copy(chin);
-  m.head.rotation.set(-0.33 * high + 0.22 * low, (studio ? yaw * 0.29 : yaw) + 0.38 * turn + 0.22 * side * mix, 0);
+  m.head.rotation.set(-0.33 * high + 0.22 * low - (studio ? .30*ready : 0), (studio ? yaw * 0.29 : yaw) + 0.38 * turn + 0.22 * side * mix, 0);
   for (const l of m.limbs) {
     const s = l.side,
       r = s < 0,
@@ -414,7 +438,10 @@ function animateStar3(m, a, me, dt) {
       const stance = hipAxis.clone().multiplyScalar(s*width);
       const depth = -.055 + air * lerp(.10,-.17,follow ? sstep(0,.125,age) : 0);
       stance.addScaledVector(V(Math.sin(yaw),0,Math.cos(yaw)),s*depth);
-      stance.y = .078 + air * (.155 + .075*s*(1-2*follow));
+      const tuck = sstep(0,.23,jumpPhase)*(1-sstep(.38,.78,jumpPhase));
+      const exchange = follow ? sstep(0,.135,age) : 0;
+      stance.z -= .18*tuck*air;
+      stance.y = .078 + air * (.076 + .16*tuck + .058*s*(1-2*exchange));
       foot.lerp(stance,turnWeight);
       foot.x += .10*s*Math.max(0,guardWeight-threat);
     }
@@ -436,11 +463,17 @@ function animateStar3(m, a, me, dt) {
       ).clampLength(0, 0.24);
       plant.addScaledVector(delta, 1 - sstep(0.05, 0.19, age));
     }
-    foot.lerp(plant, lunge);
+    // Reach on the lead heel, trail on the forefoot. Don't lift the entire
+    // player for a short adjustment or send both feet into the lunge at once.
+    const footReach = studio && !diveMix ? (lead ? 1-(1-lunge)**1.45 : lunge*lunge) : lunge;
+    foot.lerp(plant, footReach);
     if (follow && brace) {
       // Pin shoes to court coordinates. Unload the back foot first, lift to recover.
-      const b = brace,
-        off = sstep(b.hold + (lead ? 0.032 : 0), poseEnd - (lead ? 0 : 0.03), age);
+      const b = brace;
+      const swap = lerp(b.hold,poseEnd,.44);
+      const off = studio && !diveMix
+        ? sstep(lead ? swap : b.hold,lead ? poseEnd : swap,age)
+        : sstep(b.hold + (lead ? .032 : 0),poseEnd - (lead ? 0 : .03),age);
       if (m.anchor374 !== a.impact37) {
         m.anchor374 = a.impact37;
         m.plants374 = [];
@@ -449,7 +482,8 @@ function animateStar3(m, a, me, dt) {
         m.plants374[+r] = V(a.x + foot.x * sign * mirror * scale, 0.078, a.y + foot.z * sign * scale);
       const q = m.plants374[+r];
       foot.lerp(V(((q.x - a.x) * sign * mirror) / scale, q.y, ((q.z - a.y) * sign) / scale), 1 - off);
-      foot.y += Math.sin(off * Math.PI) * (lead ? 0.103 : 0.071);
+      const hop = studio && !diveMix ? (lead ? .052 : .023) : (lead ? .103 : .071);
+      foot.y += Math.sin(off*Math.PI)*hop;
     }
     const shoeYaw = yaw + (lead ? 0 : 0.56 * lunge);
     const ankle = studio ? placeFoot38(gait, foot, s, shoeYaw, run, threat, lead, lunge, air) : null;
@@ -535,6 +569,11 @@ function animateStar3(m, a, me, dt) {
         .normalize();
       const elbowGuide = studio && follow && at.y > 1.56
         ? chain383(sh,at,axis,backStroke,age) : null;
+      const lane = shot && !receiving ? mirror*sign*((shot.toX ?? at.x)-(shot.fromX ?? at.x)) : 0;
+      const depth = Math.abs((shot?.toY ?? 0)-(shot?.fromY ?? 0));
+      const type = follow && !receiving ? shot?.type ?? a.swingKind : a.swingKind;
+      if (studio && follow && at.y < 1.95)
+        lowAxis384(axis,dir,dist,type,lane,depth,sstep(1.95,1.56,at.y));
       const hit = at.clone().addScaledVector(axis, -0.6);
       // Separate hip recovery, arm braking and fast forearm roll. Mirror the
       // release on backhands without reversing the actual contact solution.
@@ -543,9 +582,8 @@ function animateStar3(m, a, me, dt) {
       if (studio) {
         foreRoll = stroke383({hand,sh,pole,racket:m.racket,stored,ready,guard:guardWeight,
           release:releaseWeight,back:backStroke ? 1 : backPrep,follow,age,
-          high:sstep(1.54,2.07,at.y),strike,axis,hit,type:a.swingKind,lunge,
-          lane:shot && !receiving ? mirror*sign*((shot.toX ?? at.x)-(shot.fromX ?? at.x)) : 0,
-          depth:Math.abs((shot?.toY ?? 0)-(shot?.fromY ?? 0))});
+          high:sstep(1.54,2.07,at.y),strike,axis,hit,type,lunge,lane,depth,
+          attackLoad, slice:!!a.slice38, shortLoad:queued && !ready ? sstep(.16,.04,left) : 0});
         if (elbowGuide) pole.lerp(elbowGuide,1-sstep(.006,.085,age));
 
       } else {
@@ -571,7 +609,8 @@ function animateStar3(m, a, me, dt) {
       if (stored) {
         hand.lerp(sh.clone().add(arm.offset),stored.weight);
         pole.lerp(arm.pole,stored.weight);
-        hand.lerp(sh.clone().add(V(.09,.33,.35)),raised*ready);
+        hand.lerp(sh.clone().add(V(.16,.40,.37)),raised*ready);
+        hand.lerp(sh.clone().add(V(.32,.015,.26)),attackLoad);
       }
       if (studio) {
         hand.lerp(sh.clone().add(V(.04,-.27,.21)),follow*high);
@@ -588,7 +627,7 @@ function animateStar3(m, a, me, dt) {
     link(l.upper, sh, elbow);
     link(l.sleeve, sh, sh.clone().lerp(elbow, 0.53));
     const wrist = studio && r
-      ? wrist383(l, m.racket, elbow, hand, follow ? sstep(0,.042,age) : 1, guardWeight)
+      ? wrist383(l, m.racket, elbow, hand, follow ? sstep(0,.042,age) : 1, guardWeight,attackLoad)
       : hand;
     link(l.fore, elbow, wrist);
     link(l.wrist, elbow.clone().lerp(wrist, .72), elbow.clone().lerp(wrist,.94));

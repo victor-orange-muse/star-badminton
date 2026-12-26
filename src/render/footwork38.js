@@ -24,12 +24,14 @@ export function gait38(m, a, time, state, run, sign, mirror, scale, airborne, lu
         g.facing = Math.abs(dx) > Math.abs(dz) ? Math.sign(dx) : -Math.sign(dz);
         g.phase = 0;
       }
-      const stride = lerp(0.36, 1.04, sstep(0.25, 6.8, travel / dt));
-      // Chassé: the trailing foot gathers over a shorter distance than the lead step.
-      const lateral = sstep(0.38, 0.9, Math.abs(g.dx));
-      const odd = Math.floor(g.phase) % 2;
-      const length = stride * lerp(odd ? 1 : 0.78, odd ? 0.59 : 0.88, lateral);
-      g.phase += travel / length;
+      // A chassé opens with the outside foot, then gathers with the other.
+      // A small adjustment does not start an entire running cycle.
+      const speed = travel/dt;
+      const stride = lerp(.34,1.04,sstep(.25,5.9,speed));
+      const gather = Math.floor(g.phase)%2;
+      const length = stride * (gather ? .81 : 1.08);
+      g.phase += Math.min(travel/length, dt*6.15);
+      g.speed = speed;
     }
     g.motion = airborne ? 0 : clamp(g.motion + dt * (running ? 14 : -9), 0, 1);
     g.x = a.x;
@@ -38,11 +40,11 @@ export function gait38(m, a, time, state, run, sign, mirror, scale, airborne, lu
   }
   const u = g.phase % 1;
   const weight = g.motion * (1 - lunge) * (airborne ? 0 : 1);
-  // Compress under load, extend through the ankle, float briefly between contacts.
-  const load = Math.sin(Math.PI * clamp(u / 0.68, 0, 1));
-  const float = Math.sin(Math.PI * clamp((u - 0.68) / 0.32, 0, 1));
-  const lift = (0.021 + 0.019 * run) * weight * float;
-  return { g, weight, lift, dip: weight * (0.045 * load - 0.017 * float),
+  // Knees absorb loading. Only an explicit jump or a split step lifts both feet.
+  const target = weight * (.013 + .012 * Math.sin(Math.PI*u)**2);
+  g.flex ??= 0;
+  if (dt > 0) g.flex += (target-g.flex)*(1-Math.exp(-dt/.064));
+  return { g, weight, lift: 0, dip: g.flex,
     free: airborne || lunge > 0.3 || split > 0.01, scale, sign, mirror };
 }
 
@@ -52,12 +54,13 @@ export function placeFoot38(ctx, foot, side, yaw, speed, threat, lead, lunge, ai
   const { g, weight, sign, mirror, scale, free } = ctx;
   const sx = sign * mirror * scale, sz = sign * scale;
   const phase = (g.phase + (side === g.facing ? 1 : 0)) % 2;
-  const support = phase < 0.68;
-  const swing = clamp((phase - 0.68) / 1.32, 0, 1);
-  const push = sstep(0.28, 0.68, phase);
+  const support = phase < 1;
+  const swing = clamp(phase-1,0,1);
+  const push = sstep(.30,.97,phase);
+  const gather = side !== g.facing;
   const toeYaw = yaw + side * (0.15 + 0.12 * threat) * (1 - lunge);
-  let pitch = lerp(0.19 - 0.09 * threat, support ? 0.095 + 0.39 * push :
-    lerp(0.48, 0.095, sstep(0, 0.92, swing)), weight);
+  let pitch = lerp(0.19 - 0.09 * threat, support ? 0.065 + 0.31 * push :
+    lerp(.375, .065, sstep(0, .94, swing)), weight);
   pitch = lerp(pitch, lead ? -0.065 : 0.47, lunge);
   pitch = lerp(pitch, 0.34, air);
   const id = side < 0 ? 0 : 1;
@@ -74,28 +77,53 @@ export function placeFoot38(ctx, foot, side, yaw, speed, threat, lead, lunge, ai
     const dist = Math.hypot(tx - f.x, tz - f.z) / scale;
     if (weight > 0.04) {
       f.settle = null;
-      if (support && dist < 0.57) {
+      if (support && dist < .64) {
         f.contact = true;
         f.height = 0;
         f.start = null;
       } else {
-        if (!f.start) f.start = { x: f.x, z: f.z, yaw: f.yaw };
-        // Predict only the next footprint from current body velocity.
-        const travel = (0.23 + 0.10 * speed) * weight;
-        const outside = side * ctx.dirX > 0;
-        const endX = tx + (outside ? travel : travel * 0.46) * ctx.dirX * sx;
-        const endZ = tz + travel * ctx.dirZ * sz;
-        const u = support ? 0.36 : sstep(0, 1, swing);
-        f.x = lerp(f.start.x, endX, u);
-        f.z = lerp(f.start.z, endZ, u);
-        f.yaw = lerp(f.start.yaw, toeYaw, u);
-        f.height = (0.075 + 0.09 * speed) * Math.sin(Math.PI * swing) * weight;
+        // Move low across the floor. The back foot only closes part of
+        // the gap. Keep the predicted touchdown fixed at take-off unless
+        // the player changes direction or the target leaves leg reach.
+        const lateral = Math.abs(ctx.dirX);
+        const stride = Math.min(.39, (g.speed || 0)*.069)*weight;
+        const close = gather ? lerp(.8,.44,lateral) : .91;
+        const ex = tx + stride*close*ctx.dirX*sx;
+        const ez = tz + stride*close*ctx.dirZ*sz;
+        if (!f.start) {
+          const ahead = Math.min(.56,(g.speed || 0)*.13)*(1-swing);
+          f.start = {x:f.x,z:f.z,yaw:f.yaw,
+            endX:ex+ahead*ctx.dirX*sx, endZ:ez+ahead*ctx.dirZ*sz};
+        }
+        const k = f.start;
+        const u = sstep(0,1,swing);
+        const adjust = sstep(.57,1,swing);
+        const x = lerp(k.x,lerp(k.endX,ex,adjust),u);
+        const z = lerp(k.z,lerp(k.endZ,ez,adjust),u);
+        const limit = dt*scale*(gather ? 11 : 14);
+        const alpha = Math.min(1,limit/Math.max(.001, Math.hypot(x-f.x,z-f.z)));
+        if (!support) {
+          f.x = lerp(f.x,x,alpha);
+          f.z = lerp(f.z,z,alpha);
+          f.yaw = lerp(k.yaw,toeYaw,u);
+        } else {
+          // A hard turn can exhaust reach before the next step. Release
+          // the old anchor progressively rather than snapping to mid-stride.
+          f.x = lerp(f.x,tx,1-Math.exp(-dt/.085));
+          f.z = lerp(f.z,tz,1-Math.exp(-dt/.085));
+          f.start = null;
+        }
+        const height = gather ? .023 : .036 + .019*speed;
+        f.height = height*Math.sin(Math.PI*swing)**2*weight;
         f.contact = false;
       }
     } else {
-      // At rest gather the trailing foot with a small hop, rather than dragging both.
+      // At rest gather the trailing foot with a low draw, rather than dragging both.
       f.start = null;
-      if (!f.settle && (dist > 0.065 || Math.abs(f.yaw - toeYaw) > 0.26 || f.height > 0)) {
+      // On braking, one foot absorbs the stop while the other comes in.
+      const partner = g.feet[1-id];
+      const canStep = !partner?.settle || partner.settle.t > .93;
+      if (canStep && !f.settle && (dist > 0.065 || Math.abs(f.yaw - toeYaw) > 0.26 || f.height > 0)) {
         f.settle = { x: f.x, z: f.z, yaw: f.yaw, height: f.height, t: 0, tx, tz, toeYaw };
       }
       const k = f.settle;
@@ -105,14 +133,19 @@ export function placeFoot38(ctx, foot, side, yaw, speed, threat, lead, lunge, ai
         f.x = lerp(k.x, k.tx, u);
         f.z = lerp(k.z, k.tz, u);
         f.yaw = lerp(k.yaw, k.toeYaw, u);
-        f.height = k.height * (1 - u) + 0.055 * Math.sin(k.t * Math.PI);
+        f.height = k.height * (1 - u) + 0.018 * Math.sin(k.t * Math.PI);
         if (k.t === 1) { f.settle = null; f.height = 0; }
       }
+      if (!f.settle) f.height = 0;
       f.contact = !f.settle;
     }
     f.time = g.time;
   }
   const angle = free ? toeYaw : f.yaw;
+  if (!free && f.contact) {
+    // Pivot through a modest heel rise. Rapid travel is handled by the next foot.
+    pitch = Math.min(pitch,.375);
+  }
   const roll = Math.max(0, pitch);
   const lever = toe * Math.cos(roll) - 0.085 * Math.sin(roll);
   if (!free) {
