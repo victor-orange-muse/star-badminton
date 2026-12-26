@@ -2,6 +2,7 @@ import { ensureAudio } from "../audio/sound.js";
 import { refreshInfo } from "./monitor.js";
 import { SCENARIOS, launchScenario } from "./scenarios.js";
 import { paramString, runStats, runStatsChunked } from "./stats.js";
+import { aiSpeedScale, syncAiSpeed } from "../game/ai/profile.js";
 import { DEFAULTS, SLIDERS, motionConfig } from "../game/config/defaults.js";
 import { gameState } from "../game/state.js";
 import { copyText } from "../platform/browser.js";
@@ -10,6 +11,8 @@ import { syncCamUI } from "../ui/settings/camera.js";
 
 function refreshProfileControls() {
   if (typeof sliderEls !== "undefined" && sliderEls.aiSpeed) {
+    const { input, cfg } = sliderEls.aiSpeed;
+    for (const field of ["min", "max", "step"]) input[field] = cfg[field] * aiSpeedScale();
     ["aiSpeed", "aiReact", "aiError"].forEach(function (k) {
       if (sliderEls[k]) {
         sliderEls[k].input.value = motionConfig.params[k];
@@ -106,7 +109,8 @@ function initPanel() {
       motionConfig.params[cfg.key] = parseFloat(inputEl.value);
       out.textContent = cfg.fmt(motionConfig.params[cfg.key]);
       if (cfg.key === "playerSpeed" || cfg.key === "aiSpeed") {
-        motionConfig.params.playerSpeed = motionConfig.params.aiSpeed = motionConfig.params[cfg.key];
+        if (cfg.key === "aiSpeed") motionConfig.params.playerSpeed = motionConfig.params.aiSpeed / aiSpeedScale();
+        syncAiSpeed();
         ["playerSpeed", "aiSpeed"].forEach(function (k) {
           if (sliderEls[k]) {
             sliderEls[k].input.value = motionConfig.params[k];
@@ -115,7 +119,7 @@ function initPanel() {
         });
       }
       refreshParamText();
-    }); // 常速滑杆双向同步：调快调慢都对等
+    }); // 常速滑杆按难度比例双向同步
     row.appendChild(label);
     row.appendChild(inputEl);
     row.appendChild(out);
@@ -129,6 +133,7 @@ function initPanel() {
   });
   document.getElementById("resetParamsBtn").addEventListener("click", function () {
     motionConfig.params = Object.assign({}, DEFAULTS);
+    syncAiSpeed();
     SLIDERS.forEach(function (cfg) {
       sliderEls[cfg.key].input.value = motionConfig.params[cfg.key];
       sliderEls[cfg.key].out.textContent = cfg.fmt(motionConfig.params[cfg.key]);

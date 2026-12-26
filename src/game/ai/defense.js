@@ -1,4 +1,4 @@
-import { aiSpeedNow } from "./difficulty.js";
+import { aiSpeedNow, rookieMatch } from "./difficulty.js";
 import { profile } from "./profile.js";
 import { COURT, motionConfig } from "../config/defaults.js";
 import { clamp, rand, sstep } from "../math.js";
@@ -18,6 +18,7 @@ const memory32 = [];
 const playback = {};
 playback.practice32 = "auto";
 function pick32(feed) {
+  if (rookieMatch()) return 0;
   if (gameState.scenario === "combo34" || gameState.scenario === "escape34") return 0;
   if (feed.actualDepth < 3.8 || feed.type.startsWith("serve")) return 0;
   if (gameState.scenario && playback.practice32 !== "auto") return Number(playback.practice32);

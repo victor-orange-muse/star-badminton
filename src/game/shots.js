@@ -1179,6 +1179,8 @@ function computeShot(hitter, type, contact, dirLane, charge, opts) {
   if (dirLane !== 0)
     laneTargetX = dirLane * (lerp(laneRange[0], laneRange[1], lanePressEff) + rand(-0.04, 0.04)); // 瞄点抖动±0.06→±0.04，落点更精细
   else laneTargetX = rand(-0.35, 0.35) * (0.6 + lanePress * 0.4) + hitterX * 0.24 * sideProx;
+  const rookie = hitter === "cpu" && opts.rookieAim;
+  if (rookie) laneTargetX = rookie.x;
   if (opts.plan) laneTargetX = opts.plan.x;
   var sideSigmaMul = sameSide ? 1 - sideProx * 0.45 : crossSide ? 1 + sideProx * 0.22 : 1;
 
@@ -1228,6 +1230,7 @@ function computeShot(hitter, type, contact, dirLane, charge, opts) {
   }
   sigmaX *= 0.72;
   sigmaY *= 0.77;
+  if (rookie) sigmaX = Math.hypot(sigmaX, rookie.lateral * motionConfig.params.scatter);
   var actualX = laneTargetX + randn() * sigmaX;
 
   var depthScatter = randn(),
@@ -1539,6 +1542,15 @@ function computeShot(hitter, type, contact, dirLane, charge, opts) {
     cost26 = low > 0.37 ? "低点推挑 · 回防时间较长" : "平推 · 留意跳截";
   }
 
+  if (rookie && deep355) {
+    // Back off the baseline while preserving contact losses and defensive penalties.
+    const margin = Math.min(rookie.depthMargin, Math.max(0, depth - 4.7));
+    depth -= margin;
+    const extra = rookie.length * motionConfig.params.scatter;
+    sigmaY = Math.hypot(sigmaY, extra);
+    actualDepth = Math.max(0.55, actualDepth - margin + randn() * extra);
+    punishable = actualDepth < 5.48;
+  }
   /* 初速估计（面板/统计/AI 打分用；出手时由积分轨迹回写精确值） */
   if (type === "smash" || type === "netKill" || variant === "fastDrop" || variant === "chopDrop")
     pace *= motionConfig.params.ballSpeed; // 杀速/扑速/软压公式已含质量/机会，不再叠乘节奏缩放；只有初速滑杆整体缩放

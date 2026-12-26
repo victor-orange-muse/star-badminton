@@ -1,6 +1,7 @@
 import { SFX, sfxHit } from "../../audio/sound.js";
 import { chooseCpuShot, playerWeakRates } from "./decision.js";
-import { aiErrorNow, diffLevel } from "./difficulty.js";
+import { rookieAim } from "./rookie.js";
+import { aiErrorNow, diffLevel, rookieMatch } from "./difficulty.js";
 import { AI_KINDS } from "./profile.js";
 import { classifyContact, contextOf, evaluateContact, isInterceptContact } from "../contact.js";
 import { launchComputed } from "../launch.js";
@@ -85,7 +86,8 @@ function cpuHit() {
   if (Math.abs(ball.y) < 2.04 && contact.z < 1.78) ctxName = "net";
   if (cls.canNetKill && contact.z < 2.28) ctxName = "net"; // 中前场高点扑压不被2.45m站位分界挡住，与玩家同规则
   var _thinkT0 = performance.now();
-  var intent = updateAiIntent();
+  const rookie = rookieMatch();
+  var intent = rookie ? { kind: "稳回中路" } : updateAiIntent();
   var choice = chooseCpuShot({
     ctx: ctxName,
     incomingType: incomingType,
@@ -105,6 +107,10 @@ function cpuHit() {
     tactic: aiTactic.mode,
     netStreak: netDuel.streak,
     incomingHigh: !!(gameState.shot && (gameState.shot.netHigh || gameState.shot.punishable)),
+    low: cls.low,
+    overTopLate: cls.overTopLate,
+    canSmash: cls.canSmash,
+    lastType: aiTactic.lastType,
     canFlat: cls.canFlat,
     canNetKill: cls.canNetKill,
     intent: intent,
@@ -116,15 +122,15 @@ function cpuHit() {
     hand: contact.hand,
     history: aiTactic.history,
     typeCounts: aiTactic.typeCounts,
-    playerWeak: playerWeakRates(),
+    playerWeak: rookie ? null : playerWeakRates(),
     scoreDiff: gameState.scoreCpu - gameState.scoreYou,
     rallyLen: gameState.rally,
-    prevLane: aiTactic.prevLane || 0,
+    prevLane: rookie ? aiTactic.lastLane : aiTactic.prevLane || 0,
     prevLand: aiTactic.prevLand !== undefined ? aiTactic.prevLand : 3.55,
     prevFlight: aiTactic.prevFlight !== undefined ? aiTactic.prevFlight : 1.0,
     playerLaneBias: aiTactic.playerLaneBias,
   });
-  if (contact.wing34.deep) {
+  if (!rookie && contact.wing34.deep) {
     // Deeper return when the opponent crowds the net, short angle against a deep stance.
     const straight = Math.sign(ball.x) || 1,
       open = Math.abs(player.x - ball.x) < 0.86,
@@ -189,14 +195,14 @@ function cpuHit() {
     (contact.dxy > 0.72 * aiReachEllipse(gameState.shot, contact) ||
       contact.z < 0.78 ||
       (contact.posturePower || 1) < 0.78); // 侧身接杀只挡挑过渡
-  if (smashDefend) type = Math.abs(cpu.y) >= 3.4 ? "lift" : "push";
+  if (!rookie && smashDefend) type = Math.abs(cpu.y) >= 3.4 ? "lift" : "push";
   var aiBlock = false,
     aiFarBlock = false;
   if (type === "push" && choice.variant === "far" && Math.abs(ball.y) < 0.58 && contact.z < 1.52) {
     type = player.y < 3.4 ? "lift" : "net";
     choice = { ...choice, ...AI_KINDS[type], kind: type };
   }
-  if (contact.save35 && incomingType === "smash") {
+  if (!rookie && contact.save35 && incomingType === "smash") {
     const f = contact.save35;
     // Counter into the open lane if set. A stretched racket can only block or lift.
     if (f.stress < 0.42 && contact.z > 0.36 && contact.rel > -0.32 && Math.abs(cpu.y) > 1.65) {
@@ -249,7 +255,7 @@ function cpuHit() {
   var aiLineRisk = 0;
   var aiErrFactor =
     cls.sit.opp >= 0.72 ? 0.05 : cls.sit.opp >= 0.54 ? 0.15 : cls.sit.opp >= 0.36 ? 0.35 : 0.6;
-  if (Math.random() * 100 < aiErrorNow() * 0.32 * aiErrFactor && contact.quality !== "weak") {
+  if (!rookie && Math.random() * 100 < aiErrorNow() * 0.32 * aiErrFactor && contact.quality !== "weak") {
     if (cls.sit.opp >= 0.62)
       aiLineRisk = 0.8; // 主动/均势偏上：瞄线打偏，不回短
     else contact = Object.assign({}, contact, { quality: "weak", score: Math.min(contact.score, 0.36) });
@@ -305,7 +311,8 @@ function cpuHit() {
   var c = computeShot("cpu", type, contact, bestLane, charge, {
     plan: repeat37 ? { x: -1.92, deep: 0 } : feedPush34 ? { x: 0.12, deep: 0 } : null,
     intercept: intercept,
-    reason: aiBlock ? "挡远网借力" : aiFarBlock ? "挡远网逼推·跟进抓推" : aiReason,
+    rookieAim: rookie ? rookieAim(contact, cls.sit, bestLane) : null,
+    reason: rookie ? "新手·稳健过渡" : aiBlock ? "挡远网借力" : aiFarBlock ? "挡远网逼推·跟进抓推" : aiReason,
     tactic: aiTactic.mode,
     capCharge: capCharge,
     smashCap: smashCap,

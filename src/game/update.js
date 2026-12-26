@@ -3,7 +3,8 @@ import { SFX } from "../audio/sound.js";
 import { launchScenario } from "../dev/scenarios.js";
 import { lockPendingControl, pressElapsed, tryPlayerHit } from "./actions.js";
 import { playback, read35, track32 } from "./ai/defense.js";
-import { aiSpeedNow } from "./ai/difficulty.js";
+import { readRookieShot, recoverRookie } from "./ai/rookie.js";
+import { aiSpeedNow, rookieMatch } from "./ai/difficulty.js";
 import { profile } from "./ai/profile.js";
 import { cpuHit } from "./ai/tactics.js";
 import { TUNING, hopMultOf, motionConfig } from "./config/defaults.js";
@@ -260,7 +261,8 @@ function update(dt) {
         const running = clamp(Math.hypot(cpu.vx, cpu.vy) / aiSpeedNow(), 0, 1);
         gameState.shot.prep27 = (gameState.shot.prep27 || 0) + dt * (1 - 0.68 * running) * moveFactorOf(cpu);
       }
-      if (gameState.shot.type === "flatClear") track32(gameState.shot, p, dt);
+      if (rookieMatch()) readRookieShot(gameState.shot, p, dt);
+      else if (gameState.shot.type === "flatClear") track32(gameState.shot, p, dt);
       else read35(gameState.shot, p, dt);
       replay37.watch(gameState.shot, p);
       if (
@@ -329,6 +331,8 @@ function update(dt) {
           cpuHit();
         else if (ball.z < 0.17 && p.vz < 0 && cNow.dxy <= aiReachNow) cpuHit(); // 落地前最后扑救/挥空判定
       }
+    } else if (rookieMatch()) {
+      recoverRookie(dt);
     } else {
       // 球飞向玩家：AI 按战术站位——控网时压到网前抓推球/扑回高，拉吊时回中后场
       var baseY =

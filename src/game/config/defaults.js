@@ -267,7 +267,7 @@ function hopMultOf(a) {
 var SLIDERS = [
   {
     key: "playerSpeed",
-    label: "双方常速 m/s(跑位对等·空格弹跳突击×" + TUNING.hopMult.toFixed(2) + "·腾空距离75%)",
+    label: "玩家常速 m/s(空格弹跳突击×" + TUNING.hopMult.toFixed(2) + "·腾空距离75%)",
     min: 4.2,
     max: 7.6,
     step: 0.1,
@@ -277,7 +277,7 @@ var SLIDERS = [
   },
   {
     key: "aiSpeed",
-    label: "AI 常速 m/s(与玩家同步对等)",
+    label: "AI 常速 m/s（新手为玩家的 75%）",
     min: 4.2,
     max: 7.6,
     step: 0.1,
