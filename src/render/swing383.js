@@ -139,8 +139,8 @@ export function stroke383({hand, sh, pole, racket, stored, ready, guard, release
       const draw = V(-.19,.94,-.28).normalize();
       const face = draw.clone().cross(V(.16,.07,1));
       const w = load * stored.raise;
-      hand.lerp(sh.clone().add(V(-.30,.265,-.225)),w);
-      pole.lerp(V(-1,-.23,-.36),w);
+      hand.lerp(sh.clone().add(V(-.255,.23,-.32)),w);
+      pole.lerp(V(-.89,-.32,-.63),w);
       q.slerp(frame383(draw,face,0),w);
       // Elbow leads a cocked forearm. Hold the head outside and behind
       // the shoulder until the late release, never sweep on a missed feed.
@@ -151,10 +151,18 @@ export function stroke383({hand, sh, pole, racket, stored, ready, guard, release
       q.slerp(frame383(trail,V(-1,0,0),-.47),lag);
       twist = -.44*lag;
     }
-    if (back || release) {
+    if (stored && !back && release > 0) {
+      // In the last arc the elbow extends before the shaft catches up.
+      // Aim from the live shuttle only. No outgoing direction is known.
+      const w = ready*release;
+      hand.lerp(hit.clone().add(V(0,-.02,-.032)),w*(1.28-.28*w));
+      const shaft = up().applyQuaternion(q);
+      const late = axis.clone().add(V(-.035,0,-.115)).normalize();
+      const turn = Q().setFromUnitVectors(shaft,late);
+      q.premultiply(Q().slerp(turn,w*(.62+.38*w)));
+      twist = lerp(twist,sample383(smash,-14).twist,w);
+    } else if (back || release) {
       const pose = sample383(back ? backhand : smash, lerp(-130,-14,release));
-      // Keep the shaft behind while the upper arm advances. Release
-      // is driven by the buffered input, never by an unplayed high feed.
       const weight = Math.max(back,release);
       hand.lerp(sh.clone().add(pose.hand),weight);
       pole.lerp(pose.pole,weight);

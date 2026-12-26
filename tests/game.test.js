@@ -496,8 +496,51 @@ test("离线单文件与 Vite 开发版行为一致", { timeout: 60000 }, async 
           const head = draw();
           net.push({height:head.y,reach:player.y-head.z,hit:player.swing});
         }
-        return { held, drop, serves, net, flat, high, contacts, trials, classic, low, side, mode: motion38.pose };
+        // Drive the actual rig through preparation, contact, and landing.
+        const jumps = [];
+        for (const left372 of [false,true]) for (const kind of ["hop","smash"]) {
+          resetPositions();
+          const amp = kind==="hop" ? .45 : .55, dur = kind==="hop" ? .61 : .65;
+          const point = {x:left372 ? -.38 : .38,y:4.52,z:2.45+amp};
+          const feed = {hitter:"cpu",type:"clear",dur:1.7,pred:{...point,t:1.3}};
+          const hit = {hitter:"you",type:"smash",dur:.54,pred:{x:0,y:-4,z:.7,t:.43}};
+          Object.assign(player,{x:0,y:5,left372,stroke30:"正手",strikeTime30:40});
+          m.gait = m.lastCoil = null;
+          const trial = {kind,left372,maxHip:0,minFeet:1};
+          let prev;
+          for (let i=-70;i<=123;i++) {
+            const t=i*.005, airborne=Math.abs(t)<dur/2;
+            Object.assign(player,{
+              jumpT:airborne ? t+dur/2 : -1,jumpLock:airborne ? {amp,dur,kind} : null,
+              charging:i<-14,charge:i<-14 ? .3 : 0,
+              landSquashT:t>dur/2 ? Math.max(0,.24+dur/2-t) : 0,
+              swing:i<0 ? 0 : Math.max(0,1-t*3.4),impact37:i<0 ? null : point,
+            });
+            Object.assign(g,{state:"rally",shot:i<0 ? feed : hit,timeNow:40+t,
+              pendingHit:i>=-14 && i<0 ? {forShot:feed,until:41,decided:true} : null});
+            g.shot.t=(i<0 ? 1.3+t : t)/g.shot.dur;
+            Object.assign(ball,{x:point.x,y:point.y+3*t,z:point.z-4*t});
+            const center = draw();
+            const [arm,free] = m.limbs;
+            const hips = m.shorts.position;
+            const axis = new THREE.Vector3(1,0,0).applyQuaternion(m.shorts.quaternion);
+            if (i===-23) trial.tuck = hips.y-arm.shoe.position.y;
+            if (i===0) trial.error = center.distanceTo(new THREE.Vector3(point.x,point.z,point.y));
+            if (i===Math.round(dur*100)+2) trial.offset = arm.sole.position.y-free.sole.position.y;
+            if (prev && i>0) trial.maxHip=Math.max(trial.maxHip,Math.abs(hips.y-prev.y));
+            if (airborne) trial.minFeet=Math.min(trial.minFeet,
+              free.shoe.position.clone().sub(arm.shoe.position).dot(axis));
+            prev=hips.clone();
+          }
+          jumps.push(trial);
+        }
+        return { jumps, held, drop, serves, net, flat, high, contacts, trials, classic, low, side, mode: motion38.pose };
       });
+      for (const j of pose.jumps) {
+        assert.ok(j.error<.02 && j.minFeet>.16 && j.maxHip<.03 && j.offset>.04, JSON.stringify(j));
+        const other = pose.jumps.find(k=>k.left372===j.left372 && k.kind==="hop");
+        if (j.kind==="smash") assert.ok(j.tuck+.09<other.tuck,JSON.stringify(pose.jumps));
+      }
       assert.ok(pose.held.every(y=>y>.7) && pose.drop<0, JSON.stringify([pose.held,pose.drop]));
       assert.ok(pose.serves.every(s=>s.hold<.01 && s.wait>.05 && s.wait<.15 && s.error<.01), JSON.stringify(pose.serves));
       assert.ok(pose.serves[1].height > pose.serves[0].height+.1);

@@ -12186,6 +12186,47 @@ body:has(#battleMenu.viewing)
       draw32();
     };
   }
+  function overhead386(phase, air, movingJump, setup2, hit, age, drive, drop, release) {
+    const lift = sstep(0.025, 0.32, phase);
+    const rise = lift * (1 - sstep(0.49, 0.84, phase));
+    const carry = hit ? sstep(0, 0.115, age) : 0;
+    const exchange = hit ? 0.23 + 0.77 * carry : 0.1 * drive + 0.13 * release;
+    const open = rise * (1 - 0.15 * drive) * (1 - 0.54 * release);
+    const jump = air * clamp$1(Math.max(setup2, hit), 0, 1);
+    const tuck = open * (movingJump ? 0.52 : 1) * (hit ? 0.39 * (1 - sstep(0, 0.09, age)) : 1);
+    const rotation = jump * lift * (1 - sstep(0.66, 0.98, phase));
+    const swing = hit ? 1 : 0.18 * drive + 0.5 * drop + 0.32 * release;
+    return {
+      jump,
+      tuck,
+      exchange,
+      windUp: jump * tuck,
+      hipLead: rotation * (movingJump ? 0.13 : 0.25) * (1 - release),
+      guide: setup2 * (1 - swing),
+      compress: hit * sstep(0, 0.104, age) * (1 - sstep(0.13, 0.3, age))
+    };
+  }
+  function flightLeg386(foot, hip, axis, side2, motion, phase) {
+    const { tuck, exchange, jump } = motion;
+    const spread = lerp(0.21, 0.08, tuck);
+    const sweep = lerp(0.22, -0.32, exchange) * side2 * (1 - 0.65 * tuck);
+    const knee = hip.clone().addScaledVector(axis, side2 * spread * 0.43);
+    knee.z += 0.43 * (0.19 + sweep - 0.16 * tuck);
+    knee.y -= Math.sqrt(Math.max(1e-3, 0.43 ** 2 - knee.distanceToSquared(hip)));
+    const ankle = knee.clone().addScaledVector(axis, side2 * spread * 0.26);
+    const flexion = 0.39 + 1.03 * tuck + 0.085 * side2 * tuck;
+    const reach = sstep(0.52, 0.76, phase) * (1 - sstep(0.86, 1, phase));
+    const angle = flexion - 0.62 * sweep + 0.34 * side2 * reach * exchange;
+    ankle.z -= 0.43 * Math.sin(angle);
+    ankle.y -= 0.43 * Math.cos(angle);
+    ankle.sub(knee).setLength(0.43).add(knee);
+    foot.lerp(ankle, jump);
+    return knee.sub(hip).normalize();
+  }
+  function landing386(remaining) {
+    const elapsed = 0.24 - (remaining || 0);
+    return sstep(0, 0.065, elapsed) * (1 - sstep(0.073, 0.24, elapsed));
+  }
   const smash = [
     [-540, -0.08173, -0.31745, -0.37411, 0.6748, -0.54728, -0.49511, 0.202, 0.02253, 0.43746, 0.87596, 0],
     [-460, -0.1242, -0.19245, -0.38331, 0.62318, -0.59402, -0.50871, 0.3607, 0.04184, 0.26246, 0.89402, 0],
@@ -12393,8 +12434,8 @@ body:has(#battleMenu.viewing)
         const draw2 = V(-0.19, 0.94, -0.28).normalize();
         const face = draw2.clone().cross(V(0.16, 0.07, 1));
         const w = load * stored.raise;
-        hand.lerp(sh.clone().add(V(-0.3, 0.265, -0.225)), w);
-        pole.lerp(V(-1, -0.23, -0.36), w);
+        hand.lerp(sh.clone().add(V(-0.255, 0.23, -0.32)), w);
+        pole.lerp(V(-0.89, -0.32, -0.63), w);
         q.slerp(frame383(draw2, face, 0), w);
         const lag = attackLoad * (1 - back);
         hand.lerp(sh.clone().add(V(-0.365, 0.34, -0.17)), lag);
@@ -12403,7 +12444,15 @@ body:has(#battleMenu.viewing)
         q.slerp(frame383(trail2, V(-1, 0, 0), -0.47), lag);
         twist = -0.44 * lag;
       }
-      if (back || release) {
+      if (stored && !back && release > 0) {
+        const w = ready * release;
+        hand.lerp(hit.clone().add(V(0, -0.02, -0.032)), w * (1.28 - 0.28 * w));
+        const shaft = up$1().applyQuaternion(q);
+        const late = axis.clone().add(V(-0.035, 0, -0.115)).normalize();
+        const turn = Q().setFromUnitVectors(shaft, late);
+        q.premultiply(Q().slerp(turn, w * (0.62 + 0.38 * w)));
+        twist = lerp(twist, sample383(smash, -14).twist, w);
+      } else if (back || release) {
         const pose = sample383(back ? backhand : smash, lerp(-130, -14, release));
         const weight = Math.max(back, release);
         hand.lerp(sh.clone().add(pose.hand), weight);
@@ -12994,7 +13043,8 @@ body:has(#battleMenu.viewing)
     const jumpPhase = a.jumpT >= 0 ? clamp$1(a.jumpT / Math.max(0.1, a.jumpLock?.dur || a.jumpDur || 0.45), 0, 1) : 0;
     const attackLoad = studio && close && ball.z > 1.8 ? ready * close * sstep(0.085, 0.04, left) : 0;
     const chargeRaise = a.charging ? sstep(0, 0.14, a.charge || 0) : 0;
-    const raised = ready ? Math.max(chargeRaise, sstep(0.68, 0.33, left)) * sstep(0.085, 0.36, elapsed) : 0;
+    const carryRacket = studio ? 0.62 * retreat * sstep(0.065, 0.31, elapsed) : 0;
+    const raised = ready ? Math.max(chargeRaise, carryRacket, sstep(0.68, 0.33, left)) * sstep(0.085, 0.36, elapsed) : 0;
     const stored = studio && ready > 0 ? ready38(
       motion38.pose,
       timeToTurn,
@@ -13007,7 +13057,7 @@ body:has(#battleMenu.viewing)
     const forecourt = studio && reading && shot.pred && !air && ball.z > 0.02 && ["net", "drop", "serveShort", "push"].includes(shot.type) ? (1 - sstep(1.75, 2.72, Math.abs(shot.pred.y))) * (1 - ready) * sstep(0.48, 0.19, left) * sstep(3.4, 1.58, Math.hypot(shot.pred.x - a.x, shot.pred.y - a.y)) : 0;
     const track = forecourt ? forecourt * sstep(0.24, -0.01, left) * sstep(2.25, 1.15, span372) : 0;
     const mix = follow || Math.max(anticipate * (studio ? 1 - ready : 1), (prep?.mix || 0) * (1 - ready), track * 0.91);
-    const target2 = follow ? a.impact37 : forecourt ? shot.pred : anticipate ? ball : prep ? gameState.shot.pred : null;
+    const target2 = follow ? a.impact37 : studio && releaseWeight ? ball : forecourt ? shot.pred : anticipate ? ball : prep ? gameState.shot.pred : null;
     const origin = follow && brace ? a.impact37.pivot : a;
     const at = target2 ? V2(mirror * sign * (target2.x - origin.x), target2.z - jump, sign * (target2.y - origin.y)).multiplyScalar(
       1 / scale
@@ -13036,35 +13086,64 @@ body:has(#battleMenu.viewing)
     const backStroke = follow && a.stroke30 === "反手";
     const backBlend = backStroke ? follow * (1 - sstep(0.09, 0.28, age)) * (studio ? sstep(1.32, 1.98, at.y) : 1) : backPrep;
     const torsoTurn = stored ? lerp(baseYaw, stored.yaw, ready) : baseYaw + 0.32 * wind;
-    const drive = studio && close && ball.z > 1.8 ? ready * close * sstep(0.085, 0.055, left) : 0;
+    const drive = studio && close && ball.z > 1.8 ? ready * close * sstep(0.079, 0.044, left) : 0;
+    const directional = (a.jumpLock?.kind || a.jumpKind) === "hop";
+    const gap = a.strikeTime30 - (m.lastCoil?.time ?? -Infinity);
+    const previous2 = studio && follow && m.lastCoil?.mirror === mirror && overhead > 0.35 && gap > 0 && gap < 0.09 && !backStroke ? m.lastCoil : null;
+    const settle = previous2 ? 1 - sstep(0, 0.082, age + gap) : 0;
+    const action = overhead386(
+      jumpPhase,
+      air,
+      directional,
+      studio && !backPrep ? ready : 0,
+      studio && follow && !backStroke ? overhead : 0,
+      age,
+      drive,
+      attackLoad,
+      releaseWeight
+    );
+    if (previous2) {
+      action.tuck = lerp(action.tuck, previous2.tuck, settle);
+      action.exchange = lerp(action.exchange, previous2.exchange, settle);
+      action.windUp = action.tuck * action.jump;
+    }
     const unwind = stored ? 0.14 * sstep(0.21, 0.03, left) + 0.38 * drive : 0;
     const hipTurn = stored ? lerp(baseYaw, -hipAngle * (1 - unwind) * (1 - 0.91 * releaseWeight), ready) : baseYaw;
-    let yaw = studio ? lerp(hipTurn, 1.52, backBlend) : baseYaw;
+    let yaw = studio ? lerp(hipTurn + action.hipLead * (1 - follow), 1.52, backBlend) : baseYaw;
     let chestYaw = studio ? lerp(torsoTurn + 0.32 * attackLoad * (1 - releaseWeight), 1.87, backBlend) : baseYaw + 0.32 * wind;
     if (studio && rally && !follow) {
-      m.lastCoil = { yaw, chestYaw, time: gameState.timeNow, mirror, attackLoad, drive };
-    } else if (studio && follow && m.lastCoil?.mirror === mirror && high > 0.35) {
-      const gap = a.strikeTime30 - m.lastCoil.time;
-      if (gap > 0 && gap < 0.09 && !backStroke) {
-        yaw = lerp(m.lastCoil.yaw, yaw, sstep(0, 0.174, age + gap));
-        chestYaw = lerp(m.lastCoil.chestYaw, chestYaw, sstep(0, 0.098, age + gap));
-      }
+      m.lastCoil = {
+        yaw,
+        chestYaw,
+        time: gameState.timeNow,
+        mirror,
+        attackLoad,
+        drive,
+        tuck: action.tuck,
+        exchange: action.exchange
+      };
+    } else if (previous2) {
+      yaw = lerp(previous2.yaw, yaw, sstep(0, 0.135, age + gap));
+      chestYaw = lerp(previous2.chestYaw, chestYaw, sstep(0, 0.098, age + gap));
     } else if (!rally) m.lastCoil = null;
     if (netRecovery) {
       yaw = lerp(yaw, clamp$1(yaw, -0.74, 0.74), netRecovery);
       chestYaw = lerp(chestYaw, clamp$1(chestYaw, -1.04, 1.04), netRecovery);
     }
     if (service) {
-      yaw = lerp(yaw, -0.46, service);
-      chestYaw = lerp(chestYaw, -0.73 + 0.34 * (serving ? 0 : sstep(0, 0.13, age)), service);
+      const diagonal = Math.atan2(-2 * mirror * sign * a.x, 4.8);
+      const send = serving ? 0 : sstep(0, 0.13, age);
+      yaw = lerp(yaw, diagonal * 0.8 + 0.17, service);
+      chestYaw = lerp(chestYaw, diagonal * 0.84 + 0.09 + 0.14 * send, service);
     }
-    const takeoff = studio && follow && high && m.lastCoil?.mirror === mirror && a.strikeTime30 >= m.lastCoil.time && a.strikeTime30 - m.lastCoil.time < 0.1 ? Math.max(m.lastCoil.drive, sstep(0, 0.044, age)) * high * (1 - sstep(0.055, 0.17, age)) : drive;
+    const takeoff = previous2 ? Math.max(previous2.drive, sstep(0, 0.044, age)) * high * (1 - sstep(0.055, 0.17, age)) : drive;
     const shoulderAxis = V2(Math.cos(chestYaw), 0, -Math.sin(chestYaw));
     const forward = V2(ux, 0, uz), cross = V2(uz, 0, -ux);
+    const reaching = ready * releaseWeight * (1 - backPrep);
     const elevate = Math.max(ready * (0.58 + 0.42 * raised), high);
     const reachOut = follow ? high * (1 - sstep(0.055, 0.22, age)) : releaseWeight;
     const shoulderOffset = (s) => {
-      const offset = shoulderAxis.clone().multiplyScalar(0.182 * s).add(V2(0, -0.02, 0.085 * s * high)).addScaledVector(forward, -s * 0.13 * lunge);
+      const offset = shoulderAxis.clone().multiplyScalar(0.182 * s).add(V2(0, -0.02, 0.085 * s * Math.max(high, reaching))).addScaledVector(forward, -s * 0.13 * lunge);
       if (studio) {
         offset.y -= s * 0.054 * elevate;
         offset.z -= s * (0.088 * reachOut - 0.1 * checkReach);
@@ -13094,15 +13173,16 @@ body:has(#battleMenu.viewing)
     }
     const preload = studio && !receiving && gameState.state === "rally" && left > 0.13 && left < 0.25 ? Math.sin(Math.PI * (left - 0.13) / 0.12) * (1 - run) : 0;
     const pushOff = studio && ready && Number.isFinite(left) ? ready * (1 - air) * sstep(0.68, 0.53, left) * (1 - sstep(0.51, 0.34, left)) : 0;
-    const sink = 0.064 * pushOff + 0.034 * service + 0.022 * forecourt + 0.105 * (studio ? guardWeight : threat) + 0.09 * (a.crouch || 0) + 0.06 * land + 0.07 * (a.landSquashT > 0 ? 1 : 0) + (receive ? 0.085 : 0);
+    const landing = studio && rally ? landing386(a.landSquashT) : 0;
+    const sink = 0.064 * pushOff + 0.034 * service + 0.022 * forecourt + 0.105 * (studio ? guardWeight : threat) + 0.09 * (a.crouch || 0) + 0.06 * land + (studio ? 0.103 * landing : a.landSquashT > 0 ? 0.07 : 0) + (receive ? 0.085 : 0);
     m.bodyG.position.y = jump + (studio ? 0.048 * split + gait.lift : 0.044 * split);
     m.bodyG.scale.set(mirror * scale, scale, scale);
     m.blob.material.opacity = 0.34 - 0.16 * air;
-    let h = 0.87 - (studio ? 0.037 * run + gait.dip + 0.056 * preload + 0.031 * guardWeight : 0) + 0.012 * Math.cos(gameState.timeNow * 3) - 0.22 * lunge - 0.19 * lunge * low - sink - 0.04 * run + 0.055 * high;
+    let h = 0.87 - (studio ? 0.037 * run + gait.dip + 0.056 * preload + 0.031 * guardWeight : 0) + 0.012 * Math.cos(gameState.timeNow * 3) - 0.22 * lunge - 0.19 * lunge * low - sink - 0.04 * run + 0.055 * (studio ? Math.max(high, ready * (0.65 * air + 0.35 * releaseWeight)) : high);
     if (studio && !diveMix) {
       const absorb = follow ? sstep(0, 0.067, age) * (1 - sstep(0.085, 0.24, age)) : 0;
       h += 0.045 * lunge * (1 - 1.75 * absorb);
-      h -= 0.06 * ready * sstep(0.015, 0.09, jumpPhase) * (1 - sstep(0.09, 0.25, jumpPhase));
+      h -= 0.035 * ready * sstep(0.014, 0.075, jumpPhase) * (1 - sstep(0.075, 0.22, jumpPhase));
       h += 0.044 * air * (1 - sstep(0.49, 0.82, jumpPhase));
       h += 0.028 * takeoff * (1 - air);
     }
@@ -13111,7 +13191,7 @@ body:has(#battleMenu.viewing)
       (0.37 - 0.17 * netRecovery) * stride + 0.17 * diveMix
     );
     if (studio) {
-      pelvis.z -= 0.155 * service + 0.19 * checkReach;
+      pelvis.z -= 0.21 * service + 0.19 * checkReach;
       pelvis.x -= gait.g.lagX;
       pelvis.z += 0.039 * takeoff - gait.g.lagZ;
     }
@@ -13124,23 +13204,30 @@ body:has(#battleMenu.viewing)
       )
     ).addScaledVector(studio && (!target2 || stored) ? V2(0, 0, 1) : forward, 0.49 * Math.sin(tilt));
     if (studio) {
-      const loaded = follow && m.lastCoil && a.strikeTime30 >= m.lastCoil.time && a.strikeTime30 - m.lastCoil.time < 0.1 ? m.lastCoil.attackLoad : attackLoad;
-      const extendAir = air * sstep(0.05, 0.31, jumpPhase) * (1 - sstep(0.46, 0.88, jumpPhase));
-      const arch = (1 - backBlend) * (follow ? (0.11 * air + 0.055 * loaded) * high * (1 - sstep(0, 0.07, age)) : ready * (0.09 + 0.22 * extendAir + 0.075 * attackLoad) * (1 - 0.6 * releaseWeight));
-      const fold = overhead * sstep(0, 0.105, age) * (1 - sstep(0.115, 0.27, age));
-      const crush = fold * (0.135 + 0.135 * air);
+      const loaded = previous2?.attackLoad ?? attackLoad;
+      const extendAir = action.windUp;
+      const arch = (1 - backBlend) * (follow ? (0.095 * air + 0.025 * loaded) * high * (1 - sstep(0, 0.075, age)) : ready * (0.09 + 0.215 * extendAir + 0.04 * attackLoad) * (1 - 0.38 * releaseWeight));
+      const fold = backStroke ? overhead * sstep(0, 0.105, age) * (1 - sstep(0.115, 0.27, age)) : action.compress;
+      const crush = fold * (0.115 + 0.081 * air) + 0.058 * landing;
       shoulder.z += 0.115 * guardWeight + crush - arch - 0.045 * raised * ready - 0.088 * service;
-      shoulder.x += 0.095 * fastHead * ready + 0.12 * high * ux + 0.07 * fold;
-      shoulder.y -= 0.13 * fold;
+      shoulder.x += 0.095 * fastHead * ready * (1 - reaching) + 0.12 * Math.max(high, reaching) * ux + 0.07 * fold;
+      shoulder.z -= 0.077 * reaching;
+      shoulder.y -= 0.077 * fold;
       pelvis.z += 0.09 * arch - 0.035 * fold;
       if (netRecovery) {
         const incline = pelvis.z + 0.095 + 0.1 * lunge * (1 - checkReach);
         shoulder.z = lerp(shoulder.z, Math.max(shoulder.z, incline), netRecovery);
       }
       shoulder.sub(pelvis).setLength(0.5).add(pelvis);
-      if (follow && high > 0) {
+      if (previous2?.spine) {
+        shoulder.lerp(previous2.spine.clone().add(pelvis), settle);
+        shoulder.sub(pelvis).setLength(0.5).add(pelvis);
+      }
+      if (rally && !follow) m.lastCoil.spine = shoulder.clone().sub(pelvis);
+      if (follow && high > 0 || reaching > 0) {
         const reach = at.clone().sub(shoulder).sub(shoulderOffset(-1));
-        const extra = clamp$1(reach.length() - 1.26, 0, 0.21) * high * (1 - sstep(0.015, 0.155, age));
+        const adjustment = follow ? high * (1 - sstep(0.015, 0.155, age)) : reaching;
+        const extra = clamp$1(reach.length() - 1.26, 0, 0.21) * adjustment;
         if (extra > 0) {
           reach.setLength(extra);
           shoulder.add(reach).sub(pelvis).clampLength(0.5, 0.54).add(pelvis);
@@ -13189,6 +13276,7 @@ body:has(#battleMenu.viewing)
       }
       if (receive) foot.z += s * (studio ? -0.18 : 0.18);
       foot.z -= s * wind * 0.19 * (1 - air);
+      let flightGuide;
       if (studio) {
         const turnWeight = Math.max(ready, air, backBlend, overhead);
         const width = 0.295 + 0.084 * air + 0.108 * braceWidth;
@@ -13201,8 +13289,15 @@ body:has(#battleMenu.viewing)
         stance.z -= 0.18 * tuck * air * (1 - 0.32 * takeoff);
         stance.y = 0.078 + air * (0.076 + 0.16 * tuck + 0.058 * s * (1 - 2 * exchange));
         foot.lerp(stance, turnWeight);
-        if (service) foot.lerp(V2(0.215 * s, 0.078, -0.212 * s), service);
+        if (action.jump > 0) flightGuide = flightLeg386(foot, hip, hipAxis, s, action, jumpPhase);
+        if (service) foot.lerp(V2(0.215 * s, 0.078, -0.185 * s).applyAxisAngle(up2, yaw), service);
         foot.x += 0.1 * s * Math.max(0, guardWeight - threat);
+        foot.z += 0.052 * landing * (1 - lunge);
+        if (r && rally && !diveMix && a.impact37?.z > 1.95 && age >= 0 && age < 0.65) {
+          const fly = a.jumpT >= 0 ? sstep(0.81, 0.97, jumpPhase) : 0;
+          const arrive = sstep(0.16, 0.24, a.landSquashT || 0);
+          foot.y += 0.088 * (1 - run) * (1 - lunge) * Math.max(fly, arrive) * (1 - sstep(0.48, 0.65, age));
+        }
       }
       if (diveMix)
         plant.lerp(
@@ -13265,11 +13360,15 @@ body:has(#battleMenu.viewing)
           kneePole.lerp(V2(0.54 * s, 0, 1), 0.7);
         }
       }
+      if (flightGuide) {
+        kneePole.lerp(flightGuide, action.jump);
+        ankle.pitch += 0.57 * action.windUp;
+      }
       const knee = joint(hip, foot, kneePole, 0.43);
       if (studio && !diveMix) {
         const distance = s * knee.clone().sub(pelvis).dot(hipAxis);
-        const gap = 0.09 * (1 - lunge);
-        if (!ankle.planned && distance < gap) knee.addScaledVector(hipAxis, s * (gap - distance));
+        const gap2 = 0.09 * (1 - lunge);
+        if (!ankle.planned && distance < gap2) knee.addScaledVector(hipAxis, s * (gap2 - distance));
       }
       link2(l.thigh, studio ? hip.clone().lerp(knee, 0.43) : hip, knee);
       link2(l.hem, studio ? hip.clone().add(V2(0, 0.045, 0)) : hip, hip.clone().lerp(knee, 0.52));
@@ -13296,8 +13395,8 @@ body:has(#battleMenu.viewing)
         const backhand2 = reverse < 0;
         const guard = me ? 0 : (receiving ? shot?.view35?.cover : shot?.coverSide) || 0;
         if (receive) hand.add(V2(0.09, 0.24, 0.08));
+        if (studio || !follow) hand.add(V2(0.13, 0.21, 0.09).multiplyScalar(defend));
         if (!follow) {
-          hand.add(V2(0.13, 0.21, 0.09).multiplyScalar(defend));
           if (guard && !reading) hand.lerp(sh.clone().add(V2(0.18 + guard * mirror * 0.28, -0.31, 0.3)), 0.9);
           if (!studio) hand.lerp(sh.clone().add(V2(-0.29, 0.34, -0.13)), load);
         }
@@ -13308,7 +13407,7 @@ body:has(#battleMenu.viewing)
         const bend = V2(0.27, 1, 0.07);
         bend.addScaledVector(dir, -bend.dot(dir)).normalize();
         const axis = dir.clone().multiplyScalar(cos).addScaledVector(bend, Math.sqrt(Math.max(0, 1 - cos * cos))).normalize();
-        const elbowGuide = studio && follow && at.y > 1.56 ? chain383(sh, at, axis, backStroke, age) : null;
+        const elbowGuide = studio && (follow || reaching) && at.y > 1.56 ? chain383(sh, at, axis, backStroke, follow ? age : 0) : null;
         const lane2 = shot && !receiving ? mirror * sign * ((shot.toX ?? at.x) - (shot.fromX ?? at.x)) : 0;
         const depth = Math.abs((shot?.toY ?? 0) - (shot?.fromY ?? 0));
         const type = follow && !receiving ? shot?.type ?? a.swingKind : a.swingKind;
@@ -13342,7 +13441,7 @@ body:has(#battleMenu.viewing)
             slice: !!a.slice38,
             shortLoad: close && !ready ? close * sstep(0.085, 0.026, left) : 0
           });
-          if (elbowGuide) pole.lerp(elbowGuide, 1 - sstep(6e-3, 0.085, age));
+          if (elbowGuide) pole.lerp(elbowGuide, follow ? 1 - sstep(6e-3, 0.085, age) : reaching);
           if (service || touch2) {
             const arm2 = service ? service385(sh, feed, serving, age, shot?.type === "serveFlick", mirror * sign * -a.x * 0.18) : net385(sh, at, age, follow, track);
             const blend = service || touch2;
@@ -13368,11 +13467,14 @@ body:has(#battleMenu.viewing)
         if (stored) {
           hand.lerp(sh.clone().add(arm.offset), stored.weight);
           pole.lerp(arm.pole, stored.weight);
-          hand.lerp(sh.clone().add(V2(0.16, 0.4, 0.37)), raised * ready);
-          hand.lerp(sh.clone().add(V2(0.32, 0.015, 0.26)), attackLoad);
+          const pointUp = V2(0.12, 0.29, 0.45 + 0.055 * action.windUp);
+          hand.lerp(sh.clone().add(pointUp), raised * ready);
+          pole.lerp(V2(0.45, -0.85, 0.16), raised * ready);
+          hand.lerp(sh.clone().add(V2(0.16, -0.19, 0.265)), ready - action.guide);
         }
         if (studio) {
-          hand.lerp(sh.clone().add(V2(0.04, -0.27, 0.21)), follow * high);
+          const closeArm = sstep(0, 0.075, age);
+          hand.lerp(sh.clone().add(V2(0.16 - 0.12 * closeArm, -0.19 - 0.08 * closeArm, 0.265 - 0.055 * closeArm)), follow * high);
           hand.lerp(sh.clone().add(V2(0.26, -0.23, 0.22)), guardWeight);
         }
         if (service) {
@@ -13380,6 +13482,13 @@ body:has(#battleMenu.viewing)
           const fingers = feed.clone().add(V2(-Math.sign(feed.x) * 0.084 / scale, 0.11 / scale, 0));
           hand.lerp(fingers.lerp(sh.clone().add(V2(0.25, -0.18, 0.18)), pull), service);
           pole.lerp(V2(1, -0.8, -0.42), service);
+        }
+        if (studio && rally && !follow) {
+          m.lastCoil.guide = hand.clone().sub(sh);
+          m.lastCoil.pole = pole.clone();
+        } else if (previous2?.guide) {
+          hand.lerp(previous2.guide.clone().add(sh), settle);
+          pole.lerp(previous2.pole, settle);
         }
         if (diveMix) hand.lerp(sh.clone().addScaledVector(cross, 0.24).setY(0.072), diveMix);
       }

@@ -1,3 +1,4 @@
+import { flightLeg386, landing386, overhead386 } from "./overhead386.js";
 import { net385, service385, lowAxis384, stroke383, wrist383, chain383 } from "./swing383.js";
 import { ready38 } from "./ready38.js";
 import { attachStudio, dressFoot, motion38 } from "./studio38.js";
@@ -261,7 +262,8 @@ function animateStar3(m, a, me, dt) {
   // elbow after release. No speculative drop on an empty jump or AI read.
   const attackLoad = studio && close && ball.z > 1.8 ? ready*close*sstep(.085,.04,left) : 0;
   const chargeRaise = a.charging ? sstep(0,.14,a.charge || 0) : 0;
-  const raised = ready ? Math.max(chargeRaise,sstep(.68,.33,left))*sstep(.085,.36,elapsed) : 0;
+  const carryRacket = studio ? .62*retreat*sstep(.065,.31,elapsed) : 0;
+  const raised = ready ? Math.max(chargeRaise,carryRacket,sstep(.68,.33,left))*sstep(.085,.36,elapsed) : 0;
   const stored = studio && ready > 0 ? ready38(motion38.pose,timeToTurn,ready,
     -sideAngle*(1-.76*releaseWeight),raised) : null;
   const lowGuard = studio && receiving && rally && ["smash","netKill","drive"].includes(shot.type)
@@ -275,7 +277,7 @@ function animateStar3(m, a, me, dt) {
       sstep(.48,.19,left) * sstep(3.4,1.58,Math.hypot(shot.pred.x-a.x,shot.pred.y-a.y)) : 0;
   const track = forecourt ? forecourt*sstep(.24,-.01,left)*sstep(2.25,1.15,span372) : 0;
   const mix = follow || Math.max(anticipate * (studio ? 1 - ready : 1), (prep?.mix || 0) * (1 - ready),track*.91);
-  const target = follow ? a.impact37 : forecourt ? shot.pred : anticipate ? ball : prep ? gameState.shot.pred : null;
+  const target = follow ? a.impact37 : studio && releaseWeight ? ball : forecourt ? shot.pred : anticipate ? ball : prep ? gameState.shot.pred : null;
   const origin = follow && brace ? a.impact37.pivot : a;
   const at = target
     ? V(mirror * sign * (target.x - origin.x), target.z - jump, sign * (target.y - origin.y)).multiplyScalar(
@@ -320,21 +322,33 @@ function animateStar3(m, a, me, dt) {
   const torsoTurn = stored ? lerp(baseYaw,stored.yaw,ready) : baseYaw+.32*wind;
   // The racket foot drives the hip before the shoulder unwinds. Share the
   // same impulse with knee extension and the scissor, never the charge bar.
-  const drive = studio && close && ball.z > 1.8 ? ready*close*sstep(.085,.055,left) : 0;
+  const drive = studio && close && ball.z > 1.8 ? ready*close*sstep(.079,.044,left) : 0;
+  const directional = (a.jumpLock?.kind || a.jumpKind) === "hop";
+  const gap = a.strikeTime30 - (m.lastCoil?.time ?? -Infinity);
+  const previous = studio && follow && m.lastCoil?.mirror === mirror && overhead > .35 &&
+    gap > 0 && gap < .09 && !backStroke ? m.lastCoil : null;
+  const settle = previous ? 1-sstep(0,.082,age+gap) : 0;
+  const action = overhead386(jumpPhase,air,directional,studio && !backPrep ? ready : 0,
+    studio && follow && !backStroke ? overhead : 0,age,drive,attackLoad,releaseWeight);
+  if (previous) {
+    // A last-moment hit still uses the exact contact pose, but its legs,
+    // chest and free arm need not snap from preparation to full follow.
+    action.tuck = lerp(action.tuck,previous.tuck,settle);
+    action.exchange = lerp(action.exchange,previous.exchange,settle);
+    action.windUp = action.tuck*action.jump;
+  }
   const unwind = stored ? .14*sstep(.21,.03,left) + .38*drive : 0;
   const hipTurn = stored ? lerp(baseYaw,-hipAngle*(1-unwind)*(1-.91*releaseWeight),ready) : baseYaw;
-  let yaw = studio ? lerp(hipTurn,1.52,backBlend) : baseYaw;
+  let yaw = studio ? lerp(hipTurn + action.hipLead*(1-follow),1.52,backBlend) : baseYaw;
   let chestYaw = studio ? lerp(torsoTurn + .32*attackLoad*(1-releaseWeight),1.87,backBlend) : baseYaw+.32*wind;
   // Keep the previously planted hip angle across the change of shot. A late
   // press may accelerate the arm immediately but cannot teleport the feet.
   if (studio && rally && !follow) {
-    m.lastCoil = { yaw, chestYaw, time:gameState.timeNow, mirror, attackLoad, drive };
-  } else if (studio && follow && m.lastCoil?.mirror === mirror && high > .35) {
-    const gap = a.strikeTime30 - m.lastCoil.time;
-    if (gap > 0 && gap < .09 && !backStroke) {
-      yaw = lerp(m.lastCoil.yaw, yaw, sstep(0,.174,age+gap));
-      chestYaw = lerp(m.lastCoil.chestYaw, chestYaw, sstep(0,.098,age+gap));
-    }
+    m.lastCoil = { yaw, chestYaw, time:gameState.timeNow, mirror, attackLoad, drive,
+      tuck:action.tuck, exchange:action.exchange };
+  } else if (previous) {
+    yaw = lerp(previous.yaw, yaw, sstep(0,.135,age+gap));
+    chestYaw = lerp(previous.chestYaw, chestYaw, sstep(0,.098,age+gap));
   } else if (!rally) m.lastCoil = null;
   if (netRecovery) {
     // A low backhand uses the forearm. Don't rotate the whole pelvis
@@ -343,22 +357,26 @@ function animateStar3(m, a, me, dt) {
     chestYaw = lerp(chestYaw,clamp(chestYaw,-1.04,1.04),netRecovery);
   }
   if (service) {
-    yaw = lerp(yaw,-.46,service);
-    chestYaw = lerp(chestYaw,-.73+.34*(serving ? 0 : sstep(0,.13,age)),service);
+    // Face the diagonal service box with the racket foot forward.
+    // Same address for both serves, independent of the future landing.
+    const diagonal = Math.atan2(-2*mirror*sign*a.x,4.8);
+    const send = serving ? 0 : sstep(0,.13,age);
+    yaw = lerp(yaw,diagonal*.8+.17,service);
+    chestYaw = lerp(chestYaw,diagonal*.84+.09+.14*send,service);
   }
-  const takeoff = studio && follow && high && m.lastCoil?.mirror === mirror &&
-    a.strikeTime30 >= m.lastCoil.time && a.strikeTime30-m.lastCoil.time < .10
-    ? Math.max(m.lastCoil.drive,sstep(0,.044,age))*high*(1-sstep(.055,.17,age)) : drive;
+  const takeoff = previous
+    ? Math.max(previous.drive,sstep(0,.044,age))*high*(1-sstep(.055,.17,age)) : drive;
   const shoulderAxis = V(Math.cos(chestYaw), 0, -Math.sin(chestYaw));
   const forward = V(ux, 0, uz),
     cross = V(uz, 0, -ux);
   // Translate the racket-side shoulder with the clavicle. Share this
   // offset between the reach solver and the rendered upper arm.
+  const reaching = ready*releaseWeight*(1-backPrep);
   const elevate = Math.max(ready*(.58+.42*raised),high);
   const reachOut = follow ? high*(1-sstep(.055,.22,age)) : releaseWeight;
   const shoulderOffset = s => {
     const offset = shoulderAxis.clone().multiplyScalar(.182*s)
-      .add(V(0,-.02,.085*s*high)).addScaledVector(forward,-s*.13*lunge);
+      .add(V(0,-.02,.085*s*Math.max(high,reaching))).addScaledVector(forward,-s*.13*lunge);
     if (studio) {
       offset.y -= s*.054*elevate;
       offset.z -= s*(.088*reachOut-.10*checkReach);
@@ -380,8 +398,9 @@ function animateStar3(m, a, me, dt) {
     ? Math.sin(Math.PI * (left - 0.13) / 0.12) * (1 - run) : 0;
   const pushOff = studio && ready && Number.isFinite(left)
     ? ready*(1-air)*sstep(.68,.53,left)*(1-sstep(.51,.34,left)) : 0;
+  const landing = studio && rally ? landing386(a.landSquashT) : 0;
   const sink = .064*pushOff + .034*service + .022*forecourt +
-    0.105 * (studio ? guardWeight : threat) + 0.09 * (a.crouch || 0) + 0.06 * land + 0.07 * (a.landSquashT > 0 ? 1 : 0) + (receive ? 0.085 : 0);
+    0.105 * (studio ? guardWeight : threat) + 0.09 * (a.crouch || 0) + 0.06 * land + (studio ? .103*landing : a.landSquashT > 0 ? .07 : 0) + (receive ? 0.085 : 0);
   m.bodyG.position.y = jump + (studio ? 0.048 * split + gait.lift : 0.044 * split);
   m.bodyG.scale.set(mirror * scale, scale, scale);
   m.blob.material.opacity = 0.34 - 0.16 * air;
@@ -392,13 +411,13 @@ function animateStar3(m, a, me, dt) {
     0.19 * lunge * low -
     sink -
     0.04 * run +
-    0.055 * high;
+    0.055 * (studio ? Math.max(high, ready*(.65*air+.35*releaseWeight)) : high);
   if (studio && !diveMix) {
     // During a lunge the reaching shoe plants before the deepest knee bend.
     // Let the centre of mass travel over that foot, then push off to recover.
     const absorb = follow ? sstep(0,.067,age)*(1-sstep(.085,.24,age)) : 0;
     h += .045*lunge*(1-1.75*absorb);
-    h -= .06*ready*sstep(.015,.09,jumpPhase)*(1-sstep(.09,.25,jumpPhase));
+    h -= .035*ready*sstep(.014,.075,jumpPhase)*(1-sstep(.075,.22,jumpPhase));
     h += .044*air*(1-sstep(.49,.82,jumpPhase));
     h += .028*takeoff*(1-air);
   }
@@ -407,7 +426,7 @@ function animateStar3(m, a, me, dt) {
   if (studio) {
     // Hips stay inside the support base. Let the hand and leading foot
     // take up the last part of the distance before moving the trunk.
-    pelvis.z -= .155*service + .19*checkReach;
+    pelvis.z -= .21*service + .19*checkReach;
     pelvis.x -= gait.g.lagX;
     pelvis.z += .039*takeoff - gait.g.lagZ;
   }
@@ -425,28 +444,34 @@ function animateStar3(m, a, me, dt) {
   if (studio) {
     // Loading opens the chest while the hips move forward. The shoulders
     // pass the pelvis during follow-through, before the legs absorb landing.
-    const loaded = follow && m.lastCoil && a.strikeTime30 >= m.lastCoil.time && a.strikeTime30-m.lastCoil.time < .10
-      ? m.lastCoil.attackLoad : attackLoad;
-    const extendAir = air*sstep(.05,.31,jumpPhase)*(1-sstep(.46,.88,jumpPhase));
+    const loaded = previous?.attackLoad ?? attackLoad;
+    const extendAir = action.windUp;
     const arch = (1-backBlend) * (follow
-      ? (.11*air + .055*loaded)*high*(1-sstep(0,.07,age))
-      : ready*(.09+.22*extendAir+.075*attackLoad)*(1-.60*releaseWeight));
-    const fold = overhead*sstep(0,.105,age)*(1-sstep(.115,.27,age));
-    const crush = fold*(.135 + .135*air);
+      ? (.095*air + .025*loaded)*high*(1-sstep(0,.075,age))
+      : ready*(.09+.215*extendAir+.04*attackLoad)*(1-.38*releaseWeight));
+    const fold = backStroke ? overhead*sstep(0,.105,age)*(1-sstep(.115,.27,age)) : action.compress;
+    const crush = fold*(.115 + .081*air) + .058*landing;
     shoulder.z += .115*guardWeight + crush - arch - .045*raised*ready - .088*service;
-    shoulder.x += .095*fastHead*ready + .12*high*ux + .07*fold;
-    shoulder.y -= .13*fold;
+    shoulder.x += .095*fastHead*ready*(1-reaching) + .12*Math.max(high,reaching)*ux + .07*fold;
+    shoulder.z -= .077*reaching;
+    shoulder.y -= .077*fold;
     pelvis.z += .09*arch - .035*fold;
     if (netRecovery) {
       const incline = pelvis.z + .095 + .10*lunge*(1-checkReach);
       shoulder.z = lerp(shoulder.z, Math.max(shoulder.z,incline),netRecovery);
     }
     shoulder.sub(pelvis).setLength(.50).add(pelvis);
+    if (previous?.spine) {
+      shoulder.lerp(previous.spine.clone().add(pelvis),settle);
+      shoulder.sub(pelvis).setLength(.50).add(pelvis);
+    }
+    if (rally && !follow) m.lastCoil.spine = shoulder.clone().sub(pelvis);
     // If the point lies outside arm + shaft reach, drive the sternum
     // towards it before solving the elbow. Keep the planted feet and root.
-    if (follow && high > 0) {
+    if ((follow && high > 0) || reaching > 0) {
       const reach = at.clone().sub(shoulder).sub(shoulderOffset(-1));
-      const extra = clamp(reach.length()-1.26,0,.21)*high*(1-sstep(.015,.155,age));
+      const adjustment = follow ? high*(1-sstep(.015,.155,age)) : reaching;
+      const extra = clamp(reach.length()-1.26,0,.21)*adjustment;
       if (extra > 0) {
         reach.setLength(extra);
         shoulder.add(reach).sub(pelvis).clampLength(.50,.54).add(pelvis);
@@ -505,6 +530,7 @@ function animateStar3(m, a, me, dt) {
     }
     if (receive) foot.z += s * (studio ? -0.18 : 0.18);
     foot.z -= s * wind * 0.19 * (1 - air);
+    let flightGuide;
     if (studio) {
       // The foot line rotates with the pelvis. Exchange depth during a
       // scissor kick, never swap which side of the hip line a foot occupies.
@@ -519,8 +545,17 @@ function animateStar3(m, a, me, dt) {
       stance.z -= .18*tuck*air*(1-.32*takeoff);
       stance.y = .078 + air * (.076 + .16*tuck + .058*s*(1-2*exchange));
       foot.lerp(stance,turnWeight);
-      if (service) foot.lerp(V(.215*s,.078,-.212*s),service);
+      if (action.jump > 0) flightGuide = flightLeg386(foot,hip,hipAxis,s,action,jumpPhase);
+      if (service) foot.lerp(V(.215*s,.078,-.185*s).applyAxisAngle(up,yaw),service);
       foot.x += .10*s*Math.max(0,guardWeight-threat);
+      foot.z += .052*landing*(1-lunge);
+      // The trailing foot absorbs the first load after a scissor.
+      // The racket foot is still finishing its step when the root lands.
+      if (r && rally && !diveMix && a.impact37?.z > 1.95 && age >= 0 && age < .65) {
+        const fly = a.jumpT >= 0 ? sstep(.81,.97,jumpPhase) : 0;
+        const arrive = sstep(.16,.24,a.landSquashT || 0);
+        foot.y += .088*(1-run)*(1-lunge)*Math.max(fly,arrive)*(1-sstep(.48,.65,age));
+      }
     }
     if (diveMix)
       plant.lerp(
@@ -596,6 +631,10 @@ function animateStar3(m, a, me, dt) {
         kneePole.lerp(V(.54*s,0,1), .7);
       }
     }
+    if (flightGuide) {
+      kneePole.lerp(flightGuide,action.jump);
+      ankle.pitch += .57*action.windUp;
+    }
     const knee = joint(hip, foot, kneePole, .43);
     if (studio && !diveMix) {
       const distance = s*knee.clone().sub(pelvis).dot(hipAxis);
@@ -627,8 +666,8 @@ function animateStar3(m, a, me, dt) {
       const backhand = reverse < 0;
       const guard = me ? 0 : (receiving ? shot?.view35?.cover : shot?.coverSide) || 0;
       if (receive) hand.add(V(0.09, 0.24, 0.08));
+      if (studio || !follow) hand.add(V(.13,.21,.09).multiplyScalar(defend));
       if (!follow) {
-        hand.add(V(0.13, 0.21, 0.09).multiplyScalar(defend));
         if (guard && !reading) hand.lerp(sh.clone().add(V(0.18 + guard * mirror * 0.28, -0.31, 0.30)), 0.9);
         if (!studio) hand.lerp(sh.clone().add(V(-0.29, 0.34, -0.13)), load);
       }
@@ -645,8 +684,8 @@ function animateStar3(m, a, me, dt) {
         .multiplyScalar(cos)
         .addScaledVector(bend, Math.sqrt(Math.max(0, 1 - cos * cos)))
         .normalize();
-      const elbowGuide = studio && follow && at.y > 1.56
-        ? chain383(sh,at,axis,backStroke,age) : null;
+      const elbowGuide = studio && (follow || reaching) && at.y > 1.56
+        ? chain383(sh,at,axis,backStroke,follow ? age : 0) : null;
       const lane = shot && !receiving ? mirror*sign*((shot.toX ?? at.x)-(shot.fromX ?? at.x)) : 0;
       const depth = Math.abs((shot?.toY ?? 0)-(shot?.fromY ?? 0));
       const type = follow && !receiving ? shot?.type ?? a.swingKind : a.swingKind;
@@ -662,7 +701,7 @@ function animateStar3(m, a, me, dt) {
           release:releaseWeight,back:backStroke ? 1 : backPrep,follow,age,
           high:sstep(1.54,2.07,at.y),strike,axis,hit,type,lunge,lane,depth,
           attackLoad, slice:!!a.slice38, shortLoad:close && !ready ? close*sstep(.085,.026,left) : 0});
-        if (elbowGuide) pole.lerp(elbowGuide,1-sstep(.006,.085,age));
+        if (elbowGuide) pole.lerp(elbowGuide,follow ? 1-sstep(.006,.085,age) : reaching);
         if (service || touch) {
           const arm = service
             ? service385(sh,feed,serving,age,shot?.type === "serveFlick",mirror*sign*-a.x*.18)
@@ -697,11 +736,14 @@ function animateStar3(m, a, me, dt) {
       if (stored) {
         hand.lerp(sh.clone().add(arm.offset),stored.weight);
         pole.lerp(arm.pole,stored.weight);
-        hand.lerp(sh.clone().add(V(.16,.40,.37)),raised*ready);
-        hand.lerp(sh.clone().add(V(.32,.015,.26)),attackLoad);
+        const pointUp = V(.12,.29,.45 + .055*action.windUp);
+        hand.lerp(sh.clone().add(pointUp),raised*ready);
+        pole.lerp(V(.45,-.85,.16),raised*ready);
+        hand.lerp(sh.clone().add(V(.16,-.19,.265)),ready-action.guide);
       }
       if (studio) {
-        hand.lerp(sh.clone().add(V(.04,-.27,.21)),follow*high);
+        const closeArm = sstep(0,.075,age);
+        hand.lerp(sh.clone().add(V(.16-.12*closeArm,-.19-.08*closeArm,.265-.055*closeArm)),follow*high);
         hand.lerp(sh.clone().add(V(.26,-.23,.22)),guardWeight);
       }
       if (service) {
@@ -709,6 +751,13 @@ function animateStar3(m, a, me, dt) {
         const fingers = feed.clone().add(V(-Math.sign(feed.x)*.084/scale,.11/scale,0));
         hand.lerp(fingers.lerp(sh.clone().add(V(.25,-.18,.18)),pull),service);
         pole.lerp(V(1,-.8,-.42),service);
+      }
+      if (studio && rally && !follow) {
+        m.lastCoil.guide = hand.clone().sub(sh);
+        m.lastCoil.pole = pole.clone();
+      } else if (previous?.guide) {
+        hand.lerp(previous.guide.clone().add(sh),settle);
+        pole.lerp(previous.pole,settle);
       }
       if (diveMix) hand.lerp(sh.clone().addScaledVector(cross, 0.24).setY(0.072), diveMix);
     }
