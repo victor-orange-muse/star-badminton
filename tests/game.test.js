@@ -32,13 +32,91 @@ test("低球触网后落回原半场", () => {
   assert.ok(last.y >= 0);
 });
 
+const executablePath =
+  process.env.EDGE_PATH ||
+  [
+    "C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe",
+    "C:/Program Files/Google/Chrome/Application/chrome.exe",
+  ].find(existsSync);
+
+test("每拍初速在飞行中保持，出界保留落点颜色和原判分，球体增强仅用于第三人称飞行", async (t) => {
+  const browser = await chromium.launch({ executablePath, args: ["--enable-unsafe-swiftshader"] });
+  t.after(() => browser.close());
+  const p = await browser.newPage({ viewport: { width: 844, height: 390 }, hasTouch: true, isMobile: true });
+  await p.addInitScript(() => (window.__installMotionAudit = (a) => (window.audit = a)));
+  await p.goto(new URL("../index.html", import.meta.url).href);
+  await p.tap("#startBtn");
+  const { points, assist } = await p.evaluate(() => {
+    const g = window.__gameTest;
+    const { gameState: s, view3: v, updateCamera3, draw } = window.audit;
+    g.start();
+    g.setPaused(true);
+    g.camPreset("match");
+    updateCamera3();
+    // Compare the FX layer at exactly the same instant, without advancing physics.
+    function checkAssist() {
+      s.shuttleAssist = false;
+      draw();
+      const off = v.fxCtx.canvas.toDataURL();
+      const scale = v.shuttle3.scale.x;
+      s.shuttleAssist = true;
+      draw();
+      return [off !== v.fxCtx.canvas.toDataURL(), scale === v.shuttle3.scale.x];
+    }
+    const assist = [checkAssist()];
+    const points = ["you", "cpu"].map((side) => {
+      g.forceServe(0, 0, side);
+      g.step(0.01);
+      const ready = g.speedPanel();
+      g.serve("flick");
+      g.step(0.03);
+      const shot = s.shot;
+      const initial = Math.round(shot.path[0].speed * 3.6);
+      const readings = [g.speedPanel()];
+      g.step(0.32);
+      readings.push(g.speedPanel());
+      // Inject each verdict into the same flight to isolate the colour rule.
+      const colours = [null, "net", "out"].map((fault) => {
+        shot.fault = fault;
+        draw();
+        return [v.landRing.material.color.getHex(), v.landBeam.material.color.getHex()];
+      });
+      shot.t = 0.999;
+      g.step(0.05);
+      readings.push(g.speedPanel());
+      return {
+        side, ready, initial, readings, colours,
+        score: [s.scoreYou, s.scoreCpu],
+        banner: document.getElementById("banner").style.color,
+        verdict: s.lastVerdict,
+      };
+    });
+    g.start();
+    g.scenario("deep-clear");
+    g.step(0.055);
+    s.trailOn = false;
+    for (const mode of ["match", "first"]) {
+      g.camPreset(mode);
+      updateCamera3();
+      assist.push(checkAssist());
+    }
+    return { points, assist };
+  });
+  for (const point of points) {
+    const own = point.side === "you";
+    const colour = own ? 0x37e0ff : 0xffd23f;
+    assert.equal(point.ready, "初速 待发 -- km/h");
+    const reading = "初速 " + (own ? "我方" : "AI") + " " + point.initial + " km/h";
+    assert.deepEqual(point.readings, [reading, reading, reading]);
+    assert.deepEqual(point.colours, [[colour, colour], [0xff3860, 0xff3860], [colour, colour]]);
+    assert.match(point.verdict, /出界/);
+    assert.equal(point.banner, "rgb(234, 246, 255)");
+    assert.deepEqual(point.score, own ? [0, 1] : [1, 0]);
+  }
+  assert.deepEqual(assist, [[false, true], [true, true], [false, true]]);
+});
+
 test("离线单文件与 Vite 开发版行为一致", { timeout: 60000 }, async (t) => {
-  const executablePath =
-    process.env.EDGE_PATH ||
-    [
-      "C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe",
-      "C:/Program Files/Google/Chrome/Application/chrome.exe",
-    ].find(existsSync);
   const browser = await chromium.launch({ executablePath, args: ["--enable-unsafe-swiftshader"] });
   t.after(() => browser.close());
   const server = await createServer({ server: { host: "127.0.0.1", port: 0 }, logLevel: "error" });
@@ -208,7 +286,7 @@ test("离线单文件与 Vite 开发版行为一致", { timeout: 60000 }, async 
         document.dispatchEvent(new Event("visibilitychange"));
         delete document.hidden;
       });
-      for (const selector of ["#landingBtn", "#trailBtn"]) {
+      for (const selector of ["#landingBtn", "#trailBtn", "#shuttleBtn"]) {
         await p.tap(selector);
         assert.equal(await p.getAttribute(selector, "aria-pressed"), "false");
         await p.tap(selector);
@@ -307,8 +385,8 @@ test("离线单文件与 Vite 开发版行为一致", { timeout: 60000 }, async 
         __gameTest.setPaused(true);
         __gameTest.step(0.1);
       });
-      await p.waitForSelector("#smashSpeed");
-      assert.match(await p.textContent("#smashSpeed"), /初速 [0-9]+ km\/h/);
+      await p.waitForSelector("#speedPanel.smash");
+      assert.equal(await p.evaluate(() => __gameTest.speedPanel()), "初速 AI 317 km/h");
       const results = await p.evaluate(() => {
         const g = window.__gameTest;
         const rows = [];

@@ -22,17 +22,9 @@
   color: #ffe889;
   text-shadow: 0 0 8px #ff843f88;
 }
-#smashSpeed:not([hidden]) {
-  display: block;
-  color: #ffcd75;
-  font: bold 12px system-ui;
-}
 @media (prefers-reduced-motion: no-preference) {
   .match-point {
     animation: matchPoint 0.45s ease-out;
-  }
-  #smashSpeed:not([hidden]) {
-    animation: matchPoint 0.22s ease-out;
   }
   @keyframes matchPoint {
     from {
@@ -44,15 +36,4 @@
       transform: none;
     }
   }
-}
-@media (orientation: portrait) {
-  .wrap .velocity:has(#smashSpeed:not([hidden])) {
-    bottom: auto;
-    top: 42px;
-  }
-}
-
-#smashSpeed:not([hidden]) + #spNow::before {
-  content: "当前 ";
-  font-size: 11px;
 }

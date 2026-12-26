@@ -97,15 +97,70 @@ body .wrap {
 }
 .velocity {
   right: 8px;
-  padding: 4px 9px;
+  --signal: #80ffe3;
+  width: 112px;
+  padding: 7px 10px 8px;
+  border: 1px solid #adcaff42;
   border-radius: 10px;
-  background: #100c32c9;
-  font: 11px system-ui;
-  color: #e5defa;
+  background: linear-gradient(115deg, #08172cee, #101a37dd);
+  box-shadow: 0 2px 8px #03082336;
+  color: #e5efff;
+  font: 600 11px/1.2 system-ui, sans-serif;
+  font-variant-numeric: tabular-nums;
 }
-.velocity b {
-  color: #82ffe0;
-  font-size: 15px;
+.velocity.smash {
+  --signal: #ffda74;
+}
+.radar-label, .radar-reading {
+  display: flex;
+  gap: 5px;
+  align-items: center;
+}
+.radar-label svg {
+  color: var(--signal);
+}
+#spHitter {
+  margin-left: auto;
+  color: var(--signal);
+}
+.radar-reading {
+  justify-content: space-between;
+  align-items: baseline;
+  margin: 2px 0 5px;
+  color: #c2d2ea;
+}
+#spNow {
+  color: white;
+  font: 800 28px/1 system-ui, sans-serif;
+  font-variant-numeric: tabular-nums;
+}
+.radar-scale {
+  height: 4px;
+  background: #ffffff29;
+  mask-image: repeating-linear-gradient(to right, black 0 4%, transparent 4% 5%);
+}
+#spBar {
+  display: block;
+  width: 0;
+  height: 100%;
+  background: var(--signal);
+}
+@media (max-height: 480px), (orientation: portrait) {
+  .velocity {
+    width: 94px;
+    padding: 5px 7px;
+    font-size: 10px;
+    border-radius: 8px;
+  }
+  #spNow {
+    font-size: 22px;
+  }
+  .radar-reading {
+    margin: 1px 0 4px;
+  }
+  .radar-scale {
+    height: 3px;
+  }
 }
 #chipDuel {
   left: 8px;

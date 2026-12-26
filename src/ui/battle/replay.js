@@ -144,7 +144,7 @@ const replay37 = (() => {
       v = (k) => lerp(a[k], b[k], u);
     get("span").textContent = pos.toFixed(2) + " / " + last.duration.toFixed(2) + " s";
     if (angle !== "chart") {
-      get("summary").textContent = s.name + "　" + Math.round(v(3)) + " km/h";
+      get("summary").textContent = s.name + "　初速 " + Math.round(s.speed) + " km/h";
       const lens = angle === "auto" ? replayAngle(cuts, pos) : angle;
       if (onAir.dataset.lens !== lens) {
         onAir.dataset.lens = lens;

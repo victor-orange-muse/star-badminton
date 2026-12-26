@@ -1,10 +1,8 @@
 import { chargeCap, pressElapsed } from "../../game/actions.js";
 import { updateFeedback } from "./feedback.js";
-import { speedKmhOf } from "../../game/config/defaults.js";
 import { KEYMAP } from "../../game/config/shotTypes.js";
 import { contextOf } from "../../game/contact.js";
 import { clamp } from "../../game/math.js";
-import { trajectoryPoint } from "../../game/physics/trajectory.js";
 import { LONG_PRESS, gameState, player, shotKeyHeld, shotPress } from "../../game/state.js";
 import { el } from "../components/elements.js";
 
@@ -29,14 +27,6 @@ function showBanner(text, color) {
     el.banner.classList.add("show");
   }
 }
-const hudCache = {};
-hudCache._spCache = {};
-function spSet(id, txt) {
-  if (hudCache._spCache[id] === txt) return;
-  hudCache._spCache[id] = txt;
-  var n = document.getElementById(id);
-  if (n) n.textContent = txt;
-}
 var _hudCache = {};
 function setTxt(node, txt) {
   if (!node) return;
@@ -53,35 +43,22 @@ function qualityGrade(q) {
 function qualityColor(q) {
   return q === "perfect" ? "#ffd23f" : q === "weak" ? "#ffb3c2" : "#7df9ff";
 }
+// launchComputed stores the first trajectory sample in km/h, including practice feeds.
+const meter = document.getElementById("speedPanel");
+const reading = document.getElementById("spNow");
+const hitter = document.getElementById("spHitter");
+const scale = document.getElementById("spBar");
+let measuredShot;
 function updateSpeedPanel() {
-  var s = gameState.state === "rally" && gameState.shot ? gameState.shot : gameState.lastShot;
-  if (!s) {
-    spSet("spNow", "0");
-    spSet("spShot", "等待发球");
-    spSet("spPrev", "");
-    spSet("spInit", "--");
-    spSet("spDur", "--");
-    return;
-  }
-  var live = gameState.state === "rally" && gameState.shot === s;
-  var nowSpeed =
-    live && s.path ? speedKmhOf(trajectoryPoint(s, clamp(s.t, 0, 1)).speed) : 0; // 实时面板=画面合速度×3.6
-  spSet("spNow", String(Math.round(nowSpeed)));
-  spSet(
-    "spShot",
-    (s.hitter === "you" ? "你" : "AI") + " · " + qualityGrade(s.quality) + (live ? "" : " · 已落地"),
-  );
-  spSet("spPrev", (s.netHigh || s.punishable) && live && s.hitter === "cpu" ? "机会！扑它" : "");
-  spSet("spInit", Math.round(s.speedKmh) + "");
-  spSet("spDur", s.dur.toFixed(2) + "s");
-  var bar = document.getElementById("spBar");
-  if (bar) {
-    var bw = Math.round(clamp((nowSpeed / Math.max(1, s.speedKmh)) * 100, 0, 100));
-    if (_hudCache._bar !== bw) {
-      _hudCache._bar = bw;
-      bar.style.width = bw + "%";
-    }
-  }
+  const { state, shot, lastShot } = gameState;
+  const current = state === "rally" ? shot : state === "pointEnd" || state === "over" ? lastShot : null;
+  if (current === measuredShot) return;
+  measuredShot = current;
+  const speed = current ? Math.round(current.speedKmh) : 0;
+  setTxt(reading, current ? String(speed) : "--");
+  setTxt(hitter, current ? (current.hitter === "you" ? "我方" : "AI") : "待发");
+  meter.classList.toggle("smash", current?.type === "smash");
+  scale.style.width = clamp(speed / 500, 0, 1) * 100 + "%";
 }
 function updateHud() {
   updateSpeedPanel();
@@ -255,4 +232,4 @@ function updateChargeBar() {
   });
 }
 
-export { hudCache, qualityColor, qualityGrade, showBanner, updateChargeBar, updateHud };
+export { qualityColor, qualityGrade, showBanner, updateChargeBar, updateHud };

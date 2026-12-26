@@ -40,30 +40,6 @@ canvas { display: block; width: 100%; aspect-ratio: 4 / 5.15; touch-action: none
 .banner.show { animation: pop.95s ease-out forwards;}
 @keyframes pop { 0%{opacity:0;transform:scale(.5) rotate(-3deg)} 18%{opacity:1;transform:scale(1.12) rotate(1deg)} 30%{transform:scale(1)} 78%{opacity:1} 100%{opacity:0;transform:scale(1.04) translateY(-10px)}}
 #fx { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 3;}
-/* 球速信息专用面板：球场上方固定位置，不遮挡球场 */
-.speed-panel { display: grid; grid-template-columns: auto 1fr auto; gap: 6px 14px; align-items: center;
-background: linear-gradient(180deg,#1e1150,#170d45); border: 1px solid rgba(125,249,255,.45);
-border-radius: 16px; padding: 9px 14px 10px; margin: 0 0 10px; font-variant-numeric: tabular-nums;}
-.speed-now { text-align: center; min-width: 104px;}
-.speed-now .sp-label { font-size: 11.5px; font-weight: 800; letter-spacing:.14em; color: #7df9ff;}
-.speed-now .sp-val { font-size: 44px; font-weight: 900; line-height: 1.02; color: #ffd23f; text-shadow: 0 3px 0 #b25b00;}
-.speed-now .sp-unit { font-size: 12px; font-weight: 800; color: #cdbfff;}
-.speed-main { min-width: 0;}
-.speed-main .sp-shot { font-size: 17px; font-weight: 900; line-height: 1.3; min-height: 22px;}
-.speed-main .sp-shot b { color: #ffd23f;}
-.speed-bar { height: 8px; border-radius: 999px; background: rgba(255,255,255,.14); margin: 6px 0 5px; overflow: hidden;}
-.speed-bar i { display: block; height: 100%; width: 0%; border-radius: 999px; background: linear-gradient(90deg,#37e0ff,#51ff9e,#ffd23f,#ff5e3a); transition: width .06s linear;}
-.speed-main .sp-prev { font-size: 12.5px; font-weight: 700; color: #a98fe8; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;}
-.speed-grid { display: grid; grid-template-columns: repeat(3,auto); gap: 3px 14px; text-align: right;}
-.speed-grid .k { font-size: 11px; font-weight: 800; color: #a98fe8; letter-spacing:.08em;}
-.speed-grid .v { font-size: 17px; font-weight: 900; line-height: 1.15;}
-.speed-grid .v small { font-size: 11px; color: #cdbfff; font-weight: 700;}
-@media (max-width: 520px) {
-.speed-panel { grid-template-columns: auto 1fr; padding: 8px 11px;}
-.speed-now { min-width: 82px;} .speed-now .sp-val { font-size: 36px;}
-.speed-grid { grid-column: 1 / -1; grid-template-columns: repeat(3,1fr); text-align: center; gap: 2px 6px;}
-.speed-grid .v { font-size: 15px;} .speed-main .sp-shot { font-size: 16px;}
-}
 .serve-tip { position: absolute; left: 0; right: 0; top: 10px; text-align: center; font-size: 15px; font-weight: 800; text-shadow: 0 2px 6px rgba(0,0,0,.7); pointer-events: none; min-height: 22px; padding: 0 10px;}
 .overlay { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: 9px; background: rgba(10,6,32,.56); backdrop-filter: blur(1px); padding: 18px 20px; text-align: center; z-index: 5; overflow-y: auto;}
 .overlay[hidden] { display: none;}
@@ -163,7 +139,7 @@ border-radius: 16px; padding: 9px 14px 10px; margin: 0 0 10px; font-variant-nume
 .train code { background: rgba(255,255,255,.12); padding: 1px 6px; border-radius: 6px; font-size: 12.5px;}
 @media (prefers-reduced-motion: reduce) {.banner.show { animation-duration:.01s;}}
 
-.speed-panel,.shots,#helpLine,#hopBtn,#adBtn,.ad-note{display:none!important}
+.shots,#helpLine,#hopBtn,#adBtn,.ad-note{display:none!important}
 .wrap{max-width:540px;padding:6px 10px}
 #feedback{color:#88fff0}
 #aim{position:absolute;pointer-events:none;transform:translate(-50%,-50%);border:2px solid #fff;background:#13ffd577;box-shadow:0 0 12px cyan;width:28px;height:15px;border-radius:50%;z-index:3}
@@ -1468,15 +1444,70 @@ body .wrap {
 }
 .velocity {
   right: 8px;
-  padding: 4px 9px;
+  --signal: #80ffe3;
+  width: 112px;
+  padding: 7px 10px 8px;
+  border: 1px solid #adcaff42;
   border-radius: 10px;
-  background: #100c32c9;
-  font: 11px system-ui;
-  color: #e5defa;
+  background: linear-gradient(115deg, #08172cee, #101a37dd);
+  box-shadow: 0 2px 8px #03082336;
+  color: #e5efff;
+  font: 600 11px/1.2 system-ui, sans-serif;
+  font-variant-numeric: tabular-nums;
 }
-.velocity b {
-  color: #82ffe0;
-  font-size: 15px;
+.velocity.smash {
+  --signal: #ffda74;
+}
+.radar-label, .radar-reading {
+  display: flex;
+  gap: 5px;
+  align-items: center;
+}
+.radar-label svg {
+  color: var(--signal);
+}
+#spHitter {
+  margin-left: auto;
+  color: var(--signal);
+}
+.radar-reading {
+  justify-content: space-between;
+  align-items: baseline;
+  margin: 2px 0 5px;
+  color: #c2d2ea;
+}
+#spNow {
+  color: white;
+  font: 800 28px/1 system-ui, sans-serif;
+  font-variant-numeric: tabular-nums;
+}
+.radar-scale {
+  height: 4px;
+  background: #ffffff29;
+  mask-image: repeating-linear-gradient(to right, black 0 4%, transparent 4% 5%);
+}
+#spBar {
+  display: block;
+  width: 0;
+  height: 100%;
+  background: var(--signal);
+}
+@media (max-height: 480px), (orientation: portrait) {
+  .velocity {
+    width: 94px;
+    padding: 5px 7px;
+    font-size: 10px;
+    border-radius: 8px;
+  }
+  #spNow {
+    font-size: 22px;
+  }
+  .radar-reading {
+    margin: 1px 0 4px;
+  }
+  .radar-scale {
+    height: 3px;
+  }
 }
 #chipDuel {
   left: 8px;
@@ -1998,17 +2029,9 @@ body .wrap {
   color: #ffe889;
   text-shadow: 0 0 8px #ff843f88;
 }
-#smashSpeed:not([hidden]) {
-  display: block;
-  color: #ffcd75;
-  font: bold 12px system-ui;
-}
 @media (prefers-reduced-motion: no-preference) {
   .match-point {
     animation: matchPoint 0.45s ease-out;
-  }
-  #smashSpeed:not([hidden]) {
-    animation: matchPoint 0.22s ease-out;
   }
   @keyframes matchPoint {
     from {
@@ -2020,17 +2043,6 @@ body .wrap {
       transform: none;
     }
   }
-}
-@media (orientation: portrait) {
-  .wrap .velocity:has(#smashSpeed:not([hidden])) {
-    bottom: auto;
-    top: 42px;
-  }
-}
-
-#smashSpeed:not([hidden]) + #spNow::before {
-  content: "当前 ";
-  font-size: 11px;
 }
 
 #hot,
@@ -2165,12 +2177,6 @@ body .wrap {
     position: absolute;
     bottom: 16px;
     right: 22px;
-    background: var(--glass);
-    padding: 10px 16px;
-  }
-  .wrap .velocity b {
-    font: italic 900 24px system-ui;
-    color: var(--accent);
   }
   .wrap #serveTip {
     top: 19%;
@@ -2289,9 +2295,6 @@ body .wrap {
     border-radius: 0;
     color: var(--accent);
     background: #0c1923ad;
-  }
-  .C .velocity {
-    background: none;
   }
   .C .wrap #feedback {
     bottom: 26px;
@@ -2714,11 +2717,7 @@ body:has(#battleMenu.viewing)
   }
   .A .wrap .velocity {
     bottom: 2.5%;
-    padding: 6px 12px;
     border-radius: 4px;
-  }
-  .A .wrap .velocity b {
-    font-size: 18px;
   }
   .A .wrap #hot {
     left: auto;
@@ -2921,19 +2920,6 @@ body:has(#battleMenu.viewing)
 <button id="battlePause" aria-haspopup="dialog">暂停</button>
 </div>
 
-<section class="speed-panel" id="speedPanel" aria-label="球速信息面板">
-<div class="speed-now"><div class="sp-label">实时球速</div><div class="sp-unit">km/h</div></div>
-<div class="speed-main">
-<div class="sp-shot" id="spShot">等待发球</div>
-<div class="speed-bar"><i id="spBar"></i></div>
-<div class="sp-prev" id="spPrev"></div>
-</div>
-<div class="speed-grid">
-<div><div class="k">初速</div><div class="v" id="spInit">--</div></div>
-<div><div class="k">飞行</div><div class="v" id="spDur">--</div></div>
-</div>
-</section>
-
 <dialog id="physics32"><header><strong>物理实验室 · V37.4</strong><button id="back32">返回球场</button></header>
 <article>
 <label>击球高度 <b id="height32"></b><input aria-label="击球高度" type="range" id="z32" min="1.75" max="3.00" step=".05" value="2.45"><button id="reset32">复位</button></label>
@@ -3001,7 +2987,16 @@ body:has(#battleMenu.viewing)
 <div hidden id="tip34"></div><div class="serve-tip" id="serveTip"></div>
 <div class="banner" id="banner"></div>
 <span class="chip" id="chipDuel" hidden>斗网</span>
-<div class="velocity"><strong id="smashSpeed" hidden></strong><b id="spNow">0</b> km/h</div>
+<div class="velocity" id="speedPanel" role="group" aria-label="击球初速度">
+  <div class="radar-label">
+    <svg aria-hidden="true" width="15" height="12" viewBox="0 0 18 14" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round">
+      <path d="M2 12a7.5 7.5 0 1 1 14 0M9 10l4-5"/><circle cx="9" cy="10" r="1" fill="currentColor"/>
+    </svg>
+    初速 <span id="spHitter">待发</span>
+  </div>
+  <div class="radar-reading"><b id="spNow">--</b> km/h</div>
+  <div class="radar-scale" aria-hidden="true"><i id="spBar"></i></div>
+</div>
 
 <div class="overlay" id="overOverlay" hidden>
   <section class="report" aria-labelledby="overTitle">
@@ -3202,6 +3197,7 @@ body:has(#battleMenu.viewing)
 
 <div class="toolbar" aria-label="比赛视觉反馈">
 <button class="tool-btn" id="trailBtn">飞行拖尾</button>
+<button class="tool-btn" id="shuttleBtn">球体增强</button>
 <button class="tool-btn" id="landingBtn">落点预判</button>
 </div>
 <h3>训练与复盘</h3>
@@ -4077,6 +4073,7 @@ body:has(#battleMenu.viewing)
   gameState.timeScale = 1;
   gameState.stepOnce = false;
   gameState.landingOn = true;
+  gameState.shuttleAssist = true;
   gameState.trailOn = true;
   gameState.fps = 60;
   gameState.lastShot = null;
@@ -5160,10 +5157,10 @@ body:has(#battleMenu.viewing)
     trajCache.set(key, table);
     return { table, K, g, mode, target: targetQ, alpha: alphaQ, fallback: netFallback };
   }
-  function travelTime(dist, speed2, accel) {
+  function travelTime(dist, speed, accel) {
     if (dist <= 0.02) return 0;
-    var tAcc = speed2 / accel, dAcc = 0.5 * accel * tAcc * tAcc;
-    return dist <= dAcc ? Math.sqrt(2 * dist / accel) : tAcc + (dist - dAcc) / speed2;
+    var tAcc = speed / accel, dAcc = 0.5 * accel * tAcc * tAcc;
+    return dist <= dAcc ? Math.sqrt(2 * dist / accel) : tAcc + (dist - dAcc) / speed;
   }
   const memory32 = [];
   const playback = {};
@@ -5308,7 +5305,7 @@ body:has(#battleMenu.viewing)
       push: 1.21,
       drive: 1.12
     }[type] || 1.05);
-    const speed2 = aiSpeedNow(), standing = reachOf(cpu), step = 0.012;
+    const speed = aiSpeedNow(), standing = reachOf(cpu), step = 0.012;
     let best = null, rank = -1e6;
     const bias = v.noise * (0.42 + 0.9 * Math.max(0, 0.5 - v.clock));
     for (let i = 1; i <= 200 && z > 0.035; i++) {
@@ -5328,7 +5325,7 @@ body:has(#battleMenu.viewing)
       );
       const off373 = fast ? 0.42 : short ? 0.08 : type === "net" || type === "drop" && y > -1.6 ? 0.26 : 0;
       const sx = clamp$1(x + bias - clamp$1(x - cpu.x, -off373, off373), -2.82, 2.82), dist = Math.hypot(sx - cpu.x, sy - cpu.y);
-      const slack = t - travelTime(Math.max(0, dist - (fast ? 0.95 : 0.48)), speed2, motionConfig.MOVE_ACCEL);
+      const slack = t - travelTime(Math.max(0, dist - (fast ? 0.95 : 0.48)), speed, motionConfig.MOVE_ACCEL);
       const jump = z > standing + 0.05;
       if (jump && !(v.jumped || !short && sy > -5.7 && t > 0.23 && slack > 0.105 && vz < 0)) continue;
       const score = (fast ? -Math.abs(z - 1.02) * 0.65 : z * 0.9) - t * 0.45 - dist * 0.09 + Math.min(0.09, slack) * 2.6 + Math.min(0, slack) * 12 - (short ? Math.abs(z - 1.12) : 0);
@@ -5920,15 +5917,15 @@ body:has(#battleMenu.viewing)
         }
       }
     }
-    var scale = isSpeed || landShort ? 1 : clamp$1(range / Math.max(0.1, table.land), 0.8, 1.15);
-    if (!isSpeed && !landShort && Math.abs(range - table.land * scale) > 0.03) {
+    var scale2 = isSpeed || landShort ? 1 : clamp$1(range / Math.max(0.1, table.land), 0.8, 1.15);
+    if (!isSpeed && !landShort && Math.abs(range - table.land * scale2) > 0.03) {
       landShort = true;
-      scale = clamp$1(range / Math.max(0.1, table.land), 0.97, 1.03);
+      scale2 = clamp$1(range / Math.max(0.1, table.land), 0.97, 1.03);
     }
-    var landRange = table.land * scale;
+    var landRange = table.land * scale2;
     var dz0 = s.fromZ - (table.z0 === void 0 ? s.fromZ : table.z0);
     s.path = table.pts.map(function(pt) {
-      var dd = pt.d * scale, hs = pt.hs * scale;
+      var dd = pt.d * scale2, hs = pt.hs * scale2;
       var zTaper = dz0 * clamp$1(1 - dd / Math.max(0.1, landRange), 0, 1);
       return {
         t: pt.t,
@@ -6194,13 +6191,13 @@ body:has(#battleMenu.viewing)
     );
     let hand = "正手";
     if (left > 0.3) {
-      const scale = (a.height || 1.78) / 1.78;
-      const rise = (h - shoulder) / scale, wide = left / scale, late = behind / scale;
+      const scale2 = (a.height || 1.78) / 1.78;
+      const rise = (h - shoulder) / scale2, wide = left / scale2, late = behind / scale2;
       const high = rise >= 0.23, air = jumpHeightOf(a) > 0.075;
       const overhead = high || air && rise > 0.07;
       const edge = -racketSign * cx > COURT.singlesHalf - 0.59;
       const passed = wide > 0.39 && late > 0.81 + 0.25 * sstep(0.09, 0.83, rise);
-      const outside = edge && wide > 1.22 + 0.22 * sstep(0.08, 0.77, rise) && rel < 0.32 * scale;
+      const outside = edge && wide > 1.22 + 0.22 * sstep(0.08, 0.77, rise) && rel < 0.32 * scale2;
       const stretched = wide > 1.05 && late > 0.58 && rise < 0.55;
       if (rear && !air && rise < 0.92 && (passed || outside || stretched)) hand = "反手";
       else if (overhead) hand = wide > 0.97 || late > 0.39 ? "极限头顶" : "头顶正手";
@@ -6301,7 +6298,7 @@ body:has(#battleMenu.viewing)
     var dirToNet = isPlayer ? -1 : 1;
     var rel = (point33.y - actor.y) * dirToNet;
     var dxy = dist2(point33.x, point33.y, actor.x, actor.y);
-    var speed2 = Math.sqrt(actor.vx * actor.vx + actor.vy * actor.vy);
+    var speed = Math.sqrt(actor.vx * actor.vx + actor.vy * actor.vy);
     var back = Math.abs(actor.y) > 2.45;
     var idealZ = back ? reachOf(actor) + Math.min(jumpHeightOf(actor), 0.28) - 0.04 : 1.72;
     var zScore = clamp$1(1 - Math.abs(point33.z - idealZ) / (back ? 1.85 : 1.3), 0, 1);
@@ -6313,7 +6310,7 @@ body:has(#battleMenu.viewing)
     var posture = postureOf(dx, rel);
     var relScore = rel >= 0.05 && rel <= 0.9 ? 1 : rel > 0.9 ? clamp$1(1 - (rel - 0.9) / 1.1, 0.3, 1) : clamp$1(1 + rel / 1.35, 0.08, 1);
     var distScore = clamp$1(1 - dxy / (1.35 * reachMulOf(dx, rel)), 0, 1);
-    var balScore = clamp$1(1 - speed2 / 13, 0.35, 1) * (actor.recover > 0.12 ? 0.72 : 1) * ((actor.stunT || 0) > 0 ? 0.62 : 1) * (0.4 + 0.6 * clamp$1(actor.balance === void 0 ? 1 : actor.balance, 0, 1));
+    var balScore = clamp$1(1 - speed / 13, 0.35, 1) * (actor.recover > 0.12 ? 0.72 : 1) * ((actor.stunT || 0) > 0 ? 0.62 : 1) * (0.4 + 0.6 * clamp$1(actor.balance === void 0 ? 1 : actor.balance, 0, 1));
     var score = clamp$1(zScore * 0.32 + relScore * 0.27 + distScore * 0.19 + balScore * 0.22, 0, 1);
     score = clamp$1(score - posture.sideAmt * 0.09 - posture.behindAmt * 0.12, 0, 1);
     const round30 = handDetail === "头顶正手";
@@ -6369,7 +6366,7 @@ body:has(#battleMenu.viewing)
       posLabel,
       hLabel,
       timing,
-      speed: speed2,
+      speed,
       hand,
       handDetail,
       balance: actor.balance,
@@ -6803,7 +6800,7 @@ body:has(#battleMenu.viewing)
     const cause = loss < 0.17 ? "有空间发力" : tight >= Math.max(lowScoop, overhead, squeezed) ? "贴网低点" : squeezed >= Math.max(overhead, lowScoop) ? jam > 0.48 ? "追身挤拍" : side2 > 0.38 ? "伸拍接杀" : low > 0.55 ? "低点接杀" : "来球压缩挥拍时间" : lowScoop >= overhead ? "低点捞球" : c.wing34?.deep ? "反手伸拍" : late > 0.28 ? "击球点靠后" : "低点过渡";
     return { loss, wild, cause, kmh: Math.round(kmh), fast, body, low, shortTime };
   }
-  function computeShot(hitter, type, contact, dirLane, charge, opts) {
+  function computeShot(hitter2, type, contact, dirLane, charge, opts) {
     opts = opts || {};
     var intercept = !!opts.intercept;
     var def = SHOT_DEFS[type];
@@ -7001,9 +6998,9 @@ body:has(#battleMenu.viewing)
     }
     if (type === "drop") {
       var dropF = sstep(0.28, 0.8, opp);
-      var fastDrop = opts.dropVariant === "fast" && (hitter === "you" || opp >= 0.36 && contact.z >= 1.32 && !passive);
+      var fastDrop = opts.dropVariant === "fast" && (hitter2 === "you" || opp >= 0.36 && contact.z >= 1.32 && !passive);
       const cutReady38 = contact.jumpH > 0.095 && contact.z >= 2.12 && !wing.deep && contact.rel > -0.52;
-      var chopDrop = fastDrop && (hitter === "you" ? !(opts.plan?.deep > 0) : cutReady38 || opp >= 0.48 && (opts.oppBaseDepth || 0) >= 4.75);
+      var chopDrop = fastDrop && (hitter2 === "you" ? !(opts.plan?.deep > 0) : cutReady38 || opp >= 0.48 && (opts.oppBaseDepth || 0) >= 4.75);
       var slice38 = chopDrop && cutReady38;
       variant = chopDrop ? "chopDrop" : fastDrop ? "fastDrop" : "slowDrop";
       if (chopDrop) {
@@ -7125,7 +7122,7 @@ body:has(#battleMenu.viewing)
       }
     }
     if (type === "push") {
-      if (opts.farBlock && (hitter === "you" || pressure < 0.72)) {
+      if (opts.farBlock && (hitter2 === "you" || pressure < 0.72)) {
         variant = "farBlock";
         var fbQ = netModel ? netModel.quality : clamp$1(0.35 + cs * 0.55, 0, 1);
         depth = lerp(1.62, 2.28, fbQ) + rand(-0.05, 0.06) - (opts.crossNet ? 0.14 : 0);
@@ -7437,7 +7434,7 @@ body:has(#battleMenu.viewing)
     if (dirLane !== 0)
       laneTargetX = dirLane * (lerp(laneRange[0], laneRange[1], lanePressEff) + rand(-0.04, 0.04));
     else laneTargetX = rand(-0.35, 0.35) * (0.6 + lanePress * 0.4) + hitterX * 0.24 * sideProx;
-    const rookie = hitter === "cpu" && opts.rookieAim;
+    const rookie = hitter2 === "cpu" && opts.rookieAim;
     if (rookie) laneTargetX = rookie.x;
     if (opts.plan) laneTargetX = opts.plan.x;
     var sideSigmaMul = sameSide ? 1 - sideProx * 0.45 : crossSide ? 1 + sideProx * 0.22 : 1;
@@ -7482,7 +7479,7 @@ body:has(#battleMenu.viewing)
       depthScatter = depthScatter > 0 ? depthScatter * (1 + pSc2 * 0.7) : depthScatter * (1 - pSc2 * 0.5);
     }
     var actualDepth = depth + depthScatter * sigmaY;
-    if (variant === "chopDrop" && hitter === "cpu") {
+    if (variant === "chopDrop" && hitter2 === "cpu") {
       netTarget = 1.66;
       actualDepth = clamp$1(actualDepth, 1.45, 2.65);
     }
@@ -7772,7 +7769,7 @@ body:has(#battleMenu.viewing)
       fault = "net";
     else if (Math.abs(actualX) > COURT.singlesHalf || actualDepth > COURT.halfLen || actualDepth < 0.05)
       fault = "out";
-    var sign = hitter === "you" ? -1 : 1;
+    var sign = hitter2 === "you" ? -1 : 1;
     const ext373 = contact.ext372, effort372 = ext373?.effort || 0;
     if (ext373?.turn > 0.15) {
       recover += 0.124 * ext373.turn;
@@ -8118,7 +8115,7 @@ body:has(#battleMenu.viewing)
     const active = ball.visible && gameState.state === "rally" && Math.abs(v.z) <= 1;
     const top = view3.theme ? 0.77 : 0.54;
     const bottom = -0.8;
-    let scale = 1, offset = 0;
+    let scale2 = 1, offset = 0;
     const release = 1 - Math.exp(-dt * 9);
     if (active) {
       const sx = v.x, sy = v.y;
@@ -8127,18 +8124,18 @@ body:has(#battleMenu.viewing)
       const high = Math.max(sy, head, 0.48);
       const low = Math.min(sy, feet, -0.6);
       const span = Math.max((high - low) / (top - bottom), Math.abs(sx) / 0.9);
-      if (span > 0.93) scale = 1 / (span < 1.07 ? 1 + (span - 0.93) ** 2 / 0.28 : span);
-      scale = Math.min(scale, lensScale + (1 - lensScale) * release);
-      offset = clamp$1(lensOffset * (1 - release), high * scale - top, low * scale - bottom);
+      if (span > 0.93) scale2 = 1 / (span < 1.07 ? 1 + (span - 0.93) ** 2 / 0.28 : span);
+      scale2 = Math.min(scale2, lensScale + (1 - lensScale) * release);
+      offset = clamp$1(lensOffset * (1 - release), high * scale2 - top, low * scale2 - bottom);
     } else {
-      scale = lensScale + (1 - lensScale) * release;
+      scale2 = lensScale + (1 - lensScale) * release;
       offset = lensOffset * (1 - release);
     }
-    lensScale = scale;
+    lensScale = scale2;
     lensOffset = offset;
     const m = camera.projectionMatrix.elements;
-    m[0] *= scale;
-    m[5] *= scale;
+    m[0] *= scale2;
+    m[5] *= scale2;
     m[9] = offset;
     camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert();
   }
@@ -8150,11 +8147,11 @@ body:has(#battleMenu.viewing)
     if (excess <= -0.14) return;
     const ease = excess < 0.14 ? (excess + 0.14) ** 2 / 0.56 : excess;
     const anchor = 0.74;
-    const scale = 1 - ease / (y + anchor);
+    const scale2 = 1 - ease / (y + anchor);
     const m = camera.projectionMatrix.elements;
-    m[0] *= scale;
-    m[5] *= scale;
-    m[9] = (1 - scale) * anchor;
+    m[0] *= scale2;
+    m[5] *= scale2;
+    m[9] = (1 - scale2) * anchor;
   }
   var _pv = null;
   function proj(x, y, z) {
@@ -8302,7 +8299,7 @@ body:has(#battleMenu.viewing)
       angle: avg(angles)
     };
   }
-  function simulateReceive(type, laneX, reaction, speed2, reachR, accel) {
+  function simulateReceive(type, laneX, reaction, speed, reachR, accel) {
     accel = accel || motionConfig.PLAYER_ACCEL;
     var def = SHOT_DEFS[type];
     var ORIGIN = {
@@ -8347,7 +8344,7 @@ body:has(#battleMenu.viewing)
     for (var t = 0; t <= shotSim.dur; t += dt) {
       if (t >= reaction) {
         var dx = tx - px, dy = ty - py, d = Math.sqrt(dx * dx + dy * dy);
-        var want = d > 0.02 ? Math.min(speed2, d / dt) : 0;
+        var want = d > 0.02 ? Math.min(speed, d / dt) : 0;
         var wvx = d > 0.02 ? dx / d * want : 0, wvy = d > 0.02 ? dy / d * want : 0;
         var _dvx = wvx - vx, _dvy = wvy - vy, _dv = Math.sqrt(_dvx * _dvx + _dvy * _dvy), _dm = accel * dt;
         if (_dv > _dm && _dv > 0) {
@@ -8374,7 +8371,7 @@ body:has(#battleMenu.viewing)
       runDist: dist2(0, 3.55, tx, ty)
     };
   }
-  function cornerReturnTime(speed2, accel) {
+  function cornerReturnTime(speed, accel) {
     accel = accel || motionConfig.PLAYER_ACCEL;
     var worst = 0;
     [
@@ -8383,8 +8380,8 @@ body:has(#battleMenu.viewing)
       [-1.95, 0.85],
       [1.95, 0.85]
     ].forEach(function(c) {
-      var d = dist2(c[0], c[1], 0, 3.55), tAcc = speed2 / accel, dAcc = 0.5 * accel * tAcc * tAcc;
-      var t = d <= dAcc ? Math.sqrt(2 * d / accel) : tAcc + (d - dAcc) / speed2;
+      var d = dist2(c[0], c[1], 0, 3.55), tAcc = speed / accel, dAcc = 0.5 * accel * tAcc * tAcc;
+      var t = d <= dAcc ? Math.sqrt(2 * d / accel) : tAcc + (d - dAcc) / speed;
       if (t > worst) worst = t;
     });
     return worst;
@@ -11349,6 +11346,42 @@ body:has(#battleMenu.viewing)
     group.add(skirt);
     return group;
   }
+  const skirtTip = new THREE.Vector3();
+  function drawSmallShuttle(c, head) {
+    const { shuttle3, camera3, W, H } = view3;
+    const size = SKIRT_DIAMETER * pixelsPerMeter(camera3, shuttle3.position, H);
+    const target2 = clamp$1(H * 0.0115, 6.4, 9);
+    if (size >= target2 || head.x < -12 || head.x > W + 12 || head.y < -12 || head.y > H + 12) return;
+    skirtTip.set(0, 0, -SKIRT_DIAMETER).applyQuaternion(shuttle3.quaternion).add(shuttle3.position);
+    skirtTip.project(camera3);
+    const dx = (skirtTip.x + 1) * W / 2 - head.x;
+    const dy = (1 - skirtTip.y) * H / 2 - head.y;
+    const length = target2 * Math.min(1, Math.hypot(dx, dy) / size);
+    const r = target2 * 0.5;
+    const rim = r * Math.sqrt(Math.max(0.06, 1 - (length / target2) ** 2));
+    c.save();
+    c.globalAlpha = 1 - sstep(target2 * 0.72, target2, size);
+    c.translate(head.x, head.y);
+    c.rotate(Math.atan2(dy, dx));
+    c.lineJoin = "round";
+    c.lineWidth = 1.35;
+    c.strokeStyle = "rgba(10,23,46,.9)";
+    c.fillStyle = "#ffffff";
+    c.beginPath();
+    c.moveTo(0, -r * 0.47);
+    c.lineTo(length, -r);
+    c.ellipse(length, 0, rim, r, 0, -Math.PI / 2, Math.PI / 2);
+    c.lineTo(0, r * 0.47);
+    c.arc(0, 0, r * 0.47, Math.PI / 2, Math.PI * 1.5);
+    c.closePath();
+    c.stroke();
+    c.fill();
+    c.beginPath();
+    c.arc(0, 0, r * 0.48, 0, Math.PI * 2);
+    c.fillStyle = "#ffe382";
+    c.fill();
+    c.restore();
+  }
   function drawFlight(c) {
     const shot = gameState.shot;
     if (!ball.visible || gameState.state !== "rally" || !shot?.path) return;
@@ -11401,6 +11434,7 @@ body:has(#battleMenu.viewing)
       }
     }
     c.restore();
+    if (gameState.shuttleAssist && view3.followMode !== "first") drawSmallShuttle(c, head);
   }
   function drawDirection(c, { behind, dx, dy }) {
     const w = view3.W, h = view3.H;
@@ -11444,10 +11478,10 @@ body:has(#battleMenu.viewing)
     var p = proj(x, y, z);
     floats.push({ x: p.x, y: p.y, text, color, size: size || 28, life: 0, max: 1 });
   }
-  function burst(x, y, z, color, n, speed2) {
+  function burst(x, y, z, color, n, speed) {
     var p = proj(x, y, z);
     for (var i = 0; i < n; i++) {
-      var a = Math.random() * 6.283, sp = rand(0.3, 1) * (speed2 || 220);
+      var a = Math.random() * 6.283, sp = rand(0.3, 1) * (speed || 220);
       particles.push({
         x: p.x,
         y: p.y,
@@ -11569,10 +11603,10 @@ body:has(#battleMenu.viewing)
     c.restore();
   }
   const hud = document.querySelector(".hud");
-  const speed = document.getElementById("smashSpeed");
   function initFeedback() {
     for (const [id, key, label] of [
       ["trailBtn", "trailOn", "飞行拖尾"],
+      ["shuttleBtn", "shuttleAssist", "球体增强"],
       ["landingBtn", "landingOn", "落点预判"]
     ]) {
       let sync = function() {
@@ -11607,10 +11641,8 @@ body:has(#battleMenu.viewing)
       );
     });
   }
-  let speedUntil = 0;
-  let speedScenario;
   function updateFeedback() {
-    const { scoreYou, scoreCpu, server, scenario, state, shot } = gameState;
+    const { scoreYou, scoreCpu, server, scenario } = gameState;
     const high = Math.max(scoreYou, scoreCpu);
     const matchPoint = !scenario && high === WIN_SCORE - 1;
     const label = scenario ? "练习模式" : matchPoint ? scoreYou === scoreCpu ? "双赛点" : scoreYou > scoreCpu ? "我方赛点" : "AI 赛点" : "抢 " + WIN_SCORE + " 分";
@@ -11618,16 +11650,6 @@ body:has(#battleMenu.viewing)
     el.matchGoal.classList.toggle("match-point", matchPoint);
     const serving = !scenario && high < WIN_SCORE ? server : "";
     if (hud.dataset.server !== serving) hud.dataset.server = serving;
-    const smash = state === "rally" && shot?.type === "smash";
-    if (state !== "rally" && state !== "pointEnd" || speedScenario !== scenario) speedUntil = 0;
-    if (smash) {
-      speedScenario = scenario;
-      speedUntil = gameState.timeNow + 1;
-      const text = (shot.hitter === "you" ? "我方" : "AI") + "杀球 · 初速 " + Math.round(shot.speedKmh) + " km/h";
-      if (speed.textContent !== text) speed.textContent = text;
-    }
-    const hidden = gameState.timeNow >= speedUntil;
-    if (speed.hidden !== hidden) speed.hidden = hidden;
   }
   function showBanner(text, color) {
     el.banner.textContent = text;
@@ -11648,14 +11670,6 @@ body:has(#battleMenu.viewing)
       el.banner.classList.add("show");
     }
   }
-  const hudCache = {};
-  hudCache._spCache = {};
-  function spSet(id, txt) {
-    if (hudCache._spCache[id] === txt) return;
-    hudCache._spCache[id] = txt;
-    var n = document.getElementById(id);
-    if (n) n.textContent = txt;
-  }
   var _hudCache = {};
   function setTxt(node, txt) {
     if (!node) return;
@@ -11670,34 +11684,21 @@ body:has(#battleMenu.viewing)
   function qualityColor(q) {
     return q === "perfect" ? "#ffd23f" : q === "weak" ? "#ffb3c2" : "#7df9ff";
   }
+  const meter = document.getElementById("speedPanel");
+  const reading = document.getElementById("spNow");
+  const hitter = document.getElementById("spHitter");
+  const scale = document.getElementById("spBar");
+  let measuredShot;
   function updateSpeedPanel() {
-    var s = gameState.state === "rally" && gameState.shot ? gameState.shot : gameState.lastShot;
-    if (!s) {
-      spSet("spNow", "0");
-      spSet("spShot", "等待发球");
-      spSet("spPrev", "");
-      spSet("spInit", "--");
-      spSet("spDur", "--");
-      return;
-    }
-    var live = gameState.state === "rally" && gameState.shot === s;
-    var nowSpeed = live && s.path ? speedKmhOf(trajectoryPoint(s, clamp$1(s.t, 0, 1)).speed) : 0;
-    spSet("spNow", String(Math.round(nowSpeed)));
-    spSet(
-      "spShot",
-      (s.hitter === "you" ? "你" : "AI") + " · " + qualityGrade(s.quality) + (live ? "" : " · 已落地")
-    );
-    spSet("spPrev", (s.netHigh || s.punishable) && live && s.hitter === "cpu" ? "机会！扑它" : "");
-    spSet("spInit", Math.round(s.speedKmh) + "");
-    spSet("spDur", s.dur.toFixed(2) + "s");
-    var bar = document.getElementById("spBar");
-    if (bar) {
-      var bw = Math.round(clamp$1(nowSpeed / Math.max(1, s.speedKmh) * 100, 0, 100));
-      if (_hudCache._bar !== bw) {
-        _hudCache._bar = bw;
-        bar.style.width = bw + "%";
-      }
-    }
+    const { state, shot, lastShot } = gameState;
+    const current = state === "rally" ? shot : state === "pointEnd" || state === "over" ? lastShot : null;
+    if (current === measuredShot) return;
+    measuredShot = current;
+    const speed = current ? Math.round(current.speedKmh) : 0;
+    setTxt(reading, current ? String(speed) : "--");
+    setTxt(hitter, current ? current.hitter === "you" ? "我方" : "AI" : "待发");
+    meter.classList.toggle("smash", current?.type === "smash");
+    scale.style.width = clamp$1(speed / 500, 0, 1) * 100 + "%";
   }
   function updateHud() {
     updateSpeedPanel();
@@ -12682,8 +12683,8 @@ body:has(#battleMenu.viewing)
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.drawImage(renderer.domElement, 0, 0, ctx.canvas.width, ctx.canvas.height);
     if (assist) {
-      const scale = pixelsPerMeter(camera, shuttle.position, ctx.canvas.clientHeight);
-      drawTrail(ctx, r, shot, t, SKIRT_DIAMETER * scale);
+      const scale2 = pixelsPerMeter(camera, shuttle.position, ctx.canvas.clientHeight);
+      drawTrail(ctx, r, shot, t, SKIRT_DIAMETER * scale2);
     }
   }
   const replay37 = (() => {
@@ -12775,7 +12776,7 @@ body:has(#battleMenu.viewing)
       const a = f[j - 1], b = f[j] || a, u = clamp$1((pos - a[0]) / (b[0] - a[0] || 1), 0, 1), v = (k) => lerp(a[k], b[k], u);
       get2("span").textContent = pos.toFixed(2) + " / " + last.duration.toFixed(2) + " s";
       if (angle !== "chart") {
-        get2("summary").textContent = s.name + "　" + Math.round(v(3)) + " km/h";
+        get2("summary").textContent = s.name + "　初速 " + Math.round(s.speed) + " km/h";
         const lens = angle === "auto" ? replayAngle(cuts, pos) : angle;
         if (onAir.dataset.lens !== lens) {
           onAir.dataset.lens = lens;
@@ -14076,7 +14077,6 @@ body:has(#battleMenu.viewing)
     trail.length = 0;
     floats.length = 0;
     particles.length = 0;
-    hudCache._spCache = {};
     el.menuOverlay.hidden = true;
     el.overOverlay.hidden = true;
     if (typeof setCamOpen === "function") setCamOpen(false);
@@ -14251,9 +14251,10 @@ body:has(#battleMenu.viewing)
     gameState.lastVerdict = (isOut ? "OUT 出界" : isNet ? "下网" : "IN 界内") + " · " + reason;
     if (gameState.shot?.record32 && gameState.shot.hitter === "you" && !gameState.shot.record32.reply)
       gameState.shot.record32.reply = reason;
+    const bannerColor = isOut ? "#eaf6ff" : winner === "you" ? "#ffd23f" : "#ff7a96";
     if (gameState.scenario) {
       replay37.finish(winner);
-      showBanner(reason, winner === "you" ? "#ffd23f" : "#ff7a96");
+      showBanner(reason, bannerColor);
       el.serveTip.textContent = "场景结果：" + reason + "（自动重来）";
       gameState.state = "pointEnd";
       gameState.stateTimer = 1.1;
@@ -14277,7 +14278,7 @@ body:has(#battleMenu.viewing)
       cpu: gameState.scoreCpu
     });
     var banner = (winner === "you" ? "得分！" : "丢分") + " " + gameState.scoreYou + ":" + gameState.scoreCpu;
-    showBanner(banner, winner === "you" ? "#ffd23f" : "#ff7a96");
+    showBanner(banner, bannerColor);
     if (winner === "you") {
       SFX.pointWin();
       burst(ball.x, ball.y, 0.3, "#ffd23f", 24, 260);
@@ -14595,8 +14596,8 @@ body:has(#battleMenu.viewing)
       clear26();
     });
   }
-  function launchComputed(hitter, c, fromX, fromY, fromZ, contact) {
-    var hitterActor = hitter === "you" ? player : cpu;
+  function launchComputed(hitter2, c, fromX, fromY, fromZ, contact) {
+    var hitterActor = hitter2 === "you" ? player : cpu;
     hitterActor.recoverSmash28 = c.type === "smash" || c.type === "netKill";
     if (c.stun) hitterActor.stunT = Math.max(hitterActor.stunT || 0, c.stun);
     if (c.balanceCost)
@@ -14605,7 +14606,7 @@ body:has(#battleMenu.viewing)
         (hitterActor.balance === void 0 ? 1 : hitterActor.balance) - c.balanceCost
       );
     var s = Object.assign({}, c, {
-      hitter,
+      hitter: hitter2,
       fromX,
       fromY,
       fromZ,
@@ -14688,13 +14689,13 @@ body:has(#battleMenu.viewing)
     if (s.type === "smash") {
       const panel = document.getElementById("compare27");
       panel.hidden = false;
-      document.getElementById(hitter === "you" ? "me27" : "ai27").textContent = (hitter === "you" ? "我 " : "AI ") + Math.round(s.speedKmh) + " · 蓄力" + Math.round(100 * s.charge) + "% · " + fromZ.toFixed(2) + "m";
+      document.getElementById(hitter2 === "you" ? "me27" : "ai27").textContent = (hitter2 === "you" ? "我 " : "AI ") + Math.round(s.speedKmh) + " · 蓄力" + Math.round(100 * s.charge) + "% · " + fromZ.toFixed(2) + "m";
     }
     s.speedNet = speedKmhOf(netPt.speed);
     s.speedArrival = speedKmhOf(s.path[s.path.length - 1].speed);
-    if (hitter === "you" && contact) remember33(s, contact);
+    if (hitter2 === "you" && contact) remember33(s, contact);
     if (gameState.lastShot && gameState.lastShot !== s) gameState.prevShot = gameState.lastShot;
-    if (hitter === "cpu") s.bet32 = pick32(s);
+    if (hitter2 === "cpu") s.bet32 = pick32(s);
     else {
       s.bet32 = gameState.shot?.hitter === "cpu" && gameState.shot.committed32 ? gameState.shot.bet32 : 0;
       if (s.type.indexOf("serve") !== 0 && fromY > 2.45) {
@@ -14716,12 +14717,12 @@ body:has(#battleMenu.viewing)
     }
     if (s.type === "net") {
       netDuel.streak++;
-      netDuel.lastHitter = hitter;
+      netDuel.lastHitter = hitter2;
     } else if (s.type.indexOf("serve") !== 0) {
       netDuel.streak = 0;
       netDuel.lastHitter = null;
     }
-    if (hitter === "cpu") {
+    if (hitter2 === "cpu") {
       aiTactic.shots++;
       if (s.type === "net" || s.type === "netKill") {
         aiTactic.mode = "控网抢攻";
@@ -14740,7 +14741,7 @@ body:has(#battleMenu.viewing)
       } else if (s.type === "lift" || s.type === "push") aiTactic.phase = "推球压后场";
     }
     cpu.tried = false;
-    if (hitter === "you" && s.type.indexOf("serve") !== 0) {
+    if (hitter2 === "you" && s.type.indexOf("serve") !== 0) {
       aiTactic.playerShots++;
       aiTactic.playerLaneBias += ((s.toX > 0.4 ? 1 : s.toX < -0.4 ? -1 : 0) - aiTactic.playerLaneBias) * 0.12;
       var _zd = Math.abs(fromY), _zone = (_zd < 2 ? 0 : _zd < 4.4 ? 1 : 2) * 3 + (fromX < -0.85 ? 0 : fromX > 0.85 ? 2 : 1);
@@ -14748,12 +14749,12 @@ body:has(#battleMenu.viewing)
       if (s.quality === "weak" || s.punishable || s.netHigh)
         aiTactic.playerWeak[_zone] = (aiTactic.playerWeak[_zone] || 0) + 1;
     }
-    attack35(s, hitterActor, hitter === "you" ? cpu : player, contact);
-    if (hitter === "you") planAiDefense(s);
+    attack35(s, hitterActor, hitter2 === "you" ? cpu : player, contact);
+    if (hitter2 === "you") planAiDefense(s);
     report35(s, contact);
     replay37.begin(s, contact, !contact && !s.type.startsWith("serve"));
     if (!gameState.scenario) {
-      emitMatchEvent("shot", { hitter, type: s.type, name: s.name, kmh: s.speedKmh });
+      emitMatchEvent("shot", { hitter: hitter2, type: s.type, name: s.name, kmh: s.speedKmh });
     }
     return s;
   }
@@ -15911,8 +15912,8 @@ body:has(#battleMenu.viewing)
         const r = joy.getBoundingClientRect();
         const x = e.clientX - r.left - r.width / 2;
         const y = e.clientY - r.top - r.height / 2;
-        const scale = r.width / joy.offsetWidth;
-        joy.style.transform = "translate(" + x / scale + "px," + y / scale + "px)";
+        const scale2 = r.width / joy.offsetWidth;
+        joy.style.transform = "translate(" + x / scale2 + "px," + y / scale2 + "px)";
       }
       e.preventDefault();
       ensureAudio();
@@ -16108,7 +16109,7 @@ body:has(#battleMenu.viewing)
     return { root: root2, bodyG, armG, limbs, torso, shorts, head, neck, racket, blob };
   }
   function animateStar3(m, a, me, dt) {
-    const V = (x, y, z) => new THREE.Vector3(x, y, z), up2 = V(0, 1, 0), sign = me ? -1 : 1, scale = (a.height || 1.78) / 1.78;
+    const V = (x, y, z) => new THREE.Vector3(x, y, z), up2 = V(0, 1, 0), sign = me ? -1 : 1, scale2 = (a.height || 1.78) / 1.78;
     function link2(o, p, q) {
       const axis = q.clone().sub(p);
       o.position.lerpVectors(p, q, 0.5);
@@ -16123,7 +16124,7 @@ body:has(#battleMenu.viewing)
     }
     m.root.position.set(a.x, 0, a.y);
     m.root.rotation.y = me ? Math.PI : 0;
-    const jump = jumpHeightOf(a), air = sstep(0, 0.23, jump), speed2 = Math.hypot(a.vx, a.vy), run = sstep(0.15, 4, speed2) * (1 - air);
+    const jump = jumpHeightOf(a), air = sstep(0, 0.23, jump), speed = Math.hypot(a.vx, a.vy), run = sstep(0.15, 4, speed) * (1 - air);
     const mirror = a.left372 ? -1 : 1;
     const facing = V(mirror * sign * a.vx, 0, sign * a.vy).normalize(), phase = gameState.timeNow * 15;
     const receiving = gameState.shot && gameState.shot.hitter === "cpu" === me;
@@ -16141,7 +16142,7 @@ body:has(#battleMenu.viewing)
     const target2 = follow ? a.impact37 : anticipate ? ball : prep ? gameState.shot.pred : null;
     const origin = follow && brace ? a.impact37.pivot : a;
     const at = target2 ? V(mirror * sign * (target2.x - origin.x), target2.z - jump, sign * (target2.y - origin.y)).multiplyScalar(
-      1 / scale
+      1 / scale2
     ) : V(-0.46, 1.46, 0.7);
     const receive = gameState.state === "serveWait" && (me ? gameState.server === "cpu" : gameState.server === "you");
     const diveMix = dive ? follow : 0;
@@ -16161,7 +16162,7 @@ body:has(#battleMenu.viewing)
     const stride = clamp$1(0.28 + 0.35 * span, 0.25, 0.98) * lunge;
     const sink = 0.09 * (a.crouch || 0) + 0.06 * land + 0.07 * (a.landSquashT > 0 ? 1 : 0) + (receive ? 0.085 : 0);
     m.bodyG.position.y = jump + 0.044 * split;
-    m.bodyG.scale.set(mirror * scale, scale, scale);
+    m.bodyG.scale.set(mirror * scale2, scale2, scale2);
     m.blob.material.opacity = 0.34 - 0.16 * air;
     const h = 0.87 + 0.012 * Math.cos(gameState.timeNow * 3) - 0.22 * lunge - 0.19 * lunge * low - sink - 0.04 * run + 0.055 * high;
     const pelvis = V(0, lerp(h, 0.205, diveMix), 0).addScaledVector(forward, 0.37 * stride + 0.17 * diveMix);
@@ -16203,9 +16204,9 @@ body:has(#battleMenu.viewing)
       if (follow && !brace && a.impact37.pivot) {
         const anchor = a.impact37.pivot;
         const delta = V(
-          (anchor.x - a.x) * sign * mirror / scale,
+          (anchor.x - a.x) * sign * mirror / scale2,
           0,
-          (anchor.y - a.y) * sign / scale
+          (anchor.y - a.y) * sign / scale2
         ).clampLength(0, 0.24);
         plant.addScaledVector(delta, 1 - sstep(0.05, 0.19, age));
       }
@@ -16217,9 +16218,9 @@ body:has(#battleMenu.viewing)
           m.plants374 = [];
         }
         if (!m.plants374[+r])
-          m.plants374[+r] = V(a.x + foot.x * sign * mirror * scale, 0.078, a.y + foot.z * sign * scale);
+          m.plants374[+r] = V(a.x + foot.x * sign * mirror * scale2, 0.078, a.y + foot.z * sign * scale2);
         const q = m.plants374[+r];
-        foot.lerp(V((q.x - a.x) * sign * mirror / scale, q.y, (q.z - a.y) * sign / scale), 1 - off);
+        foot.lerp(V((q.x - a.x) * sign * mirror / scale2, q.y, (q.z - a.y) * sign / scale2), 1 - off);
         foot.y += Math.sin(off * Math.PI) * (lead ? 0.103 : 0.071);
       }
       l.shoe.rotation.y = l.sole.rotation.y = yaw + (lead ? 0 : 0.56 * lunge);
@@ -17201,7 +17202,7 @@ body:has(#battleMenu.viewing)
       view3.landBeam.position.set(gameState.shot.toX, 0.8, gameState.shot.toY);
       var pulse = 1 + Math.sin(gameState.timeNow * 9) * 0.14;
       view3.landRing.scale.set(pulse, pulse, 1);
-      var col = gameState.shot.fault ? 16726112 : gameState.shot.hitter === "cpu" ? 16765503 : 3662079;
+      var col = gameState.shot.fault === "net" ? 16726112 : gameState.shot.hitter === "cpu" ? 16765503 : 3662079;
       if (!gameState.shot.fault && gameState.shot.type === "net" && gameState.shot.netQuality !== null && gameState.shot.netQuality !== void 0)
         col = gameState.shot.netRoll ? 9306032 : gameState.shot.netDanger === 2 ? 16726112 : gameState.shot.netDanger === 1 ? 16765503 : 5373854;
       view3.landRing.material.color.setHex(col);
@@ -17270,11 +17271,11 @@ body:has(#battleMenu.viewing)
     motionConfig.MOVE_BRAKE = motionConfig.quick28 ? 132 : 68;
     motionConfig.MOVE_SPEED = motionConfig.params.playerSpeed = motionConfig.fast28 ? 5.45 : 4.85;
     syncAiSpeed();
-    const turn = document.getElementById("turn28"), speed2 = document.getElementById("speed28");
+    const turn = document.getElementById("turn28"), speed = document.getElementById("speed28");
     turn.setAttribute("aria-pressed", String(motionConfig.quick28));
-    speed2.setAttribute("aria-pressed", String(motionConfig.fast28));
+    speed.setAttribute("aria-pressed", String(motionConfig.fast28));
     turn.textContent = "急停与转向 · " + (motionConfig.quick28 ? "快" : "原版");
-    speed2.textContent = "跑速 · " + motionConfig.MOVE_SPEED.toFixed(2) + " m/s";
+    speed.textContent = "跑速 · " + motionConfig.MOVE_SPEED.toFixed(2) + " m/s";
   }
   function initOptions() {
     if (hopBtn)
@@ -17920,9 +17921,9 @@ body:has(#battleMenu.viewing)
     } catch {
     }
     function paint(key) {
-      const { node, rect, x, y, scale, opacity, target: target2 } = key;
+      const { node, rect, x, y, scale: scale2, opacity, target: target2 } = key;
       node.style.translate = x + "px " + y + "px";
-      node.style.scale = scale;
+      node.style.scale = scale2;
       node.style.opacity = opacity === 1 ? "" : opacity;
       if (target2)
         Object.assign(target2.style, {
@@ -17930,12 +17931,12 @@ body:has(#battleMenu.viewing)
           top: rect.top + y + "px",
           width: rect.width + "px",
           height: rect.height + "px",
-          scale
+          scale: scale2
         });
     }
-    function place(key, x, y, scale) {
+    function place(key, x, y, scale2) {
       const { rect, node } = key;
-      const w = rect.width * scale / 2, h = rect.height * scale / 2;
+      const w = rect.width * scale2 / 2, h = rect.height * scale2 / 2;
       const cx = clamp(
         rect.x + rect.width / 2 + x,
         (node === get$1("joy") ? 0 : innerWidth / 2) + w + 4,
@@ -17954,7 +17955,7 @@ body:has(#battleMenu.viewing)
         const dy = (cy - r.y - r.height / 2) / (h + r.height / 2);
         if (dx * dx + dy * dy < 0.99) return false;
       }
-      Object.assign(key, { x: cx - rect.x - rect.width / 2, y: cy - rect.y - rect.height / 2, scale });
+      Object.assign(key, { x: cx - rect.x - rect.width / 2, y: cy - rect.y - rect.height / 2, scale: scale2 });
       paint(key);
       return true;
     }
@@ -18224,8 +18225,8 @@ body:has(#battleMenu.viewing)
     reset();
     const subscriptions = [
       onMatchEvent("match:start", reset),
-      onMatchEvent("shot", ({ hitter, type, name, kmh }) => {
-        const player2 = report[hitter];
+      onMatchEvent("shot", ({ hitter: hitter2, type, name, kmh }) => {
+        const player2 = report[hitter2];
         strokes++;
         lastShot = name;
         player2.shots++;

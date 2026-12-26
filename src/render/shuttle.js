@@ -14,7 +14,7 @@ export function pixelsPerMeter(camera, position, height) {
   return focalLength / Math.max(camera.near, depth);
 }
 
-// Only the first-person lens uses a screen-space visibility aid.
+// Only the first-person lens resizes the 3D mesh. Other views use the flight overlay.
 export function firstPersonDiameter(camera, position, height, shot, highContrast) {
   // Ease into the tracking aid on serve, with a physical cap even on small screens.
   const serving = shot?.type === "serveShort" || shot?.type === "serveFlick";
