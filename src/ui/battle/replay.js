@@ -1,3 +1,5 @@
+import { reducedMotion } from "../../render/state.js";
+import { replayAngle, replayCuts } from "../../render/replayDirector.js";
 import { recordPose, renderReplay } from "../../render/replay.js";
 import { onMatchEvent } from "../../game/events.js";
 import { COURT, speedKmhOf } from "../../game/config/defaults.js";
@@ -12,7 +14,8 @@ const replay37 = (() => {
   let poses = [],
     recent,
     best,
-    angle = "rear";
+    cuts,
+    angle = "auto";
   const highlight = document.getElementById("bestSmash");
   onMatchEvent("match:start", () => {
     best = recent = last = null;
@@ -37,6 +40,7 @@ const replay37 = (() => {
     part = {
       hitter: feed ? null : s.hitter,
       smash: s.type === "smash",
+      netFault: s.fault === "net",
       speed: s.speedKmh,
       brace: a.brace374?.hold,
       start: elapsed,
@@ -87,7 +91,7 @@ const replay37 = (() => {
       if (!gameState.scenario) {
         for (const s of live) {
           if (s.smash && s.speed > 0 && (!best || s.speed > best.speed)) {
-            best = { clip: last, start: s.start, speed: s.speed };
+            best = { clip: last, shot: s, speed: s.speed };
             highlight.hidden = false;
           }
         }
@@ -101,6 +105,11 @@ const replay37 = (() => {
     toggle = get("#toggle37"),
     assist = get("#assist37"),
     nav = get("nav"),
+    lenses = get("#lenses37"),
+    more = get("#more37"),
+    onAir = get("#onAir37"),
+    buttons = [...d.querySelectorAll("[data-angle]")],
+    labels = Object.fromEntries(buttons.map((button) => [button.dataset.angle, button.textContent])),
     ctx = get("canvas").getContext("2d");
   let raf = 0,
     stamp,
@@ -136,7 +145,12 @@ const replay37 = (() => {
     get("span").textContent = pos.toFixed(2) + " / " + last.duration.toFixed(2) + " s";
     if (angle !== "chart") {
       get("summary").textContent = s.name + "　" + Math.round(v(3)) + " km/h";
-      renderReplay(ctx, last, pos, v, a, b, angle, assist.getAttribute("aria-pressed") === "true", s);
+      const lens = angle === "auto" ? replayAngle(cuts, pos) : angle;
+      if (onAir.dataset.lens !== lens) {
+        onAir.dataset.lens = lens;
+        onAir.textContent = labels[lens];
+      }
+      renderReplay(ctx, last, pos, v, a, b, lens, assist.getAttribute("aria-pressed") === "true", s);
       return;
     }
     const side =
@@ -271,19 +285,43 @@ const replay37 = (() => {
   d.onclose = () => {
     if (!d.open) stop();
   };
+  function showLenses(show) {
+    lenses.hidden = !show;
+    more.setAttribute("aria-expanded", String(show));
+  }
+  more.onclick = () => showLenses(lenses.hidden);
+  d.addEventListener("pointerdown", (event) => {
+    if (!event.target.closest("#angles")) showLenses(false);
+  });
+  d.addEventListener("cancel", (event) => {
+    if (!lenses.hidden) {
+      event.preventDefault();
+      showLenses(false);
+      more.focus();
+    }
+  });
   function setAngle(value) {
+    showLenses(false);
     angle = value;
     const chart = value === "chart";
     d.classList.toggle("cinema", !chart);
     assist.hidden = chart || !last;
     get("canvas").height = chart ? 540 : 810;
     get("canvas").width = chart ? 1440 : Math.min(1920, Math.round((810 * innerWidth) / innerHeight));
-    for (const button of d.querySelectorAll("[data-angle]"))
-      button.classList.toggle("active", button.dataset.angle === value);
+    const extra = lenses.querySelector('[data-angle="' + value + '"]');
+    more.classList.toggle("active", !!extra);
+    more.textContent = extra ? labels[value] : "更多机位";
+    onAir.hidden = value !== "auto";
+    for (const button of buttons) {
+      const active = button.dataset.angle === value;
+      button.classList.toggle("active", active);
+      button.setAttribute("aria-pressed", String(active));
+    }
   }
-  for (const button of d.querySelectorAll("[data-angle]"))
+  for (const button of buttons)
     button.onclick = () => {
       setAngle(button.dataset.angle);
+      if (lenses.contains(button)) more.focus({ preventScroll: true });
       paint(pos);
     };
   window.addEventListener("resize", () => {
@@ -292,8 +330,10 @@ const replay37 = (() => {
       paint(pos);
     }
   });
-  function openClip(clip, title, view, start = 0) {
+  function openClip(clip, title, view, focus = clip?.list.at(-1)) {
     last = clip;
+    cuts = reducedMotion ? [{ at: 0, angle: "rear" }] : clip ? replayCuts(clip, focus) : [];
+    const start = view === "auto" ? Math.max(0, (focus?.start || 0) - 0.65) : 0;
     get("strong").textContent = title;
     d.setAttribute("aria-label", title);
     get("#angles").hidden = !last;
@@ -338,14 +378,14 @@ const replay37 = (() => {
   }
   document.getElementById("dev37").onclick = () => openClip(recent, "上一分复盘", "chart");
   document.getElementById("lastReplay").onclick = () =>
-    openClip(recent, "末分慢放", "follow", Math.max(0, (recent?.list.at(-1).start || 0) - 0.65));
+    openClip(recent, "末分慢放", "auto");
   highlight.onclick = () => {
     if (best)
       openClip(
         best.clip,
         "精彩杀球 · " + Math.round(best.speed) + " km/h",
-        "follow",
-        Math.max(0, best.start - 0.65),
+        "auto",
+        best.shot,
       );
   };
   function watch(s, p) {

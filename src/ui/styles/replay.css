@@ -82,6 +82,7 @@
   margin: auto;
 }
 #point37 #angles:not([hidden]) {
+  position: relative;
   display: flex;
   gap: 5px;
   margin-top: 6px;
@@ -89,6 +90,53 @@
 #point37 #angles button {
   flex: 1;
   padding: 6px 2px;
+  white-space: nowrap;
+}
+#point37 #more37::after {
+  content: "";
+  display: inline-block;
+  width: 5px;
+  height: 5px;
+  margin: 0 3px 3px 8px;
+  border: solid currentColor;
+  border-width: 0 1.5px 1.5px 0;
+  transform: rotate(45deg);
+}
+#point37 #more37[aria-expanded=true]::after {
+  transform: rotate(225deg);
+  margin-bottom: 0;
+}
+#point37 #onAir37:not([hidden]) {
+  display: inline-block;
+  min-width: 4.7em;
+  margin-left: 0.55em;
+  padding-left: 0.55em;
+  border-left: 1px solid #216d6380;
+  font-size: 0.9em;
+}
+#point37 #lenses37:not([hidden]) {
+  position: absolute;
+  z-index: 3;
+  top: calc(100% + 6px);
+  right: 0;
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 4px;
+  padding: 6px;
+  border-radius: 14px;
+  background: #07182bf5;
+  border: 1px solid #9ac7f549;
+  box-shadow: 0 6px 22px #02091388;
+}
+#point37 #angles #lenses37 button {
+  min-width: 95px;
+  min-height: 36px;
+}
+#point37 #angles #lenses37 button:not(.active) {
+  background: #223853;
+}
+#point37 #angles button:not(.active):hover {
+  color: #82ebd8;
 }
 #point37 select {
   font: inherit;
@@ -159,6 +207,10 @@
 #point37.cinema header button {
   pointer-events: auto;
 }
+#point37.cinema #angles:not([hidden]) {
+  position: absolute;
+  z-index: 3;
+}
 #point37.cinema #angles {
   top: var(--gap);
   left: 50%;
@@ -172,7 +224,7 @@
   white-space: nowrap;
   border: none;
   background: none;
-  padding: 6px 14px;
+  padding: 6px 10px;
 }
 #point37.cinema #angles button.active {
   background: #82ebd8;
@@ -296,7 +348,7 @@
 #point37.cinema #jumpShot {
   min-width: 0;
 }
-@media (max-width: 1000px) and (min-width: 651px) {
+@media (max-width: 1100px) and (min-width: 651px) {
   #point37.cinema header strong {
     visibility: hidden;
     width: 0;
@@ -321,7 +373,20 @@
     font-size: 12px;
   }
 }
-@media (max-width: 485px) and (max-height: 480px) {
+@media (max-width: 650px) {
+  #point37 #angles {
+    font-size: 12px;
+    gap: 2px;
+  }
+  #point37 #angles button {
+    font-size: 12px;
+    padding-inline: 5px;
+  }
+}
+@media (max-width: 550px) and (max-height: 480px) {
+  #point37 #angles #lenses37 button {
+    min-height: 30px;
+  }
   #point37.cinema #angles {
     top: 42px;
   }

@@ -2,6 +2,28 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { existsSync } from "node:fs";
 import { chromium } from "playwright";
+import { landingView, replayAngle, replayCuts } from "../src/render/replayDirector.js";
+
+test("导播按击球、网前和压线事件选镜，快挡保留杀球全过程", () => {
+  const stroke = (start, end, x, z) => ({
+    hitter: "you", start, frames: [[start, 4, 2.4, 0, 0, 0, x], [end, z, 0, 0, 0, 0, x]],
+  });
+  const clip = (...list) => ({ list, duration: list.at(-1).frames.at(-1)[0] });
+  const deep = stroke(1.8, 3.3, -1.6, -6.64);
+  const plan = replayCuts(clip(deep));
+  assert.deepEqual([3.3, 1.8, 0, 3.3].map(t => replayAngle(plan, t)), ["line", "right", "rear", "line"]);
+  assert.equal(replayAngle(replayCuts(clip({ ...deep, hitter: "cpu" })), 1.8), "reverse");
+  assert.equal(replayAngle(replayCuts(clip(stroke(0, 1, 0.2, -5))), 0), "left");
+  assert.equal(replayAngle(replayCuts(clip(stroke(0, 1, 1, -0.5))), 0.6), "net");
+  assert.equal(replayAngle(replayCuts(clip({ ...deep, netFault: true, smash: true })), 3.3), "net");
+  assert.ok(landingView(clip(deep)).position[0] < -6);
+  assert.ok(landingView(clip(stroke(0, 1, 2.55, 4))).position[2] > 9);
+  const smash = { ...stroke(1, 1.21, 2.58, -4), smash: true };
+  const block = stroke(1.21, 2.7, 0.6, 4);
+  for (const cuts of [replayCuts(clip(smash)), replayCuts(clip(smash, block)), replayCuts(clip(smash, block), smash)]) {
+    for (const t of [0.82, 1, 1.2]) assert.equal(replayAngle(cuts, t), "court");
+  }
+});
 
 test("杀球回放保留击球人、真实比例和稳定的逐帧定位", { timeout: 45000 }, async (t) => {
   const browser = await chromium.launch({
@@ -51,6 +73,7 @@ test("杀球回放保留击球人、真实比例和稳定的逐帧定位", { tim
     const marker = $("#contacts37 .smash");
     const time = () => Number($("#point37 input").value);
     const atHit = time();
+    const autoLens = $("#onAir37").dataset.lens;
     const shuttle = scene.children.find((node) => node.visible && node.children.length === 3 &&
       node.children[0].geometry?.type === "SphereGeometry" && node.children[1].geometry?.type === "CylinderGeometry");
     const actor = scene.children[view.scene3.children.indexOf(view.starYou.root)];
@@ -67,9 +90,26 @@ test("杀球回放保留击球人、真实比例和稳定的逐帧定位", { tim
     const projected = [actor.position, shuttle.position].map((p) => p.clone().project(camera).toArray());
     $("#prevFrame37").click();
     const back = frame();
-    const sizes = [];
-    for (const angle of ["follow", "side", "top", "rear"]) {
+    const sizes = [], positions = [], failures = [];
+    const bar = $("#point37 input");
+    const seek = (t) => {
+      bar.value = t;
+      bar.oninput();
+    };
+    seek(atHit); // Range inputs quantize to 1 ms, unlike the exact contact bookmark.
+    for (const angle of ["court", "net", "line", "reverse", "left", "right", "follow", "side", "top", "rear"]) {
       $('[data-angle="' + angle + '"]').click();
+      positions.push(camera.position.toArray().join(","));
+      const initial = frame();
+      // Seek across the feed, smash, fast defensive block and landing.
+      for (let i = 0; i <= 60; i++) {
+        seek(Number(bar.max) * i / 60);
+        const { x, y, z } = shuttle.position.clone().project(camera);
+        if (!(Math.abs(x) <= 0.96 && y > -0.74 && y < 0.81 && Math.abs(z) < 1))
+          failures.push({ angle, i, x, y, z });
+      }
+      seek(atHit);
+      if (JSON.stringify(frame()) !== JSON.stringify(initial)) failures.push({ angle, seek: atHit });
       sizes.push(diameter());
       $("#assist37").click();
       sizes.push(diameter());
@@ -77,10 +117,28 @@ test("杀球回放保留击球人、真实比例和稳定的逐帧定位", { tim
     const fixed = camera.projectionMatrix.toArray();
     $("#nextFrame37").click();
     const stationary = camera.projectionMatrix.equals(new THREE.Matrix4().fromArray(fixed));
-    return { before, after: live(), first, back, projected, sizes, stationary,
+    return { autoLens, failures, positions, before, after: live(), first, back, projected, sizes, stationary,
       contact: local.toArray(), smash: !!marker, step: next - atHit, paused: $("#toggle37").textContent };
   });
+  for (const [width, height] of [[568, 320], [844, 390], [390, 844], [1280, 720]]) {
+    await page.setViewportSize({ width, height });
+    await page.click("#point37 [data-angle=auto]");
+    await page.click("#more37");
+    const hidden = await page.evaluate(() => {
+      const controls = document.querySelectorAll("#angles button, #assist37, #close37, #toggle37, #jumpShot");
+      return [...controls].filter((el) => {
+        const b = el.getBoundingClientRect();
+        return b.left < 0 || b.right > innerWidth || !el.contains(document.elementFromPoint(b.x + b.width/2, b.y + b.height/2));
+      }).map(el => el.id || el.dataset.angle);
+    });
+    assert.deepEqual(hidden, [], width + "px");
+    await page.click("#lenses37 [data-angle=right]");
+    assert.equal(await page.getAttribute("#more37", "aria-expanded"), "false");
+  }
   assert.deepEqual(errors, []);
+  assert.equal(result.autoLens, "court");
+  assert.equal(new Set(result.positions).size, 10);
+  assert.deepEqual(result.failures, []);
   assert.ok(result.smash && result.stationary);
   assert.deepEqual(result.before, result.after);
   assert.deepEqual(result.first, result.back);

@@ -342,12 +342,13 @@ test("离线单文件与 Vite 开发版行为一致", { timeout: 60000 }, async 
       assert.equal(await p.textContent("#resultDifficulty"), "标准");
       await p.locator("#lastReplay").tap({ timeout: 3000 });
       assert.equal(await p.locator("#point37").isVisible(), true);
-      assert.equal(await p.locator("#point37 .active[data-angle]").getAttribute("data-angle"), "follow");
+      assert.equal(await p.locator("#point37 .active[data-angle]").getAttribute("data-angle"), "auto");
       const screen = await p.locator("#point37 canvas").boundingBox();
       assert.ok(screen.width >= 350 && screen.height >= 630);
       await p.locator("#point37 input").fill("0");
       assert.equal(await p.locator("#toggle37").textContent(), "播放");
       for (const angle of ["side", "top", "chart", "rear", "follow"]) {
+        await p.tap("#more37");
         await p.tap('[data-angle="' + angle + '"]');
         assert.equal(
           await p.locator("#point37 canvas").getAttribute("height"),

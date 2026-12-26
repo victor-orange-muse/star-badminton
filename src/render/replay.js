@@ -179,7 +179,7 @@ export function renderReplay(ctx, clip, t, v, a, b, angle, assist, shot) {
   const { scene, camera, roots, shuttle, shadow } = r;
   scene.background.copy(view3.scene3.background);
   scene.fog.color.copy(scene.background);
-  r.crowd.visible = r.stands.visible = view3.theme !== "C" && (angle === "rear" || angle === "follow");
+  r.crowd.visible = r.stands.visible = view3.theme !== "C" && angle !== "side" && angle !== "top";
   const strokes = poses.length ? clip.list.filter((s) => s.hitter && Math.abs(s.start - t) < 0.09) : [];
   for (const shot of strokes) {
     shot.gripOffset ??= fitGrip(r, clip, shot, r.arms[shot.hitter === "you" ? 0 : 1]);
@@ -200,6 +200,8 @@ export function renderReplay(ctx, clip, t, v, a, b, angle, assist, shot) {
   if (dir.lengthSq() > 0) shuttle.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), dir.normalize());
   else shuttle.quaternion.identity();
   positionReplayCamera(r, clip, angle, t, ctx.canvas);
+  // Turn the three-sided seating bowl only in the replay clone for reverse angles.
+  r.crowd.rotation.y = r.stands.rotation.y = camera.position.z < 0 ? Math.PI : 0;
   shadow.scale.setScalar((SKIRT_DIAMETER + 0.025) / 0.28);
   const renderer = view3.renderer3;
   renderer.render(scene, camera);
