@@ -73,6 +73,46 @@ export function lowAxis384(axis,dir,d,type,lane,depth,weight) {
   axis.lerp(target,weight).normalize();
 }
 
+// Reproduce the existing launch point with the three links of the arm.
+// The server holds the shuttle there while waiting. A flick travels farther
+// after contact, so the preparation does not reveal the selected serve.
+export function service385(sh, point, waiting, age, flick, lane) {
+  const carry = waiting ? 0 : sstep(0, flick ? .125 : .085, age);
+  const tip = point.clone().add(waiting ? V(0,-.026,-.102)
+    : V(.055, flick ? .30 : .095, flick ? .325 : .17).multiplyScalar(carry));
+  const normal = V(lane, .24 + carry*(flick ? .58 : .23),1);
+  return compact385(sh,tip,V(.86,-.44,0),normal,V(-.95,-.18,-.48));
+}
+
+// Keep the forearm and shaft connected while following a low shuttle.
+// Solve the elbow first, then find the grip on the forearm/racket circle.
+function compact385(sh,tip,bend,normal,guide) {
+  const line = tip.clone().sub(sh);
+  const d = clamp(line.length(),.02,1.265);
+  line.normalize();
+  tip.copy(sh).addScaledVector(line,d);
+  guide.addScaledVector(line,-guide.dot(line)).normalize();
+  const elbowSpan = clamp(.755,Math.abs(d-.335)+.002,d+.333);
+  const x = clamp((d*d+.335**2-elbowSpan**2)/(2*d),-.335,.335);
+  const elbow = line.multiplyScalar(x).addScaledVector(guide,Math.sqrt(.335**2-x*x));
+  const toTip = tip.clone().sub(sh).sub(elbow).normalize();
+  bend.addScaledVector(toTip,-bend.dot(toTip)).normalize();
+  const c = clamp((elbowSpan**2+.36-.335**2)/(1.2*elbowSpan),-1,1);
+  const rod = toTip.multiplyScalar(c).addScaledVector(bend,Math.sqrt(1-c*c));
+
+  return { hand:tip.addScaledVector(rod,-.6), pole:elbow.normalize(),
+    q:frame383(rod,rod.clone().cross(normal),0) };
+}
+
+export function net385(sh, point, age, follow, track) {
+  // Keep a small gap before a real hit. Merely waiting cannot play the ball.
+  const tip = point.clone();
+  if (follow) tip.add(V(0,.054,.095).multiplyScalar(sstep(0,.089,age)));
+  else tip.add(V(0,.035*(1-track),-.085));
+  const bend = V(1-2*sstep(-.47,-.87,point.x),.18,0);
+  return compact385(sh,tip,bend,V(0,.72,1),V(-.65,-.8,-.46));
+}
+
 // Shoulder-local hand and racket are retargeted together. The target is an
 // already adjudicated contact, never an input to the gameplay reach test.
 export function stroke383({hand, sh, pole, racket, stored, ready, guard, release, back,
@@ -99,14 +139,14 @@ export function stroke383({hand, sh, pole, racket, stored, ready, guard, release
       const draw = V(-.19,.94,-.28).normalize();
       const face = draw.clone().cross(V(.16,.07,1));
       const w = load * stored.raise;
-      hand.lerp(sh.clone().add(V(-.24,.235,-.25)),w);
-      pole.lerp(V(-.76,-.22,-.64),w);
+      hand.lerp(sh.clone().add(V(-.30,.265,-.225)),w);
+      pole.lerp(V(-1,-.23,-.36),w);
       q.slerp(frame383(draw,face,0),w);
       // Elbow leads a cocked forearm. Hold the head outside and behind
       // the shoulder until the late release, never sweep on a missed feed.
       const lag = attackLoad*(1-back);
-      hand.lerp(sh.clone().add(V(-.32,.35,-.19)),lag);
-      pole.lerp(V(-.83,.46,.44),lag);
+      hand.lerp(sh.clone().add(V(-.365,.34,-.17)),lag);
+      pole.lerp(V(-1,.16,.36),lag);
       const trail = V(-.43,-.43,-.8).normalize();
       q.slerp(frame383(trail,V(-1,0,0),-.47),lag);
       twist = -.44*lag;

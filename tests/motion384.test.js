@@ -11,10 +11,11 @@ runInNewContext(readFileSync(new URL("../src/vendor/three.iife.js", import.meta.
 globalThis.THREE = ctx.THREE;
 const v = (...args) => new THREE.Vector3(...args);
 
-test("并步和后退没有双脚腾空，收脚低于领步，同一模拟帧重复读取稳定", () => {
+test("高速换脚保持低位，后退大步、横向不交叉，支撑期锁定前掌", () => {
   for (const hz of [30,60,120,144]) for (const [x,y] of [[1,0],[-1,0],[0,-1]]) {
     const model = {};
-    let lead = 0, trailing = 0;
+    let lead = 0, trailing = 0, steps = 0, slide = 0;
+    const previous = [];
     for (let i=0;i<hz;i++) {
       const time = i/hz, actor = {x:x*time*5.4,y:y*time*5.4};
       const frame = () => gait38(model,actor,time,"rally",1,1,1,1,false,0,0);
@@ -25,17 +26,31 @@ test("并步和后退没有双脚腾空，收脚低于领步，同一模拟帧�
       for (const side of [-1,1])
         placeFoot38(gait,v(side*.26,.078,0),side,0,1,0,false,0,0);
       const feet = gait.g.feet;
-      assert.ok(Math.min(feet[0].height,feet[1].height) < .001);
+      // At full speed a low transfer replaces dragging a shoe under load.
+      assert.ok(Math.min(feet[0].height,feet[1].height) < .037);
+      if (x) assert.ok(feet[1].x-feet[0].x > .08);
+      feet.forEach((f,j) => {
+        const last = previous[j];
+        if (last) {
+          const d = Math.hypot(f.x-last.x,f.z-last.z);
+          if (last.contact && f.contact) assert.ok(d < 1e-6);
+          if (last.height < .015 && f.height < .015) slide += d;
+          if (last.height > .02 && f.height <= .02) steps++;
+        }
+        previous[j] = {...f};
+      });
       const front = gait.g.facing < 0 ? 0 : 1;
       lead=Math.max(lead,feet[front].height);
       trailing=Math.max(trailing,feet[1-front].height);
       assert.equal(frame().dip,gait.dip);
     }
-    assert.ok(lead>.03 && trailing>0 && trailing<.026);
+    assert.ok(lead>.06 && trailing>0 && trailing<.05);
+    assert.ok(slide < .2);
+    assert.equal(steps,x ? 6 : 4);
   }
 });
 
-test("架拍朝前，蓄力时手先上、拍头后拖，只有劈吊保留斜拍面", () => {
+test("架拍朝前，出手时抬肘、拍头后拖，只有劈吊保留斜拍面", () => {
   const sample = (load,follow,slice=false) => {
     const hand=v(),racket={position:v(),quaternion:new THREE.Quaternion()};
     stroke383({hand, sh:v(), pole:v(), racket, stored:ready38("auto",1.4,1,-1.5,1),
