@@ -4,7 +4,7 @@ import { clamp, sstep } from "./math.js";
 import { ball, gameState, player } from "./state.js";
 import { movementAxis27 } from "../input/axis.js";
 
-/* 两种跳，高度分开算，全部由 空格 主动触发（杀球蓄力不自动跳）：
+/* 两种跳，高度分开算，原地 Shift 或加速中主动选择进攻：
    hop   跑动中带方向弹跳救球：45cm（职业CMJ量级、带方向不掉太多）。常速削到5.4后弹跳作突击，弹速保持削速前：
          腾空速=起跳瞬间沿跳跃方向的移动速度×1.130×0.75（距离75%），
          封顶=移速属性×1.255×0.75（全速5.4起跳约5.08m/s、腾空0.61s
@@ -266,27 +266,17 @@ function step361(a, src) {
     a.stunT > 0.05
   )
     return;
-  const now = performance.now(),
-    prev = a.tap361;
-  if (
-    prev &&
-    prev.src === src &&
-    prev.up &&
-    gameState.state === "rally" &&
-    Math.max(now - prev.ms, 1000 * (gameState.timeNow - prev.t)) <= 265
-  ) {
-    a.tap361 = null;
-    a.held361 = false;
+  if (gameState.state === "rally" && Math.hypot(movementAxis27(0), movementAxis27(1)) < 0.22) {
     playerJumpInput();
     return;
   }
-  a.tap361 = { src, ms: now, t: gameState.timeNow, up: false };
+  a.tap361 = { src };
   a.held361 = true;
   if (a.cool36 <= 0) a.arm36 = 0.265;
 }
 function release361(a, src) {
   if (a.tap361?.src === src) {
-    a.tap361.up = true;
+    a.tap361 = null;
     a.held361 = false;
   }
 }
@@ -318,6 +308,46 @@ function run36(a, x, y, dt) {
         (a.step36 === "后撤" ? 0.54 : 0.61) * (1 - 0.48 * sstep(0.2, 0.34, t)) * sstep(cut, cut - 0.065, t)
       : 1;
 }
+// Assist only with takeoff. The player's C input still owns the shot and release.
+export function tryRushJump(a, x, y, held, sample) {
+  const { shot, pendingHit: pending, timeNow } = gameState;
+  if (!a.held361 || !(a.dash36 > 0) || gameState.state !== "rally" || gameState.paused ||
+      !shot?.path || shot.hitter !== "cpu" || shot.wait355 > 0 || a.jumpT >= 0 ||
+      a.hopCd > 0 || planted374(a) || a.recover > 0.14 || a.stunT > 0.05 ||
+      a.balance < 0.52 || a.y < 1.82 || !["clear", "flatClear", "lift", "push", "serveFlick"].includes(shot.type)) return;
+  const queued = pending?.forShot === shot && pending.key === "c" && pending.ctx !== "net" &&
+    (!pending.plan || pending.plan.type === "smash") && pending.until >= timeNow;
+  if (!queued && !(held?.source === shot && held.index === 2 && held.ctx !== "net")) return;
+  const mag = Math.hypot(x, y);
+  if (mag < 0.22) return;
+  const ux = x / mag, uy = y / mag, along = a.vx * ux + a.vy * uy;
+  if (along < Math.max(1.25, Math.hypot(a.vx, a.vy) * 0.6)) return;
+  const d = TUNING.jumpDur, max = moveSpeedOf(a);
+  const drive = driveRatio(a, ux, uy);
+  const sp = Math.min(2.04/d, Math.max(1.04/d, Math.min(1.38/d,
+    clamp(along*TUNING.airSpeedRatio, TUNING.hopBasePush, max*TUNING.airSpeedRatio)*TUNING.airDistScale))*(1+0.46*drive));
+  for (const dt of [0.32, 0.28, 0.24, 0.20, 0.16]) {
+    if (dt >= shot.dur * (1 - shot.t)) continue;
+    const p = sample(shot, shot.t + dt / shot.dur);
+    const rel = a.y + uy * sp * dt - p.y, dx = p.x - a.x - ux * sp * dt;
+    const high = reachOf(a) + 4 * TUNING.jumpAmp * dt/d * (1 - dt/d);
+    if (p.y < 1.55 || p.vz > 0.35 || p.z < 2.18 || p.z > high + 0.035 ||
+        rel < -0.08 || rel > 0.88 || Math.hypot(dx, rel-0.34) > 0.74 || dx*(a.left372 ? -1 : 1) < -0.59) continue;
+    if (playerJumpInput()) {
+      a.jumpLock.auto376 = true;
+      if (queued) pending.until = Math.max(pending.until, timeNow + d + 0.15);
+    }
+    return;
+  }
+}
+
+function driveRatio(a, x, y) {
+  if (!(a.dash36 > 0)) return 0;
+  return clamp((a.bonus36 - 1) / 0.61, 0, 1) *
+    sstep(0.38, 0.92, a.dx36*x + a.dy36*y) *
+    sstep(0.12, 0.89, (a.vx*x + a.vy*y) / motionConfig.params.playerSpeed);
+}
+
 function playerJumpInput() {
   const a = player;
   if (gameState.paused || gameState.state !== "rally" || a.jumpT >= 0 || a.hopCd > 0 || a.stunT > 0.05)
@@ -325,13 +355,7 @@ function playerJumpInput() {
   const x = movementAxis27(0),
     y = movementAxis27(1),
     m = Math.hypot(x, y);
-  const align = m > 0.22 ? ((a.dx36 || 0) * x + (a.dy36 || 0) * y) / m : 0;
-  const drive373 =
-    a.dash36 > 0
-      ? clamp((a.bonus36 - 1) / 0.61, 0, 1) *
-        sstep(0.38, 0.92, align) *
-        sstep(0.12, 0.89, (a.vx * x + a.vy * y) / (Math.max(m, 0.1) * motionConfig.params.playerSpeed))
-      : 0;
+  const drive373 = m >= 0.22 ? driveRatio(a, x/m, y/m) : 0;
   a.dash36 = a.arm36 = 0;
   a.bonus36 = 1;
   a.tap361 = null;
@@ -441,7 +465,7 @@ function moveActor(a, tx, ty, maxSpeed, dt, isPlayer) {
     a.vy *= decayed / spdNow;
     spdNow = decayed;
   }
-  var balThresh = (isPlayer ? motionConfig.params.playerSpeed : motionConfig.params.aiSpeed) * 1.02; // 只有超常速(空格跳加速)才晃重心，常速跑不扣
+  var balThresh = (isPlayer ? motionConfig.params.playerSpeed : motionConfig.params.aiSpeed) * 1.02; // 只有超常速(方向跳加速)才晃重心，常速跑不扣
   if (spdNow > balThresh)
     a.balance = Math.max(0.45, (a.balance === undefined ? 1 : a.balance) - dt * (spdNow - balThresh) * 0.16); // 连跳重心晃
   else if ((a.jumpT === undefined || a.jumpT < 0) && (a.hopBoostT || 0) <= 0)

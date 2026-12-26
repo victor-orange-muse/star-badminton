@@ -46,7 +46,7 @@ function refreshDevText() {
     fmt(SHOT_DEFS.lift.depth) +
     "m必到位。Z/X键：点按快球(后场平高/软压、网前推球/勾对角，松手立刻出拍、翻金色)，长按满0.18s控节奏(高远/慢吊、挑球/小球，翻青色确认)；C点按点杀、按住蓄力重杀；按键瞬间锁定站位区与击球点判定，缓冲期间跑过分界线球种不翻面，实战播报只报击球质量分级（完美/好球/勉强），不报球种名。弧顶型球过网不足时自动改解过网高（贴网低点挑/推出手更陡、弧顶更高，极端时落点变短），不再几何必然下网。局面函数约束每一拍：主动程度决定平高/重杀/扑球触发与质量，来球压力决定挡远网落点，斗网失误只看击球质量（质量好斗多久都不白送，危险亮黄/红牌；挑球脱离挑得非常高又深拉开对手重置节奏，极端贴网低点才挑短）；被动吊球过网偏高、落点偏短可扑，几乎不下网。常速" +
     fmt(motionConfig.params.playerSpeed, 1) +
-    "，空格 主动起跳（C 蓄力不自动跳）：站稳/蓄力垂直55cm（按左右选方向不降高、起跳瞬间锁定类型）、跑动带方向45cm弹跳加速×" +
+    "，Shift 原地跳，跑动提速配合 C 可起跳突击：站稳/蓄力垂直55cm（按左右选方向不降高、起跳瞬间锁定类型）、跑动带方向45cm弹跳加速×" +
     TUNING.hopMult.toFixed(2) +
     "，空中速度锁定不能变向，空中平高/高远/吊/杀全能打、落地硬直按球种+跳法（带方向跳>垂直跳，重杀最长），空中按键缓冲延长到落地后0.15s、腾空伸拍判定放宽；发力足失误偏出界不偏半场/下网；无步法术语无复杂判定，只拼球路落点。短球发球飞行约" +
     fmt(SHOT_DEFS.serveShort.dur) +
@@ -60,7 +60,7 @@ function refreshDevText() {
         fmt(motionConfig.params.playerSpeed, 1) +
         "/AI" +
         fmt(motionConfig.params.aiSpeed, 1) +
-        "m/s，空格跳跃加速×" +
+        "m/s，Shift跳跃加速×" +
         TUNING.hopMult.toFixed(2) +
         "≈" +
         fmt(motionConfig.params.playerSpeed * TUNING.hopMult, 1) +
@@ -72,7 +72,7 @@ function refreshDevText() {
         TUNING.jumpAmp +
         "m击球点约" +
         fmt(reachOf(player) + TUNING.jumpAmp) +
-        "m；空格站稳垂直起跳（选方向不降高）" +
+        "m；Shift站稳垂直起跳（选方向不降高）" +
         TUNING.smashJumpAmp +
         "m击球点约" +
         fmt(reachOf(player) + TUNING.smashJumpAmp) +

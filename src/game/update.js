@@ -2,7 +2,7 @@ import { emitMatchEvent } from "./events.js";
 import { SFX } from "../audio/sound.js";
 import { launchScenario } from "../dev/scenarios.js";
 import { lockPendingControl, pressElapsed, tryPlayerHit } from "./actions.js";
-import { playback, read35, track32 } from "./ai/defense.js";
+import { canDefend, commitCover, playback, read35, track32 } from "./ai/defense.js";
 import { aiSpeedNow } from "./ai/difficulty.js";
 import { profile } from "./ai/profile.js";
 import { cpuHit } from "./ai/tactics.js";
@@ -21,6 +21,7 @@ import {
   reachEllipse,
   reachTolOf,
   run36,
+  tryRushJump,
 } from "./movement.js";
 import { isPush36 } from "./physics/solver.js";
 import { trajectoryPoint } from "./physics/trajectory.js";
@@ -38,7 +39,7 @@ import {
   shotPress,
   trail,
 } from "./state.js";
-import { movementAxis27 } from "../input/axis.js";
+import { movementAxis27, shotInput } from "../input/axis.js";
 import { updateStepButton } from "../input/shotPad.js";
 import { cue34 } from "../ui/battle/lessons.js";
 import { replay37 } from "../ui/battle/replay.js";
@@ -135,6 +136,7 @@ function update(dt) {
     kmag = 1;
   }
   run36(player, kx, ky, dt);
+  tryRushJump(player, kx, ky, shotInput.held26, trajectoryPoint);
   updateStepButton(player);
   input.mx = kx;
   input.my = ky;
@@ -245,7 +247,7 @@ function update(dt) {
     gameState.shot.t += dt / gameState.shot.dur;
     if (gameState.shot.cue35 && gameState.shot.t * gameState.shot.dur >= gameState.shot.cue35) {
       gameState.shot.cue35 = 0;
-      cue34("双击 Shift → C 或 X");
+      cue34("原地 Shift → C 或 X");
     }
     var t = clamp(gameState.shot.t, 0, 1);
     var p = trajectoryPoint(gameState.shot, t);
@@ -267,7 +269,7 @@ function update(dt) {
         gameState.shot.fault !== "net" &&
         !cpu.tried &&
         !cpu.leaveIt &&
-        cpu.react <= 0 &&
+        canDefend(gameState.shot, p) &&
         ball.y <= (gameState.shot.type === "net" ? -0.002 : -0.04)
       ) {
         var cNow = evaluateContact(cpu, false);
@@ -292,6 +294,7 @@ function update(dt) {
                 ball.z <= 0.52 ||
                 (cNow.rel <= 0.05 && cNow.dxy <= aiReachNow)
               : nearIntercept || cNow.dxy <= 0.72 || (cNow.rel <= 0.05 && cNow.dxy <= aiReachNow); // 球到身侧/身后：侧身过渡出拍，不等滑走
+        if (cpu.react > 0 && gameState.shot.view35?.cover) trigReady = true;
         // Wait for a playable contact during a forward lunge. A player already at the tape can take it early.
         if (
           gameState.shot.type === "drop" ||
@@ -347,9 +350,9 @@ function update(dt) {
         gameState.shot.type === "net" || gameState.shot.type === "drop"
           ? profile.aiStation[1]
           : profile.aiStation[0]; // 站位深度由训练爬山定：跟进/回位各一份
-      /* 读威胁提前退深（接杀核心）：玩家蓄力/起跳/接到回高短球时，AI 不等
+      /* 根据起跳和来球判断威胁：玩家起跳/接到回高短球时，AI 不等
    出手才反应——先退到防守位约-4.05m架拍，横向往玩家站位侧偏。
-   代价是真吊球时要大步上网（快吊专打这个），玩家可以蓄力假动作骗退深
+   代价是真吊球时要大步上网（快吊专打这个），玩家可以起跳假动作骗退深
    再吊网前。流派差异：防守反击退更深、控网强攻压得更前。 */
       var smashThreat =
         (jumpHeightOf(player) > 0.1 && player.y > 2.3) ||
@@ -374,7 +377,9 @@ function update(dt) {
       ); // 威胁时站位明显往杀球站位侧偏（直线杀先防住，斜线靠扑救），不死站中路
       if (smashThreat && !gameState.scenario)
         cpu.baseX = clamp(cpu.baseX + aiTactic.playerLaneBias * 0.42, -1.48, 1.48);
-      if (gameState.shot.bet32 && ball.y > 1.4 && ball.z < 4.8 && ball.y > 0 && gameState.shot.t > 0.32) {
+      if (smashThreat) commitCover(gameState.shot);
+      if (gameState.shot.coverSide) cpu.baseX = clamp(cpu.baseX + 0.68 * gameState.shot.coverSide, -1.85, 1.85);
+      else if (gameState.shot.bet32 && ball.y > 1.4 && ball.z < 4.8 && ball.y > 0 && gameState.shot.t > 0.32) {
         gameState.shot.committed32 = true;
         baseY = -4.92;
         cpu.baseX = gameState.shot.bet32 * 1.58;

@@ -33,14 +33,7 @@ function track32(s, p, dt) {
     v = aiSpeedNow() * moveFactorOf(cpu);
   cpu.react -= dt;
   if (cpu.react > 0) {
-    const q = s.view35;
-    q.wait372 = (q.wait372 || 0) + dt;
-    // Open the stance toward the base only after seeing the shuttle rise.
-    const front = cpu.y > -2.3;
-    if (side) moveActor(cpu, side * 1.68, -4.95, front ? v * 0.53 : v, dt, false);
-    else if (front && q.wait372 > 0.125 && p.vz > 1 && p.vy < -3)
-      moveActor(cpu, cpu.x * 0.72, -3.3, v * 0.45, dt, false);
-    else moveActor(cpu, cpu.x, cpu.y, v, dt, false);
+    waitForRead(s, dt);
     return;
   }
   // Estimate the lateral line from current velocity. No future trajectory samples.
@@ -106,7 +99,44 @@ function track32(s, p, dt) {
   moveActor(cpu, cpu.targetX, cpu.targetY, v, dt, false);
 }
 
-// Time and distance observed from the receiving side. No access to aim, landing or future samples.
+// Until recognition, only brake or complete an existing commitment.
+function waitForRead(s, dt) {
+  const v = s.view35;
+  const speed = aiSpeedNow() * moveFactorOf(cpu);
+  if (v.cover) moveActor(cpu, v.coverX, v.coverY, speed, dt, false);
+  else if (s.bet32) moveActor(cpu, s.bet32 * 1.68, -4.95, cpu.y > -2.3 ? speed * 0.53 : speed, dt, false);
+  else moveActor(cpu, cpu.x, cpu.y, speed, dt, false);
+}
+
+// Choose before the opponent strikes. No access to their keys or outgoing path.
+export function commitCover(ownShot) {
+  if (ownShot.coverSide !== undefined || ownShot.committed32 || gameState.scenario) return;
+  const rate = { rookie: 0, amateur: 0.06, standard: 0.14, expert: 0.24, pro: 0.34 };
+  // More incentive to gamble when our own lift is short.
+  const chance = rate[profile.aiStrengthId] * (ownShot.actualDepth < 4.8 ? 1.4 : 1);
+  ownShot.coverSide = Math.random() < chance ? (Math.random() < 0.5 ? -1 : 1) : 0;
+}
+
+// Before recognition a guessed block must actually cross the pre-positioned racket.
+export function canDefend(s, p) {
+  const v = s.view35;
+  if (!v || !s.attack35) return cpu.react <= 0;
+  const dx = p.x - cpu.x;
+  const rel = p.y - cpu.y;
+  const ready = s.attack35.ready;
+  if (v.cover && ready > 0.55 && v.clock >= 0.105 && cpu.stunT <= 0 &&
+      dx * v.cover > 0.16 && dx * v.cover < 0.94 && rel >= -0.08 && rel < 0.55 &&
+      p.z > 0.38 && p.z < 1.65) return true;
+  if (cpu.react > 0 || cpu.stunT > 0) return false;
+  // A high-speed pass behind the shoulder needs room to turn before reaching wide.
+  if (rel < -0.84 + 0.34 * sstep(0.3, 1.25, Math.abs(dx))) return false;
+  // A shuttle passing the hip must not restart the lateral preparation timer.
+  const reach = Math.hypot(dx, Math.max(0, rel - 0.28));
+  const wrong = v.cover && dx * v.cover < -0.12;
+  const setTime = 0.028 + 0.065 * (1 - ready) + (wrong ? 0.085 : 0);
+  return v.clock >= v.delay + setTime + Math.max(0, reach - 0.52) / 7;
+}
+
 function planAiDefense(s) {
   cpu.leaveIt = false;
   cpu.jumpPlan = null;
@@ -116,9 +146,12 @@ function planAiDefense(s) {
     clock: 0,
     next: 0,
     noise: rand(-1, 1) * profile.aiNoise,
-    base: (motionConfig.params.aiReact + rand(-25, 25)) / 1000,
+    cover: s.coverSide || 0,
+    coverX: cpu.baseX,
+    coverY: cpu.y,
+    base: clamp((motionConfig.params.aiReact + rand(0, 24)) / 1000, 0.17, 0.55),
   });
-  cpu.react = clamp(view.base, 0.17, 0.5);
+  cpu.react = view.delay = view.base + (s.bet32 && s.type !== "flatClear" ? 0.105 : 0);
   cpu.defReady = false;
   if (s.type === "flatClear") {
     cpu.react += 0.175 * (cpu.load34 || 0);
@@ -131,21 +164,12 @@ function planAiDefense(s) {
 function read35(s, p, dt) {
   const v = s.view35;
   v.clock += dt;
-  // Recognise a fast descending shot after observing the first part of flight.
-  if (!v.read && v.clock >= 0.055) {
-    v.read = true;
-    const fast = p.vz < 1 && p.speed > 15;
-    const ready = s.attack35?.ready ?? clamp(0.9 - Math.hypot(cpu.vx, cpu.vy) * 0.07, 0.2, 1);
-    cpu.defReady = ready > 0.68;
-    v.delay = clamp(
-      v.base * (fast ? 0.82 - 0.26 * ready : 1) + (s.bet32 ? 0.105 : 0) + (fast ? 0.028 * (1 - ready) : 0),
-      fast ? 0.124 : 0.17,
-      0.55,
-    );
-    cpu.react = v.delay - v.clock + dt;
+  cpu.react = v.delay - v.clock;
+  if (cpu.react > 0) {
+    waitForRead(s, dt);
+    return;
   }
-  cpu.react -= dt;
-  if (cpu.react > 0) return;
+  cpu.defReady = (s.attack35?.ready ?? 0) > 0.68;
   if (v.clock >= v.next) {
     v.next = v.clock + 0.043;
     forecast35(
@@ -325,7 +349,8 @@ function defend35(s, a, x, y, z) {
     dist = Math.hypot(dx, dy);
   const wrong = clamp(-(f.vx * dx + f.vy * dy) / Math.max(0.4, dist) / 5.4, 0, 1);
   const elapsed = gameState.timeNow - f.start;
-  const prep = 0.126 + 0.085 * (1 - f.ready) + 0.072 * wrong;
+  const reaction = a === cpu && s.view35 ? s.view35.delay : 0.126;
+  const prep = reaction + 0.085 * (1 - f.ready) + 0.072 * wrong;
   const need = travelTime(Math.max(0, dist - 1.14), motionConfig.params.playerSpeed, motionConfig.MOVE_ACCEL);
   const margin = elapsed - Math.max(f.stun, prep) - need;
   const reach = clamp(

@@ -219,6 +219,13 @@ function cpuHit() {
       };
     }
   }
+  // A lucky pre-positioned racket can block, but cannot aim a counter.
+  if (cpu.react > 0 && gameState.shot.view35?.cover) {
+    type = "push";
+    aiBlock = true;
+    aiFarBlock = false;
+    choice = { ...choice, kind: "pushFar", variant: "far", lane: 0 };
+  }
   var aiNetModel = netModelOf(contact, cls.sit, {
     contactDepth: clamp(Math.abs(cpu.y) - (contact.rel || 0), 0, 6.7),
   });

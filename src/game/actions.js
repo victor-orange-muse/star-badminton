@@ -339,7 +339,7 @@ function startCharge() {
     player.charging = true;
     player.charge = 0;
     player.chargeCtx = contextOf(player);
-  } // C 只蓄力，不自动起跳；跳杀自己按 空格
+  } // 单独 C 仅蓄力。Shift 加速配合 C 可抢高点。
 }
 function releaseCharge() {
   if (!player.charging) return;

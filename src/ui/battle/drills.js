@@ -83,7 +83,7 @@ function feed35(id) {
     const q = launchComputed("cpu", f, -0.48, -0.65, 1.61, c);
     q.bet32 = 0;
     q.wait355 = 1.1;
-    q.start37 = pair ? "右后场 · S + D 后退" : "双击 Shift → 轻点 C";
+    q.start37 = pair ? "右后场 · S + D 后退" : "原地 Shift → 轻点 C";
     el.serveTip.textContent = pair ? "连续推两角" : "跳截推球";
     cue34(pair ? "准备 · 先右后，再防左后" : "准备 · 等提示起跳");
     return;

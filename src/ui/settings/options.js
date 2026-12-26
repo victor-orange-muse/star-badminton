@@ -1,10 +1,8 @@
 import { ensureAudio, soundSettings, tone } from "../../audio/sound.js";
 import { TUNING, motionConfig } from "../../game/config/defaults.js";
-import { playerJumpInput } from "../../game/movement.js";
 import { gameState } from "../../game/state.js";
 import { view3 } from "../../render/state.js";
 
-var hopBtn = document.getElementById("hopBtn");
 
 var footBtn = document.getElementById("footBtn");
 
@@ -33,12 +31,6 @@ function tune28() {
 }
 
 function initOptions() {
-  if (hopBtn)
-    hopBtn.addEventListener("pointerdown", function (e) {
-      e.preventDefault();
-      ensureAudio();
-      if (gameState.state !== "menu" && gameState.state !== "over") playerJumpInput();
-    });
   footBtn.addEventListener("click", function () {
     gameState.footworkAssist = !gameState.footworkAssist;
     footBtn.textContent = "辅助跑位：" + (gameState.footworkAssist ? "开" : "关（手动）");

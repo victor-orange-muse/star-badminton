@@ -2827,9 +2827,9 @@ body:has(#battleMenu.viewing)
   <section id="lobbyHelp" hidden>
     <p>单打对战，先得 7 分获胜。发球时选 Z 发长球，选 X 发短球。</p>
     <h3>手机操作</h3>
-    <p>左手摇杆跑位，右手按住击球键滑动瞄准，松手出拍。轻点打快球，长按切换球路。双击提速键起跳。</p>
+    <p>左手摇杆跑位，右手按住击球键滑动瞄准，松手出拍。轻点打快球，长按切换球路。原地按提速键起跳，跑动提速配合杀球可突击。</p>
     <h3>键盘操作</h3>
-    <p>WASD 跑位，方向键瞄准。Z 打高球，X 吊球，C 杀球。靠近球网时看按键提示。Shift 加速，空格起跳。</p>
+    <p>WASD 跑位，方向键瞄准。Z 打高球，X 吊球，C 杀球。靠近球网时看按键提示。Shift 原地跳，跑动时加速。加速中按 C，够得到高点时会起跳突击。</p>
   </section>
   <section id="leaveMatch" hidden>
     <p>本局进度不会保存。</p>
@@ -2881,14 +2881,14 @@ body:has(#battleMenu.viewing)
 </article></dialog>
 
 <dialog id="box35"><header><strong>突击与反制 · V37.4</strong><button id="back35">返回球场</button></header>
-<p>Shift 单按爆发，按住延长。双击起跳时用 WASD 选方向，松开方向原地跳。空中再按 Z、X 或 C 选球，方向键选落点。空格也可起跳。</p>
+<p>原地按 Shift 起跳，跑动时按住 Shift 提速。提速时用 C 选择进攻，够得到高点时自动起跳，松手出拍。方向键选落点。</p>
 <div style="display:flex;gap:8px;margin:10px 0"><button id="you372">我方 · 右手</button><button id="cpu372">AI · 右手</button></div>
 <button data-s35="serve-short"><b>短发接球 · 身前取球</b><small>先轻点 X 挡，再提前向前挪半步比较。站位距网 3.06 米。</small></button><button data-s35="wing373"><b>两翼接杀 · 侧弓步</b><small>左右交替。提示消失前轻点 X，试试原地接和提前挪半步。</small></button>
 <button data-s35="dive373"><b>极限接杀 · 鱼跃</b><small>先按 X 挡，看到杀球启动再按提示方向。提前跑到位会改用弓步。</small></button>
 <button data-s35="chase372"><b>侧身救球 → 下一拍突击</b><small>你自动打出对角平高。AI 在对侧网前起步，留意救回的是短高球还是过渡吊球。击球后继续比赛。</small></button>
 <button data-s35="net372"><b>前场弓步 · 伸拍对照</b><small>先原地等球过网，轻点 X。再试向前一步，比较击球高度和回位负荷。</small></button>
 <button data-s35="rear372"><b>后场侧身 · 回深对照</b><small>来球快到身侧时长按 Z，再试提前按 S 后退一点，比较回球深度。</small></button>
-<button data-s35="flat371"><b>短平高复测 · 4.53 m</b><small>自动打出固定短平高，观察守中 AI 是否收步接球。可以接着打，结束后查看开发回放。</small></button><button data-s35="strike35cut"><b>跳截推球</b><small>保持原位。看到提示双击 Shift，轻点 C 点杀或轻点 X 劈吊。再试长按 C 重杀。</small></button>
+<button data-s35="flat371"><b>短平高复测 · 4.53 m</b><small>自动打出固定短平高，观察守中 AI 是否收步接球。可以接着打，结束后查看开发回放。</small></button><button data-s35="strike35cut"><b>跳截推球</b><small>保持原位。看到提示原地按 Shift，轻点 C 点杀或轻点 X 劈吊。再试长按 C 重杀。</small></button>
 <button data-s35="strike35pair"><b>连续推两角</b><small>先退右后场，用 X 吊回网前。陪练够到合适高度会推左后场。试试 X 加 ↑ 软压或长 Z 拉开。</small></button>
 <button data-s35="strike35run"><b>01　抓回位</b><small>对手刚从右侧救球，向左回中。抢到高点，打他身后。</small></button>
 <button data-s35="strike35set"><b>02　破防守</b><small>同一颗来球，对手已守在右路。提防挡网和反抽，试试起跳后改吊。</small></button>
@@ -2952,8 +2952,8 @@ body:has(#battleMenu.viewing)
 </div>
 
 </div>
-<footer id="hot"><button type="button" id="toggleHot" aria-expanded="true">按键提示</button><span><kbd>WASD</kbd> 移动</span><span><kbd>↑↓←→</kbd> 瞄准</span><span><kbd>Z</kbd> 拉球</span><span><kbd>X</kbd> 吊球</span><span><kbd>C</kbd> 杀球</span><span><kbd>Shift</kbd> 提速</span><span><kbd>空格</kbd> 起跳</span><span class="viewShortcut"><kbd>V</kbd> 切换视角</span></footer>
-<div id="feedback">选好球路，松手锁定</div><div id="tips">WASD 跑位　↑↓←→ 瞄准<br>Shift 提速 · 双击起跳<br>第二下按方向跳，松方向原地跳<br>空中 Z 拉　X 吊　C 杀<br>空格也能跳</div>
+<footer id="hot"><button type="button" id="toggleHot" aria-expanded="true">按键提示</button><span><kbd>WASD</kbd> 移动</span><span><kbd>↑↓←→</kbd> 瞄准</span><span><kbd>Z</kbd> 拉球</span><span><kbd>X</kbd> 吊球</span><span><kbd>C</kbd> 杀球</span><span><kbd>Shift</kbd> 原地跳 / 跑动提速</span><span class="viewShortcut"><kbd>V</kbd> 切换视角</span></footer>
+<div id="feedback">选好球路，松手锁定</div><div id="tips">WASD 跑位　↑↓←→ 瞄准<br>Shift 原地跳 · 跑动提速<br>提速中按 C 抢高点突击<br>松手出拍</div>
 
 <div class="controls">
 <div class="joy" id="joy" aria-label="虚拟摇杆，四向移动"><div class="nub" id="joyNub"></div><div class="joy-label">移动</div></div>
@@ -2963,7 +2963,7 @@ body:has(#battleMenu.viewing)
 <button class="ctl hit" id="btnC" type="button"><span class="charge-fill" id="chargeFill"></span><span class="charge-cap" id="chargeCap"></span><span class="key">C</span><span class="shot-name" id="nameC">杀球</span><small id="subC">点按点杀·按住蓄力</small></button>
 <div class="atk-hint" id="atkHint"><span class="shot-name" id="nameAtk">点按快球 · 长按控节奏</span><small id="subAtk">点按 Z 平高 X 软压 C 点杀 · 长按 Z 高远 X 慢吊</small></div>
 </div>
-<div id="rightHand"><button id="switch26">三键 · 换六键</button><div id="pad3"></div><div id="sixpad" hidden></div><div id="feet36"><button id="step36">提速<small>双击起跳</small></button><button hidden id="jump">跳跃 空格</button></div></div></div>
+<div id="rightHand"><button id="switch26">三键 · 换六键</button><div id="pad3"></div><div id="sixpad" hidden></div><div id="feet36"><button id="step36">提速<small>原地跳</small></button></div></div></div>
 
 <section class="train" id="trainPanel" hidden>
 <h2>AI 训练室 · 本地狂跑</h2>
@@ -3114,7 +3114,6 @@ body:has(#battleMenu.viewing)
 </section>
 
 <div class="toolbar">
-<button class="tool-btn" id="hopBtn" type="button">空格 起跳（站稳垂直55cm/跑动45cm·空中全球种）</button>
 <button class="tool-btn" id="footBtn" type="button">辅助跑位：关（手动）</button>
 <button class="tool-btn" id="soundBtn" type="button">音效：开</button>
 <button class="tool-btn on" id="shadowBtn" type="button">阴影：开</button>
@@ -3385,7 +3384,7 @@ body:has(#battleMenu.viewing)
     airSpeedRatio: 1.255,
     hopBasePush: 1.561,
     airDistScale: 0.75,
-    // 带方向弹跳(空格+方向)：45cm，击球点约3.00m，腾空0.61s；腾空速度=起跳瞬间沿跳跃方向的移动速度×1.255蹬地加速，再整体×airDistScale=0.75（腾空距离75%定版不变）。系数随常速6.0→5.4反比上调：全速5.4起跳腾空仍约5.08m/s位移约3.1m、半速约1.55m、站着跳约0.71m，与削速前逐档相同，弹跳作突击不跟着常速掉；玩家/AI同公式，落地恢复/重心随实际腾空速算
+    // 加速突击(方向+Shift+C)：45cm，击球点约3.00m，腾空0.61s；腾空速度=起跳瞬间沿跳跃方向的移动速度×1.255蹬地加速，再整体×airDistScale=0.75（腾空距离75%定版不变）。系数随常速6.0→5.4反比上调：全速5.4起跳腾空仍约5.08m/s位移约3.1m、半速约1.55m、站着跳约0.71m，与削速前逐档相同，弹跳作突击不跟着常速掉；玩家/AI同公式，落地恢复/重心随实际腾空速算
     smashJumpAmp: 0.55,
     smashJumpDur: 0.65,
     smashJumpCd: 0.7,
@@ -3405,7 +3404,7 @@ body:has(#battleMenu.viewing)
   var SLIDERS = [
     {
       key: "playerSpeed",
-      label: "双方常速 m/s(跑位对等·空格弹跳突击×" + TUNING.hopMult.toFixed(2) + "·腾空距离75%)",
+      label: "双方常速 m/s(跑位对等·Shift弹跳突击×" + TUNING.hopMult.toFixed(2) + "·腾空距离75%)",
       min: 4.2,
       max: 7.6,
       step: 0.1,
@@ -4293,20 +4292,17 @@ body:has(#battleMenu.viewing)
   function step361(a, src) {
     if (gameState.paused || gameState.state !== "rally" && !(gameState.state === "serveWait" && gameState.server === "cpu") || a.jumpT >= 0 || a.stunT > 0.05)
       return;
-    const now = performance.now(), prev = a.tap361;
-    if (prev && prev.src === src && prev.up && gameState.state === "rally" && Math.max(now - prev.ms, 1e3 * (gameState.timeNow - prev.t)) <= 265) {
-      a.tap361 = null;
-      a.held361 = false;
+    if (gameState.state === "rally" && Math.hypot(movementAxis27(0), movementAxis27(1)) < 0.22) {
       playerJumpInput();
       return;
     }
-    a.tap361 = { src, ms: now, t: gameState.timeNow, up: false };
+    a.tap361 = { src };
     a.held361 = true;
     if (a.cool36 <= 0) a.arm36 = 0.265;
   }
   function release361(a, src) {
     if (a.tap361?.src === src) {
-      a.tap361.up = true;
+      a.tap361 = null;
       a.held361 = false;
     }
   }
@@ -4333,13 +4329,44 @@ body:has(#battleMenu.viewing)
     if (t >= cut) a.dash36 = 0;
     a.bonus36 = a.dash36 > 0 ? 1 + (a.step36 === "后撤" ? 0.54 : 0.61) * (1 - 0.48 * sstep(0.2, 0.34, t)) * sstep(cut, cut - 0.065, t) : 1;
   }
+  function tryRushJump(a, x, y, held, sample) {
+    const { shot, pendingHit: pending, timeNow } = gameState;
+    if (!a.held361 || !(a.dash36 > 0) || gameState.state !== "rally" || gameState.paused || !shot?.path || shot.hitter !== "cpu" || shot.wait355 > 0 || a.jumpT >= 0 || a.hopCd > 0 || planted374(a) || a.recover > 0.14 || a.stunT > 0.05 || a.balance < 0.52 || a.y < 1.82 || !["clear", "flatClear", "lift", "push", "serveFlick"].includes(shot.type)) return;
+    const queued = pending?.forShot === shot && pending.key === "c" && pending.ctx !== "net" && (!pending.plan || pending.plan.type === "smash") && pending.until >= timeNow;
+    if (!queued && !(held?.source === shot && held.index === 2 && held.ctx !== "net")) return;
+    const mag = Math.hypot(x, y);
+    if (mag < 0.22) return;
+    const ux = x / mag, uy = y / mag, along = a.vx * ux + a.vy * uy;
+    if (along < Math.max(1.25, Math.hypot(a.vx, a.vy) * 0.6)) return;
+    const d = TUNING.jumpDur, max = moveSpeedOf(a);
+    const drive = driveRatio(a, ux, uy);
+    const sp = Math.min(2.04 / d, Math.max(1.04 / d, Math.min(
+      1.38 / d,
+      clamp$1(along * TUNING.airSpeedRatio, TUNING.hopBasePush, max * TUNING.airSpeedRatio) * TUNING.airDistScale
+    )) * (1 + 0.46 * drive));
+    for (const dt of [0.32, 0.28, 0.24, 0.2, 0.16]) {
+      if (dt >= shot.dur * (1 - shot.t)) continue;
+      const p = sample(shot, shot.t + dt / shot.dur);
+      const rel = a.y + uy * sp * dt - p.y, dx = p.x - a.x - ux * sp * dt;
+      const high = reachOf(a) + 4 * TUNING.jumpAmp * dt / d * (1 - dt / d);
+      if (p.y < 1.55 || p.vz > 0.35 || p.z < 2.18 || p.z > high + 0.035 || rel < -0.08 || rel > 0.88 || Math.hypot(dx, rel - 0.34) > 0.74 || dx * (a.left372 ? -1 : 1) < -0.59) continue;
+      if (playerJumpInput()) {
+        a.jumpLock.auto376 = true;
+        if (queued) pending.until = Math.max(pending.until, timeNow + d + 0.15);
+      }
+      return;
+    }
+  }
+  function driveRatio(a, x, y) {
+    if (!(a.dash36 > 0)) return 0;
+    return clamp$1((a.bonus36 - 1) / 0.61, 0, 1) * sstep(0.38, 0.92, a.dx36 * x + a.dy36 * y) * sstep(0.12, 0.89, (a.vx * x + a.vy * y) / motionConfig.params.playerSpeed);
+  }
   function playerJumpInput() {
     const a = player;
     if (gameState.paused || gameState.state !== "rally" || a.jumpT >= 0 || a.hopCd > 0 || a.stunT > 0.05)
       return false;
     const x = movementAxis27(0), y = movementAxis27(1), m = Math.hypot(x, y);
-    const align = m > 0.22 ? ((a.dx36 || 0) * x + (a.dy36 || 0) * y) / m : 0;
-    const drive373 = a.dash36 > 0 ? clamp$1((a.bonus36 - 1) / 0.61, 0, 1) * sstep(0.38, 0.92, align) * sstep(0.12, 0.89, (a.vx * x + a.vy * y) / (Math.max(m, 0.1) * motionConfig.params.playerSpeed)) : 0;
+    const drive373 = m >= 0.22 ? driveRatio(a, x / m, y / m) : 0;
     a.dash36 = a.arm36 = 0;
     a.bonus36 = 1;
     a.tap361 = null;
@@ -5095,13 +5122,7 @@ body:has(#battleMenu.viewing)
     const side2 = s.bet32, v = aiSpeedNow() * moveFactorOf(cpu);
     cpu.react -= dt;
     if (cpu.react > 0) {
-      const q = s.view35;
-      q.wait372 = (q.wait372 || 0) + dt;
-      const front = cpu.y > -2.3;
-      if (side2) moveActor(cpu, side2 * 1.68, -4.95, front ? v * 0.53 : v, dt, false);
-      else if (front && q.wait372 > 0.125 && p.vz > 1 && p.vy < -3)
-        moveActor(cpu, cpu.x * 0.72, -3.3, v * 0.45, dt, false);
-      else moveActor(cpu, cpu.x, cpu.y, v, dt, false);
+      waitForRead(s, dt);
       return;
     }
     const slope = p.vx / Math.min(-0.1, p.vy), depth = -p.y;
@@ -5153,6 +5174,33 @@ body:has(#battleMenu.viewing)
     }
     moveActor(cpu, cpu.targetX, cpu.targetY, v, dt, false);
   }
+  function waitForRead(s, dt) {
+    const v = s.view35;
+    const speed2 = aiSpeedNow() * moveFactorOf(cpu);
+    if (v.cover) moveActor(cpu, v.coverX, v.coverY, speed2, dt, false);
+    else if (s.bet32) moveActor(cpu, s.bet32 * 1.68, -4.95, cpu.y > -2.3 ? speed2 * 0.53 : speed2, dt, false);
+    else moveActor(cpu, cpu.x, cpu.y, speed2, dt, false);
+  }
+  function commitCover(ownShot) {
+    if (ownShot.coverSide !== void 0 || ownShot.committed32 || gameState.scenario) return;
+    const rate = { rookie: 0, amateur: 0.06, standard: 0.14, expert: 0.24, pro: 0.34 };
+    const chance = rate[profile.aiStrengthId] * (ownShot.actualDepth < 4.8 ? 1.4 : 1);
+    ownShot.coverSide = Math.random() < chance ? Math.random() < 0.5 ? -1 : 1 : 0;
+  }
+  function canDefend(s, p) {
+    const v = s.view35;
+    if (!v || !s.attack35) return cpu.react <= 0;
+    const dx = p.x - cpu.x;
+    const rel = p.y - cpu.y;
+    const ready = s.attack35.ready;
+    if (v.cover && ready > 0.55 && v.clock >= 0.105 && cpu.stunT <= 0 && dx * v.cover > 0.16 && dx * v.cover < 0.94 && rel >= -0.08 && rel < 0.55 && p.z > 0.38 && p.z < 1.65) return true;
+    if (cpu.react > 0 || cpu.stunT > 0) return false;
+    if (rel < -0.84 + 0.34 * sstep(0.3, 1.25, Math.abs(dx))) return false;
+    const reach = Math.hypot(dx, Math.max(0, rel - 0.28));
+    const wrong = v.cover && dx * v.cover < -0.12;
+    const setTime = 0.028 + 0.065 * (1 - ready) + (wrong ? 0.085 : 0);
+    return v.clock >= v.delay + setTime + Math.max(0, reach - 0.52) / 7;
+  }
   function planAiDefense(s) {
     cpu.leaveIt = false;
     cpu.jumpPlan = null;
@@ -5162,9 +5210,12 @@ body:has(#battleMenu.viewing)
       clock: 0,
       next: 0,
       noise: rand(-1, 1) * profile.aiNoise,
-      base: (motionConfig.params.aiReact + rand(-25, 25)) / 1e3
+      cover: s.coverSide || 0,
+      coverX: cpu.baseX,
+      coverY: cpu.y,
+      base: clamp$1((motionConfig.params.aiReact + rand(0, 24)) / 1e3, 0.17, 0.55)
     };
-    cpu.react = clamp$1(view.base, 0.17, 0.5);
+    cpu.react = view.delay = view.base + (s.bet32 && s.type !== "flatClear" ? 0.105 : 0);
     cpu.defReady = false;
     if (s.type === "flatClear") {
       cpu.react += 0.175 * (cpu.load34 || 0);
@@ -5177,20 +5228,12 @@ body:has(#battleMenu.viewing)
   function read35(s, p, dt) {
     const v = s.view35;
     v.clock += dt;
-    if (!v.read && v.clock >= 0.055) {
-      v.read = true;
-      const fast = p.vz < 1 && p.speed > 15;
-      const ready = s.attack35?.ready ?? clamp$1(0.9 - Math.hypot(cpu.vx, cpu.vy) * 0.07, 0.2, 1);
-      cpu.defReady = ready > 0.68;
-      v.delay = clamp$1(
-        v.base * (fast ? 0.82 - 0.26 * ready : 1) + (s.bet32 ? 0.105 : 0) + (fast ? 0.028 * (1 - ready) : 0),
-        fast ? 0.124 : 0.17,
-        0.55
-      );
-      cpu.react = v.delay - v.clock + dt;
+    cpu.react = v.delay - v.clock;
+    if (cpu.react > 0) {
+      waitForRead(s, dt);
+      return;
     }
-    cpu.react -= dt;
-    if (cpu.react > 0) return;
+    cpu.defReady = (s.attack35?.ready ?? 0) > 0.68;
     if (v.clock >= v.next) {
       v.next = v.clock + 0.043;
       forecast35(
@@ -5304,7 +5347,8 @@ body:has(#battleMenu.viewing)
     const f = s.attack35, dx = x - f.x, dy = y - f.y, dist = Math.hypot(dx, dy);
     const wrong = clamp$1(-(f.vx * dx + f.vy * dy) / Math.max(0.4, dist) / 5.4, 0, 1);
     const elapsed = gameState.timeNow - f.start;
-    const prep = 0.126 + 0.085 * (1 - f.ready) + 0.072 * wrong;
+    const reaction = a === cpu && s.view35 ? s.view35.delay : 0.126;
+    const prep = reaction + 0.085 * (1 - f.ready) + 0.072 * wrong;
     const need = travelTime(Math.max(0, dist - 1.14), motionConfig.params.playerSpeed, motionConfig.MOVE_ACCEL);
     const margin = elapsed - Math.max(f.stun, prep) - need;
     const reach = clamp$1(
@@ -5962,7 +6006,7 @@ body:has(#battleMenu.viewing)
       [0, ""]
     ];
     const [penalty, why] = costs.reduce((p, n) => n[0] > p[0] ? n : p);
-    const base = 6.3 + 0.09 * sstep(0.65, 0.94, c.score ?? 0.8);
+    const base = 6.4 + 0.055 * sstep(0.65, 0.94, c.score ?? 0.8);
     const delta = aim > 0 ? 0.12 : aim < 0 ? -0.45 : 0;
     return { depth: base - penalty + delta, base, delta, penalty, reason: penalty > 0.14 ? why : "", aim };
   }
@@ -7415,8 +7459,8 @@ body:has(#battleMenu.viewing)
       const f = power355 = space355(contact, sit, netModel, type, cross);
       if (deep355) {
         const aim = opts.plan?.deep || 0;
-        const base = bh ? 6.34 : q === "perfect" ? 6.42 : 6.36;
-        const offset = aim > 0 ? 0.12 : aim < 0 ? -0.97 : 0;
+        const base = type === "clear" ? bh ? 6.52 : q === "perfect" ? 6.6 : 6.56 : bh ? 6.34 : q === "perfect" ? 6.42 : 6.36;
+        const offset = aim > 0 ? type === "clear" ? 0.065 : 0.12 : aim < 0 ? -0.97 : 0;
         const lift36 = type === "lift";
         const cramped36 = lift36 ? Math.max(sstep(0.48, 0.11, contact.z), sstep(0.35, 0.84, f.body), sstep(0.7, 1, f.loss)) : 0;
         if (lift36) {
@@ -7425,7 +7469,7 @@ body:has(#battleMenu.viewing)
         }
         const missing = lift36 ? (0.65 + 0.62 * cramped36) * Math.pow(f.loss, 1.74) : (bh && cross ? 1.84 : 1.64) * Math.pow(f.loss, 1.57);
         depth = base + offset - missing + (lift36 ? 0.035 : 0);
-        const scatter = motionConfig.params.scatter * (0.06 + 0.23 * f.wild + 0.12 * f.loss) * (lift36 ? 0.77 : 1);
+        const scatter = motionConfig.params.scatter * (0.06 + 0.23 * f.wild + 0.12 * f.loss) * (lift36 ? 0.77 : 0.64 + 0.36 * sstep(0.08, 0.58, f.loss));
         const residual = raw355 * scatter * (raw355 < 0 ? 0.72 : 1.12);
         sigmaY = scatter;
         actualDepth = depth + clamp$1(residual, -0.59, 0.7);
@@ -7618,6 +7662,8 @@ body:has(#battleMenu.viewing)
         if (e > 0.64) punishable = true;
       }
     }
+    if ((type === "flatClear" || type === "clear") && !fault && apexTarget && !passive)
+      peak = apexTarget = apexTarget + (type === "clear" ? 0.1 : 0.085);
     var baseName = type === "drive" ? variant === "high" ? "高抽球" : "平抽球" : type === "push" ? variant === "farBlock" ? opts.crossNet ? "勾挡远网" : "挡远网" : variant === "block" ? "挡远网借力" : variant === "push" ? "推压球" : "推挑球" : type === "drop" ? punishable ? variant === "fastDrop" ? "软压·弧线高可截" : variant === "chopDrop" ? "快吊·弧线高可截" : "被动吊球·回高可扑" : variant === "fastDrop" ? "软压" : variant === "chopDrop" ? "快吊" : "慢吊球" : def.name;
     return {
       effort372,
@@ -9713,7 +9759,7 @@ body:has(#battleMenu.viewing)
           "AI线路偏置：中性意图打反手侧 ~" + fmt(neutralLane / N2 * 100, 0) + "%（基础偏置已删，只剩距离自然倾向，旧版72%）；针对反手意图时见下行。"
         );
         lines.push(
-          "AI针对反手：打向反手侧线路占比 ~" + fmt(backLane / N2 * 100, 0) + "%；反手回球更慢更散、线路×0.62，反手不杀/不点杀/不平高。移动：玩家移速" + fmt(motionConfig.params.playerSpeed, 1) + "封顶、AI" + fmt(motionConfig.params.aiSpeed, 1) + "，空格跳跃加速×" + TUNING.hopMult.toFixed(2) + "斜坡、无步法术语/转身，只拼球路落点；重心每跳扣" + TUNING.balancePerJump + "、恢复" + TUNING.balanceRecover + "/s。"
+          "AI针对反手：打向反手侧线路占比 ~" + fmt(backLane / N2 * 100, 0) + "%；反手回球更慢更散、线路×0.62，反手不杀/不点杀/不平高。移动：玩家移速" + fmt(motionConfig.params.playerSpeed, 1) + "封顶、AI" + fmt(motionConfig.params.aiSpeed, 1) + "，Shift跳跃加速×" + TUNING.hopMult.toFixed(2) + "斜坡、无步法术语/转身，只拼球路落点；重心每跳扣" + TUNING.balancePerJump + "、恢复" + TUNING.balanceRecover + "/s。"
         );
       })();
       var thinkTotalMs = 0, thinkCount = 300;
@@ -9767,10 +9813,10 @@ body:has(#battleMenu.viewing)
         );
       })();
       lines.push(
-        "速度比例(跑位对等·侧身判定换移速/弹跳突击)：双方常速" + fmt(motionConfig.params.playerSpeed, 1) + "、空格跳跃加速×" + TUNING.hopMult.toFixed(2) + "≈" + fmt(motionConfig.params.playerSpeed * TUNING.hopMult, 1) + "斜坡短促弹跳；各球pace(由SHOT_DEFS生成)：平高" + SHOT_DEFS.flatClear.pace + "/高远" + SHOT_DEFS.clear.pace + "/吊" + SHOT_DEFS.drop.pace + "/挑" + SHOT_DEFS.lift.pace + "/推" + SHOT_DEFS.push.pace + "/高远发球" + SHOT_DEFS.serveFlick.pace + "/短球发球" + SHOT_DEFS.serveShort.pace + "/小球" + SHOT_DEFS.net.pace + "。四角回base约" + fmt(cornerReturnTime(motionConfig.params.playerSpeed, motionConfig.PLAYER_ACCEL)) + "s。"
+        "速度比例(跑位对等·侧身判定换移速/弹跳突击)：双方常速" + fmt(motionConfig.params.playerSpeed, 1) + "、Shift跳跃加速×" + TUNING.hopMult.toFixed(2) + "≈" + fmt(motionConfig.params.playerSpeed * TUNING.hopMult, 1) + "斜坡短促弹跳；各球pace(由SHOT_DEFS生成)：平高" + SHOT_DEFS.flatClear.pace + "/高远" + SHOT_DEFS.clear.pace + "/吊" + SHOT_DEFS.drop.pace + "/挑" + SHOT_DEFS.lift.pace + "/推" + SHOT_DEFS.push.pace + "/高远发球" + SHOT_DEFS.serveFlick.pace + "/短球发球" + SHOT_DEFS.serveShort.pace + "/小球" + SHOT_DEFS.net.pace + "。四角回base约" + fmt(cornerReturnTime(motionConfig.params.playerSpeed, motionConfig.PLAYER_ACCEL)) + "s。"
       );
       lines.push(
-        "跑位对等定调·侧身判定换移速：双方常速" + fmt(motionConfig.params.playerSpeed, 1) + "/启动" + motionConfig.MOVE_ACCEL + "/刹车" + motionConfig.MOVE_BRAKE + "/无变向惩罚同吃（常速6.0→5.4，侧身椭圆判定两侧约1.86/身后约1.77m换覆盖，启动78/刹车115保持现在不粘，不恢复旧AI23/36/变向×0.62，中点6.6/42/72粘手版不用；空格弹跳跳高/腾空速/位移/加速封顶约8.4保持削速前绝对值作突击，球速不动）。现实对照：顶尖长回合平均移速约2.2-2.6m/s、男子弓步接近平均3.87m/s，游戏5.4是短冲峰值量级非回合平均，启动78是街机输入响应非人体持续加速（真实持续加速约6-10量级为估算），按真实启动砍会粘故明示保留、双方同吃，AI强弱靠反应/预判/失误。轨迹=二次阻力方程预制积分表、运行时查表插值（弧顶型解落点+弧顶高、过网型解落点+过网高、杀球杀速定初速；节奏滑杆±10%时间缩放）；平高弧顶=出手高+约0.8m(主动约3.35m压平贴跳截点)、高远弧顶6.0m/挑球5.65m过网后缓降近底线陡落（λ时间缩放压回原节奏）、主动好挑必到位、普通被动挑/高远超高压底线且失误偏出界、极端才不到位；反解初速封顶，面板无四位数；真机手感以 Victor 实测为准，bot只证明参数生效。"
+        "跑位对等定调·侧身判定换移速：双方常速" + fmt(motionConfig.params.playerSpeed, 1) + "/启动" + motionConfig.MOVE_ACCEL + "/刹车" + motionConfig.MOVE_BRAKE + "/无变向惩罚同吃（常速6.0→5.4，侧身椭圆判定两侧约1.86/身后约1.77m换覆盖，启动78/刹车115保持现在不粘，不恢复旧AI23/36/变向×0.62，中点6.6/42/72粘手版不用；Shift弹跳跳高/腾空速/位移/加速封顶约8.4保持削速前绝对值作突击，球速不动）。现实对照：顶尖长回合平均移速约2.2-2.6m/s、男子弓步接近平均3.87m/s，游戏5.4是短冲峰值量级非回合平均，启动78是街机输入响应非人体持续加速（真实持续加速约6-10量级为估算），按真实启动砍会粘故明示保留、双方同吃，AI强弱靠反应/预判/失误。轨迹=二次阻力方程预制积分表、运行时查表插值（弧顶型解落点+弧顶高、过网型解落点+过网高、杀球杀速定初速；节奏滑杆±10%时间缩放）；平高弧顶=出手高+约0.8m(主动约3.35m压平贴跳截点)、高远弧顶6.0m/挑球5.65m过网后缓降近底线陡落（λ时间缩放压回原节奏）、主动好挑必到位、普通被动挑/高远超高压底线且失误偏出界、极端才不到位；反解初速封顶，面板无四位数；真机手感以 Victor 实测为准，bot只证明参数生效。"
       );
       (function() {
         var okStand = 0, tot = 0, durSum = 0, weakTrig = 0;
@@ -9893,7 +9939,7 @@ body:has(#battleMenu.viewing)
     step();
   }
   function paramString() {
-    return "玩家常速=" + motionConfig.params.playerSpeed.toFixed(1) + "m/s(空格跳×" + TUNING.hopMult.toFixed(2) + ")，AI移速=" + motionConfig.params.aiSpeed.toFixed(1) + "m/s，AI反应=" + Math.round(motionConfig.params.aiReact) + "ms，AI失误率=" + motionConfig.params.aiError + "%，身前判定=" + motionConfig.params.hitRadius.toFixed(2) + "m/两侧" + (motionConfig.params.hitRadius * TUNING.sideReachMul).toFixed(2) + "m/身后" + (motionConfig.params.hitRadius * TUNING.behindReachMul).toFixed(2) + "m，挥拍窗口=" + motionConfig.params.swingWindow.toFixed(2) + "s，网前推球节奏=" + motionConfig.params.pushDur.toFixed(2) + "s，吊球节奏=" + motionConfig.params.dropDur.toFixed(2) + "s，高远节奏=" + motionConfig.params.clearDur.toFixed(2) + "s，平高节奏=" + motionConfig.params.flatDur.toFixed(2) + "s，小球节奏=" + motionConfig.params.netDur.toFixed(2) + "s，挑球节奏=" + motionConfig.params.liftDur.toFixed(2) + "s，抽球节奏=" + motionConfig.params.driveDur.toFixed(2) + "s，初速=" + motionConfig.params.ballSpeed.toFixed(2) + "x，阻力=" + motionConfig.params.dragScale.toFixed(2) + "x，下压阻力=" + motionConfig.params.downDragScale.toFixed(2) + "x，身高你/AI=" + motionConfig.params.playerHeight.toFixed(2) + "/" + motionConfig.params.aiHeight.toFixed(2) + "m，落点随机=" + motionConfig.params.scatter.toFixed(1) + "x，视角[" + camString() + "]";
+    return "玩家常速=" + motionConfig.params.playerSpeed.toFixed(1) + "m/s(Shift跳×" + TUNING.hopMult.toFixed(2) + ")，AI移速=" + motionConfig.params.aiSpeed.toFixed(1) + "m/s，AI反应=" + Math.round(motionConfig.params.aiReact) + "ms，AI失误率=" + motionConfig.params.aiError + "%，身前判定=" + motionConfig.params.hitRadius.toFixed(2) + "m/两侧" + (motionConfig.params.hitRadius * TUNING.sideReachMul).toFixed(2) + "m/身后" + (motionConfig.params.hitRadius * TUNING.behindReachMul).toFixed(2) + "m，挥拍窗口=" + motionConfig.params.swingWindow.toFixed(2) + "s，网前推球节奏=" + motionConfig.params.pushDur.toFixed(2) + "s，吊球节奏=" + motionConfig.params.dropDur.toFixed(2) + "s，高远节奏=" + motionConfig.params.clearDur.toFixed(2) + "s，平高节奏=" + motionConfig.params.flatDur.toFixed(2) + "s，小球节奏=" + motionConfig.params.netDur.toFixed(2) + "s，挑球节奏=" + motionConfig.params.liftDur.toFixed(2) + "s，抽球节奏=" + motionConfig.params.driveDur.toFixed(2) + "s，初速=" + motionConfig.params.ballSpeed.toFixed(2) + "x，阻力=" + motionConfig.params.dragScale.toFixed(2) + "x，下压阻力=" + motionConfig.params.downDragScale.toFixed(2) + "x，身高你/AI=" + motionConfig.params.playerHeight.toFixed(2) + "/" + motionConfig.params.aiHeight.toFixed(2) + "m，落点随机=" + motionConfig.params.scatter.toFixed(1) + "x，视角[" + camString() + "]";
   }
   function mulberry32(seed) {
     var a = seed >>> 0;
@@ -11673,7 +11719,7 @@ body:has(#battleMenu.viewing)
       const q = launchComputed("cpu", f, -0.48, -0.65, 1.61, c);
       q.bet32 = 0;
       q.wait355 = 1.1;
-      q.start37 = pair ? "右后场 · S + D 后退" : "双击 Shift → 轻点 C";
+      q.start37 = pair ? "右后场 · S + D 后退" : "原地 Shift → 轻点 C";
       el.serveTip.textContent = pair ? "连续推两角" : "跳截推球";
       cue34(pair ? "准备 · 先右后，再防左后" : "准备 · 等提示起跳");
       return;
@@ -12750,7 +12796,7 @@ body:has(#battleMenu.viewing)
     {
       id: "short-high",
       label: "短高球主动杀",
-      note: "预期：来球偏短、击球点高且在身前。按住 C 只蓄力不自动跳；蓄力中自己按 空格 垂直起跳55cm（按住左右选杀球方向不降高），蓄满时机完美松开=跳杀约420-432km/h落点尖浅；不按 空格 站立重杀约390-400落点深沉；轻点 C=点杀约240-300几乎不掉重心。重杀/跳杀硬直明显，空中不能变向。杀速随蓄力/时机/击球点连续变化。"
+      note: "预期：来球偏短、击球点高且在身前。按住 C 只蓄力不自动跳；蓄力中自己按 Shift 垂直起跳55cm（按住左右选杀球方向不降高），蓄满时机完美松开=跳杀约420-432km/h落点尖浅；不按 Shift 站立重杀约390-400落点深沉；轻点 C=点杀约240-300几乎不掉重心。重杀/跳杀硬直明显，空中不能变向。杀速随蓄力/时机/击球点连续变化。"
     },
     {
       id: "net-shot",
@@ -12760,7 +12806,7 @@ body:has(#battleMenu.viewing)
     {
       id: "contact-judge",
       label: "击球点判定",
-      note: "预期：深高远到你身后。点按Z=身后高远（非平高）、C=身后点杀或抽球过渡，蓄满也变不成重杀；下一轮提前抢身前高点，长按Z=高远、点按Z=抢点平高、C蓄满+完美时机=重杀约390-400（蓄力中按空格垂直起跳约420-432）。"
+      note: "预期：深高远到你身后。点按Z=身后平高、C=身后点杀或抽球过渡，蓄满也变不成重杀；下一轮提前抢身前高点，长按Z=高远、点按Z=抢点平高、C蓄满+完美时机=重杀约390-400（蓄力中按Shift垂直起跳约420-432）。"
     },
     {
       id: "net-duel",
@@ -12810,12 +12856,12 @@ body:has(#battleMenu.viewing)
     {
       id: "heavy-smash",
       label: "主动重杀",
-      note: "预期：C 蓄力不自动跳，蓄力中按 空格 垂直起跳55cm，蓄满高点身前松开=跳杀约420-432km/h；不跳站立重杀约390-400。重杀/跳杀硬直明显+掉重心、空中不能变向，下一拍仓促打进攻球不到位，仓促挑/高远先挑高挑深；AI 同一公式。"
+      note: "预期：C 蓄力不自动跳，蓄力中按 Shift 垂直起跳55cm，蓄满高点身前松开=跳杀约420-432km/h；不跳站立重杀约390-400。重杀/跳杀硬直明显+掉重心、空中不能变向，下一拍仓促打进攻球不到位，仓促挑/高远先挑高挑深；AI 同一公式。"
     },
     {
       id: "passive-smash",
       label: "被动杀",
-      note: "预期：深高远压底线，蓄力白线被机会压低，蓄满也只有约230-310km/h、过网更高、散布大；想打390+要等短高球/回高蓄满，蓄力中按空格垂直起跳才420+。被动吊球则高飘短落可扑、几乎不下网。"
+      note: "预期：深高远压底线，蓄力白线被机会压低，蓄满也只有约230-310km/h、过网更高、散布大；想打390+要等短高球/回高蓄满，蓄力中按Shift垂直起跳才420+。被动吊球则高飘短落可扑、几乎不下网。"
     },
     {
       id: "scatter",
@@ -12831,7 +12877,7 @@ body:has(#battleMenu.viewing)
     {
       id: "inertia",
       label: "惯性折返",
-      note: "预期：落点左右交替。侧身判定换移速版：双方常速5.4、启动78/刹车115/无变向惩罚不粘，折返干脆；空格带方向弹跳保持原弹速突击救球（空中不能变向），连跳重心才晃。"
+      note: "预期：落点左右交替。侧身判定换移速版：双方常速5.4、启动78/刹车115/无变向惩罚不粘，折返干脆；Shift 跑动提速，配合 C 抢高点突击（空中不能变向），连跳重心才晃。"
     }
   ];
   function scenarioShot(type, fromX, fromY, fromZ, toX, toDepth, dur, peak, opts) {
@@ -14028,12 +14074,12 @@ body:has(#battleMenu.viewing)
     net: ["推球", "挑球", "挡网", "放网", "点扑", "重扑"]
   };
   function updateStepButton(a) {
-    const label = a.jumpT >= 0 ? a.jumpKind === "hop" ? a.jumpLock?.drive373 > 0.12 ? "助跑跳" : "方向跳" : "原地跳" : a.dash36 > 0 ? a.step36 + "加速" : a.arm36 > 0 ? "准备启动" : a.cool36 > 0 ? "回稳" : "提速";
+    const label = a.jumpT >= 0 ? a.jumpKind === "hop" ? a.jumpLock?.drive373 > 0.12 ? a.jumpLock.auto376 ? "起跳突击" : "助跑跳" : "方向跳" : "原地跳" : a.dash36 > 0 ? a.step36 + "加速" : a.arm36 > 0 ? "准备启动" : a.cool36 > 0 ? "回稳" : "提速";
     if (stepBtn36.dataset.state !== label) {
       stepBtn36.dataset.state = label;
       stepBtn36.textContent = label;
       const hint = document.createElement("small");
-      hint.textContent = "双击起跳";
+      hint.textContent = a.dash36 > 0 ? "配合杀球突击" : "原地跳";
       stepBtn36.appendChild(hint);
       stepBtn36.classList.toggle("go361", a.dash36 > 0 || a.jumpT >= 0);
     }
@@ -14286,10 +14332,6 @@ body:has(#battleMenu.viewing)
       this.textContent = shotInput.six26 ? "六键 · 换三键" : "三键 · 换六键";
       refresh26();
     };
-    document.querySelector("#jump").onpointerdown = (e) => {
-      e.preventDefault();
-      playerJumpInput();
-    };
     window.addEventListener("keydown", (e) => {
       if (/INPUT|TEXTAREA|SELECT/.test(e.target.tagName) || e.ctrlKey || e.metaKey || e.altKey) return;
       if (e.key.startsWith("Arrow")) {
@@ -14422,6 +14464,7 @@ body:has(#battleMenu.viewing)
     if (gameState.lastShot && gameState.lastShot !== s) gameState.prevShot = gameState.lastShot;
     if (hitter === "cpu") s.bet32 = pick32(s);
     else {
+      s.coverSide = gameState.shot?.hitter === "cpu" ? gameState.shot.coverSide || 0 : 0;
       s.bet32 = gameState.shot?.hitter === "cpu" && gameState.shot.committed32 ? gameState.shot.bet32 : 0;
       if (s.type.indexOf("serve") !== 0 && fromY > 2.45) {
         memory32.push(s.type === "flatClear" ? Math.sign(s.toX) : 0);
@@ -14820,11 +14863,11 @@ body:has(#battleMenu.viewing)
     var sub = document.getElementById("devSub"), grid = document.getElementById("devGrid");
     if (!sub || !grid) return;
     var FI = TUNING.flatIntercept;
-    sub.textContent = "真实单打场 13.40×5.18m，网高" + COURT.netH + "m，海星高" + fmt(motionConfig.params.playerHeight) + "m圆润可爱。轨迹=真实物理预制积分表、运行时查表插值：全部球种同一条二次阻力方程 a=-g-k|v|v（k=9.81/vt²≈0.2185/m全球种统一，终端速度" + TUNING.terminalVz + "m/s；旧版杀/吊等球种k分叉已修），出手初速/角度二分反解落点+弧顶高（高远/平高/挑/推/高远发球）或落点+过网高（吊/小球/短发/抽/扑），杀球/扑压查预制网格角度、一次正向积分算衰减落点；弧顶位置/飞行/衰减全是方程输出，非对称抛物线：上升缓、弧顶圆滑、下降陡直封顶。平高弧顶约" + fmt(SHOT_DEFS.flatClear.peak) + "m过网后约" + fmt(SHOT_DEFS.flatClear.apexDepth, 1) + "m、中场跳截够不着退后场下降段截（点按Z身前高点，接触≥1.85m）、高远弧顶约" + fmt(SHOT_DEFS.clear.peak, 1) + "m过网后约" + fmt(SHOT_DEFS.clear.apexDepth, 1) + "m缓降、近底线陡落（长按Z），挑球弧顶约" + fmt(SHOT_DEFS.lift.peak, 1) + "m、好球落深约" + fmt(SHOT_DEFS.lift.depth) + "m必到位。Z/X键：点按快球(后场平高/软压、网前推球/勾对角，松手立刻出拍、翻金色)，长按满0.18s控节奏(高远/慢吊、挑球/小球，翻青色确认)；C点按点杀、按住蓄力重杀；按键瞬间锁定站位区与击球点判定，缓冲期间跑过分界线球种不翻面，实战播报只报击球质量分级（完美/好球/勉强），不报球种名。弧顶型球过网不足时自动改解过网高（贴网低点挑/推出手更陡、弧顶更高，极端时落点变短），不再几何必然下网。局面函数约束每一拍：主动程度决定平高/重杀/扑球触发与质量，来球压力决定挡远网落点，斗网失误只看击球质量（质量好斗多久都不白送，危险亮黄/红牌；挑球脱离挑得非常高又深拉开对手重置节奏，极端贴网低点才挑短）；被动吊球过网偏高、落点偏短可扑，几乎不下网。常速" + fmt(motionConfig.params.playerSpeed, 1) + "，空格 主动起跳（C 蓄力不自动跳）：站稳/蓄力垂直55cm（按左右选方向不降高、起跳瞬间锁定类型）、跑动带方向45cm弹跳加速×" + TUNING.hopMult.toFixed(2) + "，空中速度锁定不能变向，空中平高/高远/吊/杀全能打、落地硬直按球种+跳法（带方向跳>垂直跳，重杀最长），空中按键缓冲延长到落地后0.15s、腾空伸拍判定放宽；发力足失误偏出界不偏半场/下网；无步法术语无复杂判定，只拼球路落点。短球发球飞行约" + fmt(SHOT_DEFS.serveShort.dur) + "s，提前按键缓冲到球进" + fmt(TUNING.serveShortTrigger) + "m触发圈才出拍，站着也能接且不勉强。反手只看接触点一侧，不做转身动画；侧身判定椭圆（身前1.50/两侧约1.86/身后约1.77m）球在身侧身后能过渡、发力打折，常速因此小砍到5.4。AI选球分布见统计。";
+    sub.textContent = "真实单打场 13.40×5.18m，网高" + COURT.netH + "m，海星高" + fmt(motionConfig.params.playerHeight) + "m圆润可爱。轨迹=真实物理预制积分表、运行时查表插值：全部球种同一条二次阻力方程 a=-g-k|v|v（k=9.81/vt²≈0.2185/m全球种统一，终端速度" + TUNING.terminalVz + "m/s；旧版杀/吊等球种k分叉已修），出手初速/角度二分反解落点+弧顶高（高远/平高/挑/推/高远发球）或落点+过网高（吊/小球/短发/抽/扑），杀球/扑压查预制网格角度、一次正向积分算衰减落点；弧顶位置/飞行/衰减全是方程输出，非对称抛物线：上升缓、弧顶圆滑、下降陡直封顶。平高弧顶约" + fmt(SHOT_DEFS.flatClear.peak) + "m过网后约" + fmt(SHOT_DEFS.flatClear.apexDepth, 1) + "m、中场跳截够不着退后场下降段截（点按Z身前高点，接触≥1.85m）、高远弧顶约" + fmt(SHOT_DEFS.clear.peak, 1) + "m过网后约" + fmt(SHOT_DEFS.clear.apexDepth, 1) + "m缓降、近底线陡落（长按Z），挑球弧顶约" + fmt(SHOT_DEFS.lift.peak, 1) + "m、好球落深约" + fmt(SHOT_DEFS.lift.depth) + "m必到位。Z/X键：点按快球(后场平高/软压、网前推球/勾对角，松手立刻出拍、翻金色)，长按满0.18s控节奏(高远/慢吊、挑球/小球，翻青色确认)；C点按点杀、按住蓄力重杀；按键瞬间锁定站位区与击球点判定，缓冲期间跑过分界线球种不翻面，实战播报只报击球质量分级（完美/好球/勉强），不报球种名。弧顶型球过网不足时自动改解过网高（贴网低点挑/推出手更陡、弧顶更高，极端时落点变短），不再几何必然下网。局面函数约束每一拍：主动程度决定平高/重杀/扑球触发与质量，来球压力决定挡远网落点，斗网失误只看击球质量（质量好斗多久都不白送，危险亮黄/红牌；挑球脱离挑得非常高又深拉开对手重置节奏，极端贴网低点才挑短）；被动吊球过网偏高、落点偏短可扑，几乎不下网。常速" + fmt(motionConfig.params.playerSpeed, 1) + "，Shift 原地跳，跑动提速配合 C 可起跳突击：站稳/蓄力垂直55cm（按左右选方向不降高、起跳瞬间锁定类型）、跑动带方向45cm弹跳加速×" + TUNING.hopMult.toFixed(2) + "，空中速度锁定不能变向，空中平高/高远/吊/杀全能打、落地硬直按球种+跳法（带方向跳>垂直跳，重杀最长），空中按键缓冲延长到落地后0.15s、腾空伸拍判定放宽；发力足失误偏出界不偏半场/下网；无步法术语无复杂判定，只拼球路落点。短球发球飞行约" + fmt(SHOT_DEFS.serveShort.dur) + "s，提前按键缓冲到球进" + fmt(TUNING.serveShortTrigger) + "m触发圈才出拍，站着也能接且不勉强。反手只看接触点一侧，不做转身动画；侧身判定椭圆（身前1.50/两侧约1.86/身后约1.77m）球在身侧身后能过渡、发力打折，常速因此小砍到5.4。AI选球分布见统计。";
     var rows = [
       [
         "移速",
-        "玩家常速" + fmt(motionConfig.params.playerSpeed, 1) + "/AI" + fmt(motionConfig.params.aiSpeed, 1) + "m/s，空格跳跃加速×" + TUNING.hopMult.toFixed(2) + "≈" + fmt(motionConfig.params.playerSpeed * TUNING.hopMult, 1) + "（斜坡渐入渐出+加速" + TUNING.hopAccel + "+超速衰减，无1帧硬切，冷却" + TUNING.hopCd + "s、带方向弹跳" + TUNING.jumpAmp + "m击球点约" + fmt(reachOf(player) + TUNING.jumpAmp) + "m；空格站稳垂直起跳（选方向不降高）" + TUNING.smashJumpAmp + "m击球点约" + fmt(reachOf(player) + TUNING.smashJumpAmp) + "m，起跳前冲保留移速×" + TUNING.vertAirRatio + "×" + TUNING.airDistScale + "腾空位移≤0.86m；带方向腾空距离=原来的75%：腾空速=起跳瞬间沿向移速×" + TUNING.airSpeedRatio + "×" + TUNING.airDistScale + "（玩家全速起跳腾空约" + fmt(motionConfig.params.playerSpeed * TUNING.airSpeedRatio * TUNING.airDistScale, 1) + "m/s位移约" + fmt(
+        "玩家常速" + fmt(motionConfig.params.playerSpeed, 1) + "/AI" + fmt(motionConfig.params.aiSpeed, 1) + "m/s，Shift跳跃加速×" + TUNING.hopMult.toFixed(2) + "≈" + fmt(motionConfig.params.playerSpeed * TUNING.hopMult, 1) + "（斜坡渐入渐出+加速" + TUNING.hopAccel + "+超速衰减，无1帧硬切，冷却" + TUNING.hopCd + "s、带方向弹跳" + TUNING.jumpAmp + "m击球点约" + fmt(reachOf(player) + TUNING.jumpAmp) + "m；Shift站稳垂直起跳（选方向不降高）" + TUNING.smashJumpAmp + "m击球点约" + fmt(reachOf(player) + TUNING.smashJumpAmp) + "m，起跳前冲保留移速×" + TUNING.vertAirRatio + "×" + TUNING.airDistScale + "腾空位移≤0.86m；带方向腾空距离=原来的75%：腾空速=起跳瞬间沿向移速×" + TUNING.airSpeedRatio + "×" + TUNING.airDistScale + "（玩家全速起跳腾空约" + fmt(motionConfig.params.playerSpeed * TUNING.airSpeedRatio * TUNING.airDistScale, 1) + "m/s位移约" + fmt(
           motionConfig.params.playerSpeed * TUNING.airSpeedRatio * TUNING.airDistScale * TUNING.jumpDur,
           1
         ) + "m、半速约" + fmt(
@@ -15139,6 +15182,12 @@ body:has(#battleMenu.viewing)
         };
       }
     }
+    if (cpu.react > 0 && gameState.shot.view35?.cover) {
+      type = "push";
+      aiBlock = true;
+      aiFarBlock = false;
+      choice = { ...choice, kind: "pushFar", variant: "far", lane: 0 };
+    }
     var aiNetModel = netModelOf(contact, cls.sit, {
       contactDepth: clamp$1(Math.abs(cpu.y) - (contact.rel || 0), 0, 6.7)
     });
@@ -15288,6 +15337,7 @@ body:has(#battleMenu.viewing)
       kmag = 1;
     }
     run36(player, kx, ky, dt);
+    tryRushJump(player, kx, ky, shotInput.held26, trajectoryPoint);
     updateStepButton(player);
     input.mx = kx;
     input.my = ky;
@@ -15372,7 +15422,7 @@ body:has(#battleMenu.viewing)
       gameState.shot.t += dt / gameState.shot.dur;
       if (gameState.shot.cue35 && gameState.shot.t * gameState.shot.dur >= gameState.shot.cue35) {
         gameState.shot.cue35 = 0;
-        cue34("双击 Shift → C 或 X");
+        cue34("原地 Shift → C 或 X");
       }
       var t = clamp$1(gameState.shot.t, 0, 1);
       var p = trajectoryPoint(gameState.shot, t);
@@ -15389,13 +15439,14 @@ body:has(#battleMenu.viewing)
         if (gameState.shot.type === "flatClear") track32(gameState.shot, p, dt);
         else read35(gameState.shot, p, dt);
         replay37.watch(gameState.shot, p);
-        if (gameState.shot.fault !== "net" && !cpu.tried && !cpu.leaveIt && cpu.react <= 0 && ball.y <= (gameState.shot.type === "net" ? -2e-3 : -0.04)) {
+        if (gameState.shot.fault !== "net" && !cpu.tried && !cpu.leaveIt && canDefend(gameState.shot, p) && ball.y <= (gameState.shot.type === "net" ? -2e-3 : -0.04)) {
           var cNow = evaluateContact(cpu, false);
           var nearIntercept = cpu.intercept && gameState.shot.view35.clock >= cpu.intercept.at - 0.034;
           var serveGate = gameState.shot.type !== "serveShort" || ball.y <= -1.45 && ball.z <= 1.62;
           var aiReachNow = aiReachEllipse(gameState.shot, cNow);
           var fastTrig = gameState.shot.type === "smash" || gameState.shot.type === "netKill" || gameState.shot.variant === "fastDrop" || gameState.shot.variant === "chopDrop";
           var trigReady = gameState.shot.type === "flatClear" ? cNow.rel < 0.52 || cNow.dxy < 0.74 || ball.z < 1.1 : fastTrig ? cpu.intercept && gameState.shot.view35.clock >= cpu.intercept.at - 0.014 || cNow.dxy <= 0.8 || ball.z <= 0.52 || cNow.rel <= 0.05 && cNow.dxy <= aiReachNow : nearIntercept || cNow.dxy <= 0.72 || cNow.rel <= 0.05 && cNow.dxy <= aiReachNow;
+          if (cpu.react > 0 && gameState.shot.view35?.cover) trigReady = true;
           if (gameState.shot.type === "drop" || gameState.shot.type === "net" || gameState.shot.variant === "farBlock") {
             const plant = sstep(3.7, 0.5, cNow.speed || 0) * (1 - sstep(0.6, 1.28, cNow.dxy));
             const early = ball.z > 1.665 && cNow.dxy < 0.76 && cNow.speed < 2.35;
@@ -15427,7 +15478,9 @@ body:has(#battleMenu.viewing)
         );
         if (smashThreat && !gameState.scenario)
           cpu.baseX = clamp$1(cpu.baseX + aiTactic.playerLaneBias * 0.42, -1.48, 1.48);
-        if (gameState.shot.bet32 && ball.y > 1.4 && ball.z < 4.8 && ball.y > 0 && gameState.shot.t > 0.32) {
+        if (smashThreat) commitCover(gameState.shot);
+        if (gameState.shot.coverSide) cpu.baseX = clamp$1(cpu.baseX + 0.68 * gameState.shot.coverSide, -1.85, 1.85);
+        else if (gameState.shot.bet32 && ball.y > 1.4 && ball.z < 4.8 && ball.y > 0 && gameState.shot.t > 0.32) {
           gameState.shot.committed32 = true;
           baseY = -4.92;
           cpu.baseX = gameState.shot.bet32 * 1.58;
@@ -15678,11 +15731,6 @@ body:has(#battleMenu.viewing)
         if (!e.repeat) step361(player, "keyboard");
         return;
       }
-      if (e.key === " " && gameState.state === "rally") {
-        e.preventDefault();
-        if (!gameState.paused && !e.repeat) playerJumpInput();
-        return;
-      }
       var k = e.key.toLowerCase();
       if (KEY_DIRS[k]) {
         input.keys[KEY_DIRS[k]] = true;
@@ -15851,10 +15899,26 @@ body:has(#battleMenu.viewing)
     const dive = !!pose?.diving, hold = dive ? 0.23 : pose?.pose > 0.22 ? 0.105 : 0.042, release = dive ? 0.63 : pose?.pose > 0.22 ? 0.415 : 0.32;
     const brace = a.brace374, poseEnd = brace ? brace.release + 0.045 : release;
     const follow = brace && age >= 0 && age < poseEnd ? 1 - sstep(brace.hold, poseEnd, age) : a.impact37 && age >= 0 && age < release && !brace && (a.swing > 0 || a.plant373 > 0 || gameState.state === "rally" && pose?.pose > 0.22) ? 1 - sstep(hold, release, age) : 0;
-    const prep = follow ? null : prepPose33(a, me);
+    const shot = gameState.shot;
+    const reading = receiving && !follow && gameState.state === "rally" && (me || a.react <= 0);
+    const elapsed = shot ? shot.t * shot.dur : 0;
+    const prep = reading ? prepPose33(a, me) : null;
+    const rear = reading && shot.pred && !["smash", "netKill", "drive"].includes(shot.type) ? sstep(2.65, 4.4, Math.abs(shot.pred.y)) * sstep(1.56, 2.22, shot.pred.z) * sstep(0.02, 0.19, elapsed) * sstep(0.95, 1.85, ball.z) : 0;
+    const retreat = reading ? sstep(0.35, 3.1, -sign * a.vy) : 0;
+    const ready = Math.max(rear, retreat * 0.72 * sstep(1.4, 2.2, ball.z));
+    const timeToTurn = shot?.pred?.t ?? 0;
+    const coil = ready * lerp(0.49, 1, sstep(0.52, 1.36, timeToTurn));
+    const defend = !receiving && shot?.pred && gameState.state === "rally" ? sstep(0.1, 0.32, elapsed) * (1 - follow) * (1 - air) * (1 - run * 0.85) : 0;
+    const threat = defend * sstep(1.44, 2.15, shot?.pred?.z || 0);
+    const stagger = defend - threat;
+    const lane = mirror * sign * (shot?.pred?.x || 0);
+    const roundHead = sstep(0.48, 1.35, lane) * sstep(1.74, 2.18, shot?.pred?.z || 0);
+    const leadSign = lerp(-Math.tanh(lane * 4), 1, roundHead);
+    const queued = me && reading && gameState.pendingHit?.forShot === shot && gameState.pendingHit.until >= gameState.timeNow;
+    const releaseIntent = queued && prep && ball.z > 1.8 ? sstep(0.12, 0.015, left) * sstep(1.46, 0.68, Math.hypot(ball.x - a.x, ball.y - a.y)) : 0;
     const span372 = receiving ? Math.hypot(ball.x - a.x, ball.y - a.y) : 0;
-    const anticipate = receiving && gameState.state === "rally" && ball.y * sign < 0 && left < 0.24 && span372 < 2.75 && ball.z < 2.36 ? sstep(2.75, 1.73, span372) * sstep(0.24, -0.01, left) * 0.87 : 0;
-    const mix = follow || Math.max(anticipate, prep?.mix || 0);
+    const anticipate = reading && ball.y * sign < 0 && left < 0.24 && span372 < 2.75 && ball.z < 2.36 ? sstep(2.75, 1.73, span372) * sstep(0.24, -0.01, left) * 0.87 : 0;
+    const mix = follow || Math.max(anticipate, (prep?.mix || 0) * (1 - ready));
     const target2 = follow ? a.impact37 : anticipate ? ball : prep ? gameState.shot.pred : null;
     const origin = follow && brace ? a.impact37.pivot : a;
     const at = target2 ? V(mirror * sign * (target2.x - origin.x), target2.z - jump, sign * (target2.y - origin.y)).multiplyScalar(
@@ -15869,14 +15933,16 @@ body:has(#battleMenu.viewing)
     const lunge = clamp$1(step, 0, 1), side2 = ux;
     const back = sstep(0.08, -0.93, at.z) * mix;
     const overhead = high * (1 - lunge);
-    const wind = overhead * (follow ? lerp(-0.46, 0.62, sstep(0, 0.14, age)) : -1.04);
-    const yaw = Math.atan2(ux, uz) * (0.72 * lunge + 0.19 * back) + 0.68 * wind;
+    const reverse = follow && a.stroke30 === "反手" ? -1 : 1;
+    const wind = follow ? reverse * (overhead + 0.48 * turn * (1 - overhead)) * lerp(-0.24, 0.68, sstep(0, 0.11, age)) : -Math.max(1.32 * coil, overhead) * (1 - 0.78 * releaseIntent);
+    const guardYaw = Math.atan2(lane, 4.6) * defend;
+    const yaw = Math.atan2(ux, uz) * (0.72 * lunge + 0.19 * back) + 0.78 * wind + guardYaw;
     const chestYaw = yaw + 0.32 * wind;
     const shoulderAxis = V(Math.cos(chestYaw), 0, -Math.sin(chestYaw));
     const forward = V(ux, 0, uz), cross = V(uz, 0, -ux);
     const hipAxis = V(Math.cos(yaw), 0, -Math.sin(yaw));
     const stride = clamp$1(0.28 + 0.35 * span, 0.25, 0.98) * lunge;
-    const sink = 0.09 * (a.crouch || 0) + 0.06 * land + 0.07 * (a.landSquashT > 0 ? 1 : 0) + (receive ? 0.085 : 0);
+    const sink = 0.105 * threat + 0.09 * (a.crouch || 0) + 0.06 * land + 0.07 * (a.landSquashT > 0 ? 1 : 0) + (receive ? 0.085 : 0);
     m.bodyG.position.y = jump + 0.044 * split;
     m.bodyG.scale.set(mirror * scale, scale, scale);
     m.blob.material.opacity = 0.34 - 0.16 * air;
@@ -15902,13 +15968,14 @@ body:has(#battleMenu.viewing)
       const s = l.side, r = s < 0, step2 = s * Math.sin(phase) * run;
       const hip = pelvis.clone().addScaledVector(hipAxis, 0.103 * s);
       const foot = V(
-        s * (0.245 + 0.09 * split + 0.052 * land),
+        s * (0.245 + 0.14 * threat + 0.09 * split + 0.052 * land),
         0.078 + 0.145 * run * Math.max(0, s * Math.cos(phase)) + (r ? 0.04 : 0.2) * air,
         -s * (0.078 + 0.19 * air)
       ).addScaledVector(facing, 0.32 * step2);
       const racketLead = !(Math.abs(ux) > 0.69 && ux > 0 && uz > -0.35);
       const lead = r === racketLead;
       const plant = forward.clone().multiplyScalar(lead ? clamp$1(0.42 + 0.34 * span, 0.63, 1.04) : -0.28).addScaledVector(cross, 0.108 * s);
+      foot.z -= s * leadSign * (0.2 * stagger + 0.08 * threat);
       if (receive) foot.z += s * 0.18;
       foot.z -= s * wind * 0.19 * (1 - air);
       if (diveMix)
@@ -15952,9 +16019,17 @@ body:has(#battleMenu.viewing)
       const sh = shoulder.clone().addScaledVector(shoulderAxis, 0.182 * s).add(V(0, -0.02, 0.085 * s * high)).addScaledVector(forward, -s * 0.13 * lunge);
       const hand = sh.clone().add(V(s * 0.235, -0.29 + 0.12 * high, 0.34 - 0.16 * step2));
       if (r) {
-        const swing = follow * sstep(0.03, 0.18, age) * (1 - 0.78 * lunge);
+        const swing = follow * sstep(0.018, 0.132, age) * (1 - 0.78 * lunge);
+        const whip = follow * sstep(0, 0.059, age) * (1 - 0.72 * lunge);
+        const load = follow ? 0 : Math.max(ready, overhead);
+        const backhand = reverse < 0;
+        const guard = me ? 0 : (receiving ? shot?.view35?.cover : shot?.coverSide) || 0;
         if (receive) hand.add(V(0.09, 0.24, 0.08));
-        if (!follow) hand.add(V(-0.14, 0.58, -0.55).multiplyScalar(overhead));
+        if (!follow) {
+          hand.add(V(0.13, 0.21, 0.09).multiplyScalar(defend));
+          if (guard && !reading) hand.lerp(sh.clone().add(V(0.18 + guard * mirror * 0.28, -0.31, 0.3)), 0.9);
+          hand.lerp(sh.clone().add(V(-0.29, 0.34, -0.13)), load);
+        }
         const dir = at.clone().sub(sh), dist = dir.length();
         dir.normalize();
         const length = clamp$1(dist - 0.59, 0.26, 0.68);
@@ -15963,20 +16038,32 @@ body:has(#battleMenu.viewing)
         bend.addScaledVector(dir, -bend.dot(dir)).normalize();
         const axis = dir.clone().multiplyScalar(cos).addScaledVector(bend, Math.sqrt(Math.max(0, 1 - cos * cos))).normalize();
         const hit = at.clone().addScaledVector(axis, -0.6);
-        hand.lerp(hit, mix).lerp(sh.clone().add(V(0.43, -0.21, 0.29)), swing);
+        const strike = follow || Math.max(releaseIntent * 0.74, mix * (1 - load) * (1 - sstep(1.38, 2.05, at.y)));
+        const recovery = follow ? sstep(0.12, 0.27, age) : 0;
+        const rest = recovery ? hand.clone() : null;
+        hand.lerp(hit, strike).lerp(sh.clone().add(V(0.43 * reverse, -0.21, 0.29)), swing);
+        if (rest) hand.lerp(rest, recovery);
         hand.sub(sh).clampLength(0.12, 0.685).add(sh);
-        const rod = V(-0.18, 0.79, 0.54).lerp(axis, mix).lerp(V(0.59, -0.73, 0.37), swing).normalize();
+        const rod = V(-0.18, 0.79, 0.54).lerp(V(0.17, 0.84, -0.53), load).lerp(axis, follow || strike * strike).lerp(V(-0.68 * reverse, -0.28, 0.68), whip).lerp(V(0.59 * reverse, -0.73, 0.37), swing).lerp(V(-0.18, 0.79, 0.54), recovery).normalize();
         m.racket.position.copy(hand);
         m.racket.quaternion.setFromUnitVectors(up2, rod);
+        const roll = (backhand ? -1 : 1) * (1.3 * whip - 0.54 * swing);
+        m.racket.rotateY(roll * (1 - recovery) - 0.84 * load * (1 - releaseIntent));
       } else {
+        hand.add(V(0.02, 0.52, 0.09).multiplyScalar(ready));
         hand.add(V(0.17 * mix, 0.38 * high, -0.41 * mix)).addScaledVector(forward, -0.19 * lunge);
         if (diveMix) hand.lerp(sh.clone().addScaledVector(cross, 0.24).setY(0.072), diveMix);
       }
-      const elbow = joint(sh, hand, V(s * 0.64, -1 + 1.18 * overhead, -0.6), 0.335);
+      const elbow = joint(sh, hand, V(s * 0.64, -1 + 1.18 * Math.max(overhead, ready), -0.6), 0.335);
       link2(l.upper, sh, elbow);
       link2(l.sleeve, sh, sh.clone().lerp(elbow, 0.53));
       link2(l.fore, elbow, hand);
       link2(l.wrist, elbow.clone().lerp(hand, 0.72), elbow.clone().lerp(hand, 0.9));
+      if (r) {
+        const twist = reverse * follow * sstep(0, 0.059, age) * (1 - 0.72 * lunge);
+        l.fore.rotateY(0.88 * twist);
+        l.wrist.rotateY(1.3 * twist);
+      }
       l.hand.position.copy(hand);
     }
   }
@@ -16978,7 +17065,6 @@ body:has(#battleMenu.viewing)
     frameTiming.triangles = view3.renderer3.info.render.triangles;
     drawFxOverlay();
   }
-  var hopBtn = document.getElementById("hopBtn");
   var footBtn = document.getElementById("footBtn");
   var soundBtn = document.getElementById("soundBtn");
   var shadowBtn = document.getElementById("shadowBtn");
@@ -16993,12 +17079,6 @@ body:has(#battleMenu.viewing)
     speed2.textContent = "跑速 · " + motionConfig.MOVE_SPEED.toFixed(2) + " m/s";
   }
   function initOptions() {
-    if (hopBtn)
-      hopBtn.addEventListener("pointerdown", function(e) {
-        e.preventDefault();
-        ensureAudio();
-        if (gameState.state !== "menu" && gameState.state !== "over") playerJumpInput();
-      });
     footBtn.addEventListener("click", function() {
       gameState.footworkAssist = !gameState.footworkAssist;
       footBtn.textContent = "辅助跑位：" + (gameState.footworkAssist ? "开" : "关（手动）");
@@ -17591,7 +17671,7 @@ body:has(#battleMenu.viewing)
     } catch {
     }
     if (saved && Object.hasOwn(AI_STRENGTHS, saved)) applyAiProfile(profile.aiStyleId, saved);
-    else syncDifficulty();
+    else applyAiProfile(profile.aiStyleId, "standard");
   }
   const touch = matchMedia("(pointer: coarse)");
   const root = document.documentElement;

@@ -64,7 +64,7 @@ test("离线单文件与 Vite 开发版行为一致", { timeout: 60000 }, async 
     if (url !== versions[2]) {
       p.setDefaultTimeout(4500);
       assert.equal(await p.locator("#menuOverlay .lobby-art").isVisible(), true);
-      assert.equal(await p.textContent("#levelName"), "职业");
+      assert.equal(await p.textContent("#levelName"), "标准");
       for (const [level, react, error, noise] of [
         ["rookie", 420, 22, 0.34],
         ["amateur", 350, 16, 0.26],
@@ -372,6 +372,48 @@ test("离线单文件与 Vite 开发版行为一致", { timeout: 60000 }, async 
       assert.equal(await p.locator("#joy").evaluate((el) => el.style.transform), "");
       await touch.detach();
       assert.deepEqual(errors, []);
+    }
+    if (url === server.resolvedUrls.local[0]) {
+      // Inspect the actual Three.js racket, independent of the swing timer.
+      const pose = await p.evaluate(async () => {
+        const { gameState: g, player, ball } = await import("/src/game/state.js");
+        const { animateStar3 } = await import("/src/render/character.js");
+        const { view3 } = await import("/src/render/state.js");
+        const { resetPositions } = await import("/src/game/match.js");
+        const m = view3.starYou;
+        resetPositions();
+        Object.assign(g, { state: "rally", paused: true, pendingHit: null, timeNow: 10 });
+        player.y = 5.6;
+        const pos = { x: 0.35, y: 5.3, z: 2.45 };
+        Object.assign(ball, pos);
+        function draw() {
+          animateStar3(m, player, true, 1 / 60);
+          m.root.updateMatrixWorld(true);
+          return m.racket.children[1].getWorldPosition(new THREE.Vector3());
+        }
+        function prepare(type, t) {
+          g.shot = { hitter: "cpu", type, t: t - 0.33, dur: 1, pred: { ...pos, t } };
+          const start = draw();
+          g.shot.t = t - 0.02;
+          return { drift: start.distanceTo(draw()), turn: Math.abs(m.shorts.rotation.y) };
+        }
+        const flat = prepare("flatClear", 0.75), high = prepare("clear", 1.6);
+        g.shot = null;
+        const contacts = [];
+        for (const hand of ["正手", "反手"]) {
+          const target = hand === "正手" ? pos : { ...pos, x: -0.48, z: 2.05 };
+          Object.assign(player, { stroke30: hand, swing: 1, impact37: target, strikeTime30: 10 });
+          g.timeNow = 10;
+          const error = draw().distanceTo(new THREE.Vector3(target.x, target.z, target.y));
+          g.timeNow += 0.14;
+          contacts.push({ error, x: draw().x });
+        }
+        return { flat, high, contacts };
+      });
+      assert.ok(pose.flat.turn > 0.35 && pose.high.turn > pose.flat.turn + 0.25);
+      assert.ok(pose.high.drift < 0.03 && pose.flat.drift < 0.03);
+      assert.ok(pose.contacts.every(c => c.error < 0.02));
+      assert.ok(pose.contacts[0].x < 0 && pose.contacts[1].x > 0);
     }
     snapshots.push(snapshot);
     await p.close();

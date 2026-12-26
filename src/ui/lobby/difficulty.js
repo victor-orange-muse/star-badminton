@@ -48,5 +48,5 @@ export function initDifficulty() {
     // Keep the game's default strength.
   }
   if (saved && Object.hasOwn(AI_STRENGTHS, saved)) applyAiProfile(profile.aiStyleId, saved);
-  else syncDifficulty();
+  else applyAiProfile(profile.aiStyleId, "standard");
 }
