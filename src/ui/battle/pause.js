@@ -1,3 +1,4 @@
+import { initMotion38 } from "../../render/studio38.js";
 import { initKeyLayout } from "../settings/keyLayout.js";
 import { gameState } from "../../game/state.js";
 import { setCamOpen } from "../settings/camera.js";
@@ -6,6 +7,7 @@ export function initPause(clearMovement) {
   const menu = document.getElementById("battleMenu");
   let wasPaused = false;
   initKeyLayout(menu);
+  initMotion38();
   const hot = document.getElementById("toggleHot");
   hot.onclick = () => hot.setAttribute("aria-expanded", String(hot.getAttribute("aria-expanded") !== "true"));
   document.addEventListener("visibilitychange", () => {

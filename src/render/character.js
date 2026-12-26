@@ -1,3 +1,6 @@
+import { ready38 } from "./ready38.js";
+import { attachStudio, dressFoot, motion38 } from "./studio38.js";
+import { gait38, placeFoot38 } from "./footwork38.js";
 import { prepPose33 } from "../game/contact.js";
 import { clamp, lerp, sstep } from "../game/math.js";
 import { jumpHeightOf } from "../game/movement.js";
@@ -125,7 +128,7 @@ function makeStar3(team, trim, band) {
   blob.rotation.x = -Math.PI / 2;
   blob.position.y = 0.018;
   root.add(blob);
-  return { root, bodyG, armG, limbs, torso, shorts, head, neck, racket, blob };
+  return attachStudio({ root, bodyG, armG, limbs, torso, shorts, head, neck, racket, blob }, team, trim, band);
 }
 function animateStar3(m, a, me, dt) {
   const V = (x, y, z) => new THREE.Vector3(x, y, z),
@@ -148,6 +151,8 @@ function animateStar3(m, a, me, dt) {
       .lerp(q, 0.5)
       .addScaledVector(pole, Math.sqrt(Math.max(0.0004, len * len - half * half)));
   }
+  const studio = motion38.enabled;
+  m.useStudio(studio);
   m.root.position.set(a.x, 0, a.y);
   m.root.rotation.y = me ? Math.PI : 0;
   const jump = jumpHeightOf(a),
@@ -217,7 +222,8 @@ function animateStar3(m, a, me, dt) {
     ball.z < 2.36
       ? sstep(2.75, 1.73, span372) * sstep(0.24, -0.01, left) * 0.87
       : 0;
-  const mix = follow || Math.max(anticipate, (prep?.mix || 0) * (1 - ready));
+  const stored = studio && ready > 0 ? ready38(motion38.pose, timeToTurn, ready * (1 - releaseIntent)) : null;
+  const mix = follow || Math.max(anticipate * (studio ? 1 - ready : 1), (prep?.mix || 0) * (1 - ready));
   const target = follow ? a.impact37 : anticipate ? ball : prep ? gameState.shot.pred : null;
   const origin = follow && brace ? a.impact37.pivot : a;
   const at = target
@@ -244,21 +250,31 @@ function animateStar3(m, a, me, dt) {
   const reverse = follow && a.stroke30 === "反手" ? -1 : 1;
   const wind = follow ? reverse * (overhead + 0.48 * turn * (1 - overhead)) *
     lerp(-0.24, 0.68, sstep(0, 0.11, age)) : -Math.max(1.32 * coil, overhead) * (1 - 0.78 * releaseIntent);
-  const guardYaw = Math.atan2(lane, 4.6) * defend;
-  const yaw = Math.atan2(ux, uz) * (0.72 * lunge + 0.19 * back) + 0.78 * wind + guardYaw;
-  const chestYaw = yaw + 0.32 * wind;
+  const guardYaw = Math.atan2(lane, 4.6) * defend + (studio ? 0.33 * stagger : 0);
+  const baseYaw = Math.atan2(ux, uz) * (0.72 * lunge + 0.19 * back) + 0.78 * wind + guardYaw;
+  const yaw = stored ? lerp(baseYaw, stored.hip, stored.weight) : baseYaw;
+  const chestYaw = stored ? lerp(baseYaw + 0.32 * wind, stored.yaw, stored.weight) : yaw + 0.32 * wind;
   const shoulderAxis = V(Math.cos(chestYaw), 0, -Math.sin(chestYaw));
   const forward = V(ux, 0, uz),
     cross = V(uz, 0, -ux);
   const hipAxis = V(Math.cos(yaw), 0, -Math.sin(yaw));
   const stride = clamp(0.28 + 0.35 * span, 0.25, 0.98) * lunge;
+  const gait = studio ? gait38(m, a, gameState.timeNow, gameState.state, run, sign, mirror,
+    scale, a.jumpT >= 0, lunge, split) : null;
+  if (studio) {
+    gait.dirX = facing.x;
+    gait.dirZ = facing.z;
+  }
+  // Preload before the opponent strikes. The bounce never changes physical jump height.
+  const preload = studio && !receiving && gameState.state === "rally" && left > 0.13 && left < 0.25
+    ? Math.sin(Math.PI * (left - 0.13) / 0.12) * (1 - run) : 0;
   const sink =
     0.105 * threat + 0.09 * (a.crouch || 0) + 0.06 * land + 0.07 * (a.landSquashT > 0 ? 1 : 0) + (receive ? 0.085 : 0);
-  m.bodyG.position.y = jump + 0.044 * split;
+  m.bodyG.position.y = jump + (studio ? 0.061 * split + gait.lift : 0.044 * split);
   m.bodyG.scale.set(mirror * scale, scale, scale);
   m.blob.material.opacity = 0.34 - 0.16 * air;
   const h =
-    0.87 +
+    0.87 - (studio ? 0.037 * run + gait.dip + 0.056 * preload + 0.031 * threat : 0) +
     0.012 * Math.cos(gameState.timeNow * 3) -
     0.22 * lunge -
     0.19 * lunge * low -
@@ -276,28 +292,32 @@ function animateStar3(m, a, me, dt) {
         0.07 * (1 - lunge) + 0.05 * facing.z * run - 0.09 * high,
       ),
     )
-    .addScaledVector(forward, 0.49 * Math.sin(tilt));
+    .addScaledVector(studio && (!target || stored) ? V(0, 0, 1) : forward, 0.49 * Math.sin(tilt));
   m.shorts.position.copy(pelvis);
   m.shorts.rotation.y = yaw;
   link(m.torso, pelvis, shoulder);
   m.torso.rotateY(chestYaw);
+  if (studio) {
+    m.stripe.position.lerpVectors(pelvis, shoulder, .805);
+    m.stripe.quaternion.copy(m.torso.quaternion);
+  }
   const chin = shoulder
     .clone()
-    .add(V(0, 0.215 - 0.095 * lunge, 0.047))
+    .add(V(0, (studio ? 0.183 : 0.215) - 0.095 * lunge, 0.047))
     .addScaledVector(forward, 0.11 * lunge);
   link(m.neck, shoulder, chin);
   m.head.position.copy(chin);
-  m.head.rotation.set(-0.33 * high + 0.22 * low, yaw + 0.38 * turn + 0.22 * side * mix, 0);
+  m.head.rotation.set(-0.33 * high + 0.22 * low, (studio ? yaw * 0.29 : yaw) + 0.38 * turn + 0.22 * side * mix, 0);
   for (const l of m.limbs) {
     const s = l.side,
       r = s < 0,
-      step = s * Math.sin(phase) * run;
+      step = s * Math.sin(studio ? Math.PI * gait.g.phase : phase) * run;
     const hip = pelvis.clone().addScaledVector(hipAxis, 0.103 * s);
     const foot = V(
       s * (0.245 + 0.14 * threat + 0.09 * split + 0.052 * land),
-      0.078 + 0.145 * run * Math.max(0, s * Math.cos(phase)) + (r ? 0.04 : 0.2) * air,
+      0.078 + (studio ? 0 : 0.145) * run * Math.max(0, s * Math.cos(phase)) + (r ? 0.04 : 0.2) * air,
       -s * (0.078 + 0.19 * air),
-    ).addScaledVector(facing, 0.32 * step);
+    ).addScaledVector(facing, studio ? 0 : 0.32 * step);
     // Non-racket foot supports the first push; weight transfers to the lead foot.
     const racketLead = !(Math.abs(ux) > 0.69 && ux > 0 && uz > -0.35);
     const lead = r === racketLead;
@@ -306,7 +326,14 @@ function animateStar3(m, a, me, dt) {
       .multiplyScalar(lead ? clamp(0.42 + 0.34 * span, 0.63, 1.04) : -0.28)
       .addScaledVector(cross, 0.108 * s);
     foot.z -= s * leadSign * (0.20 * stagger + 0.08 * threat);
-    if (receive) foot.z += s * 0.18;
+    if (studio) {
+      // The racket foot leads against a low contact and turns back into the rear court.
+      foot.z += s * (leadSign * 0.20 - 0.29) * stagger;
+      foot.x += s * (0.035 * threat - 0.048 * coil);
+      foot.z += s * 0.082 * coil;
+      foot.z *= 1 - 0.66 * gait.weight;
+    }
+    if (receive) foot.z += s * (studio ? -0.18 : 0.18);
     foot.z -= s * wind * 0.19 * (1 - air);
     if (diveMix)
       plant.lerp(
@@ -341,21 +368,43 @@ function animateStar3(m, a, me, dt) {
       foot.lerp(V(((q.x - a.x) * sign * mirror) / scale, q.y, ((q.z - a.y) * sign) / scale), 1 - off);
       foot.y += Math.sin(off * Math.PI) * (lead ? 0.103 : 0.071);
     }
-    l.shoe.rotation.y = l.sole.rotation.y = yaw + (lead ? 0 : 0.56 * lunge);
-    const knee = joint(hip, foot, V(0.26 * s, 0, 1).lerp(forward, lunge * 0.93), 0.43);
-    link(l.thigh, hip, knee);
-    link(l.hem, hip, hip.clone().lerp(knee, 0.52));
+    const shoeYaw = yaw + (lead ? 0 : 0.56 * lunge);
+    const ankle = studio ? placeFoot38(gait, foot, s, shoeYaw, run, threat, lead, lunge, air) : null;
+    if (!studio) l.shoe.rotation.y = l.sole.rotation.y = shoeYaw;
+    if (studio && !gait.free) {
+      // Keep the thigh and shin at Studio length. Only shorten a reaching stride;
+      // a planted shoe is supported by the knee flex and heel rise instead.
+      const f = gait.g.feet[r ? 0 : 1];
+      const dx = foot.x - hip.x, dz = foot.z - hip.z;
+      const span = Math.hypot(dx, dz);
+      const limit = Math.sqrt(Math.max(.04, .858 ** 2 - (hip.y - foot.y) ** 2));
+      if (span > limit) {
+        // Release the visual anchor if an emergency change of direction makes it unreachable.
+        f.contact = false;
+        foot.x = hip.x + dx * limit / span;
+        foot.z = hip.z + dz * limit / span;
+      }
+    }
+    const knee = joint(hip, foot, V(0.26 * s, 0, 1).applyAxisAngle(up, studio ? ankle.angle * 0.76 : 0).lerp(forward, lunge * 0.93), 0.43);
+    link(l.thigh, studio ? hip.clone().lerp(knee, .43) : hip, knee);
+    link(l.hem, studio ? hip.clone().add(V(0, .045, 0)) : hip, hip.clone().lerp(knee, 0.52));
     link(l.shin, knee, foot);
     link(l.sock, knee.clone().lerp(foot, 0.61), foot);
-    l.shoe.position.copy(foot);
-    l.shoe.position.z += 0.041;
-    l.sole.position.copy(l.shoe.position);
-    l.sole.position.y -= 0.043;
+    if (studio) {
+      l.knee.position.copy(knee);
+      dressFoot(l, foot, ankle.angle, ankle.pitch);
+    } else {
+      l.shoe.position.copy(foot);
+      l.shoe.position.z += 0.041;
+      l.sole.position.copy(l.shoe.position);
+      l.sole.position.y -= 0.043;
+    }
     const sh = shoulder
       .clone()
       .addScaledVector(shoulderAxis, 0.182 * s)
       .add(V(0, -0.02, 0.085 * s * high))
       .addScaledVector(forward, -s * 0.13 * lunge);
+    const arm = stored?.arm(s);
     const hand = sh.clone().add(V(s * 0.235, -0.29 + 0.12 * high, 0.34 - 0.16 * step));
     if (r) {
       const swing = follow * sstep(0.018, 0.132, age) * (1 - 0.78 * lunge);
@@ -367,7 +416,10 @@ function animateStar3(m, a, me, dt) {
       if (!follow) {
         hand.add(V(0.13, 0.21, 0.09).multiplyScalar(defend));
         if (guard && !reading) hand.lerp(sh.clone().add(V(0.18 + guard * mirror * 0.28, -0.31, 0.30)), 0.9);
-        hand.lerp(sh.clone().add(V(-0.29, 0.34, -0.13)), load);
+        if (studio) {
+          hand.add(V(0.13, -0.16, 0.12).multiplyScalar(threat));
+          hand.lerp(sh.clone().add(arm?.offset ?? V(-0.36, 0.24, -0.24)), load);
+        } else hand.lerp(sh.clone().add(V(-0.29, 0.34, -0.13)), load);
       }
       const dir = at.clone().sub(sh),
         dist = dir.length();
@@ -392,7 +444,8 @@ function animateStar3(m, a, me, dt) {
       if (rest) hand.lerp(rest, recovery);
       hand.sub(sh).clampLength(0.12, 0.685).add(sh);
       const rod = V(-0.18, 0.79, 0.54)
-        .lerp(V(0.17, 0.84, -0.53), load)
+        .lerp(V(0.24, 0.15, 0.96), studio ? threat : 0)
+        .lerp(stored?.rod ?? V(0.17, 0.84, -0.53), load)
         .lerp(axis, follow || strike * strike)
         .lerp(V(-0.68 * reverse, -0.28, 0.68), whip)
         .lerp(V(0.59 * reverse, -0.73, 0.37), swing)
@@ -401,13 +454,20 @@ function animateStar3(m, a, me, dt) {
       m.racket.position.copy(hand);
       m.racket.quaternion.setFromUnitVectors(up, rod);
       const roll = (backhand ? -1 : 1) * (1.30 * whip - 0.54 * swing);
-      m.racket.rotateY(roll * (1 - recovery) - 0.84 * load * (1 - releaseIntent));
+      m.racket.rotateY(roll * (1 - recovery) + (stored?.roll ?? -0.84) * load * (1 - releaseIntent));
     } else {
-      hand.add(V(0.02, 0.52, 0.09).multiplyScalar(ready));
+      hand.add((studio ? V(-0.025, 0.56, 0.17) : V(0.02, 0.52, 0.09)).multiplyScalar(ready));
       hand.add(V(0.17 * mix, 0.38 * high, -0.41 * mix)).addScaledVector(forward, -0.19 * lunge);
+      if (stored) hand.lerp(sh.clone().add(arm.offset), stored.weight);
       if (diveMix) hand.lerp(sh.clone().addScaledVector(cross, 0.24).setY(0.072), diveMix);
     }
-    const elbow = joint(sh, hand, V(s * 0.64, -1 + 1.18 * Math.max(overhead, ready), -0.6), 0.335);
+    const pole = V(s * 0.64, -1 + 1.18 * Math.max(overhead, ready), -0.6);
+    if (stored) pole.lerp(arm.pole, stored.weight);
+    const elbow = joint(sh, hand, pole, 0.335);
+    if (studio) {
+      l.elbow.position.copy(elbow);
+      l.joint.position.copy(sh);
+    }
     link(l.upper, sh, elbow);
     link(l.sleeve, sh, sh.clone().lerp(elbow, 0.53));
     link(l.fore, elbow, hand);

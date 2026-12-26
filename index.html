@@ -3123,6 +3123,8 @@ body:has(#battleMenu.viewing)
 </div>
 
 <div class="toolbar" aria-label="比赛视觉反馈">
+<button class="tool-btn" id="motion38" aria-pressed="true">人偶 · Studio 38.2</button>
+<button class="tool-btn" id="pose38">架拍 · 自动</button>
 <button class="tool-btn" id="trailBtn">飞行拖尾</button>
 <button class="tool-btn" id="landingBtn">落点预判</button>
 </div>
@@ -4986,7 +4988,7 @@ body:has(#battleMenu.viewing)
       netQ = Math.max(1e-3, q(netDist, 1e-3));
       z0Q = q(s.fromZ, 5e-3);
     }
-    var key = [
+    var key2 = [
       depthLimit29,
       s.type,
       mode,
@@ -4999,10 +5001,10 @@ body:has(#battleMenu.viewing)
       mode === "speed" || s.type === "netKill" ? paceQ.toFixed(2) : "-",
       mode === "apex" && !faultNet ? netMargin.toFixed(2) : "-"
     ].join("|");
-    var table = trajCache.get(key);
+    var table = trajCache.get(key2);
     if (table) {
-      trajCache.delete(key);
-      trajCache.set(key, table);
+      trajCache.delete(key2);
+      trajCache.set(key2, table);
       s.calc32 = "缓存";
       trajCacheStats.hits++;
       return {
@@ -5097,7 +5099,7 @@ body:has(#battleMenu.viewing)
       landShort: (netFallback || mode === "apex") && full.land < rangeQ * 0.87
     };
     if (trajCache.size >= 192) trajCache.delete(trajCache.keys().next().value);
-    trajCache.set(key, table);
+    trajCache.set(key2, table);
     return { table, K, g, mode, target: targetQ, alpha: alphaQ, fallback: netFallback };
   }
   function travelTime(dist, speed2, accel) {
@@ -6433,18 +6435,18 @@ body:has(#battleMenu.viewing)
       label: contact.label
     };
   }
-  function bufferTriggerRadius(incoming, key, zMode, ctx) {
+  function bufferTriggerRadius(incoming, key2, zMode, ctx) {
     if (!incoming) return null;
     if (isPush36(incoming) && jumpHeightOf(player) > 0.09) return 1.29;
-    if (ctx === "net" && key === "z" && zMode === "short" && incoming.type !== "smash" && incoming.type !== "serveShort")
+    if (ctx === "net" && key2 === "z" && zMode === "short" && incoming.type !== "smash" && incoming.type !== "serveShort")
       return 1.21;
     if (incoming.type === "serveShort") return TUNING.serveShortTrigger;
-    if (incoming.type === "flatClear" && key === "z" && zMode !== "long") return TUNING.flatTrigger;
-    if ((key === "z" || key === "x") && (ctx ? ctx === "net" : Math.abs(player.y) <= 2.45)) return 1.05;
-    if (key === "c" && (ctx ? ctx === "net" : Math.abs(player.y) <= 3.05)) return 1.05;
-    if (key === "z") return TUNING.flatTrigger;
-    if (key === "x" && (ctx ? ctx === "back" : Math.abs(player.y) > 2.45)) return TUNING.flatTrigger;
-    if (key === "c") return TUNING.flatTrigger;
+    if (incoming.type === "flatClear" && key2 === "z" && zMode !== "long") return TUNING.flatTrigger;
+    if ((key2 === "z" || key2 === "x") && (ctx ? ctx === "net" : Math.abs(player.y) <= 2.45)) return 1.05;
+    if (key2 === "c" && (ctx ? ctx === "net" : Math.abs(player.y) <= 3.05)) return 1.05;
+    if (key2 === "z") return TUNING.flatTrigger;
+    if (key2 === "x" && (ctx ? ctx === "back" : Math.abs(player.y) > 2.45)) return TUNING.flatTrigger;
+    if (key2 === "c") return TUNING.flatTrigger;
     return null;
   }
   function netModelOf(contact, sit, opts) {
@@ -6496,19 +6498,19 @@ body:has(#battleMenu.viewing)
       label: danger === 2 ? "红区" : danger === 1 ? "黄区" : "绿区"
     };
   }
-  function resolveShotIntent(key, actor, isPlayer, contact, incoming, opts) {
+  function resolveShotIntent(key2, actor, isPlayer, contact, incoming, opts) {
     opts = opts || {};
     var cls = classifyContact(actor, contact, incoming, { forPlayer: !!isPlayer, ctx: opts.ctx });
     var ctxName = opts.ctx || contextOf(actor);
     var contactDepth = clamp$1(Math.abs(actor.y || 0) - (contact.rel || 0), 0, 6.7);
     if (contactDepth >= 2.85) ctxName = "back";
-    else if (contactDepth <= 1.55 && key === "x") ctxName = "net";
-    else if (contactDepth <= 1.55 && key === "z" && !(cls.canFlat && opts.zMode !== "long")) ctxName = "net";
+    else if (contactDepth <= 1.55 && key2 === "x") ctxName = "net";
+    else if (contactDepth <= 1.55 && key2 === "z" && !(cls.canFlat && opts.zMode !== "long")) ctxName = "net";
     var lane = opts.lane || 0;
-    var crossNet = ctxName === "net" && key === "x" && lane !== 0 && Math.sign(lane) !== Math.sign(ball.x || lane);
-    if (key === "c" && cls.canNetKill && (ctxName === "net" || contact.z < 2.28))
+    var crossNet = ctxName === "net" && key2 === "x" && lane !== 0 && Math.sign(lane) !== Math.sign(ball.x || lane);
+    if (key2 === "c" && cls.canNetKill && (ctxName === "net" || contact.z < 2.28))
       return { type: "netKill", reason: "网前高点扑压", cls, intercept: true, capCharge: 0 };
-    if (key === "z" && cls.canFlat && opts.zMode !== "long" && Math.abs(actor.y || 0) > 1.95)
+    if (key2 === "z" && cls.canFlat && opts.zMode !== "long" && Math.abs(actor.y || 0) > 1.95)
       return {
         type: "flatClear",
         reason: contact.hand === "反手" ? "反手平高" : cls.intercept ? "拦截续压平高" : "抢点平高",
@@ -6516,7 +6518,7 @@ body:has(#battleMenu.viewing)
         intercept: cls.intercept
       };
     if (ctxName === "back") {
-      if (key === "z") {
+      if (key2 === "z") {
         if (cls.canFlat && opts.zMode !== "long")
           return {
             type: "flatClear",
@@ -6533,7 +6535,7 @@ body:has(#battleMenu.viewing)
           intercept: false
         };
       }
-      if (key === "x") {
+      if (key2 === "x") {
         if (cls.sit.pressure >= 0.62 && cls.depth <= 4.6 && contact.z < 1.7)
           return { type: "push", reason: "挡远网借力", cls, intercept: false, block: true };
         if (cls.low || cls.overTopLate)
@@ -6590,7 +6592,7 @@ body:has(#battleMenu.viewing)
       };
     }
     var blockDef = cls.sit.pressure >= 0.58;
-    if (key === "z") {
+    if (key2 === "z") {
       if (opts.zMode === "long") {
         var lm = netModelOf(contact, cls.sit, { contactDepth });
         return {
@@ -6611,7 +6613,7 @@ body:has(#battleMenu.viewing)
         capCharge: 0
       };
     }
-    if (key === "x") {
+    if (key2 === "x") {
       if (blockDef && opts.dropVariant !== "slow")
         return { type: "push", reason: "挡远网借力", cls, intercept: false, capCharge: 0, block: true };
       if (opts.dropVariant === "slow") {
@@ -11133,14 +11135,14 @@ body:has(#battleMenu.viewing)
   }
   var _matCache = {};
   function mat3(color, rough, metal) {
-    var key = color + "|" + (rough === void 0 ? 0.65 : rough) + "|" + (metal || 0);
-    if (!_matCache[key])
-      _matCache[key] = new THREE.MeshStandardMaterial({
+    var key2 = color + "|" + (rough === void 0 ? 0.65 : rough) + "|" + (metal || 0);
+    if (!_matCache[key2])
+      _matCache[key2] = new THREE.MeshStandardMaterial({
         color,
         roughness: rough === void 0 ? 0.65 : rough,
         metalness: metal || 0
       });
-    return _matCache[key];
+    return _matCache[key2];
   }
   function canvasTex(w, h, drawFn) {
     var c = document.createElement("canvas");
@@ -11422,7 +11424,7 @@ body:has(#battleMenu.viewing)
         c.lineWidth = 2;
         c.strokeStyle = "#ffce42";
         for (let j = 0; j < 10; j++) {
-          const rad = j * Math.PI / 5 + 0.3, dx = Math.cos(rad), dy = Math.sin(rad);
+          const rad2 = j * Math.PI / 5 + 0.3, dx = Math.cos(rad2), dy = Math.sin(rad2);
           c.beginPath();
           c.moveTo(p.x + dx * r * 1.12, p.y + dy * r * 1.12);
           c.lineTo(p.x + dx * r * 1.52, p.y + dy * r * 1.52);
@@ -11435,29 +11437,29 @@ body:has(#battleMenu.viewing)
   const hud = document.querySelector(".hud");
   const speed = document.getElementById("smashSpeed");
   function initFeedback() {
-    for (const [id, key, label] of [
+    for (const [id, key2, label] of [
       ["trailBtn", "trailOn", "飞行拖尾"],
       ["landingBtn", "landingOn", "落点预判"]
     ]) {
       let sync = function() {
-        const enabled = gameState[key];
+        const enabled = gameState[key2];
         button.classList.toggle("on", enabled);
         button.setAttribute("aria-pressed", String(enabled));
         button.textContent = label + (enabled ? " · 开" : " · 关");
       };
       const button = document.getElementById(id);
-      const storage = "star.visual." + key;
+      const storage = "star.visual." + key2;
       try {
-        gameState[key] = localStorage.getItem(storage) !== "false";
+        gameState[key2] = localStorage.getItem(storage) !== "false";
       } catch {
       }
       sync();
       button.onclick = () => {
-        gameState[key] = !gameState[key];
+        gameState[key2] = !gameState[key2];
         if (!gameState.trailOn) trail.length = 0;
         sync();
         try {
-          localStorage.setItem(storage, String(gameState[key]));
+          localStorage.setItem(storage, String(gameState[key2]));
         } catch {
         }
       };
@@ -11669,11 +11671,11 @@ body:has(#battleMenu.viewing)
       el.chargeCap.style.display = capW >= 0 && capW < 100 ? "block" : "none";
       el.chargeCap.style.left = capW + "%";
     }
-    ["z", "x"].forEach(function(key) {
-      var fill = key === "z" ? el.holdFillZ : el.holdFillX;
+    ["z", "x"].forEach(function(key2) {
+      var fill = key2 === "z" ? el.holdFillZ : el.holdFillX;
       if (!fill) return;
-      var hw = shotKeyHeld[key] && shotPress[key] && gameState.pendingHit && gameState.pendingHit.key === key && !gameState.pendingHit.decided ? Math.round(clamp$1(pressElapsed(key) / LONG_PRESS, 0, 1) * 100) : 0;
-      var cacheKey = "_hold_" + key;
+      var hw = shotKeyHeld[key2] && shotPress[key2] && gameState.pendingHit && gameState.pendingHit.key === key2 && !gameState.pendingHit.decided ? Math.round(clamp$1(pressElapsed(key2) / LONG_PRESS, 0, 1) * 100) : 0;
+      var cacheKey = "_hold_" + key2;
       if (_hudCache[cacheKey] !== hw) {
         _hudCache[cacheKey] = hw;
         fill.style.width = hw + "%";
@@ -12309,9 +12311,9 @@ body:has(#battleMenu.viewing)
     for (const root2 of roots) root2.traverse((n) => nodes.push(n));
     return nodes;
   }
-  function recordPose(poses, t, strike) {
+  function recordPose(poses2, t, strike) {
     const interval = strike ? 1 / 60 : 1 / 30;
-    if (!view3.starYou || poses.length && t - poses.at(-1).t < interval - 1e-3) return;
+    if (!view3.starYou || poses2.length && t - poses2.at(-1).t < interval - 1e-3) return;
     actors ?? (actors = collect([view3.starYou.root, view3.starCpu.root]));
     const values = new Float32Array(actors.length * 10);
     actors.forEach((node, i) => {
@@ -12319,7 +12321,7 @@ body:has(#battleMenu.viewing)
       node.quaternion.toArray(values, i * 10 + 3);
       node.scale.toArray(values, i * 10 + 7);
     });
-    poses.push({ t, values });
+    poses2.push({ t, values });
   }
   function makeReplay() {
     const scene = view3.scene3.clone();
@@ -12370,12 +12372,12 @@ body:has(#battleMenu.viewing)
       v: new THREE.Vector3()
     };
   }
-  function poseAt(r, poses, t) {
+  function poseAt(r, poses2, t) {
     const { nodes } = r;
     let j = 0;
-    while (j < poses.length - 1 && poses[j].t < t) j++;
-    if (poses.length) {
-      const left = poses[Math.max(0, j - 1)], right = poses[j];
+    while (j < poses2.length - 1 && poses2[j].t < t) j++;
+    if (poses2.length) {
+      const left = poses2[Math.max(0, j - 1)], right = poses2[j];
       const u = Math.max(0, Math.min(1, (t - left.t) / (right.t - left.t || 1)));
       nodes.forEach((node, i) => {
         const k = i * 10;
@@ -12458,17 +12460,17 @@ body:has(#battleMenu.viewing)
     ctx.restore();
   }
   function renderReplay(ctx, clip, t, v, a, b, angle, assist, shot) {
-    const poses = clip.poses;
+    const poses2 = clip.poses;
     const r = replay ?? (replay = makeReplay());
     const { scene, camera, roots, shuttle, shadow } = r;
     scene.background.copy(view3.scene3.background);
     scene.fog.color.copy(scene.background);
     r.crowd.visible = r.stands.visible = view3.theme !== "C" && (angle === "rear" || angle === "follow");
-    const strokes = poses.length ? clip.list.filter((s) => s.hitter && Math.abs(s.start - t) < 0.09) : [];
+    const strokes = poses2.length ? clip.list.filter((s) => s.hitter && Math.abs(s.start - t) < 0.09) : [];
     for (const shot2 of strokes) {
       shot2.gripOffset ?? (shot2.gripOffset = fitGrip(r, clip, shot2, r.arms[shot2.hitter === "you" ? 0 : 1]));
     }
-    poseAt(r, poses, t);
+    poseAt(r, poses2, t);
     r.arms.forEach(sizeRacket);
     for (const shot2 of strokes) {
       const w = 0.5 + 0.5 * Math.cos(Math.PI * (t - shot2.start) / 0.09);
@@ -12495,7 +12497,7 @@ body:has(#battleMenu.viewing)
     }
   }
   const replay37 = (() => {
-    let poses = [], recent, best, angle = "rear";
+    let poses2 = [], recent, best, angle = "rear";
     const highlight = document.getElementById("bestSmash");
     onMatchEvent("match:start", () => {
       best = recent = last = null;
@@ -12504,7 +12506,7 @@ body:has(#battleMenu.viewing)
     });
     let live = [], last, src, part, elapsed = 0;
     function reset() {
-      poses = [];
+      poses2 = [];
       live = [];
       src = part = null;
       elapsed = 0;
@@ -12539,7 +12541,7 @@ body:has(#battleMenu.viewing)
       if (live.length)
         last = {
           list: live,
-          poses,
+          poses: poses2,
           duration: elapsed,
           result: (gameState.scenario ? "练习 · " : gameState.scoreYou + " ∶ " + gameState.scoreCpu + "　") + (w === "you" ? "我方得分" : "对手得分") + "　" + gameState.lastVerdict
         };
@@ -12772,7 +12774,7 @@ body:has(#battleMenu.viewing)
       watch,
       showing: () => d.open,
       capture() {
-        if (src && gameState.state === "rally") recordPose(poses, elapsed, elapsed - part.start < 0.12);
+        if (src && gameState.state === "rally") recordPose(poses2, elapsed, elapsed - part.start < 0.12);
       }
     };
   })();
@@ -13486,15 +13488,15 @@ body:has(#battleMenu.viewing)
   const storageKey$2 = "star.match.camera.v1";
   let custom, previous, editingCustom = false;
   function snapshot() {
-    return Object.fromEntries(CAM_SLIDERS.map(({ key }) => [key, motionConfig.params[key]]));
+    return Object.fromEntries(CAM_SLIDERS.map(({ key: key2 }) => [key2, motionConfig.params[key2]]));
   }
   function valid(data) {
     return data && CAM_SLIDERS.every(
-      ({ key, min, max }) => Number.isFinite(data[key]) && data[key] >= min && data[key] <= max
+      ({ key: key2, min, max }) => Number.isFinite(data[key2]) && data[key2] >= min && data[key2] <= max
     );
   }
   function restore(data) {
-    for (const { key } of CAM_SLIDERS) motionConfig.params[key] = data[key];
+    for (const { key: key2 } of CAM_SLIDERS) motionConfig.params[key2] = data[key2];
     syncCamUI();
   }
   function persist() {
@@ -13617,7 +13619,7 @@ body:has(#battleMenu.viewing)
     get$2("camPanel").classList.toggle("tracking", !!view3.followMode);
     get$2("camHint").textContent = view3.followMode === "first" ? "从球员眼前看球，随跑位和来球调整视线。" : "镜头跟随你的跑位。";
     const name = active ? CAM_PRESETS[active].label : "自定义";
-    const sameCustom = custom && CAM_SLIDERS.every(({ key }) => custom[key] === motionConfig.params[key]);
+    const sameCustom = custom && CAM_SLIDERS.every(({ key: key2 }) => custom[key2] === motionConfig.params[key2]);
     for (const button of get$2("camPresets").children) {
       button.setAttribute("aria-pressed", String(button.dataset.camPreset === (active || "custom")));
     }
@@ -14558,15 +14560,15 @@ body:has(#battleMenu.viewing)
     if (player.y > 5.9) return 0.78;
     return 1;
   }
-  function playerHit(key, charge, opts) {
+  function playerHit(key2, charge, opts) {
     opts = opts || {};
     var lockCtx = opts.ctx || contextOf(player);
     var mkPending = function(until) {
       return {
         plan: opts.plan,
-        key,
+        key: key2,
         charge: charge || 0,
-        zMode: opts.zMode || (key === "z" ? "long" : null),
+        zMode: opts.zMode || (key2 === "z" ? "long" : null),
         ctx: lockCtx,
         snap: opts.snap || null,
         until,
@@ -14587,8 +14589,8 @@ body:has(#battleMenu.viewing)
     gameState.pendingHit = null;
     if (gameState.state === "serveWait") {
       if (gameState.server === "you") {
-        if (key === "z") launchServe("flick");
-        else if (key === "x") launchServe("short");
+        if (key2 === "z") launchServe("flick");
+        else if (key2 === "x") launchServe("short");
         else addFloat(player.x, player.y, 2.1, "按 Z 或 X 发球", "#ffe45e", 24);
       } else {
         gameState.pendingHit = mkPending(gameState.timeNow + 3.2);
@@ -14599,20 +14601,20 @@ body:has(#battleMenu.viewing)
     if (gameState.state !== "rally") return true;
     if (player.whiffCd > 0) return false;
     if (!gameState.shot || gameState.shot.hitter !== "cpu") return true;
-    player.swingKind = KEYMAP[lockCtx][key];
-    var bufferUntil = bufferTriggerRadius(gameState.shot, key, opts.zMode || (key === "z" ? "long" : null), lockCtx) !== null ? gameState.timeNow + Math.max(motionConfig.params.swingWindow, gameState.shot.dur * (1 - gameState.shot.t) + 0.05) : gameState.timeNow + motionConfig.params.swingWindow;
+    player.swingKind = KEYMAP[lockCtx][key2];
+    var bufferUntil = bufferTriggerRadius(gameState.shot, key2, opts.zMode || (key2 === "z" ? "long" : null), lockCtx) !== null ? gameState.timeNow + Math.max(motionConfig.params.swingWindow, gameState.shot.dur * (1 - gameState.shot.t) + 0.05) : gameState.timeNow + motionConfig.params.swingWindow;
     if (player.jumpT >= 0) {
       var jumpRemain = Math.max(0, (player.jumpLock ? player.jumpLock.dur : player.jumpDur) - player.jumpT);
       bufferUntil = Math.max(bufferUntil, gameState.timeNow + jumpRemain + 0.15);
     }
-    var trigR = bufferTriggerRadius(gameState.shot, key, opts.zMode || (key === "z" ? "long" : null), lockCtx);
+    var trigR = bufferTriggerRadius(gameState.shot, key2, opts.zMode || (key2 === "z" ? "long" : null), lockCtx);
     var sideNow = evaluateContact(player, true);
     var sideReadyNow = sideNow.rel <= 0.05 && sideNow.dxy <= playerReachFor(sideNow, gameState.shot.type) && ball.z >= 0.05 && ball.z <= effReachOf(player) + reachTolOf(player, gameState.shot.type);
-    if (trigR !== null && !sideReadyNow && ball.y <= player.y + 0.15 && (dist2(ball.x, ball.y, player.x, player.y) > trigR || (key === "z" || key === "x") && lockCtx === "back" && ball.y < player.y - 0.45)) {
+    if (trigR !== null && !sideReadyNow && ball.y <= player.y + 0.15 && (dist2(ball.x, ball.y, player.x, player.y) > trigR || (key2 === "z" || key2 === "x") && lockCtx === "back" && ball.y < player.y - 0.45)) {
       gameState.pendingHit = mkPending(bufferUntil);
       return true;
     }
-    if (!opts.plan && key === "c" && lockCtx === "net" && ball.y > -0.05 && ball.y < player.y - 0.05 && ball.z >= 1.62) {
+    if (!opts.plan && key2 === "c" && lockCtx === "net" && ball.y > -0.05 && ball.y < player.y - 0.05 && ball.z >= 1.62) {
       var cNow0 = evaluateContact(player, true);
       var cls0 = classifyContact(player, cNow0, gameState.shot, { forPlayer: true, ctx: lockCtx });
       if (!cls0.canNetKill && gameState.shot.t < 0.92) {
@@ -14620,16 +14622,16 @@ body:has(#battleMenu.viewing)
         return true;
       }
     }
-    if (opts.decideUntil && gameState.timeNow < opts.decideUntil && shotKeyHeld[key]) {
+    if (opts.decideUntil && gameState.timeNow < opts.decideUntil && shotKeyHeld[key2]) {
       gameState.pendingHit = mkPending(bufferUntil);
       return true;
     }
     opts.ctx = lockCtx;
-    if (tryPlayerHit(key, charge, opts)) return true;
+    if (tryPlayerHit(key2, charge, opts)) return true;
     gameState.pendingHit = mkPending(bufferUntil);
     return true;
   }
-  function tryPlayerHit(key, charge, opts) {
+  function tryPlayerHit(key2, charge, opts) {
     if (gameState.shot?.fault === "net") return false;
     if (typeof opts === "boolean") opts = { zMode: opts ? "short" : "long" };
     opts = opts || {};
@@ -14646,7 +14648,7 @@ body:has(#battleMenu.viewing)
     var judgeContact = contact;
     var judgeActor = player;
     var lane0 = opts.plan ? Math.sign(opts.plan.x) : currentDirLane();
-    var resolved = resolveShotIntent(key, judgeActor, true, judgeContact, gameState.shot, {
+    var resolved = resolveShotIntent(key2, judgeActor, true, judgeContact, gameState.shot, {
       zMode: opts.zMode || "long",
       lane: lane0,
       ctx: opts.ctx,
@@ -14656,7 +14658,7 @@ body:has(#battleMenu.viewing)
     if (opts.plan) {
       const p = opts.plan, cls = resolved.cls;
       p.canAttack = p.type === "netKill" ? cls.canNetKill : cls.canSmash || cls.canPoint;
-      const cross = p.x * ball.x < 0 && p.ctx === "net" && key === "x";
+      const cross = p.x * ball.x < 0 && p.ctx === "net" && key2 === "x";
       resolved = {
         block: p.block,
         type: p.type,
@@ -14763,27 +14765,27 @@ body:has(#battleMenu.viewing)
     playerHit("c", ch, { ctx: player.chargeCtx || "back" });
     updateHud();
   }
-  function ctrlNameOf(key, ctx) {
-    return KEYMAP[ctx].ctrlLabels[key === "z" ? 0 : 1];
+  function ctrlNameOf(key2, ctx) {
+    return KEYMAP[ctx].ctrlLabels[key2 === "z" ? 0 : 1];
   }
-  function lockPendingControl(key) {
-    if (!gameState.pendingHit || gameState.pendingHit.key !== key || gameState.pendingHit.decided) return false;
+  function lockPendingControl(key2) {
+    if (!gameState.pendingHit || gameState.pendingHit.key !== key2 || gameState.pendingHit.decided) return false;
     gameState.pendingHit.atk = false;
     gameState.pendingHit.decided = true;
     gameState.pendingHit.how = "长按";
     gameState.pendingHit.decideUntil = 0;
-    if (key === "z") gameState.pendingHit.zMode = "long";
+    if (key2 === "z") gameState.pendingHit.zMode = "long";
     else {
       gameState.pendingHit.dropVariant = "slow";
       gameState.pendingHit.forceCross = false;
     }
-    addFloat(player.x, player.y, 2.35, ctrlNameOf(key, gameState.pendingHit.ctx) + "·控节奏", "#7df9ff", 24);
+    addFloat(player.x, player.y, 2.35, ctrlNameOf(key2, gameState.pendingHit.ctx) + "·控节奏", "#7df9ff", 24);
     tone(760, 0.07, "sine", 0.07);
     updateHud();
     return true;
   }
-  function pressElapsed(key) {
-    var pr = shotPress[key];
+  function pressElapsed(key2) {
+    var pr = shotPress[key2];
     if (!pr) return 0;
     return Math.max(
       gameState.timeNow - pr.at,
@@ -14794,15 +14796,15 @@ body:has(#battleMenu.viewing)
     shotKeyHeld.z = shotKeyHeld.x = false;
     shotPress.z = shotPress.x = null;
   }
-  function pressShotKey(key) {
+  function pressShotKey(key2) {
     if (gameState.state === "serveWait" && gameState.server === "you") {
       gameState.pendingHit = null;
       clearAtkInput();
-      playerHit(key, 0);
+      playerHit(key2, 0);
       return;
     }
     if (gameState.state !== "rally" && gameState.state !== "serveWait") return;
-    shotKeyHeld[key] = true;
+    shotKeyHeld[key2] = true;
     var now = gameState.timeNow;
     gameState.pendingHit = null;
     if (player.charging) {
@@ -14816,7 +14818,7 @@ body:has(#battleMenu.viewing)
         snap = { contact: c0, px: player.x, py: player.y, at: gameState.timeNow };
     }
     var ctx = contextOf(player);
-    if (key === "z")
+    if (key2 === "z")
       playerHit("z", 0, {
         zMode: "short",
         ctx,
@@ -14837,16 +14839,16 @@ body:has(#battleMenu.viewing)
         decideUntil: now + LONG_PRESS,
         pressAt: now
       });
-    shotPress[key] = { at: now, atReal: performance.now() / 1e3, pending: gameState.pendingHit };
+    shotPress[key2] = { at: now, atReal: performance.now() / 1e3, pending: gameState.pendingHit };
     updateHud();
   }
-  function releaseShotKey(key) {
-    var heldFor = pressElapsed(key);
-    shotKeyHeld[key] = false;
-    shotPress[key] = null;
-    if (gameState.pendingHit && gameState.pendingHit.key === key && !gameState.pendingHit.decided) {
+  function releaseShotKey(key2) {
+    var heldFor = pressElapsed(key2);
+    shotKeyHeld[key2] = false;
+    shotPress[key2] = null;
+    if (gameState.pendingHit && gameState.pendingHit.key === key2 && !gameState.pendingHit.decided) {
       if (heldFor >= LONG_PRESS)
-        lockPendingControl(key);
+        lockPendingControl(key2);
       else {
         gameState.pendingHit.decided = true;
         gameState.pendingHit.how = "点按";
@@ -14857,9 +14859,9 @@ body:has(#battleMenu.viewing)
   }
   var _devTextCache = "";
   function refreshDevText() {
-    var key = paramString() + "|" + TUNING.hopMult + "|" + SHOT_DEFS.serveShort.pace + "|" + SHOT_DEFS.serveFlick.pace;
-    if (key === _devTextCache) return;
-    _devTextCache = key;
+    var key2 = paramString() + "|" + TUNING.hopMult + "|" + SHOT_DEFS.serveShort.pace + "|" + SHOT_DEFS.serveFlick.pace;
+    if (key2 === _devTextCache) return;
+    _devTextCache = key2;
     var sub = document.getElementById("devSub"), grid = document.getElementById("devGrid");
     if (!sub || !grid) return;
     var FI = TUNING.flatIntercept;
@@ -15315,9 +15317,9 @@ body:has(#battleMenu.viewing)
     if (player.charging) {
       player.charge = Math.min(1.15, player.charge + dt / TUNING.chargeFull);
     }
-    ["z", "x"].forEach(function(key) {
-      if (shotKeyHeld[key] && shotPress[key] && gameState.pendingHit && gameState.pendingHit === shotPress[key].pending && !gameState.pendingHit.decided && pressElapsed(key) >= LONG_PRESS)
-        lockPendingControl(key);
+    ["z", "x"].forEach(function(key2) {
+      if (shotKeyHeld[key2] && shotPress[key2] && gameState.pendingHit && gameState.pendingHit === shotPress[key2].pending && !gameState.pendingHit.decided && pressElapsed(key2) >= LONG_PRESS)
+        lockPendingControl(key2);
     });
     if (gameState.pendingHit) {
       if (gameState.pendingHit.awaitServe) {
@@ -15588,37 +15590,37 @@ body:has(#battleMenu.viewing)
       if (pp.life > pp.max) particles.splice(k, 1);
     }
   }
-  function pressKey(key) {
+  function pressKey(key2) {
     ensureAudio();
-    if (key === "c" && gameState.state === "rally")
+    if (key2 === "c" && gameState.state === "rally")
       startCharge();
-    else if (key === "z" || key === "x")
-      pressShotKey(key);
+    else if (key2 === "z" || key2 === "x")
+      pressShotKey(key2);
     else {
       gameState.pendingHit = null;
       if (player.charging) {
         player.charging = false;
         player.charge = 0;
       }
-      playerHit(key, 0);
+      playerHit(key2, 0);
     }
   }
-  function releaseKey(key) {
-    if (key === "c") releaseCharge();
-    else if (key === "z" || key === "x") releaseShotKey(key);
+  function releaseKey(key2) {
+    if (key2 === "c") releaseCharge();
+    else if (key2 === "z" || key2 === "x") releaseShotKey(key2);
   }
-  function bindShotButton(id, key) {
+  function bindShotButton(id, key2) {
     var btn = document.getElementById(id);
     btn.addEventListener("pointerdown", function(e) {
       e.preventDefault();
       btn.classList.add("held");
-      pressKey(key);
+      pressKey(key2);
     });
     ["pointerup", "pointerleave", "pointercancel"].forEach(function(ev) {
       btn.addEventListener(ev, function(e) {
         e.preventDefault();
         btn.classList.remove("held");
-        releaseKey(key);
+        releaseKey(key2);
       });
     });
     btn.addEventListener("contextmenu", function(e) {
@@ -15775,6 +15777,305 @@ body:has(#battleMenu.viewing)
       }
     });
   }
+  const poses = {
+    "low": {
+      "hip": 109.7,
+      "yaw": -16,
+      "lean": -0.726631,
+      "side": 8.192144,
+      "Lhx": -0.367296,
+      "Lhy": 0.312258,
+      "Lhz": -0.083899,
+      "Le": -22.631077,
+      "Rhx": 0.377859,
+      "Rhy": -0.246016,
+      "Rhz": 0.052523,
+      "Re": -20.749556,
+      "az": -33.698251,
+      "el": 27.442562,
+      "face": -42.9,
+      "grip": -78
+    },
+    "side": {
+      "hip": 27,
+      "yaw": 0,
+      "lean": 9,
+      "side": 0,
+      "Lhx": -0.27,
+      "Lhy": -0.18,
+      "Lhz": 0.32,
+      "Le": 0,
+      "Rhx": 0.135,
+      "Rhy": -0.18,
+      "Rhz": 0.43,
+      "Re": 0,
+      "az": -13,
+      "el": 57,
+      "face": 6,
+      "grip": -78
+    }
+  };
+  const rad = Math.PI / 180;
+  function ready38(mode, seconds, weight) {
+    const mix = mode === "low" ? 1 : mode === "side" ? 0 : sstep(0.85, 1.4, seconds);
+    const channel = (k) => lerp(poses.side[k], poses.low[k], mix);
+    const yaw = -(channel("hip") + channel("yaw")) * rad;
+    const spine = new THREE.Quaternion().setFromEuler(
+      new THREE.Euler(channel("lean") * rad, yaw, channel("side") * rad, "YXZ")
+    );
+    const az = channel("az") * rad, el2 = channel("el") * rad;
+    const rod = new THREE.Vector3(0, Math.sin(el2), Math.cos(el2)).applyAxisAngle(new THREE.Vector3(0, 1, 0), -az).applyQuaternion(spine);
+    return {
+      weight,
+      rod,
+      yaw,
+      hip: -channel("hip") * rad,
+      roll: (channel("face") + channel("grip")) * rad,
+      arm(s) {
+        const id = s < 0 ? "R" : "L";
+        const offset = new THREE.Vector3(-channel(id + "hx"), channel(id + "hy"), channel(id + "hz")).applyQuaternion(spine);
+        const pole = new THREE.Vector3(0.72 * s, -1, -0.84).applyQuaternion(spine).applyAxisAngle(offset.clone().normalize(), channel(id + "e") * rad);
+        return { offset, pole };
+      }
+    };
+  }
+  const motion38 = { enabled: true, pose: "auto" };
+  const key = "star.motion38";
+  function initMotion38() {
+    const button = document.getElementById("motion38");
+    try {
+      motion38.enabled = localStorage.getItem(key) !== "classic";
+    } catch {
+    }
+    const pose = document.getElementById("pose38");
+    const choices = { auto: "自动", low: "林丹式低架拍", side: "剪刀步侧身" };
+    try {
+      const saved = localStorage.getItem(key + ".pose");
+      if (Object.hasOwn(choices, saved)) motion38.pose = saved;
+    } catch {
+    }
+    pose.onclick = () => {
+      const modes = Object.keys(choices);
+      motion38.pose = modes[(modes.indexOf(motion38.pose) + 1) % modes.length];
+      try {
+        localStorage.setItem(key + ".pose", motion38.pose);
+      } catch {
+      }
+      sync();
+    };
+    function sync() {
+      pose.disabled = !motion38.enabled;
+      pose.textContent = "架拍 · " + choices[motion38.pose];
+      button.textContent = motion38.enabled ? "人偶 · Studio 38.2" : "人偶 · 经典";
+      button.setAttribute("aria-pressed", String(motion38.enabled));
+    }
+    button.onclick = () => {
+      motion38.enabled = !motion38.enabled;
+      try {
+        localStorage.setItem(key, motion38.enabled ? "studio" : "classic");
+      } catch {
+      }
+      sync();
+    };
+    sync();
+  }
+  function attachStudio(m, team, accent, band) {
+    const T = THREE, skin = 15838848, navy = 1582402;
+    const sphere = new T.SphereGeometry(1, 12, 9);
+    const changes = [];
+    function shape(node, x, y, z, extra = false) {
+      const old = extra ? new T.Vector3() : node.scale.clone();
+      changes.push([node, old, new T.Vector3(x, y, z)]);
+      return node;
+    }
+    function oval(parent, color, x, y, z) {
+      const obj = new T.Mesh(sphere, mat3(color));
+      parent.add(obj);
+      return shape(obj, x, y, z, true);
+    }
+    const classic = new T.Group();
+    classic.add(...m.head.children.slice());
+    m.head.add(classic);
+    shape(classic, 0, 0, 0);
+    const studio = new T.Group();
+    m.head.add(studio);
+    shape(studio, 1, 1, 1, true);
+    oval(studio, skin, 0.108, 0.135, 0.112);
+    oval(studio, 1449267, 0.116, 0.096, 0.121).position.set(0, 0.064, -0.015);
+    oval(studio, band, 0.116, 0.027, 0.125).position.y = 0.043;
+    oval(studio, skin, 0.015, 0.022, 0.019).position.set(0, -0.026, 0.107);
+    for (const sign of [-1, 1]) {
+      oval(studio, navy, 0.012, 0.013, 9e-3).position.set(0.041 * sign, 3e-3, 0.105);
+      oval(studio, skin, 0.018, 0.034, 0.017).position.set(0.107 * sign, -8e-3, 0);
+    }
+    shape(m.shorts, 0.188, 0.132, 0.137);
+    shape(m.torso, 0.85, 1, 0.58);
+    shape(m.neck, 0.91, 1, 0.91);
+    m.stripe = new T.Mesh(new T.CylinderGeometry(0.198, 0.194, 1, 16), mat3(accent));
+    m.bodyG.add(m.stripe);
+    shape(m.stripe, 1, 0.025, 0.68, true);
+    for (const l of m.limbs) {
+      const arm = l.hand.parent;
+      l.knee = oval(m.bodyG, skin, 0.085, 0.092, 0.085);
+      l.joint = oval(arm, team, 0.084, 0.081, 0.083);
+      l.elbow = oval(arm, skin, 0.053, 0.055, 0.053);
+      l.panel = oval(m.bodyG, accent, 0.068, 0.026, 0.075);
+      shape(l.hand, 0.049, 0.063, 0.048);
+      shape(l.shoe, 0.067, 0.064, 0.154);
+      shape(l.sole, 0.071, 0.025, 0.16);
+      shape(l.thigh, 1.11, 1, 1.11);
+      shape(l.shin, 1.08, 1, 1.08);
+      shape(l.sleeve, 0.94, 1, 0.94);
+    }
+    m.useStudio = (enabled) => {
+      if (enabled === m.studio) return;
+      m.studio = enabled;
+      m.gait = null;
+      for (const [node, old, next] of changes) node.scale.copy(enabled ? next : old);
+      for (const l of m.limbs) {
+        l.shoe.rotation.set(0, 0, 0);
+        l.sole.rotation.set(0, 0, 0);
+      }
+    };
+    return m;
+  }
+  function dressFoot(l, ankle, angle, pitch) {
+    const shoe = l.shoe;
+    shoe.rotation.set(pitch, angle, 0, "YXZ");
+    for (const [part, y, z] of [[shoe, -0.019, 0.044], [l.sole, -0.06, 0.045], [l.panel, -0.031, 0.018]]) {
+      part.quaternion.copy(shoe.quaternion);
+      part.position.set(0, y, z).applyQuaternion(shoe.quaternion).add(ankle);
+    }
+  }
+  function gait38(m, a, time, state, run, sign, mirror, scale, airborne, lunge, split) {
+    let g = m.gait;
+    const reset = !g || time < g.time || time - g.time > 0.16 || state !== g.state || g.mirror !== mirror || Math.hypot(a.x - g.x, a.y - g.y) > 1.35;
+    if (reset) {
+      g = m.gait = { x: a.x, y: a.y, time, state, mirror, phase: 0, motion: 0, feet: [], facing: 1 };
+    }
+    const dt = time - g.time;
+    if (dt > 0) {
+      const dx = (a.x - g.x) * sign * mirror / scale, dz = (a.y - g.y) * sign / scale;
+      const travel = Math.hypot(dx, dz);
+      const running = travel > 0.15 * dt && !airborne && lunge < 0.3;
+      if (running) {
+        const turn = g.dx !== void 0 && g.dx * dx + g.dz * dz < -0.2 * travel;
+        g.dx = dx / travel;
+        g.dz = dz / travel;
+        if (g.motion < 0.06 || turn) {
+          for (const f of g.feet) f.start = null;
+          g.facing = Math.abs(dx) > Math.abs(dz) ? Math.sign(dx) : -Math.sign(dz);
+          g.phase = 0;
+        }
+        const stride = lerp(0.36, 1.04, sstep(0.25, 6.8, travel / dt));
+        const lateral = sstep(0.38, 0.9, Math.abs(g.dx));
+        const odd = Math.floor(g.phase) % 2;
+        const length = stride * lerp(odd ? 1 : 0.78, odd ? 0.59 : 0.88, lateral);
+        g.phase += travel / length;
+      }
+      g.motion = airborne ? 0 : clamp$1(g.motion + dt * (running ? 14 : -9), 0, 1);
+      g.x = a.x;
+      g.y = a.y;
+      g.time = time;
+    }
+    const u = g.phase % 1;
+    const weight = g.motion * (1 - lunge) * (airborne ? 0 : 1);
+    const load = Math.sin(Math.PI * clamp$1(u / 0.68, 0, 1));
+    const float = Math.sin(Math.PI * clamp$1((u - 0.68) / 0.32, 0, 1));
+    const lift = (0.021 + 0.019 * run) * weight * float;
+    return {
+      g,
+      weight,
+      lift,
+      dip: weight * (0.045 * load - 0.017 * float),
+      free: airborne || lunge > 0.3 || split > 0.01,
+      scale,
+      sign,
+      mirror
+    };
+  }
+  function placeFoot38(ctx, foot, side2, yaw, speed2, threat, lead, lunge, air) {
+    const { g, weight, sign, mirror, scale, free } = ctx;
+    const sx = sign * mirror * scale, sz = sign * scale;
+    const phase = (g.phase + (side2 === g.facing ? 1 : 0)) % 2;
+    const support = phase < 0.68;
+    const swing = clamp$1((phase - 0.68) / 1.32, 0, 1);
+    const push = sstep(0.28, 0.68, phase);
+    const toeYaw = yaw + side2 * (0.15 + 0.12 * threat) * (1 - lunge);
+    let pitch = lerp(0.19 - 0.09 * threat, support ? 0.095 + 0.39 * push : lerp(0.48, 0.095, sstep(0, 0.92, swing)), weight);
+    pitch = lerp(pitch, lead ? -0.065 : 0.47, lunge);
+    pitch = lerp(pitch, 0.34, air);
+    const id = side2 < 0 ? 0 : 1;
+    const toe = 0.166;
+    const x = Math.sin(toeYaw), z = Math.cos(toeYaw);
+    const tx = g.x + (foot.x + toe * x) * sx;
+    const tz = g.y + (foot.z + toe * z) * sz;
+    let f = g.feet[id];
+    if (!f || free || f.time > g.time) {
+      f = g.feet[id] = { x: tx, z: tz, time: g.time, yaw: toeYaw, contact: false, height: 0 };
+    }
+    if (f.time !== g.time && !free) {
+      const dt = g.time - f.time;
+      const dist = Math.hypot(tx - f.x, tz - f.z) / scale;
+      if (weight > 0.04) {
+        f.settle = null;
+        if (support && dist < 0.57) {
+          f.contact = true;
+          f.height = 0;
+          f.start = null;
+        } else {
+          if (!f.start) f.start = { x: f.x, z: f.z, yaw: f.yaw };
+          const travel = (0.23 + 0.1 * speed2) * weight;
+          const outside = side2 * ctx.dirX > 0;
+          const endX = tx + (outside ? travel : travel * 0.46) * ctx.dirX * sx;
+          const endZ = tz + travel * ctx.dirZ * sz;
+          const u = support ? 0.36 : sstep(0, 1, swing);
+          f.x = lerp(f.start.x, endX, u);
+          f.z = lerp(f.start.z, endZ, u);
+          f.yaw = lerp(f.start.yaw, toeYaw, u);
+          f.height = (0.075 + 0.09 * speed2) * Math.sin(Math.PI * swing) * weight;
+          f.contact = false;
+        }
+      } else {
+        f.start = null;
+        if (!f.settle && (dist > 0.065 || Math.abs(f.yaw - toeYaw) > 0.26 || f.height > 0)) {
+          f.settle = { x: f.x, z: f.z, yaw: f.yaw, height: f.height, t: 0, tx, tz, toeYaw };
+        }
+        const k = f.settle;
+        if (k) {
+          k.t = Math.min(1, k.t + dt / 0.115);
+          const u = sstep(0, 1, k.t);
+          f.x = lerp(k.x, k.tx, u);
+          f.z = lerp(k.z, k.tz, u);
+          f.yaw = lerp(k.yaw, k.toeYaw, u);
+          f.height = k.height * (1 - u) + 0.055 * Math.sin(k.t * Math.PI);
+          if (k.t === 1) {
+            f.settle = null;
+            f.height = 0;
+          }
+        }
+        f.contact = !f.settle;
+      }
+      f.time = g.time;
+    }
+    const angle = free ? toeYaw : f.yaw;
+    const roll = Math.max(0, pitch);
+    const lever = toe * Math.cos(roll) - 0.085 * Math.sin(roll);
+    if (!free) {
+      foot.x = (f.x - g.x) / sx - Math.sin(angle) * lever;
+      foot.z = (f.z - g.y) / sz - Math.cos(angle) * lever;
+      foot.y += f.height;
+      if (foot.x * side2 < 0.078 && weight > 0 && Math.abs(ctx.dirX) > 0.52) {
+        foot.x = 0.078 * side2;
+        f.x = g.x + (foot.x + Math.sin(angle) * lever) * sx;
+        f.contact = false;
+        f.start = null;
+      }
+    }
+    const sin = Math.sin(pitch), cos = Math.cos(pitch);
+    foot.y += 0.06 * cos + 0.045 * sin + Math.hypot(0.025 * cos, 0.16 * sin) - 0.078;
+    return { angle, pitch };
+  }
   function makeRacket3(frameColor) {
     var g = new THREE.Group();
     var handle = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.028, 0.46, 8), mat3(frameColor, 0.7));
@@ -15870,7 +16171,7 @@ body:has(#battleMenu.viewing)
     blob.rotation.x = -Math.PI / 2;
     blob.position.y = 0.018;
     root2.add(blob);
-    return { root: root2, bodyG, armG, limbs, torso, shorts, head, neck, racket, blob };
+    return attachStudio({ root: root2, bodyG, armG, limbs, torso, shorts, head, neck, racket, blob }, team, trim, band);
   }
   function animateStar3(m, a, me, dt) {
     const V = (x, y, z) => new THREE.Vector3(x, y, z), up2 = V(0, 1, 0), sign = me ? -1 : 1, scale = (a.height || 1.78) / 1.78;
@@ -15886,6 +16187,8 @@ body:has(#battleMenu.viewing)
       pole.addScaledVector(axis, -pole.dot(axis)).normalize();
       return p.clone().lerp(q, 0.5).addScaledVector(pole, Math.sqrt(Math.max(4e-4, len * len - half * half)));
     }
+    const studio = motion38.enabled;
+    m.useStudio(studio);
     m.root.position.set(a.x, 0, a.y);
     m.root.rotation.y = me ? Math.PI : 0;
     const jump = jumpHeightOf(a), air = sstep(0, 0.23, jump), speed2 = Math.hypot(a.vx, a.vy), run = sstep(0.15, 4, speed2) * (1 - air);
@@ -15918,7 +16221,8 @@ body:has(#battleMenu.viewing)
     const releaseIntent = queued && prep && ball.z > 1.8 ? sstep(0.12, 0.015, left) * sstep(1.46, 0.68, Math.hypot(ball.x - a.x, ball.y - a.y)) : 0;
     const span372 = receiving ? Math.hypot(ball.x - a.x, ball.y - a.y) : 0;
     const anticipate = reading && ball.y * sign < 0 && left < 0.24 && span372 < 2.75 && ball.z < 2.36 ? sstep(2.75, 1.73, span372) * sstep(0.24, -0.01, left) * 0.87 : 0;
-    const mix = follow || Math.max(anticipate, (prep?.mix || 0) * (1 - ready));
+    const stored = studio && ready > 0 ? ready38(motion38.pose, timeToTurn, ready * (1 - releaseIntent)) : null;
+    const mix = follow || Math.max(anticipate * (studio ? 1 - ready : 1), (prep?.mix || 0) * (1 - ready));
     const target2 = follow ? a.impact37 : anticipate ? ball : prep ? gameState.shot.pred : null;
     const origin = follow && brace ? a.impact37.pivot : a;
     const at = target2 ? V(mirror * sign * (target2.x - origin.x), target2.z - jump, sign * (target2.y - origin.y)).multiplyScalar(
@@ -15935,18 +16239,37 @@ body:has(#battleMenu.viewing)
     const overhead = high * (1 - lunge);
     const reverse = follow && a.stroke30 === "反手" ? -1 : 1;
     const wind = follow ? reverse * (overhead + 0.48 * turn * (1 - overhead)) * lerp(-0.24, 0.68, sstep(0, 0.11, age)) : -Math.max(1.32 * coil, overhead) * (1 - 0.78 * releaseIntent);
-    const guardYaw = Math.atan2(lane, 4.6) * defend;
-    const yaw = Math.atan2(ux, uz) * (0.72 * lunge + 0.19 * back) + 0.78 * wind + guardYaw;
-    const chestYaw = yaw + 0.32 * wind;
+    const guardYaw = Math.atan2(lane, 4.6) * defend + (studio ? 0.33 * stagger : 0);
+    const baseYaw = Math.atan2(ux, uz) * (0.72 * lunge + 0.19 * back) + 0.78 * wind + guardYaw;
+    const yaw = stored ? lerp(baseYaw, stored.hip, stored.weight) : baseYaw;
+    const chestYaw = stored ? lerp(baseYaw + 0.32 * wind, stored.yaw, stored.weight) : yaw + 0.32 * wind;
     const shoulderAxis = V(Math.cos(chestYaw), 0, -Math.sin(chestYaw));
     const forward = V(ux, 0, uz), cross = V(uz, 0, -ux);
     const hipAxis = V(Math.cos(yaw), 0, -Math.sin(yaw));
     const stride = clamp$1(0.28 + 0.35 * span, 0.25, 0.98) * lunge;
+    const gait = studio ? gait38(
+      m,
+      a,
+      gameState.timeNow,
+      gameState.state,
+      run,
+      sign,
+      mirror,
+      scale,
+      a.jumpT >= 0,
+      lunge,
+      split
+    ) : null;
+    if (studio) {
+      gait.dirX = facing.x;
+      gait.dirZ = facing.z;
+    }
+    const preload = studio && !receiving && gameState.state === "rally" && left > 0.13 && left < 0.25 ? Math.sin(Math.PI * (left - 0.13) / 0.12) * (1 - run) : 0;
     const sink = 0.105 * threat + 0.09 * (a.crouch || 0) + 0.06 * land + 0.07 * (a.landSquashT > 0 ? 1 : 0) + (receive ? 0.085 : 0);
-    m.bodyG.position.y = jump + 0.044 * split;
+    m.bodyG.position.y = jump + (studio ? 0.061 * split + gait.lift : 0.044 * split);
     m.bodyG.scale.set(mirror * scale, scale, scale);
     m.blob.material.opacity = 0.34 - 0.16 * air;
-    const h = 0.87 + 0.012 * Math.cos(gameState.timeNow * 3) - 0.22 * lunge - 0.19 * lunge * low - sink - 0.04 * run + 0.055 * high;
+    const h = 0.87 - (studio ? 0.037 * run + gait.dip + 0.056 * preload + 0.031 * threat : 0) + 0.012 * Math.cos(gameState.timeNow * 3) - 0.22 * lunge - 0.19 * lunge * low - sink - 0.04 * run + 0.055 * high;
     const pelvis = V(0, lerp(h, 0.205, diveMix), 0).addScaledVector(forward, 0.37 * stride + 0.17 * diveMix);
     const tilt = clamp$1(0.12 + 0.76 * lunge * low + 0.22 * lunge + 0.34 * diveMix, 0, 1.42);
     const shoulder = pelvis.clone().add(
@@ -15955,28 +16278,38 @@ body:has(#battleMenu.viewing)
         0.49 * Math.cos(tilt),
         0.07 * (1 - lunge) + 0.05 * facing.z * run - 0.09 * high
       )
-    ).addScaledVector(forward, 0.49 * Math.sin(tilt));
+    ).addScaledVector(studio && (!target2 || stored) ? V(0, 0, 1) : forward, 0.49 * Math.sin(tilt));
     m.shorts.position.copy(pelvis);
     m.shorts.rotation.y = yaw;
     link2(m.torso, pelvis, shoulder);
     m.torso.rotateY(chestYaw);
-    const chin = shoulder.clone().add(V(0, 0.215 - 0.095 * lunge, 0.047)).addScaledVector(forward, 0.11 * lunge);
+    if (studio) {
+      m.stripe.position.lerpVectors(pelvis, shoulder, 0.805);
+      m.stripe.quaternion.copy(m.torso.quaternion);
+    }
+    const chin = shoulder.clone().add(V(0, (studio ? 0.183 : 0.215) - 0.095 * lunge, 0.047)).addScaledVector(forward, 0.11 * lunge);
     link2(m.neck, shoulder, chin);
     m.head.position.copy(chin);
-    m.head.rotation.set(-0.33 * high + 0.22 * low, yaw + 0.38 * turn + 0.22 * side2 * mix, 0);
+    m.head.rotation.set(-0.33 * high + 0.22 * low, (studio ? yaw * 0.29 : yaw) + 0.38 * turn + 0.22 * side2 * mix, 0);
     for (const l of m.limbs) {
-      const s = l.side, r = s < 0, step2 = s * Math.sin(phase) * run;
+      const s = l.side, r = s < 0, step2 = s * Math.sin(studio ? Math.PI * gait.g.phase : phase) * run;
       const hip = pelvis.clone().addScaledVector(hipAxis, 0.103 * s);
       const foot = V(
         s * (0.245 + 0.14 * threat + 0.09 * split + 0.052 * land),
-        0.078 + 0.145 * run * Math.max(0, s * Math.cos(phase)) + (r ? 0.04 : 0.2) * air,
+        0.078 + (studio ? 0 : 0.145) * run * Math.max(0, s * Math.cos(phase)) + (r ? 0.04 : 0.2) * air,
         -s * (0.078 + 0.19 * air)
-      ).addScaledVector(facing, 0.32 * step2);
+      ).addScaledVector(facing, studio ? 0 : 0.32 * step2);
       const racketLead = !(Math.abs(ux) > 0.69 && ux > 0 && uz > -0.35);
       const lead = r === racketLead;
       const plant = forward.clone().multiplyScalar(lead ? clamp$1(0.42 + 0.34 * span, 0.63, 1.04) : -0.28).addScaledVector(cross, 0.108 * s);
       foot.z -= s * leadSign * (0.2 * stagger + 0.08 * threat);
-      if (receive) foot.z += s * 0.18;
+      if (studio) {
+        foot.z += s * (leadSign * 0.2 - 0.29) * stagger;
+        foot.x += s * (0.035 * threat - 0.048 * coil);
+        foot.z += s * 0.082 * coil;
+        foot.z *= 1 - 0.66 * gait.weight;
+      }
+      if (receive) foot.z += s * (studio ? -0.18 : 0.18);
       foot.z -= s * wind * 0.19 * (1 - air);
       if (diveMix)
         plant.lerp(
@@ -16006,17 +16339,36 @@ body:has(#battleMenu.viewing)
         foot.lerp(V((q.x - a.x) * sign * mirror / scale, q.y, (q.z - a.y) * sign / scale), 1 - off);
         foot.y += Math.sin(off * Math.PI) * (lead ? 0.103 : 0.071);
       }
-      l.shoe.rotation.y = l.sole.rotation.y = yaw + (lead ? 0 : 0.56 * lunge);
-      const knee = joint(hip, foot, V(0.26 * s, 0, 1).lerp(forward, lunge * 0.93), 0.43);
-      link2(l.thigh, hip, knee);
-      link2(l.hem, hip, hip.clone().lerp(knee, 0.52));
+      const shoeYaw = yaw + (lead ? 0 : 0.56 * lunge);
+      const ankle = studio ? placeFoot38(gait, foot, s, shoeYaw, run, threat, lead, lunge, air) : null;
+      if (!studio) l.shoe.rotation.y = l.sole.rotation.y = shoeYaw;
+      if (studio && !gait.free) {
+        const f = gait.g.feet[r ? 0 : 1];
+        const dx = foot.x - hip.x, dz = foot.z - hip.z;
+        const span2 = Math.hypot(dx, dz);
+        const limit = Math.sqrt(Math.max(0.04, 0.858 ** 2 - (hip.y - foot.y) ** 2));
+        if (span2 > limit) {
+          f.contact = false;
+          foot.x = hip.x + dx * limit / span2;
+          foot.z = hip.z + dz * limit / span2;
+        }
+      }
+      const knee = joint(hip, foot, V(0.26 * s, 0, 1).applyAxisAngle(up2, studio ? ankle.angle * 0.76 : 0).lerp(forward, lunge * 0.93), 0.43);
+      link2(l.thigh, studio ? hip.clone().lerp(knee, 0.43) : hip, knee);
+      link2(l.hem, studio ? hip.clone().add(V(0, 0.045, 0)) : hip, hip.clone().lerp(knee, 0.52));
       link2(l.shin, knee, foot);
       link2(l.sock, knee.clone().lerp(foot, 0.61), foot);
-      l.shoe.position.copy(foot);
-      l.shoe.position.z += 0.041;
-      l.sole.position.copy(l.shoe.position);
-      l.sole.position.y -= 0.043;
+      if (studio) {
+        l.knee.position.copy(knee);
+        dressFoot(l, foot, ankle.angle, ankle.pitch);
+      } else {
+        l.shoe.position.copy(foot);
+        l.shoe.position.z += 0.041;
+        l.sole.position.copy(l.shoe.position);
+        l.sole.position.y -= 0.043;
+      }
       const sh = shoulder.clone().addScaledVector(shoulderAxis, 0.182 * s).add(V(0, -0.02, 0.085 * s * high)).addScaledVector(forward, -s * 0.13 * lunge);
+      const arm = stored?.arm(s);
       const hand = sh.clone().add(V(s * 0.235, -0.29 + 0.12 * high, 0.34 - 0.16 * step2));
       if (r) {
         const swing = follow * sstep(0.018, 0.132, age) * (1 - 0.78 * lunge);
@@ -16028,7 +16380,10 @@ body:has(#battleMenu.viewing)
         if (!follow) {
           hand.add(V(0.13, 0.21, 0.09).multiplyScalar(defend));
           if (guard && !reading) hand.lerp(sh.clone().add(V(0.18 + guard * mirror * 0.28, -0.31, 0.3)), 0.9);
-          hand.lerp(sh.clone().add(V(-0.29, 0.34, -0.13)), load);
+          if (studio) {
+            hand.add(V(0.13, -0.16, 0.12).multiplyScalar(threat));
+            hand.lerp(sh.clone().add(arm?.offset ?? V(-0.36, 0.24, -0.24)), load);
+          } else hand.lerp(sh.clone().add(V(-0.29, 0.34, -0.13)), load);
         }
         const dir = at.clone().sub(sh), dist = dir.length();
         dir.normalize();
@@ -16044,17 +16399,24 @@ body:has(#battleMenu.viewing)
         hand.lerp(hit, strike).lerp(sh.clone().add(V(0.43 * reverse, -0.21, 0.29)), swing);
         if (rest) hand.lerp(rest, recovery);
         hand.sub(sh).clampLength(0.12, 0.685).add(sh);
-        const rod = V(-0.18, 0.79, 0.54).lerp(V(0.17, 0.84, -0.53), load).lerp(axis, follow || strike * strike).lerp(V(-0.68 * reverse, -0.28, 0.68), whip).lerp(V(0.59 * reverse, -0.73, 0.37), swing).lerp(V(-0.18, 0.79, 0.54), recovery).normalize();
+        const rod = V(-0.18, 0.79, 0.54).lerp(V(0.24, 0.15, 0.96), studio ? threat : 0).lerp(stored?.rod ?? V(0.17, 0.84, -0.53), load).lerp(axis, follow || strike * strike).lerp(V(-0.68 * reverse, -0.28, 0.68), whip).lerp(V(0.59 * reverse, -0.73, 0.37), swing).lerp(V(-0.18, 0.79, 0.54), recovery).normalize();
         m.racket.position.copy(hand);
         m.racket.quaternion.setFromUnitVectors(up2, rod);
         const roll = (backhand ? -1 : 1) * (1.3 * whip - 0.54 * swing);
-        m.racket.rotateY(roll * (1 - recovery) - 0.84 * load * (1 - releaseIntent));
+        m.racket.rotateY(roll * (1 - recovery) + (stored?.roll ?? -0.84) * load * (1 - releaseIntent));
       } else {
-        hand.add(V(0.02, 0.52, 0.09).multiplyScalar(ready));
+        hand.add((studio ? V(-0.025, 0.56, 0.17) : V(0.02, 0.52, 0.09)).multiplyScalar(ready));
         hand.add(V(0.17 * mix, 0.38 * high, -0.41 * mix)).addScaledVector(forward, -0.19 * lunge);
+        if (stored) hand.lerp(sh.clone().add(arm.offset), stored.weight);
         if (diveMix) hand.lerp(sh.clone().addScaledVector(cross, 0.24).setY(0.072), diveMix);
       }
-      const elbow = joint(sh, hand, V(s * 0.64, -1 + 1.18 * Math.max(overhead, ready), -0.6), 0.335);
+      const pole = V(s * 0.64, -1 + 1.18 * Math.max(overhead, ready), -0.6);
+      if (stored) pole.lerp(arm.pole, stored.weight);
+      const elbow = joint(sh, hand, pole, 0.335);
+      if (studio) {
+        l.elbow.position.copy(elbow);
+        l.joint.position.copy(sh);
+      }
       link2(l.upper, sh, elbow);
       link2(l.sleeve, sh, sh.clone().lerp(elbow, 0.53));
       link2(l.fore, elbow, hand);
@@ -16187,22 +16549,22 @@ body:has(#battleMenu.viewing)
   }
   function buildLighting(scene) {
     scene.add(new THREE.HemisphereLight(14674687, 2759534, 0.95));
-    const key = new THREE.DirectionalLight(16777215, 2.1);
-    key.position.set(6, 13, 7);
-    key.castShadow = true;
-    key.shadow.mapSize.set(512, 512);
-    key.shadow.camera.left = -9;
-    key.shadow.camera.right = 9;
-    key.shadow.camera.top = 12;
-    key.shadow.camera.bottom = -12;
-    key.shadow.camera.near = 2;
-    key.shadow.camera.far = 34;
-    key.shadow.bias = -6e-4;
-    scene.add(key);
+    const key2 = new THREE.DirectionalLight(16777215, 2.1);
+    key2.position.set(6, 13, 7);
+    key2.castShadow = true;
+    key2.shadow.mapSize.set(512, 512);
+    key2.shadow.camera.left = -9;
+    key2.shadow.camera.right = 9;
+    key2.shadow.camera.top = 12;
+    key2.shadow.camera.bottom = -12;
+    key2.shadow.camera.near = 2;
+    key2.shadow.camera.far = 34;
+    key2.shadow.bias = -6e-4;
+    scene.add(key2);
     const fill = new THREE.DirectionalLight(10475775, 0.55);
     fill.position.set(-7, 8, -6);
     scene.add(fill);
-    return key;
+    return key2;
   }
   function addLightRig(place, blocks, lights, wall) {
     const length = wall ? 30 : 24;
@@ -16593,9 +16955,9 @@ body:has(#battleMenu.viewing)
     panel(0.69, 1.46, -4.28, 1.11, 0.392, number).material.transparent = true;
   }
   function drawScoreBoard3() {
-    const key = gameState.scoreYou + ":" + gameState.scoreCpu + ":" + gameState.rally;
-    if (key === view3.lastScoreDrawn || !view3.scoreCanvas) return;
-    view3.lastScoreDrawn = key;
+    const key2 = gameState.scoreYou + ":" + gameState.scoreCpu + ":" + gameState.rally;
+    if (key2 === view3.lastScoreDrawn || !view3.scoreCanvas) return;
+    view3.lastScoreDrawn = key2;
     const c = view3.scoreCanvas.getContext("2d");
     const { width: w, height: h } = view3.scoreCanvas;
     c.fillStyle = "#061527";
@@ -17715,8 +18077,8 @@ body:has(#battleMenu.viewing)
       if (data && typeof data === "object" && !Array.isArray(data)) layouts = data;
     } catch {
     }
-    function paint(key) {
-      const { node, rect, x, y, scale, opacity, target: target2 } = key;
+    function paint(key2) {
+      const { node, rect, x, y, scale, opacity, target: target2 } = key2;
       node.style.translate = x + "px " + y + "px";
       node.style.scale = scale;
       node.style.opacity = opacity === 1 ? "" : opacity;
@@ -17729,8 +18091,8 @@ body:has(#battleMenu.viewing)
           scale
         });
     }
-    function place(key, x, y, scale) {
-      const { rect, node } = key;
+    function place(key2, x, y, scale) {
+      const { rect, node } = key2;
       const w = rect.width * scale / 2, h = rect.height * scale / 2;
       const cx = clamp(
         rect.x + rect.width / 2 + x,
@@ -17744,42 +18106,42 @@ body:has(#battleMenu.viewing)
       );
       if (cy + h > innerHeight || Math.min(w, h) < 20) return false;
       for (const other of keys) {
-        if (other === key) continue;
+        if (other === key2) continue;
         const r = other.node.getBoundingClientRect();
         const dx = (cx - r.x - r.width / 2) / (w + r.width / 2);
         const dy = (cy - r.y - r.height / 2) / (h + r.height / 2);
         if (dx * dx + dy * dy < 0.99) return false;
       }
-      Object.assign(key, { x: cx - rect.x - rect.width / 2, y: cy - rect.y - rect.height / 2, scale });
-      paint(key);
+      Object.assign(key2, { x: cx - rect.x - rect.width / 2, y: cy - rect.y - rect.height / 2, scale });
+      paint(key2);
       return true;
     }
-    function select(key) {
-      selected = key;
-      for (const item of keys) item.target.classList.toggle("chosen", item === key);
-      size.value = Math.round(key.scale * 100);
-      fade.value = Math.round(key.opacity * 100);
-      get$1("keyTitle").textContent = key.name;
+    function select(key2) {
+      selected = key2;
+      for (const item of keys) item.target.classList.toggle("chosen", item === key2);
+      size.value = Math.round(key2.scale * 100);
+      fade.value = Math.round(key2.opacity * 100);
+      get$1("keyTitle").textContent = key2.name;
     }
-    function addTarget(key) {
+    function addTarget(key2) {
       const button = document.createElement("button");
-      key.target = button;
-      button.setAttribute("aria-label", key.name);
+      key2.target = button;
+      button.setAttribute("aria-label", key2.name);
       targets.append(button);
-      paint(key);
+      paint(key2);
       let drag;
       button.onpointerdown = (e) => {
-        select(key);
+        select(key2);
         button.setPointerCapture(e.pointerId);
-        drag = { id: e.pointerId, x: e.clientX - key.x, y: e.clientY - key.y };
+        drag = { id: e.pointerId, x: e.clientX - key2.x, y: e.clientY - key2.y };
       };
       button.onpointermove = (e) => {
-        if (drag?.id === e.pointerId) place(key, e.clientX - drag.x, e.clientY - drag.y, key.scale);
+        if (drag?.id === e.pointerId) place(key2, e.clientX - drag.x, e.clientY - drag.y, key2.scale);
       };
       button.onlostpointercapture = () => {
         drag = null;
       };
-      button.onclick = () => select(key);
+      button.onclick = () => select(key2);
     }
     function load(reset = false) {
       for (const { node } of keys) Object.assign(node.style, { translate: "", scale: "", opacity: "" });
@@ -17798,13 +18160,13 @@ body:has(#battleMenu.viewing)
         name: i === 0 ? "摇杆" : i === nodes.length - 1 ? "步法" : "击球 " + i
       }));
       if (!reset)
-        keys.forEach((key, i) => {
+        keys.forEach((key2, i) => {
           const saved = layouts[mode]?.[i];
           if (!Array.isArray(saved) || saved.length !== 4 || !saved.every(Number.isFinite)) return;
           const [x, y, s, a] = saved;
-          key.opacity = clamp(a, 0.35, 1);
-          Object.assign(key, { x: x * innerWidth, y: y * innerHeight, scale: clamp(s, 0.8, 1.35) });
-          paint(key);
+          key2.opacity = clamp(a, 0.35, 1);
+          Object.assign(key2, { x: x * innerWidth, y: y * innerHeight, scale: clamp(s, 0.8, 1.35) });
+          paint(key2);
         });
       if (!reset && layouts[mode] && keys.some((k) => !place(k, k.x, k.y, k.scale))) return load(true);
       if (editing) {
@@ -17850,6 +18212,7 @@ body:has(#battleMenu.viewing)
     const menu = document.getElementById("battleMenu");
     let wasPaused = false;
     initKeyLayout(menu);
+    initMotion38();
     const hot = document.getElementById("toggleHot");
     hot.onclick = () => hot.setAttribute("aria-expanded", String(hot.getAttribute("aria-expanded") !== "true"));
     document.addEventListener("visibilitychange", () => {
@@ -18082,9 +18445,9 @@ body:has(#battleMenu.viewing)
       byId("awayScore").textContent = cpu2;
       const rows = byId("statLines");
       rows.replaceChildren();
-      for (const [key, label, unit] of metrics) {
+      for (const [key2, label, unit] of metrics) {
         const row = document.createElement("div");
-        const left = report.you[key], right = report.cpu[key];
+        const left = report.you[key2], right = report.cpu[key2];
         const max = Math.max(left, right, 1);
         row.style.setProperty("--left", left / max * 100 + "%");
         row.style.setProperty("--right", right / max * 100 + "%");

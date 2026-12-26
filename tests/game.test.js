@@ -408,8 +408,56 @@ test("离线单文件与 Vite 开发版行为一致", { timeout: 60000 }, async 
           g.timeNow += 0.14;
           contacts.push({ error, x: draw().x });
         }
-        return { flat, high, contacts };
+        const { motion38 } = await import("/src/render/studio38.js");
+        const toggle = document.getElementById("motion38"), poseButton = document.getElementById("pose38");
+        toggle.click();
+        draw();
+        const classic = !m.studio && poseButton.disabled;
+        toggle.click();
+        resetPositions();
+        player.y = 5.6;
+        poseButton.click();
+        const low = prepare("clear", 1.6);
+        poseButton.click();
+        const side = prepare("clear", 1.6);
+        poseButton.click();
+        g.shot = null;
+        const trials = [];
+        for (const hz of [30, 60, 120, 144]) {
+          m.gait = null;
+          Object.assign(player, { x: -2.4, vx: 5.4, vy: 0 });
+          let slip = 0, supports = 0, gap = 1, peakHeel = 0;
+          const prev = [];
+          for (let i = 0; i < Math.floor(.87 * hz); i++) {
+            g.timeNow = 20 + i / hz;
+            player.x = -2.4 + player.vx * i / hz;
+            draw();
+            const points = m.limbs.map((l, j) => {
+              // Measure actual rendered sole transforms at the forefoot pivot.
+              const toe = l.sole.localToWorld(new THREE.Vector3(0, -1, .121 / .16));
+              const planted = m.gait.feet[j].contact;
+              if (planted && prev[j]?.planted) {
+                slip = Math.max(slip, Math.hypot(toe.x-prev[j].toe.x, toe.z-prev[j].toe.z));
+                supports++;
+              }
+              prev[j] = { toe, planted };
+              const heel = l.sole.localToWorld(new THREE.Vector3(0, 0, -.82));
+              peakHeel = Math.max(peakHeel, heel.y - toe.y);
+              return toe;
+            });
+            gap = Math.min(gap, points[0].x - points[1].x);
+          }
+          const before = m.limbs[0].sole.matrixWorld.clone();
+          draw();
+          trials.push({ hz, supports, slip, peakHeel, gap, stable: before.equals(m.limbs[0].sole.matrixWorld) });
+        }
+        return { flat, high, contacts, trials, classic, low, side, mode: motion38.pose };
       });
+      assert.ok(pose.classic && pose.low.turn > pose.side.turn + .5 && pose.mode === "auto");
+      for (const trial of pose.trials) {
+        assert.ok(trial.stable && trial.gap > 0 && trial.peakHeel > .08, JSON.stringify(trial));
+        assert.ok(trial.supports > trial.hz * .15 && trial.slip < .01, JSON.stringify(trial));
+      }
       assert.ok(pose.flat.turn > 0.35 && pose.high.turn > pose.flat.turn + 0.25);
       assert.ok(pose.high.drift < 0.03 && pose.flat.drift < 0.03);
       assert.ok(pose.contacts.every(c => c.error < 0.02));
