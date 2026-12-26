@@ -163,7 +163,7 @@ function draw() {
     view3.shuttleShadow.scale.set(shS, shS, 1);
     view3.shuttleShadow.material.opacity = clamp(0.46 - ball.z * 0.07, 0.16, 0.46);
   }
-  // 落点环：来球朝谁就亮在谁半场；出界预判变红
+  // 出界与界内落点使用同一方的颜色，保留触网提示。
   var showLand = gameState.landingOn && gameState.state === "rally" && gameState.shot; // 下网也显示落点(网根红圈)：旧版 fault=net 直接藏圈，AI吊球像没落点
   view3.landRing.visible = !!showLand;
   view3.landBeam.visible = !view3.theme && !!showLand && gameState.shot.hitter === "cpu";
@@ -172,7 +172,7 @@ function draw() {
     view3.landBeam.position.set(gameState.shot.toX, 0.8, gameState.shot.toY);
     var pulse = 1 + Math.sin(gameState.timeNow * 9) * 0.14;
     view3.landRing.scale.set(pulse, pulse, 1);
-    var col = gameState.shot.fault ? 0xff3860 : gameState.shot.hitter === "cpu" ? 0xffd23f : 0x37e0ff;
+    var col = gameState.shot.fault === "net" ? 0xff3860 : gameState.shot.hitter === "cpu" ? 0xffd23f : 0x37e0ff;
     if (
       !gameState.shot.fault &&
       gameState.shot.type === "net" &&

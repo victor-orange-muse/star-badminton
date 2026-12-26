@@ -4,4 +4,13 @@
 <div hidden id="tip34"></div><div class="serve-tip" id="serveTip"></div>
 <div class="banner" id="banner"></div>
 <span class="chip" id="chipDuel" hidden>斗网</span>
-<div class="velocity"><strong id="smashSpeed" hidden></strong><b id="spNow">0</b> km/h</div>
+<div class="velocity" id="speedPanel" role="group" aria-label="击球初速度">
+  <div class="radar-label">
+    <svg aria-hidden="true" width="15" height="12" viewBox="0 0 18 14" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round">
+      <path d="M2 12a7.5 7.5 0 1 1 14 0M9 10l4-5"/><circle cx="9" cy="10" r="1" fill="currentColor"/>
+    </svg>
+    初速 <span id="spHitter">待发</span>
+  </div>
+  <div class="radar-reading"><b id="spNow">--</b> km/h</div>
+  <div class="radar-scale" aria-hidden="true"><i id="spBar"></i></div>
+</div>

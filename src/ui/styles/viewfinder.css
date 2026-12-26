@@ -346,11 +346,7 @@ body:has(#battleMenu.viewing)
   }
   .A .wrap .velocity {
     bottom: 2.5%;
-    padding: 6px 12px;
     border-radius: 4px;
-  }
-  .A .wrap .velocity b {
-    font-size: 18px;
   }
   .A .wrap #hot {
     left: auto;

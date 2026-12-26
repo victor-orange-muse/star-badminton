@@ -11,7 +11,7 @@ import { aiTactic, ball, cpu, floats, gameState, input, netDuel, particles, play
 import { shotInput } from "../input/axis.js";
 import { clear26 } from "../input/shotPad.js";
 import { burst } from "../render/effects.js";
-import { hudCache, showBanner, updateHud } from "../ui/battle/hud.js";
+import { showBanner, updateHud } from "../ui/battle/hud.js";
 import { cue34, focus34, tip34 } from "../ui/battle/lessons.js";
 import { replay37 } from "../ui/battle/replay.js";
 import { by33 } from "../ui/battle/review.js";
@@ -102,7 +102,6 @@ function startMatch() {
   trail.length = 0;
   floats.length = 0;
   particles.length = 0;
-  hudCache._spCache = {};
   el.menuOverlay.hidden = true;
   el.overOverlay.hidden = true;
   if (typeof setCamOpen === "function") setCamOpen(false);
@@ -297,9 +296,10 @@ function endPoint(winner, reason) {
   gameState.lastVerdict = (isOut ? "OUT 出界" : isNet ? "下网" : "IN 界内") + " · " + reason;
   if (gameState.shot?.record32 && gameState.shot.hitter === "you" && !gameState.shot.record32.reply)
     gameState.shot.record32.reply = reason;
+  const bannerColor = isOut ? "#eaf6ff" : winner === "you" ? "#ffd23f" : "#ff7a96";
   if (gameState.scenario) {
     replay37.finish(winner);
-    showBanner(reason, winner === "you" ? "#ffd23f" : "#ff7a96");
+    showBanner(reason, bannerColor);
     el.serveTip.textContent = "场景结果：" + reason + "（自动重来）";
     gameState.state = "pointEnd";
     gameState.stateTimer = 1.1;
@@ -321,7 +321,7 @@ function endPoint(winner, reason) {
   });
   var verdict = isOut ? "OUT" : isNet ? "下网" : "IN";
   var banner = (winner === "you" ? "得分！" : "丢分") + " " + gameState.scoreYou + ":" + gameState.scoreCpu;
-  showBanner(banner, winner === "you" ? "#ffd23f" : "#ff7a96");
+  showBanner(banner, bannerColor);
   if (winner === "you") {
     SFX.pointWin();
     burst(ball.x, ball.y, 0.3, "#ffd23f", 24, 260);

@@ -130,12 +130,6 @@
     position: absolute;
     bottom: 16px;
     right: 22px;
-    background: var(--glass);
-    padding: 10px 16px;
-  }
-  .wrap .velocity b {
-    font: italic 900 24px system-ui;
-    color: var(--accent);
   }
   .wrap #serveTip {
     top: 19%;
@@ -254,9 +248,6 @@
     border-radius: 0;
     color: var(--accent);
     background: #0c1923ad;
-  }
-  .C .velocity {
-    background: none;
   }
   .C .wrap #feedback {
     bottom: 26px;

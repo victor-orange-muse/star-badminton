@@ -5,11 +5,11 @@ import { reducedMotion } from "../../render/state.js";
 import { el } from "../components/elements.js";
 
 const hud = document.querySelector(".hud");
-const speed = document.getElementById("smashSpeed");
 
 export function initFeedback() {
   for (const [id, key, label] of [
     ["trailBtn", "trailOn", "飞行拖尾"],
+    ["shuttleBtn", "shuttleAssist", "球体增强"],
     ["landingBtn", "landingOn", "落点预判"],
   ]) {
     const button = document.getElementById(id);
@@ -47,10 +47,8 @@ export function initFeedback() {
   });
 }
 
-let speedUntil = 0;
-let speedScenario;
 export function updateFeedback() {
-  const { scoreYou, scoreCpu, server, scenario, state, shot } = gameState;
+  const { scoreYou, scoreCpu, server, scenario } = gameState;
   const high = Math.max(scoreYou, scoreCpu);
   const matchPoint = !scenario && high === WIN_SCORE - 1;
   const label = scenario
@@ -66,15 +64,4 @@ export function updateFeedback() {
   el.matchGoal.classList.toggle("match-point", matchPoint);
   const serving = !scenario && high < WIN_SCORE ? server : "";
   if (hud.dataset.server !== serving) hud.dataset.server = serving;
-  const smash = state === "rally" && shot?.type === "smash";
-  if ((state !== "rally" && state !== "pointEnd") || speedScenario !== scenario) speedUntil = 0;
-  if (smash) {
-    speedScenario = scenario;
-    speedUntil = gameState.timeNow + 1;
-    const text =
-      (shot.hitter === "you" ? "我方" : "AI") + "杀球 · 初速 " + Math.round(shot.speedKmh) + " km/h";
-    if (speed.textContent !== text) speed.textContent = text;
-  }
-  const hidden = gameState.timeNow >= speedUntil;
-  if (speed.hidden !== hidden) speed.hidden = hidden;
 }

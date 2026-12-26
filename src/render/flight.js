@@ -1,8 +1,50 @@
+import { clamp, sstep } from "../game/math.js";
 import { ball, gameState } from "../game/state.js";
 import { trajectoryPoint } from "../game/physics/trajectory.js";
 import { pixelsPerMeter, SKIRT_DIAMETER } from "./shuttle.js";
 import { proj } from "./camera.js";
 import { reducedMotion, view3 } from "./state.js";
+
+// Extend the visible silhouette only when the mesh would be hard to read.
+// The cork stays on the projected trajectory. The skirt follows the actual
+// 3D axis, including roll at the tape. All coordinates here are CSS pixels.
+const skirtTip = new THREE.Vector3();
+function drawSmallShuttle(c, head) {
+  const { shuttle3, camera3, W, H } = view3;
+  const size = SKIRT_DIAMETER * pixelsPerMeter(camera3, shuttle3.position, H);
+  const target = clamp(H * 0.0115, 6.4, 9);
+  if (size >= target || head.x < -12 || head.x > W + 12 || head.y < -12 || head.y > H + 12) return;
+
+  skirtTip.set(0, 0, -SKIRT_DIAMETER).applyQuaternion(shuttle3.quaternion).add(shuttle3.position);
+  skirtTip.project(camera3);
+  const dx = (skirtTip.x + 1) * W / 2 - head.x;
+  const dy = (1 - skirtTip.y) * H / 2 - head.y;
+  const length = target * Math.min(1, Math.hypot(dx, dy) / size);
+  const r = target * 0.5;
+  const rim = r * Math.sqrt(Math.max(0.06, 1 - (length / target) ** 2));
+  c.save();
+  c.globalAlpha = 1 - sstep(target * 0.72, target, size);
+  c.translate(head.x, head.y);
+  c.rotate(Math.atan2(dy, dx));
+  c.lineJoin = "round";
+  c.lineWidth = 1.35;
+  c.strokeStyle = "rgba(10,23,46,.9)";
+  c.fillStyle = "#ffffff";
+  c.beginPath();
+  c.moveTo(0, -r * 0.47);
+  c.lineTo(length, -r);
+  c.ellipse(length, 0, rim, r, 0, -Math.PI / 2, Math.PI / 2);
+  c.lineTo(0, r * 0.47);
+  c.arc(0, 0, r * 0.47, Math.PI / 2, Math.PI * 1.5);
+  c.closePath();
+  c.stroke();
+  c.fill();
+  c.beginPath();
+  c.arc(0, 0, r * 0.48, 0, Math.PI * 2);
+  c.fillStyle = "#ffe382";
+  c.fill();
+  c.restore();
+}
 
 // Sample only the current shot, so a return never connects to the previous flight.
 export function drawFlight(c) {
@@ -61,6 +103,7 @@ export function drawFlight(c) {
     }
   }
   c.restore();
+  if (gameState.shuttleAssist && view3.followMode !== "first") drawSmallShuttle(c, head);
 }
 
 // Cue coordinates come from the current ball, never from the predicted landing.

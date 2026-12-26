@@ -30,30 +30,6 @@ canvas { display: block; width: 100%; aspect-ratio: 4 / 5.15; touch-action: none
 .banner.show { animation: pop.95s ease-out forwards;}
 @keyframes pop { 0%{opacity:0;transform:scale(.5) rotate(-3deg)} 18%{opacity:1;transform:scale(1.12) rotate(1deg)} 30%{transform:scale(1)} 78%{opacity:1} 100%{opacity:0;transform:scale(1.04) translateY(-10px)}}
 #fx { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 3;}
-/* 球速信息专用面板：球场上方固定位置，不遮挡球场 */
-.speed-panel { display: grid; grid-template-columns: auto 1fr auto; gap: 6px 14px; align-items: center;
-background: linear-gradient(180deg,#1e1150,#170d45); border: 1px solid rgba(125,249,255,.45);
-border-radius: 16px; padding: 9px 14px 10px; margin: 0 0 10px; font-variant-numeric: tabular-nums;}
-.speed-now { text-align: center; min-width: 104px;}
-.speed-now .sp-label { font-size: 11.5px; font-weight: 800; letter-spacing:.14em; color: #7df9ff;}
-.speed-now .sp-val { font-size: 44px; font-weight: 900; line-height: 1.02; color: #ffd23f; text-shadow: 0 3px 0 #b25b00;}
-.speed-now .sp-unit { font-size: 12px; font-weight: 800; color: #cdbfff;}
-.speed-main { min-width: 0;}
-.speed-main .sp-shot { font-size: 17px; font-weight: 900; line-height: 1.3; min-height: 22px;}
-.speed-main .sp-shot b { color: #ffd23f;}
-.speed-bar { height: 8px; border-radius: 999px; background: rgba(255,255,255,.14); margin: 6px 0 5px; overflow: hidden;}
-.speed-bar i { display: block; height: 100%; width: 0%; border-radius: 999px; background: linear-gradient(90deg,#37e0ff,#51ff9e,#ffd23f,#ff5e3a); transition: width .06s linear;}
-.speed-main .sp-prev { font-size: 12.5px; font-weight: 700; color: #a98fe8; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;}
-.speed-grid { display: grid; grid-template-columns: repeat(3,auto); gap: 3px 14px; text-align: right;}
-.speed-grid .k { font-size: 11px; font-weight: 800; color: #a98fe8; letter-spacing:.08em;}
-.speed-grid .v { font-size: 17px; font-weight: 900; line-height: 1.15;}
-.speed-grid .v small { font-size: 11px; color: #cdbfff; font-weight: 700;}
-@media (max-width: 520px) {
-.speed-panel { grid-template-columns: auto 1fr; padding: 8px 11px;}
-.speed-now { min-width: 82px;} .speed-now .sp-val { font-size: 36px;}
-.speed-grid { grid-column: 1 / -1; grid-template-columns: repeat(3,1fr); text-align: center; gap: 2px 6px;}
-.speed-grid .v { font-size: 15px;} .speed-main .sp-shot { font-size: 16px;}
-}
 .serve-tip { position: absolute; left: 0; right: 0; top: 10px; text-align: center; font-size: 15px; font-weight: 800; text-shadow: 0 2px 6px rgba(0,0,0,.7); pointer-events: none; min-height: 22px; padding: 0 10px;}
 .overlay { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: 9px; background: rgba(10,6,32,.56); backdrop-filter: blur(1px); padding: 18px 20px; text-align: center; z-index: 5; overflow-y: auto;}
 .overlay[hidden] { display: none;}
@@ -153,7 +129,7 @@ border-radius: 16px; padding: 9px 14px 10px; margin: 0 0 10px; font-variant-nume
 .train code { background: rgba(255,255,255,.12); padding: 1px 6px; border-radius: 6px; font-size: 12.5px;}
 @media (prefers-reduced-motion: reduce) {.banner.show { animation-duration:.01s;}}
 
-.speed-panel,.shots,#helpLine,#hopBtn,#adBtn,.ad-note{display:none!important}
+.shots,#helpLine,#hopBtn,#adBtn,.ad-note{display:none!important}
 .wrap{max-width:540px;padding:6px 10px}
 #feedback{color:#88fff0}
 #aim{position:absolute;pointer-events:none;transform:translate(-50%,-50%);border:2px solid #fff;background:#13ffd577;box-shadow:0 0 12px cyan;width:28px;height:15px;border-radius:50%;z-index:3}
