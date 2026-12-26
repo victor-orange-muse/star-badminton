@@ -10,7 +10,7 @@ import {
 import { motionConfig } from "../game/config/defaults.js";
 import { startMatch } from "../game/match.js";
 import { clamp } from "../game/math.js";
-import { playerJumpInput, release361, step361 } from "../game/movement.js";
+import { release361, step361 } from "../game/movement.js";
 import { gameState, input, player } from "../game/state.js";
 import { view3 } from "../render/state.js";
 import { canvas } from "../ui/components/elements.js";
@@ -176,11 +176,6 @@ function initControls() {
       return;
     if (e.key === "Shift") {
       if (!e.repeat) step361(player, "keyboard");
-      return;
-    }
-    if (e.key === " " && gameState.state === "rally") {
-      e.preventDefault();
-      if (!gameState.paused && !e.repeat) playerJumpInput();
       return;
     }
     var k = e.key.toLowerCase();

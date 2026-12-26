@@ -17,7 +17,7 @@ import { clamp } from "../math.js";
    权重由「AI 训练室」本地强化学习训练（完整回合模拟+十对手池+镜像自对弈，
    奖励=整回合输赢），五流派分别训练分别导出；运行时只做特征点积，微秒级。
    强度差主要来自选球/站位/预判：反应封顶人类水平（标准300ms/职业225ms），
-   新手实战使用独立的简化判断和较低移速。 */
+   不靠非人反应和移速。旧版笨在噪声盖过打分+只看一拍+不算回位与下一拍。 */
 var AI_FEATURES = [
   "bias",
   "slackPress",
@@ -115,16 +115,15 @@ var AI_STYLES = {
     feat: { tempoChange: 0.2, slackPress: 0.2, risk: -0.15, rallyFinish: 0.1 },
   },
 };
-// 新手按当前玩家基础跑速折算。其余四档继续与玩家同步。
-const ROOKIE_SPEED = 0.75;
+/* 强度：五档腿完全对等（常速同玩家5.4、启动78不粘），强弱只靠反应225-420ms/失误/噪声/策略预判 */
 var AI_STRENGTHS = {
   rookie: {
     name: "新手",
-    aiSpeed: motionConfig.MOVE_SPEED * ROOKIE_SPEED,
+    aiSpeed: motionConfig.MOVE_SPEED,
     aiReact: 420,
     aiError: 22,
     noise: 0.34,
-    cpuSpeed: motionConfig.MOVE_SPEED * ROOKIE_SPEED,
+    cpuSpeed: motionConfig.MOVE_SPEED,
     reactAi: 0.42,
     faultMul: 1.45,
   },
@@ -230,12 +229,6 @@ function aiEntryToParams(entry, styleId) {
 function aiCurrentEntry(styleId, strengthId) {
   return profile.aiBundle.combos[styleId + "@" + strengthId] || profile.aiBundle.styles[styleId] || null;
 }
-export function aiSpeedScale() {
-  return profile.aiStrengthId === "rookie" ? ROOKIE_SPEED : 1;
-}
-function syncAiSpeed() {
-  motionConfig.params.aiSpeed = motionConfig.params.playerSpeed * aiSpeedScale();
-}
 function applyAiProfile(styleId, strengthId) {
   if (AI_STYLES[styleId]) profile.aiStyleId = styleId;
   if (AI_STRENGTHS[strengthId]) profile.aiStrengthId = strengthId;
@@ -248,7 +241,7 @@ function applyAiProfile(styleId, strengthId) {
   });
   profile.aiStation = got.station;
   var s = AI_STRENGTHS[profile.aiStrengthId];
-  syncAiSpeed();
+  motionConfig.params.aiSpeed = motionConfig.params.playerSpeed; // 切强度不改腿：AI 常速始终跟玩家同步
   motionConfig.params.aiReact = s.aiReact;
   motionConfig.params.aiError = s.aiError;
   profile.aiNoise = s.noise;
@@ -425,6 +418,5 @@ export {
   aiStylePriorParams,
   applyAiProfile,
   onProfileChanged,
-  syncAiSpeed,
   profile,
 };

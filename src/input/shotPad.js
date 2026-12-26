@@ -3,7 +3,7 @@ import { playerHit } from "../game/actions.js";
 import { contextOf, forecast33 } from "../game/contact.js";
 import { launchServe } from "../game/match.js";
 import { clamp, lerp } from "../game/math.js";
-import { jumpHeightOf, playerJumpInput, release361, resetStep36, step361 } from "../game/movement.js";
+import { jumpHeightOf, release361, resetStep36, step361 } from "../game/movement.js";
 import { isPush36 } from "../game/physics/solver.js";
 import { LONG_PRESS, ball, gameState, input, player } from "../game/state.js";
 import { arrows26, axis26, shotInput } from "./axis.js";
@@ -27,7 +27,7 @@ function updateStepButton(a) {
     a.jumpT >= 0
       ? a.jumpKind === "hop"
         ? a.jumpLock?.drive373 > 0.12
-          ? "助跑跳"
+          ? (a.jumpLock.auto376 ? "起跳突击" : "助跑跳")
           : "方向跳"
         : "原地跳"
       : a.dash36 > 0
@@ -41,7 +41,7 @@ function updateStepButton(a) {
     stepBtn36.dataset.state = label;
     stepBtn36.textContent = label;
     const hint = document.createElement("small");
-    hint.textContent = "双击起跳";
+    hint.textContent = a.dash36 > 0 ? "配合杀球突击" : "原地跳";
     stepBtn36.appendChild(hint);
     stepBtn36.classList.toggle("go361", a.dash36 > 0 || a.jumpT >= 0);
   }
@@ -389,10 +389,6 @@ function initShotPad() {
     split26.hidden = !shotInput.six26;
     this.textContent = shotInput.six26 ? "六键 · 换三键" : "三键 · 换六键";
     refresh26();
-  };
-  document.querySelector("#jump").onpointerdown = (e) => {
-    e.preventDefault();
-    playerJumpInput();
   };
   window.addEventListener("keydown", (e) => {
     if (/INPUT|TEXTAREA|SELECT/.test(e.target.tagName) || e.ctrlKey || e.metaKey || e.altKey) return;

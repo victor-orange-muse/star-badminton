@@ -50,7 +50,7 @@ function flatDepth33(c, aim = 0) {
     [0, ""],
   ];
   const [penalty, why] = costs.reduce((p, n) => (n[0] > p[0] ? n : p));
-  const base = 6.3 + 0.09 * sstep(0.65, 0.94, c.score ?? 0.8);
+  const base = 6.4 + 0.055 * sstep(0.65, 0.94, c.score ?? 0.8);
   const delta = aim > 0 ? 0.12 : aim < 0 ? -0.45 : 0;
   return { depth: base - penalty + delta, base, delta, penalty, reason: penalty > 0.14 ? why : "", aim };
 }

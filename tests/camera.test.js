@@ -214,8 +214,7 @@ function checkShuttleSize(modes) {
         const first = mode === "first" && server === "you";
         const shuttle = first ? view3.hands.children.at(-1) : view3.shuttle3;
         const diameter = measure(shuttle);
-        const maxHeld = mode === "first" && server === "cpu" ? 0.095 : 0.063;
-        if (!shuttle.visible || !(diameter >= 0.063 - 1e-6 && diameter <= maxHeld + 1e-6))
+        if (!shuttle.visible || !(Math.abs(diameter - 0.063) < 1e-6))
           throw Error("Invalid serve size " + [mode, server, diameter]);
         g.serve("short");
         for (const dt of [0.04, 0.12, 0.15]) {
@@ -223,9 +222,7 @@ function checkShuttleSize(modes) {
           draw();
           const flying = view3.shuttle3;
           const size = measure(flying);
-          const valid = mode === "first"
-            ? size >= 0.063 - 1e-6 && size <= 0.15 + 1e-6
-            : Math.abs(size - 0.063) < 1e-6;
+          const valid = Math.abs(size - 0.063) < 1e-6;
           if (!flying.visible || !valid) throw Error("Invalid flight size " + [mode, server, size]);
           if (!flying.position.equals(new THREE.Vector3(ball.x, ball.z, ball.y)))
             throw Error("Shuttle diverged from shot " + mode);
