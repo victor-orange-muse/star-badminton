@@ -6,7 +6,7 @@ import { clamp, lerp, sstep } from "../game/math.js";
 export function overhead386(phase, air, movingJump, setup, hit, age, drive, drop, release) {
   const lift = sstep(.025,.32,phase);
   const rise = lift*(1-sstep(.49,.84,phase));
-  const carry = hit ? sstep(0,.115,age) : 0;
+  const carry = hit ? sstep(0,.082,age) : 0;
   const exchange = hit ? .23+.77*carry : .10*drive+.13*release;
   const open = rise*(1-.15*drive)*(1-.54*release);
   const jump = air*clamp(Math.max(setup,hit),0,1);
@@ -20,7 +20,8 @@ export function overhead386(phase, air, movingJump, setup, hit, age, drive, drop
     windUp: jump*tuck,
     hipLead: rotation*(movingJump ? .13 : .25)*(1-release),
     guide: setup*(1-swing),
-    compress: hit*sstep(0,.104,age)*(1-sstep(.13,.30,age)),
+    across: hit*sstep(0,.046,age)*(1-sstep(.065,.18,age)),
+    compress: hit*sstep(0,.082,age)*(1-sstep(.13,.30,age)),
   };
 }
 
@@ -29,16 +30,20 @@ export function overhead386(phase, air, movingJump, setup, hit, age, drive, drop
 // +Z is court forward. Negative side is the racket leg in both handednesses.
 export function flightLeg386(foot, hip, axis, side, motion, phase) {
   const {tuck, exchange, jump} = motion;
-  const spread = lerp(.21,.08,tuck);
+  const spread = lerp(.26,.238,tuck)+.17*motion.across;
   const sweep = lerp(.22,-.32,exchange)*side*(1-.65*tuck);
   const knee = hip.clone().addScaledVector(axis,side*spread*.43);
   knee.z += .43*(.19+sweep-.16*tuck);
   knee.y -= Math.sqrt(Math.max(.001,.43**2-knee.distanceToSquared(hip)));
-  const ankle = knee.clone().addScaledVector(axis,side*spread*.26);
-  const flexion = .39 + 1.03*tuck + .085*side*tuck;
+  const ankle = knee.clone().addScaledVector(axis,side*spread*.38);
+  const flexion = .39 + 1.13*tuck + .115*side*tuck;
   const reach = sstep(.52,.76,phase)*(1-sstep(.86,1,phase));
   const angle = flexion - .62*sweep + .34*side*reach*exchange;
-  ankle.z -= .43*Math.sin(angle);
+  // Both shins fold behind the player in the pelvis frame. Blend in
+  // court direction at take-off and again as the legs exchange.
+  const turn = Math.atan2(-axis.z,axis.x)*tuck*.46;
+  ankle.z -= .43*Math.sin(angle)*Math.cos(turn);
+  ankle.x -= .43*Math.sin(angle)*Math.sin(turn);
   ankle.y -= .43*Math.cos(angle);
   ankle.sub(knee).setLength(.43).add(knee);
   foot.lerp(ankle,jump);

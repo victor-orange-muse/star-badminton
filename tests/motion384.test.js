@@ -11,10 +11,10 @@ runInNewContext(readFileSync(new URL("../src/vendor/three.iife.js", import.meta.
 globalThis.THREE = ctx.THREE;
 const v = (...args) => new THREE.Vector3(...args);
 
-test("高速换脚保持低位，后退大步、横向不交叉，支撑期锁定前掌", () => {
+test("高速换脚有短腾空，后退大步、横向不交叉，支撑期锁定前掌", () => {
   for (const hz of [30,60,120,144]) for (const [x,y] of [[1,0],[-1,0],[0,-1]]) {
     const model = {};
-    let lead = 0, trailing = 0, steps = 0, slide = 0;
+    let transfer = 0, lead = 0, trailing = 0, steps = 0, slide = 0;
     const previous = [];
     for (let i=0;i<hz;i++) {
       const time = i/hz, actor = {x:x*time*5.4,y:y*time*5.4};
@@ -26,8 +26,7 @@ test("高速换脚保持低位，后退大步、横向不交叉，支撑期锁�
       for (const side of [-1,1])
         placeFoot38(gait,v(side*.26,.078,0),side,0,1,0,false,0,0);
       const feet = gait.g.feet;
-      // At full speed a low transfer replaces dragging a shoe under load.
-      assert.ok(Math.min(feet[0].height,feet[1].height) < .037);
+      transfer = Math.max(transfer,Math.min(feet[0].height,feet[1].height));
       if (x) assert.ok(feet[1].x-feet[0].x > .08);
       feet.forEach((f,j) => {
         const last = previous[j];
@@ -44,7 +43,8 @@ test("高速换脚保持低位，后退大步、横向不交叉，支撑期锁�
       trailing=Math.max(trailing,feet[1-front].height);
       assert.equal(frame().dip,gait.dip);
     }
-    assert.ok(lead>.06 && trailing>0 && trailing<.05);
+    assert.ok(transfer>.05 && transfer<.09);
+    assert.ok(lead>(x ? .12 : .17) && trailing>(x ? .09 : .13) && trailing<lead);
     assert.ok(slide < .2);
     assert.equal(steps,x ? 6 : 4);
   }
@@ -61,7 +61,7 @@ test("架拍朝前，出手时抬肘、拍头后拖，只有劈吊保留斜拍�
   };
   const lift=sample(0,0), lag=sample(1,0);
   assert.ok(lift.normal.z>.85 && lag.hand.y>lift.hand.y);
-  assert.ok(lag.shaft.z<-.6 && lag.shaft.y<0);
+  assert.ok(lag.shaft.z<-.18 && lag.shaft.y<-.92);
   assert.ok(sample(0,1).normal.z>.999);
   assert.ok(sample(0,1,true).normal.z<.96);
 });

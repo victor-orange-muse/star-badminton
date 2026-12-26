@@ -1,7 +1,7 @@
 import { clamp, lerp, sstep } from "../game/math.js";
 
 // All lengths in player-local metres. Only this visual state owns foot anchors.
-// Integrate translation, never wall time or draw count. The gameplay root is read-only.
+// Cadence uses simulation seconds, corrected by travel. The gameplay root is read-only.
 export function gait38(m, a, time, state, run, sign, mirror, scale, airborne, lunge, split) {
   let g = m.gait;
   const reset = !g || time < g.time || time - g.time > 0.16 || state !== g.state ||
@@ -22,6 +22,7 @@ export function gait38(m, a, time, state, run, sign, mirror, scale, airborne, lu
         // Select a lead foot once per push, independent of frame count.
         g.facing = Math.abs(dxn) > .72 ? Math.sign(dxn) : -1;
         g.phase = 0;
+        g.cadence = 0;
         g.distance = 0;
         for (const f of g.feet) { f.start = null; f.cycle = -1; }
       }
@@ -36,7 +37,11 @@ export function gait38(m, a, time, state, run, sign, mirror, scale, airborne, lu
       g.stride = lerp(.45,lerp(1.245,.88,across),long);
       // The initial support starts under the hip, not a full stride ahead.
       if (g.phase === 0) g.phase = Math.min(.56,lerp(.51,.21,across)/g.stride);
-      g.phase += travel/g.stride;
+      // A foot already swinging carries through a small speed change.
+      // Bound the phase correction on sharp accelerations and decelerations.
+      const rate = g.speed/g.stride;
+      g.cadence = g.cadence ? lerp(g.cadence,rate,1-Math.exp(-dt/.067)) : rate;
+      g.phase += dt*clamp(g.cadence,.86*rate,1.14*rate);
       g.interrupted = false;
     } else g.interrupted = true;
     // Only the trunk eases in and out. Keep the simulation root untouched.
@@ -52,10 +57,18 @@ export function gait38(m, a, time, state, run, sign, mirror, scale, airborne, lu
   const u = g.phase % 1;
   const weight = g.motion * (1 - lunge) * (airborne ? 0 : 1);
   // The knees absorb each weight transfer without bouncing the whole torso.
-  const target = weight * (.053 + .014 * Math.sin(Math.PI*u)**2);
+  const pace = sstep(1.9,4.8,g.speed || 0);
+  const lateral = sstep(.48,.90,Math.abs(g.dx || 0));
+  const stance = Math.min(1,lerp(.82,.43,lateral)/(g.stride || .45));
+  // A passing step has a brief unsupported interval. Sink as the
+  // leading knee accepts weight, then unload just before toe-off.
+  const flight = Math.sin(Math.PI*clamp((u-stance)/Math.max(.001,1-stance),0,1));
+  const load = Math.sin(Math.PI*clamp(u/stance,0,1));
+  const target = weight * (.045 + .022*load - .014*flight*pace);
   g.flex ??= 0;
   if (dt > 0) g.flex += (target-g.flex)*(1-Math.exp(-dt/.064));
-  return { g, weight, lift: 0, dip: g.flex,
+  const transfer = weight*pace*Math.cos(Math.PI*g.phase)*g.facing;
+  return { g, weight, pace, stance, transfer, lift: 0, dip: g.flex,
     free: airborne || lunge > 0.3 || split > 0.01, scale, sign, mirror };
 }
 
@@ -71,13 +84,15 @@ export function placeFoot38(ctx, foot, side, yaw, speed, threat, lead, lunge, ai
   const phase = period%2;
   // The support interval is limited by leg reach, not half the animation.
   // At speed allow a brief low transfer rather than towing the planted shoe.
-  const stance = Math.min(1,lerp(.82,.43,lateral)/stride);
+  const stance = ctx.stance;
   const support = phase < stance;
   const swing = clamp((phase-stance)/(2-stance),0,1);
   const push = sstep(.1,1,phase/stance);
   const toeYaw = yaw + side * (0.15 + 0.12 * threat) * (1 - lunge);
   let pitch = lerp(0.19 - 0.09 * threat, support ? 0.065 + 0.31 * push :
     lerp(.375, .065, sstep(0, .94, swing)), weight);
+  if (!support && g.moving && !free)
+    pitch += .38*weight*ctx.pace*Math.sin(Math.PI*swing)**2;
   pitch = lerp(pitch, lead ? -0.065 : 0.47, lunge);
   pitch = lerp(pitch, 0.34, air);
   const id = side < 0 ? 0 : 1;
@@ -136,7 +151,10 @@ export function placeFoot38(ctx, foot, side, yaw, speed, threat, lead, lunge, ai
         // the gap. Endpoints and velocities stay unchanged at toe-off.
         const open = gather ? u : 1-u;
         f.x += side*.35*lateral*arc*arc*open*sx;
-        f.height = (gather ? .048 : .076)*arc;
+        // Fold the trailing shin as it passes the support foot. A lateral
+        // chasse stays lower than a deep approach or crossover.
+        const clearance = lerp(gather ? .147 : .187,gather ? .098 : .129,lateral);
+        f.height = lerp(gather ? .048 : .076,clearance,ctx.pace)*arc;
         f.contact = false;
       }
     } else {

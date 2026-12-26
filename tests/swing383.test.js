@@ -49,3 +49,24 @@ test("Studio 三条动作的触球前后四元数连续，正反手旋转方向�
     assert.ok(clip===backhand ? delta<0 : delta>0);
   }
 });
+
+test("正手上手球共用挥拍，触球后拍头越过手，拍面按出球方向调整", () => {
+  const sample = (type,age) => {
+    const racket=bat(),hand=vec(),pole=vec();
+    const twist=stroke383({hand,sh:vec(),pole,racket,ready:0,guard:0,release:0,
+      back:false,follow:1,age,high:1,strike:1,axis:vec(0,.96,.28),
+      hit:vec(-.13,.59,.22),type,lunge:0,lane:0,depth:7});
+    const axis=vec(0,1,0).applyQuaternion(racket.quaternion);
+    return {hand,pole,twist,axis};
+  };
+  for (const age of [0,.005,.015,.03,.075,.12]) {
+    const ref=sample("smash",age);
+    for (const type of ["clear","flatClear","drop"]) {
+      const other=sample(type,age);
+      assert.ok(other.hand.distanceTo(ref.hand)<1e-6 && other.pole.distanceTo(ref.pole)<1e-6);
+      assert.equal(other.twist,ref.twist);
+    }
+  }
+  assert.ok(sample("smash",.025).axis.y<0 && sample("smash",.04).axis.y<-.4);
+  assert.ok(sample("smash",.015).twist>sample("smash",0).twist+.5);
+});

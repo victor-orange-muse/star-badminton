@@ -469,20 +469,22 @@ test("离线单文件与 Vite 开发版行为一致", { timeout: 60000 }, async 
           trials.push({ hz, supports, slip, peakHeel, gap, stable: before.equals(m.limbs[0].sole.matrixWorld) });
         }
         const serves = [];
-        for (const left372 of [false,true]) for (const type of ["serveShort","serveFlick"]) {
+        for (const side of [0,-.95,.95]) for (const left372 of [false,true]) for (const type of ["serveShort","serveFlick"]) {
           resetPositions();
-          Object.assign(player,{left372,x:0,y:2.5});
+          Object.assign(player,{left372,x:side,y:2.5});
           Object.assign(g,{server:"you", state:"serveWait", shot:null, timeNow:30});
           const wait = draw();
-          const point = new THREE.Vector3(.22,1.15,2.18);
+          const point = new THREE.Vector3(side+.22,1.15,2.18);
           const hand = m.limbs.find(l=>l.side>0).hand.getWorldPosition(new THREE.Vector3());
-          hand.x += Math.sign(hand.x)*.084;
+          hand.x += Math.sign(hand.x-side)*.084;
           hand.y -= .11;
           Object.assign(g,{state:"rally",shot:{type,hitter:"you",dur:1,t:0}});
-          Object.assign(player,{strikeTime30:30, swing:1, impact37:{x:.22,y:2.18,z:1.15}});
+          Object.assign(player,{strikeTime30:30, swing:1, impact37:{x:side+.22,y:2.18,z:1.15}});
           const error = draw().distanceTo(point);
+          const aim = new THREE.Vector3((left372 ? 1 : -1)*(-2*side-.22)/4.8,.24,1).normalize();
+          const facing = new THREE.Vector3(0,0,1).applyQuaternion(m.racket.quaternion).dot(aim);
           g.timeNow += .105;
-          serves.push({hold:hand.distanceTo(point), wait:wait.distanceTo(point), error, height:draw().y});
+          serves.push({facing, hold:hand.distanceTo(point), wait:wait.distanceTo(point), error, height:draw().y});
         }
         resetPositions();
         Object.assign(player,{x:0,y:1.52,left372:false});
@@ -524,8 +526,22 @@ test("离线单文件与 Vite 开发版行为一致", { timeout: 60000 }, async 
             const [arm,free] = m.limbs;
             const hips = m.shorts.position;
             const axis = new THREE.Vector3(1,0,0).applyQuaternion(m.shorts.quaternion);
+            if (i===-10) {
+              const fore = arm.hand.position.clone().sub(arm.elbow.position).normalize();
+              trial.lag = new THREE.Vector3(0,1,0).applyQuaternion(m.racket.quaternion).y;
+              trial.fore = fore.toArray();
+            }
+            if (i===0) {
+              const upper = arm.elbow.position.clone().sub(arm.joint.position);
+              const fore = arm.hand.position.clone().sub(arm.elbow.position);
+              trial.flex = upper.angleTo(fore)*180/Math.PI;
+            }
             if (i===-23) trial.tuck = hips.y-arm.shoe.position.y;
             if (i===0) trial.error = center.distanceTo(new THREE.Vector3(point.x,point.z,point.y));
+            if (i===6) {
+              trial.rodY = new THREE.Vector3(0,1,0).applyQuaternion(m.racket.quaternion).y;
+              trial.handHigh = arm.hand.position.y-m.head.position.y;
+            }
             if (i===Math.round(dur*100)+2) trial.offset = arm.sole.position.y-free.sole.position.y;
             if (prev && i>0) trial.maxHip=Math.max(trial.maxHip,Math.abs(hips.y-prev.y));
             if (airborne) trial.minFeet=Math.min(trial.minFeet,
@@ -538,12 +554,16 @@ test("离线单文件与 Vite 开发版行为一致", { timeout: 60000 }, async 
       });
       for (const j of pose.jumps) {
         assert.ok(j.error<.02 && j.minFeet>.16 && j.maxHip<.03 && j.offset>.04, JSON.stringify(j));
+        assert.ok(j.lag<-.78 && j.fore[2]<-.75 && Math.abs(j.fore[1])<.42,JSON.stringify(j));
+        assert.ok(j.flex>4 && j.flex<34,JSON.stringify(j));
+        assert.ok(j.rodY<-.30 && j.handHigh>.12,JSON.stringify(j));
         const other = pose.jumps.find(k=>k.left372===j.left372 && k.kind==="hop");
         if (j.kind==="smash") assert.ok(j.tuck+.09<other.tuck,JSON.stringify(pose.jumps));
       }
       assert.ok(pose.held.every(y=>y>.7) && pose.drop<0, JSON.stringify([pose.held,pose.drop]));
-      assert.ok(pose.serves.every(s=>s.hold<.01 && s.wait>.05 && s.wait<.15 && s.error<.01), JSON.stringify(pose.serves));
-      assert.ok(pose.serves[1].height > pose.serves[0].height+.1);
+      assert.ok(pose.serves.every(s=>s.facing>.99 && s.hold<.01 && s.wait>.05 && s.wait<.15 && s.error<.01), JSON.stringify(pose.serves));
+      for (let i=0;i<pose.serves.length;i+=2)
+        assert.ok(pose.serves[i+1].height > pose.serves[i].height+.10,JSON.stringify(pose.serves.slice(i,i+2)));
       assert.ok(pose.net[0].reach>.64 && pose.net[1].height>pose.net[2].height+.15 &&
         pose.net[2].height>pose.net[3].height+.12 && pose.net.every(s=>!s.hit),JSON.stringify(pose.net));
       assert.ok(pose.classic && pose.low.turn > pose.side.turn + .5 && pose.mode === "auto");
