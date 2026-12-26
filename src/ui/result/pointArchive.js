@@ -1,0 +1,52 @@
+// Choose a related drill from observed strokes. A practice feed is never the recorded shot.
+export const drills = {
+  "deep-clear": { label: "后场高远", hint: "退到底线附近，长按拉球回高远" },
+  "net-shot": { label: "网前小球", hint: "提前上网，长按吊球轻放网前" },
+  "short-high": { label: "高点击杀", hint: "抢到球下方，按住杀球蓄力，松手击球" },
+  "serve-short": { label: "接短发", hint: "提前上网，试着把短发球挡回去" },
+  "defense-block": { label: "接杀防守", hint: "看准来球，轻点挡网化解杀球" },
+};
+
+export function relatedDrill(shots) {
+  const final = shots.at(-1);
+  if (final?.hitter === "you" && final.type === "smash") return "short-high";
+  const incoming = final?.hitter === "cpu" ? final : shots.at(-2);
+  if (incoming?.hitter !== "cpu") return null;
+  switch (incoming?.type) {
+    case "serveShort": return "serve-short";
+    case "smash": return "defense-block";
+    case "clear": case "flatClear": case "serveFlick": case "lift": return "deep-clear";
+    case "drop": case "net": return "net-shot";
+    default: return null;
+  }
+}
+
+// Cap retained motion history on phones. Always keep the last point and highlight.
+// Eviction leaves a slot so a report index can never silently replay a different point.
+export function createPointArchive(budget = 24 * 1024 * 1024) {
+  const points = [];
+  let bytes = 0;
+  return {
+    reset() {
+      points.length = 0;
+      bytes = 0;
+    },
+    get(index) {
+      return points[index];
+    },
+    add(clip, highlight) {
+      const size = clip
+        ? clip.poses.reduce((sum, pose) => sum + pose.values.byteLength, 0) +
+          clip.list.reduce((sum, shot) => sum + shot.frames.length * 128, 0)
+        : 0;
+      points.push({ clip, size, drill: clip && relatedDrill(clip.list) });
+      bytes += size;
+      for (const point of points) {
+        if (bytes <= budget) break;
+        if (!point.clip || point.clip === clip || point.clip === highlight) continue;
+        bytes -= point.size;
+        point.clip = null;
+      }
+    },
+  };
+}

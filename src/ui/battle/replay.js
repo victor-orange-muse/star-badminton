@@ -1,3 +1,4 @@
+import { createPointArchive, drills, relatedDrill } from "../result/pointArchive.js";
 import { reducedMotion } from "../../render/state.js";
 import { replayAngle, replayCuts } from "../../render/replayDirector.js";
 import { recordContact, recordPose, renderReplay } from "../../render/replay.js";
@@ -16,12 +17,38 @@ const replay37 = (() => {
     best,
     cuts,
     angle = "auto";
+  const archive = createPointArchive();
   const highlight = document.getElementById("bestSmash");
-  onMatchEvent("match:start", () => {
+  const replayButton = document.getElementById("lastReplay");
+  let selectedPoint = null;
+  function bindDrill(button, id) {
+    const drill = drills[id];
+    button.hidden = !drill;
+    button.dataset.drillTarget = drill ? id : "";
+    button.replaceChildren();
+    if (drill) {
+      const label = document.createElement("small");
+      label.textContent = "同类练习";
+      button.append(label, drill.label);
+    }
+  }
+  function selectPoint(index) {
+    selectedPoint = index;
+    const point = archive.get(index);
+    replayButton.disabled = !point?.clip;
+    replayButton.textContent = point?.clip ? "第 " + (index + 1) + " 分慢放" : "慢放未保留";
+    replayButton.setAttribute("aria-label", "第 " + (index + 1) + " 分" + (point?.clip ? "慢放" : "慢放未保留"));
+    bindDrill(document.getElementById("practicePoint"), point?.drill);
+  }
+  function clearMatch() {
+    archive.reset();
+    selectedPoint = null;
+    replayButton.disabled = false;
     best = recent = last = null;
     highlight.hidden = true;
     reset();
-  });
+  }
+  onMatchEvent("match:start", clearMatch);
   let live = [],
     last,
     src,
@@ -39,6 +66,7 @@ const replay37 = (() => {
     src = s;
     part = {
       hitter: feed ? null : s.hitter,
+      type: s.type,
       smash: s.type === "smash",
       netFault: s.fault === "net",
       speed: s.speedKmh,
@@ -98,6 +126,7 @@ const replay37 = (() => {
         }
       }
     }
+    if (!gameState.scenario) archive.add(live.length ? last : null, best?.clip);
     reset();
   }
   const d = document.getElementById("point37"),
@@ -331,8 +360,9 @@ const replay37 = (() => {
       paint(pos);
     }
   });
-  function openClip(clip, title, view, focus = clip?.list.at(-1)) {
+  function openClip(clip, title, view, focus = clip?.list.at(-1), drill = null) {
     last = clip;
+    bindDrill(get("#practice37"), drill);
     cuts = reducedMotion ? [{ at: 0, angle: "rear" }] : clip ? replayCuts(clip, focus) : [];
     const start = view === "auto" ? Math.max(0, (focus?.start || 0) - 0.65) : 0;
     get("strong").textContent = title;
@@ -378,8 +408,12 @@ const replay37 = (() => {
     play();
   }
   document.getElementById("dev37").onclick = () => openClip(recent, "上一分复盘", "chart");
-  document.getElementById("lastReplay").onclick = () =>
-    openClip(recent, "末分慢放", "auto");
+  replayButton.onclick = () => {
+    if (selectedPoint === null) return openClip(recent, "末分慢放", "auto");
+    const point = archive.get(selectedPoint);
+    if (point?.clip)
+      openClip(point.clip, "第 " + (selectedPoint + 1) + " 分慢放", "auto", undefined, point.drill);
+  };
   highlight.onclick = () => {
     if (best)
       openClip(
@@ -387,6 +421,7 @@ const replay37 = (() => {
         "精彩杀球 · " + Math.round(best.speed) + " km/h",
         "auto",
         best.shot,
+        relatedDrill([best.shot]),
       );
   };
   function watch(s, p) {
@@ -409,6 +444,8 @@ const replay37 = (() => {
     sample,
     finish,
     watch,
+    selectPoint,
+    clearMatch,
     showing: () => d.open,
     capture() {
       if (src && gameState.state === "rally") recordPose(poses, elapsed, elapsed - part.start < 0.12);

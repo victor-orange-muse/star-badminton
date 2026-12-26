@@ -5,6 +5,7 @@ import { existsSync } from "node:fs";
 import { chromium } from "playwright";
 import { createServer } from "vite";
 import { measureTrajectory, trajectoryPoint } from "../src/game/physics/trajectory.js";
+import { createPointArchive, relatedDrill } from "../src/ui/result/pointArchive.js";
 import { resolveNet } from "../src/game/physics/net.js";
 
 test("高远球轨迹可脱离浏览器求解", () => {
@@ -665,4 +666,112 @@ test("离线单文件与 Vite 开发版行为一致", { timeout: 60000 }, async 
     await p.close();
   }
   for (const snapshot of snapshots.slice(1)) assert.deepEqual(snapshot, snapshots[0]);
+});
+
+test("按最后一次实际击球推荐同类训练，内存不足时不会串分", () => {
+  const cpu = (type) => ({ type, hitter: "cpu", frames: [] });
+  const own = (type) => ({ type, hitter: "you", frames: [] });
+  assert.equal(relatedDrill([cpu("serveShort")]), "serve-short");
+  assert.equal(relatedDrill([cpu("serveFlick")]), "deep-clear");
+  assert.equal(relatedDrill([cpu("clear"), own("drop")]), "deep-clear");
+  assert.equal(relatedDrill([cpu("drop")]), "net-shot");
+  assert.equal(relatedDrill([cpu("net")]), "net-shot");
+  assert.equal(relatedDrill([cpu("smash")]), "defense-block");
+  assert.equal(relatedDrill([cpu("lift"), own("smash")]), "short-high");
+  assert.equal(relatedDrill([own("serveShort")]), null);
+  const archive = createPointArchive(80);
+  const clip = (type) => ({ poses: [{ values: new Float32Array(10) }], list: [cpu(type)] });
+  const best = clip("smash"), recent = clip("clear");
+  archive.add(best, best);
+  archive.add(null, best);
+  archive.add(clip("serveShort"), best);
+  archive.add(recent, best);
+  assert.equal(archive.get(0).clip, best);
+  assert.equal(archive.get(1).clip, null);
+  assert.equal(archive.get(2).clip, null);
+  assert.equal(archive.get(2).drill, "serve-short");
+  assert.equal(archive.get(3).clip, recent);
+  archive.reset();
+  assert.equal(archive.get(0), undefined);
+});
+
+test("逐分慢放、同类训练与返回战报保留所选分，重开清空旧记录", { timeout: 45000 }, async (t) => {
+  const browser = await chromium.launch({ executablePath, args: ["--enable-unsafe-swiftshader"] });
+  t.after(() => browser.close());
+  const p = await browser.newPage({ viewport: { width: 844, height: 390 }, offline: true, hasTouch: true, isMobile: true });
+  const errors = [];
+  p.on("pageerror", (e) => errors.push(e.message));
+  p.setDefaultTimeout(5000);
+  await p.addInitScript(() => {
+    window.__installMotionAudit = (a) => (window.audit = a);
+    const raf = window.requestAnimationFrame.bind(window);
+    window.requestAnimationFrame = (f) => f.name === "frame" ? (window.advance = f, 0) : raf(f);
+  });
+  await p.goto(new URL("../index.html", import.meta.url).href);
+  await p.tap("#startBtn");
+  await p.evaluate(() => {
+    const g = __gameTest;
+    g.start();
+    let time = 100;
+    window.advance(time);
+    for (let i = 0; i < 13; i++) {
+      g.forceServe(Math.floor((i + 1) / 2), Math.floor(i / 2), "cpu");
+      g.serve(i === 0 ? "flick" : "short");
+      if (i % 2 === 0 && i !== 12) audit.gameState.shot.fault = "out";
+      window.advance(time += 50);
+      g.step(2.1);
+    }
+    g.step(2);
+  });
+  const points = p.locator("#pointStrip button");
+  assert.equal(await points.count(), 13);
+  const snapshot = () => p.evaluate(() => {
+    const s = window.audit.gameState;
+    return [s.state, s.scoreYou, s.scoreCpu, s.bestRally, s.lastVerdict,
+      document.querySelector("#pointStrip [aria-pressed=true]").textContent,
+      document.querySelector("#overOverlay").innerText];
+  });
+  for (const [width, height] of [[568, 320], [390, 844], [844, 390]]) {
+    await p.setViewportSize({ width, height });
+    assert.equal(await p.locator("#overOverlay").evaluate((e) => e.scrollWidth <= e.clientWidth), true);
+  }
+  await points.first().tap();
+  const before = await snapshot();
+  assert.deepEqual(before.slice(0, 3), ["over", 6, 7]);
+  assert.equal(before[5], "1");
+  await p.tap("#lastReplay");
+  assert.equal(await p.getAttribute("#point37", "aria-label"), "第 1 分慢放");
+  assert.match(await p.textContent("#jumpShot"), /高远/);
+  await p.tap("#practice37");
+  assert.equal(await p.evaluate(() => audit.gameState.scenario), "deep-clear");
+  assert.equal(await p.locator("#point37").isVisible(), false);
+  await p.evaluate(() => __gameTest.step(5.4));
+  await p.tap("#courtHome");
+  assert.deepEqual(await snapshot(), before);
+  await points.last().tap();
+  const end = await snapshot();
+  assert.equal(end[5], "13");
+  await p.tap("#practicePoint");
+  assert.equal(await p.evaluate(() => audit.gameState.scenario), "serve-short");
+  await p.tap("#courtHome");
+  assert.deepEqual(await snapshot(), end);
+  await p.tap("#lastReplay");
+  assert.equal(await p.getAttribute("#point37", "aria-label"), "第 13 分慢放");
+  assert.match(await p.textContent("#jumpShot"), /短球/);
+  await p.tap("#close37");
+  await p.tap("#againBtn");
+  await p.evaluate(() => {
+    __gameTest.forceServe(0, 6, "cpu");
+    __gameTest.serve("short");
+    __gameTest.step(3);
+  });
+  assert.equal(await points.count(), 1);
+  await p.tap("#lastReplay");
+  assert.match(await p.textContent("#jumpShot"), /短球/);
+  await p.tap("#practice37");
+  await p.tap("#battlePause");
+  await p.tap("#restartBtn");
+  assert.equal(await p.textContent("#courtHome"), "大厅");
+  assert.equal(await p.evaluate(() => audit.gameState.state), "serveWait");
+  assert.deepEqual(errors, []);
 });

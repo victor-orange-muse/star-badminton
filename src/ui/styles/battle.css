@@ -38,6 +38,15 @@ body .wrap {
 #resumeBattle:active {
   transform: translateY(2px);
 }
+/* Keep the completed match score off the practice court. */
+.hud.report-practice .side .pts {
+  display: none;
+}
+.hud.report-practice #courtHome {
+  background: #143c45;
+  border-color: #69dac4;
+  color: #96ffe6;
+}
 .hud .side {
   display: flex;
   align-items: center;

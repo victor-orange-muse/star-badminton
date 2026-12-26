@@ -129,7 +129,7 @@
 }
 #pointStrip button {
   font: 750 12px system-ui;
-  flex: 1 0 26px;
+  flex: 1 0 calc((100% + 4px) / var(--columns, 7) - 4.1px);
   min-width: 0;
   min-height: 36px;
   border-radius: 7px;
@@ -151,7 +151,8 @@
   color: #e3ddfa;
 }
 .report footer button {
-  font-size: 15px;
+  font-size: clamp(12px, 3.4vw, 15px);
+  white-space: nowrap;
   font-weight: 800;
   background: #39315d;
   border-radius: 14px;
@@ -207,4 +208,60 @@
   #overText {
     margin-block: 8px;
   }
+}
+
+.report #bestSmash {
+  font-size: 12px;
+  font-weight: 700;
+  color: #ffe18a;
+  padding: 6px 9px;
+  border-radius: 8px;
+  background: #fdb32b18;
+}
+.report #practicePoint {
+  color: #96ffe6;
+  background: #143c45;
+  border: 1px solid #4ae3c559;
+  line-height: 1.2;
+}
+.report #practicePoint small {
+  display: block;
+  font-weight: 550;
+  font-size: 10px;
+  margin-bottom: 2px;
+}
+.report #lastReplay:disabled {
+  font-size: 12px;
+  color: #bfb3ce;
+}
+#pointStrip [aria-pressed="true"] {
+  background: #ffffff26;
+}
+@media (orientation: landscape) and (min-width: 550px) and (max-height: 620px) {
+  #overOverlay:not(.folded) .report {
+    width: min(100%, 804px);
+    padding: 10px clamp(14px, 3vw, 24px) 16px;
+    display: grid;
+    grid-template-columns: minmax(0, .96fr) minmax(0, 1.12fr);
+    grid-template-areas:
+      "bar bar"
+      "title points"
+      "score points"
+      "stats points"
+      "stats actions";
+    column-gap: clamp(16px, 4vw, 40px);
+    background: radial-gradient(ellipse at 18% 0, #493684, transparent 53%), #191535;
+  }
+  .report header { grid-area: bar; }
+  #overTitle { grid-area: title; }
+  #overScore { grid-area: score; margin: 0 0 6px; }
+  .report-details { display: contents; }
+  .report .stat-lines { grid-area: stats; padding-block: 6px; border-bottom: 0; }
+  .report .stat-lines > div { grid-template-columns: auto 1fr 92px 1fr auto; gap: 3px; font-size: 12px; }
+  .point-review { grid-area: points; align-self: center; }
+  .report .point-heading { margin: 2px 0 10px; }
+  .report footer { grid-area: actions; gap: 6px; align-self: center; }
+  .report footer button { font-size: clamp(12px, 1.9vw, 15px); }
+  #againBtn { flex: 1; }
+  #overText { min-height: 2.8em; }
 }

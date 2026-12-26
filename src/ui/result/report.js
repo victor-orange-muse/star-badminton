@@ -1,3 +1,4 @@
+import { replay37 } from "../battle/replay.js";
 import { createMatchReport } from "../../game/report.js";
 
 const byId = (id) => document.getElementById(id);
@@ -12,6 +13,9 @@ function renderPoints({ points, longest }) {
   byId("longest").textContent = "最长回合 " + longest + " 拍";
   const strip = byId("pointStrip");
   strip.replaceChildren();
+  // Split long games evenly so a single point never expands across a full row.
+  const columns = points.length > 7 ? Math.ceil(points.length / 2) : 7;
+  strip.style.setProperty("--columns", columns);
   const detail = byId("overText");
   detail.textContent = "本局暂无逐分记录";
   points.forEach(({ winner, you, cpu, strokes, reason, lastShot }, i) => {
@@ -24,6 +28,7 @@ function renderPoints({ points, longest }) {
     button.onclick = () => {
       strip.querySelector('[aria-pressed="true"]')?.setAttribute("aria-pressed", "false");
       button.setAttribute("aria-pressed", "true");
+      replay37.selectPoint(i);
       detail.textContent =
         "第 " +
         (i + 1) +

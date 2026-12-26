@@ -156,9 +156,32 @@
 #point37 footer span {
   font-size: 12px;
 }
-.report footer #bestSmash:not([hidden]) {
-  color: #ffd779;
-  padding: 4px;
+#point37 #practice37 {
+  background: #90f5dd;
+  border: 0;
+  border-radius: 12px;
+  color: #102834;
+  font-weight: 800;
+  font-size: 13px;
+  line-height: 1.25;
+  padding: 7px 12px;
+}
+#point37 #practice37 small {
+  display: block;
+  font-size: 10px;
+  font-weight: 650;
+}
+#point37.cinema #practice37 {
+  position: absolute;
+  z-index: 2;
+  left: max(var(--gap), env(safe-area-inset-left));
+  bottom: calc(63px + max(12px, env(safe-area-inset-bottom)));
+  box-shadow: 0 2px 12px #05122566;
+}
+@media (max-height: 480px) {
+  #point37.cinema #practice37 {
+    bottom: 58px;
+  }
 }
 
 #point37:not(.cinema) #jumpShot {
