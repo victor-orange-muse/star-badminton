@@ -77,9 +77,16 @@ test("离线单文件与 Vite 开发版行为一致", { timeout: 60000 }, async 
         const ai = await p.evaluate(() => {
           const { strength, noise } = __gameTest.trainer.profile();
           const { aiReact, aiError, aiSpeed, playerSpeed } = __gameTest.getParams();
-          return [strength, aiReact, aiError, noise, aiSpeed === playerSpeed];
+          return [strength, aiReact, aiError, noise, aiSpeed / playerSpeed];
         });
-        assert.deepEqual(ai, [level, react, error, noise, true]);
+        const scale = level === "rookie" ? 0.75 : 1;
+        assert.deepEqual(ai, [level, react, error, noise, scale]);
+        const presets = await p.evaluate(() => [0, 1].map(() => {
+          document.getElementById("speed28").click();
+          const { playerSpeed, aiSpeed } = __gameTest.getParams();
+          return [playerSpeed, aiSpeed];
+        }));
+        assert.deepEqual(presets, [[4.85, 4.85 * scale], [5.45, 5.45 * scale]]);
       }
       await p.reload();
       await p.waitForFunction(() => window.__gameTest?.frameTiming().frames >= 2);

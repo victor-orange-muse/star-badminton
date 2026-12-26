@@ -1,4 +1,5 @@
 import { ensureAudio, soundSettings, tone } from "../../audio/sound.js";
+import { syncAiSpeed } from "../../game/ai/profile.js";
 import { TUNING, motionConfig } from "../../game/config/defaults.js";
 import { playerJumpInput } from "../../game/movement.js";
 import { gameState } from "../../game/state.js";
@@ -20,10 +21,8 @@ function tune28() {
     TUNING.hopAccel =
       motionConfig.quick28 ? 82 : 44;
   motionConfig.MOVE_BRAKE = motionConfig.quick28 ? 132 : 68;
-  motionConfig.MOVE_SPEED =
-    motionConfig.params.aiSpeed =
-    motionConfig.params.playerSpeed =
-      motionConfig.fast28 ? 5.45 : 4.85;
+  motionConfig.MOVE_SPEED = motionConfig.params.playerSpeed = motionConfig.fast28 ? 5.45 : 4.85;
+  syncAiSpeed();
   const turn = document.getElementById("turn28"),
     speed = document.getElementById("speed28");
   turn.setAttribute("aria-pressed", String(motionConfig.quick28));
