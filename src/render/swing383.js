@@ -1,0 +1,167 @@
+import { clamp, lerp, sstep } from "../game/math.js";
+import { backhand, clear, smash } from "./strokes383.js";
+
+const V = (x,y,z) => new THREE.Vector3(x,y,z);
+const Q = () => new THREE.Quaternion();
+const up = () => V(0,1,0);
+const rad = Math.PI / 180;
+
+// The Studio grip is defined about the shaft relative to a lateral reference.
+// setFromUnitVectors(up, shaft) alone loses this reference, especially when low.
+export function frame383(shaft, lateral, roll) {
+  const y = shaft.clone().normalize();
+  const x = lateral.clone().addScaledVector(y, -lateral.dot(y)).normalize().applyAxisAngle(y, roll);
+  return Q().setFromRotationMatrix(new THREE.Matrix4().makeBasis(x,y,x.clone().cross(y)));
+}
+
+export function sample383(clip, ms) {
+  let i = 1;
+  while (i < clip.length-1 && clip[i][0] < ms) i++;
+  const a = clip[i-1], b = clip[i];
+  const u = clamp((ms-a[0])/(b[0]-a[0]), 0, 1);
+  const vec = k => V().fromArray(a,k).lerp(V().fromArray(b,k),u);
+  return { hand:vec(1), pole:vec(4), q:Q().fromArray(a,7).normalize()
+    .slerp(Q().fromArray(b,7).normalize(),u), twist:lerp(a[11],b[11],u)*rad };
+}
+
+// Three links with the elbow on the shoulder-to-contact circle. Solve the
+// forearm + shaft triangle first, so nearer hits fold the elbow instead of
+// kinking the wrist. Metres, side-normalized local frame.
+export function chain383(shoulder, point, shaft, back, age) {
+  const reach = point.clone().sub(shoulder);
+  const d = reach.length(), upper = .335, fore = .335, bat = .60;
+  if (d < .72 || age > .10) return null;
+  const n = reach.normalize();
+  const angle = lerp(38,18,sstep(.84,1.24,d))*rad;
+  const span = clamp(Math.sqrt(fore**2 + bat**2 + 2*fore*bat*Math.cos(angle)),
+    d-upper+.0002, Math.min(fore+bat,d+upper-.0002));
+  const along = clamp((d*d + upper**2 - span**2)/(2*d),-upper,upper);
+  const pole = V(back ? .78 : -.55,-.38,-.94);
+  pole.addScaledVector(n,-pole.dot(n)).normalize();
+  const elbow = n.clone().multiplyScalar(along)
+    .addScaledVector(pole,Math.sqrt(Math.max(0,upper**2-along**2)));
+  const line = point.clone().sub(shoulder).sub(elbow);
+  const len = line.length();
+  line.normalize();
+  const c = clamp((len*len+bat*bat-fore*fore)/(2*bat*len),-1,1);
+  const lateral = V(back ? -.85 : .85,.22,-.28);
+  lateral.addScaledVector(line,-lateral.dot(line)).normalize();
+  const rod = line.multiplyScalar(c).addScaledVector(lateral,Math.sqrt(1-c*c));
+  const w = sstep(.72,.91,d)*sstep(1.56,1.95,point.y)*(1-sstep(.03,.10,age));
+  shaft.lerp(rod,w).normalize();
+  return w > .01 ? elbow.normalize() : null;
+}
+
+// Shoulder-local hand and racket are retargeted together. The target is an
+// already adjudicated contact, never an input to the gameplay reach test.
+export function stroke383({hand, sh, pole, racket, stored, ready, guard, release, back,
+  follow, age, high, strike, axis, hit, type, lunge, lane, depth}) {
+  const q = racket.quaternion;
+  const neutral = frame383(V(-.24,.62,.74),V(-1,0,0),-78*rad);
+  // In a singles guard the backhand bevel presents the strings towards
+  // the incoming shuttle, slightly open. The shaft crosses the body.
+  const guardRod = V(.68,-.55,.21).normalize();
+  const block = frame383(guardRod, guardRod.clone().cross(V(0,.24,1)), 0);
+  q.copy(neutral).slerp(block, guard);
+  let twist = 0;
+  if (!follow) {
+    hand.lerp(sh.clone().add(V(.035,-.345,.36)),guard);
+    pole.lerp(V(-.64,-.34,-.93),guard);
+    if (stored) {
+      const arm = stored.arm(-1);
+      const orient = frame383(stored.rod,stored.lateral,stored.roll);
+      const load = ready * (1-back);
+      hand.lerp(sh.clone().add(arm.offset),load);
+      pole.lerp(arm.pole,load);
+      q.slerp(orient,load);
+      // Raise the elbow during the approach. No forward stroke on a missed ball.
+      const prep = sample383(smash, -260 + 55*stored.raise);
+      // Hold an upright V grip. The racket drops behind the forearm only
+      // once a stroke is committed, not throughout the rear-court wait.
+      const draw = V(-.32,.87,-.37).normalize();
+      prep.q = frame383(draw,V(-1,0,0),-78*rad);
+      prep.hand.set(-.24,.235,-.25);
+      prep.pole.set(-.76,-.22,-.64);
+      const w = load * stored.raise;
+      hand.lerp(sh.clone().add(prep.hand),w);
+      pole.lerp(prep.pole,w);
+      q.slerp(prep.q,w);
+    }
+    if (back || release) {
+      const pose = sample383(back ? backhand : smash, lerp(-130,-20,release));
+      const weight = Math.max(back,release);
+      hand.lerp(sh.clone().add(pose.hand),weight);
+      pole.lerp(pose.pole,weight);
+      q.slerp(pose.q,weight);
+      twist = pose.twist * weight;
+    }
+  }
+  // A short block has almost no follow-through. Keep the strings across the
+  // path without forcing the longer overhead stroke onto low defensive balls.
+  const across = axis.clone().cross(V(0,.21,1));
+  const contact = frame383(axis, across.lengthSq() > .01 ? across : V(-1,0,0), 0);
+  if (strike > 0) {
+    const w = follow ? follow * (1-sstep(.08,.25,age)) : strike*(1-ready);
+    const carry = follow ? sstep(0,.09,age)*(1-.6*lunge) : 0;
+    hand.lerp(hit.clone().add(V(0,.07,.1).multiplyScalar(carry)),w);
+    q.slerp(contact,w);
+    pole.lerp(V(back ? -.35 : -.72,-.65,-.42),w);
+  }
+  if (follow && high > 0) {
+    const clip = back ? backhand : type==="clear" || type==="flatClear" ? clear : smash;
+    const frame = sample383(clip, age*1000);
+    const ref = sample383(clip,0);
+    const adapt = 1-sstep(0,.094,age);
+    const weight = high * (1-sstep(.15,.30,age));
+    // Use the shortest rotation onto the actual shuttle ray, preserving the
+    // recorded pronation/supination rather than blending the grip away.
+    const delta = Q().setFromUnitVectors(up().applyQuaternion(ref.q),axis);
+    frame.q.premultiply(Q().slerp(delta,adapt));
+    // Square the string plane at impact by rolling about the shaft. The
+    // outgoing direction belongs to the completed shot, not a prediction.
+    const aim = V(clamp(lane / Math.max(1,depth),-.68,.68),
+      type === "smash" ? -.26 : type === "clear" ? .42 : .09,1);
+    const lateral = axis.clone().cross(aim);
+    if (lateral.lengthSq()>.01) {
+      const square = frame383(axis,lateral,0);
+      frame.q.slerp(square,1-sstep(0,.031,age));
+    }
+    frame.hand.add(sh).addScaledVector(hit.clone().sub(sh).sub(ref.hand),adapt);
+    if (back) {
+      // Finish supination out from the shoulder, then let the elbow fold
+      // across the body as the chest comes back towards the net.
+      const fold = sstep(.055,.14,age);
+      frame.hand.lerp(sh.clone().add(V(-.20,.02,.46)),fold);
+      frame.q.slerp(frame383(V(-.68,-.34,.64),V(-1,0,0),-.48),fold);
+    }
+    hand.lerp(frame.hand,weight);
+    q.slerp(frame.q,weight);
+    pole.lerp(frame.pole,weight);
+    twist = frame.twist * weight;
+  }
+  hand.sub(sh).clampLength(.14,.67).add(sh);
+  racket.position.copy(hand);
+  return twist;
+}
+
+// An offset palm connects the arm to the handle. Limit the angle of the
+// shaft relative to the forearm, not world vertical. This is an animation
+// envelope, not a clinical wrist angle. Preserve the authored axial roll.
+export function wrist383(limb, racket, elbow, grip, free, guard) {
+  const fore = grip.clone().sub(elbow).normalize();
+  const rod = up().applyQuaternion(racket.quaternion);
+  const angle = fore.angleTo(rod);
+  const limit = lerp(68,82,guard)*rad;
+  if (angle > limit && free > 0) {
+    const correction = Q().setFromUnitVectors(rod,fore);
+    racket.quaternion.premultiply(Q().slerp(correction,free*(angle-limit)/angle));
+    rod.copy(up()).applyQuaternion(racket.quaternion);
+  }
+  // The knuckles wrap the diagonal handle. Palm and shaft do not share
+  // the same long axis. The hand bridges the wrist and the grip centre.
+  const palm = fore.clone().lerp(rod,.21).normalize();
+  const wrist = grip.clone().addScaledVector(palm,-.052);
+  limb.hand.quaternion.copy(racket.quaternion)
+    .premultiply(Q().setFromUnitVectors(rod,palm));
+  return wrist;
+}

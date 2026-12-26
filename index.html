@@ -3123,7 +3123,7 @@ body:has(#battleMenu.viewing)
 </div>
 
 <div class="toolbar" aria-label="比赛视觉反馈">
-<button class="tool-btn" id="motion38" aria-pressed="true">人偶 · Studio 38.2</button>
+<button class="tool-btn" id="motion38" aria-pressed="true">人偶 · Studio 38.3</button>
 <button class="tool-btn" id="pose38">架拍 · 自动</button>
 <button class="tool-btn" id="trailBtn">飞行拖尾</button>
 <button class="tool-btn" id="landingBtn">落点预判</button>
@@ -4238,10 +4238,10 @@ body:has(#battleMenu.viewing)
     const span = (a.height || 1.78) / 1.78;
     const height = 1 - 0.36 * sstep(1.2, 2.15, z) - 0.052 * sstep(0.45, 0.04, z);
     let limit = span * (1.63 + 0.44 * drive + 0.18 * ready - 0.074 * across - 0.07 * back) * height;
-    const smash = t === "smash" || t === "netKill" || t === "drive", lateral = Math.abs(dx) / d;
-    const edge = smash && lateral > 0.64 && rel > -0.38;
+    const smash2 = t === "smash" || t === "netKill" || t === "drive", lateral = Math.abs(dx) / d;
+    const edge = smash2 && lateral > 0.64 && rel > -0.38;
     const diving = edge && (a.stepAge373 || 0) > 0.036 && t === "smash" && z < 0.72 && Math.abs(dx) > 1.64 * span && d > 1.78 * span && along > 1.05 && ready > 0.53 && a.recover < 0.06;
-    if (smash) limit = span * (1.37 + 0.21 * ready + 0.24 * drive + 0.115 * lateral - 0.08 * across) * height;
+    if (smash2) limit = span * (1.37 + 0.21 * ready + 0.24 * drive + 0.115 * lateral - 0.08 * across) * height;
     if (diving) limit = span * (1.93 + 0.27 * drive + 0.12 * ready - 0.09 * across);
     if (t === "serveShort") limit = Math.min(1.68, limit);
     const turn = sstep(0.19, 1.07, -rel) * sstep(0.46, 1.42, d) * (1 - 0.6 * sstep(1.68, 2.24, z));
@@ -4487,8 +4487,8 @@ body:has(#battleMenu.viewing)
     var k = physKFor(type || "clear");
     return v0 / (1 + k * Math.max(0, v0) * Math.max(0, seconds));
   }
-  function simulateDrag(K, g, z0, V, angDeg, netDist, dt, collect2) {
-    var vh = V * Math.cos(angDeg * Math.PI / 180), vz = V * Math.sin(angDeg * Math.PI / 180);
+  function simulateDrag(K, g, z0, V2, angDeg, netDist, dt, collect2) {
+    var vh = V2 * Math.cos(angDeg * Math.PI / 180), vz = V2 * Math.sin(angDeg * Math.PI / 180);
     var t = 0, d = 0, z = z0, apex = z0, apexD = 0, netZ = null;
     var pts = collect2 ? [{ t: 0, d: 0, z, hs: vh, vz }] : null;
     while (t < 6) {
@@ -4872,11 +4872,11 @@ body:has(#battleMenu.viewing)
     var lo = angLo === void 0 ? -28 : angLo, hi = angHi === void 0 ? 72 : angHi, hintV = null, best = null;
     for (var i = 0; i < (fast ? 10 : 15); i++) {
       var ang = (lo + hi) / 2;
-      var V = dragVForRange(K, g, z0, range, ang, netDist, hintV, vCap, fast);
-      hintV = V;
-      var sim = simulateDrag(K, g, z0, V, ang, netDist, fast ? 8e-3 : 5e-3, false);
+      var V2 = dragVForRange(K, g, z0, range, ang, netDist, hintV, vCap, fast);
+      hintV = V2;
+      var sim = simulateDrag(K, g, z0, V2, ang, netDist, fast ? 8e-3 : 5e-3, false);
       var val = mode === "apex" ? sim.apex : sim.netZ === null ? 0 : sim.netZ;
-      best = { V, ang, sim };
+      best = { V: V2, ang, sim };
       if (val < target2) lo = ang;
       else hi = ang;
     }
@@ -5464,8 +5464,8 @@ body:has(#battleMenu.viewing)
     var zone = (K.land < 2 ? 0 : K.land < 4.4 ? 1 : 2) * 3 + (landX < -0.85 ? 0 : landX > 0.85 ? 2 : 1);
     var weakRates = o.playerWeak || null;
     var weakRate = weakRates ? weakRates[zone] || 0.13 : 0.13;
-    var backhand = clamp$1((-landX - 0.8) / 1.5, 0, 1) * (K.land > 3.5 ? 1 : 0.4);
-    var contactDiff = clamp$1((1 - K.ease) * 0.7 + backhand * 0.5, 0, 1);
+    var backhand2 = clamp$1((-landX - 0.8) / 1.5, 0, 1) * (K.land > 3.5 ? 1 : 0.4);
+    var contactDiff = clamp$1((1 - K.ease) * 0.7 + backhand2 * 0.5, 0, 1);
     var history = o.history || aiTactic.history || [];
     var typeCounts = o.typeCounts || aiTactic.typeCounts || {};
     var totalTyped = 0;
@@ -10460,8 +10460,8 @@ body:has(#battleMenu.viewing)
       AI_KIND_ORDER.forEach(function(k, j) {
         grad.push(((k === pick.kind ? 1 : 0) - eb[j]) / temp);
       });
-      var vf = trainValueFeats(o), V = 0;
-      for (var i4 = 0; i4 < TRAIN_NV; i4++) V += T.critic[i4] * vf[i4];
+      var vf = trainValueFeats(o), V2 = 0;
+      for (var i4 = 0; i4 < TRAIN_NV; i4++) V2 += T.critic[i4] * vf[i4];
       var tr = trainTransition(
         rng,
         arch,
@@ -10475,11 +10475,11 @@ body:has(#battleMenu.viewing)
       );
       shots++;
       var delta;
-      if (!tr.next) delta = clamp$1(tr.reward - V, -1.6, 1.6);
+      if (!tr.next) delta = clamp$1(tr.reward - V2, -1.6, 1.6);
       else {
         var vfn = trainValueFeats(tr.next), Vn = 0;
         for (var i5 = 0; i5 < TRAIN_NV; i5++) Vn += T.critic[i5] * vfn[i5];
-        delta = clamp$1(tr.reward + gamma * Vn - V, -1.6, 1.6);
+        delta = clamp$1(tr.reward + gamma * Vn - V2, -1.6, 1.6);
       }
       for (var i6 = 0; i6 < TRAIN_NP; i6++) eA[i6] = gamma * lam * eA[i6] + grad[i6];
       for (var i7 = 0; i7 < TRAIN_NV; i7++) eV[i7] = gamma * lam * eV[i7] + vf[i7];
@@ -11222,15 +11222,15 @@ body:has(#battleMenu.viewing)
       drawDirection(c, view3.shuttleCue);
       return;
     }
-    const smash = shot.type === "smash";
-    const color = smash ? "#ff823d" : "#71faff";
+    const smash2 = shot.type === "smash";
+    const color = smash2 ? "#ff823d" : "#71faff";
     const head = proj(ball.x, ball.y, ball.z);
     c.save();
     c.lineCap = "round";
     if (view3.theme !== "A" && gameState.trailOn && !reducedMotion && shot.dur > 0) {
       const first = view3.followMode === "first";
-      const width = first ? Math.max(4, Math.min(7, view3.H / 95)) * (smash ? 2.6 : 1.7) : Math.min(3, SKIRT_DIAMETER * pixelsPerMeter(view3.camera3, view3.shuttle3.position, view3.H) * 0.65);
-      const span = Math.min(shot.t, (smash ? 0.105 : view3.theme === "C" ? 0.045 : 0.08) / shot.dur);
+      const width = first ? Math.max(4, Math.min(7, view3.H / 95)) * (smash2 ? 2.6 : 1.7) : Math.min(3, SKIRT_DIAMETER * pixelsPerMeter(view3.camera3, view3.shuttle3.position, view3.H) * 0.65);
+      const span = Math.min(shot.t, (smash2 ? 0.105 : view3.theme === "C" ? 0.045 : 0.08) / shot.dur);
       let prev = head;
       for (let i = 1; i <= 8; i++) {
         const p = trajectoryPoint(shot, shot.t - span * i / 8);
@@ -11250,7 +11250,7 @@ body:has(#battleMenu.viewing)
       }
     }
     const elapsed = shot.t * shot.dur;
-    if (smash && elapsed < 0.16 && !reducedMotion) {
+    if (smash2 && elapsed < 0.16 && !reducedMotion) {
       const origin = trajectoryPoint(shot, 0);
       const p = proj(origin.x, origin.y, origin.z);
       c.globalAlpha = 1 - elapsed / 0.16;
@@ -11484,9 +11484,9 @@ body:has(#battleMenu.viewing)
     el.matchGoal.classList.toggle("match-point", matchPoint);
     const serving = !scenario && high < WIN_SCORE ? server : "";
     if (hud.dataset.server !== serving) hud.dataset.server = serving;
-    const smash = state === "rally" && shot?.type === "smash";
+    const smash2 = state === "rally" && shot?.type === "smash";
     if (state !== "rally" && state !== "pointEnd" || speedScenario !== scenario) speedUntil = 0;
-    if (smash) {
+    if (smash2) {
       speedScenario = scenario;
       speedUntil = gameState.timeNow + 1;
       const text = (shot.hitter === "you" ? "我方" : "AI") + "杀球 · 初速 " + Math.round(shot.speedKmh) + " km/h";
@@ -12187,6 +12187,1019 @@ body:has(#battleMenu.viewing)
       draw32();
     };
   }
+  const smash = [
+    [-540, -0.08173, -0.31745, -0.37411, 0.6748, -0.54728, -0.49511, 0.202, 0.02253, 0.43746, 0.87596, 0],
+    [-460, -0.1242, -0.19245, -0.38331, 0.62318, -0.59402, -0.50871, 0.3607, 0.04184, 0.26246, 0.89402, 0],
+    [-420, -0.15423, -0.07946, -0.37379, 0.49855, -0.65428, -0.56865, 0.36173, 0.0705, 0.05939, 0.92772, 0],
+    [-380, -0.17622, 0.06101, -0.34099, 0.23271, -0.66723, -0.70756, 0.31115, 0.19229, -0.16105, 0.91666, 0],
+    [-260, -0.03264, 0.33357, -0.34319, -0.84968, 0.31479, -0.42302, -0.2534, 0.37072, -0.60708, 0.65559, 0],
+    [-220, -51e-5, 0.30297, -0.38043, -0.73174, 0.63421, -0.24966, -0.54887, 0.37355, -0.53846, 0.51891, 0],
+    [-160, -0.03126, 0.39902, -0.32832, -0.73961, 0.65553, -0.1525, -0.63364, -0.10866, 0.19916, 0.73961, -9],
+    [-110, -0.09657, 0.50541, -0.23156, -0.7413, 0.67118, 0, -0.59681, -0.12401, 0.29448, 0.73601, -19],
+    [-70, -0.11269, 0.52971, -0.13171, -0.65944, 0.68941, 0.29975, -0.55969, -0.14176, 0.3753, 0.72513, -29],
+    [-45, -0.10553, 0.58271, -0.05349, -0.51543, 0.74341, 0.42622, -0.48857, -0.14935, 0.40265, 0.75952, -32],
+    [-25, -0.15327, 0.64527, 0.07059, -0.4569, 0.77475, 0.43704, -0.60837, -0.31359, 0.21403, 0.69695, -23],
+    [-20, -0.1736, 0.64884, 0.10967, -0.45565, 0.77053, 0.44572, -0.5699, -0.30468, 0.16498, 0.7451, -18.575],
+    [-15, -0.19689, 0.64995, 0.15353, -0.45126, 0.77362, 0.44483, -0.49558, -0.27838, 0.08844, 0.81797, -12.38009],
+    [-10, -0.21518, 0.64746, 0.19727, -0.43753, 0.78557, 0.43753, -0.36034, -0.21402, -0.01174, 0.90786, -5],
+    [-6, -0.2257, 0.64059, 0.23119, -0.42936, 0.79091, 0.43601, -0.19652, -0.12202, -0.08908, 0.96879, 2.616],
+    [-3, -0.23196, 0.63249, 0.25608, -0.42796, 0.7895, 0.43993, -0.04731, -0.03173, -0.12842, 0.99008, 9.357],
+    [0, -0.23468, 0.62379, 0.27903, -0.42755, 0.7855, 0.44743, 0.10941, 0.06614, -0.14229, 0.98153, 16],
+    [3, -0.23452, 0.61484, 0.30042, -0.42976, 0.78032, 0.45432, 0.25656, 0.15886, -0.13022, 0.94445, 22.643],
+    [6, -0.23359, 0.60534, 0.32065, -0.43278, 0.77564, 0.45943, 0.38112, 0.23672, -0.09916, 0.88819, 29.384],
+    [10, -0.23201, 0.5936, 0.34364, -0.43028, 0.7705, 0.47031, 0.50411, 0.31173, -0.04522, 0.80414, 37],
+    [15, -0.22709, 0.58164, 0.36627, -0.42502, 0.76136, 0.48959, 0.59776, 0.36626, 0.01767, 0.7129, 44.52318],
+    [20, -0.21795, 0.57087, 0.38523, -0.4292, 0.74707, 0.50761, 0.64753, 0.39352, 0.06285, 0.64953, 50.86118],
+    [25, -0.20821, 0.55977, 0.40219, -0.43838, 0.72731, 0.52805, 0.67332, 0.40686, 0.09106, 0.61058, 55],
+    [60, -0.13225, 0.46555, 0.49851, -0.47354, 0.51384, 0.71535, 0.82399, 0.35292, 0.2564, 0.36157, 66],
+    [110, -0.02016, 0.2576, 0.58184, -0.46153, 0.0704, 0.88433, 0.87967, 0.32188, 0.2504, 0.24468, 61],
+    [170, 0.27349, -0.05708, 0.58635, 0.11863, -0.49328, 0.86174, 0.91549, 0.33331, 0.17528, 0.14166, 51],
+    [260, 0.5459, -0.28621, 0.27429, 0.55316, -0.75398, 0.3543, 0.92774, 0.32467, 0.17237, -0.06453, 42]
+  ];
+  const clear = [
+    [-540, -0.08173, -0.31745, -0.37411, 0.6748, -0.54728, -0.49511, 0.202, 0.02253, 0.43746, 0.87596, 0],
+    [-460, -0.1242, -0.19245, -0.38331, 0.62318, -0.59402, -0.50871, 0.3607, 0.04184, 0.26246, 0.89402, 0],
+    [-420, -0.15423, -0.07946, -0.37379, 0.49855, -0.65428, -0.56865, 0.36173, 0.0705, 0.05939, 0.92772, 0],
+    [-380, -0.17622, 0.06101, -0.34099, 0.23271, -0.66723, -0.70756, 0.31115, 0.19229, -0.16105, 0.91666, 0],
+    [-260, -0.03264, 0.33357, -0.34319, -0.84968, 0.31479, -0.42302, -0.2534, 0.37072, -0.60708, 0.65559, 0],
+    [-220, -51e-5, 0.30297, -0.38043, -0.73174, 0.63421, -0.24966, -0.54887, 0.37355, -0.53846, 0.51891, 0],
+    [-160, -0.03123, 0.39903, -0.32839, -0.73952, 0.65559, -0.15268, -0.63379, -0.10862, 0.19918, 0.73949, -9],
+    [-110, -0.09691, 0.50471, -0.2336, -0.7413, 0.67117, -29e-4, -0.60198, -0.12193, 0.29535, 0.73179, -19],
+    [-70, -0.11568, 0.52601, -0.14472, -0.66316, 0.6933, 0.28206, -0.59301, -0.12403, 0.38152, 0.69814, -29],
+    [-45, -0.11035, 0.57686, -0.08174, -0.52417, 0.75601, 0.39203, -0.56179, -0.1085, 0.41552, 0.70708, -32],
+    [-25, -0.15707, 0.64422, 0.02254, -0.4683, 0.79407, 0.38748, -0.70569, -0.27808, 0.25849, 0.59821, -23],
+    [-20, -0.17745, 0.6499, 0.05739, -0.46926, 0.78928, 0.39602, -0.67485, -0.2766, 0.20865, 0.65156, -18.575],
+    [-15, -0.20094, 0.65517, 0.09806, -0.46542, 0.79313, 0.39285, -0.61225, -0.26204, 0.12905, 0.73473, -12.38009],
+    [-10, -0.21992, 0.65801, 0.14009, -0.45002, 0.808, 0.38029, -0.49196, -0.21337, 0.02037, 0.84382, -5],
+    [-6, -0.23139, 0.65486, 0.17376, -0.4405, 0.81521, 0.37603, -0.33909, -0.13396, -0.06984, 0.92854, 2.616],
+    [-3, -0.2383, 0.64893, 0.19899, -0.44004, 0.81327, 0.38073, -0.19473, -0.05057, -0.12224, 0.97189, 9.357],
+    [0, -0.24148, 0.64218, 0.22281, -0.44038, 0.80908, 0.38918, -0.03849, 0.04414, -0.15057, 0.98686, 16],
+    [3, -0.24172, 0.63501, 0.24554, -0.44254, 0.80421, 0.39675, 0.11254, 0.13762, -0.1525, 0.97218, 22.643],
+    [6, -0.24122, 0.62697, 0.26746, -0.44594, 0.7993, 0.40282, 0.24411, 0.21924, -0.13342, 0.93517, 29.384],
+    [10, -0.24022, 0.61646, 0.29316, -0.44369, 0.79451, 0.41461, 0.37828, 0.30148, -0.0913, 0.87045, 37],
+    [15, -0.23554, 0.60506, 0.31947, -0.43847, 0.78604, 0.43576, 0.48451, 0.36478, -0.03727, 0.79423, 44.52318],
+    [20, -0.22603, 0.59426, 0.34213, -0.44319, 0.77087, 0.45754, 0.5432, 0.39849, 333e-5, 0.739, 50.86118],
+    [25, -0.21592, 0.58278, 0.36274, -0.45191, 0.74976, 0.48336, 0.57452, 0.4159, 0.02923, 0.70434, 55],
+    [60, -0.13506, 0.47675, 0.48476, -0.4829, 0.524, 0.7016, 0.79839, 0.36905, 0.2326, 0.41507, 66],
+    [110, -0.01989, 0.25851, 0.57904, -0.46665, 0.06952, 0.88171, 0.87792, 0.32364, 0.24813, 0.25087, 61],
+    [170, 0.27348, -0.05706, 0.58632, 0.11858, -0.49334, 0.86172, 0.91547, 0.33333, 0.17525, 0.14173, 51],
+    [260, 0.5459, -0.28621, 0.27429, 0.55316, -0.75398, 0.3543, 0.92774, 0.32467, 0.17237, -0.06453, 42]
+  ];
+  const backhand = [
+    [-540, -0.13115, -0.24095, 0.45676, -0.56426, -0.80097, 0.20014, 0.28418, 0.20013, 0.10485, 0.93177, 0],
+    [-380, 0.35158, -0.16985, 0.26997, -0.01278, -0.88702, 0.46155, 0.08596, 0.17903, -0.20898, 0.95754, 12],
+    [-230, 0.30335, -0.0636, -0.32975, 0.28484, -0.9137, -0.28985, -0.27297, 0.30863, 0.046, 0.91001, 32],
+    [-130, 0.18532, 0.13774, -0.43721, 0.12421, -0.57013, -0.81211, -0.5818, 0.38865, 0.02163, 0.71414, 49],
+    [-80, 0.33438, 0.27565, -0.38613, 0.59032, -0.21618, -0.77768, -0.57813, 0.5078, -0.38232, 0.5116, 52],
+    [-45, 0.44231, 0.41737, -0.21314, 0.92595, 0.18031, -0.33181, -0.44438, 0.39561, -0.52329, 0.61006, 42],
+    [-25, 0.4722, 0.49077, 94e-5, 0.90849, 0.40535, 0.1017, -0.3445, 0.31251, -0.47857, 0.74474, 25],
+    [-10, 0.44756, 0.53266, 0.14691, 0.75593, 0.57414, 0.31455, -0.2053, 0.17976, -0.3479, 0.89694, 3],
+    [0, 0.41847, 0.54067, 0.21252, 0.68191, 0.60974, 0.404, -0.0186, -0.02153, -0.26733, 0.96319, -20],
+    [10, 0.39621, 0.53013, 0.25848, 0.64881, 0.56983, 0.50432, 0.18174, -0.22409, -0.25633, 0.92252, -42],
+    [30, 0.39828, 0.46875, 0.31441, 0.63983, 0.39968, 0.65641, 0.40969, -0.44511, -0.44811, 0.6582, -61],
+    [90, 0.34946, 0.2968, 0.43631, 0.39421, -0.01568, 0.91888, -0.3875, 0.47586, 0.66075, -0.43223, -60],
+    [240, 669e-5, -0.05468, 0.55971, -0.42862, -0.6019, 0.67379, 0.42554, -0.37074, -0.44616, 0.69456, -28]
+  ];
+  const V = (x, y, z) => new THREE.Vector3(x, y, z);
+  const Q = () => new THREE.Quaternion();
+  const up$1 = () => V(0, 1, 0);
+  const rad$1 = Math.PI / 180;
+  function frame383(shaft, lateral, roll) {
+    const y = shaft.clone().normalize();
+    const x = lateral.clone().addScaledVector(y, -lateral.dot(y)).normalize().applyAxisAngle(y, roll);
+    return Q().setFromRotationMatrix(new THREE.Matrix4().makeBasis(x, y, x.clone().cross(y)));
+  }
+  function sample383(clip, ms) {
+    let i = 1;
+    while (i < clip.length - 1 && clip[i][0] < ms) i++;
+    const a = clip[i - 1], b = clip[i];
+    const u = clamp$1((ms - a[0]) / (b[0] - a[0]), 0, 1);
+    const vec = (k) => V().fromArray(a, k).lerp(V().fromArray(b, k), u);
+    return { hand: vec(1), pole: vec(4), q: Q().fromArray(a, 7).normalize().slerp(Q().fromArray(b, 7).normalize(), u), twist: lerp(a[11], b[11], u) * rad$1 };
+  }
+  function chain383(shoulder, point, shaft, back, age) {
+    const reach = point.clone().sub(shoulder);
+    const d = reach.length(), upper = 0.335, fore = 0.335, bat = 0.6;
+    if (d < 0.72 || age > 0.1) return null;
+    const n = reach.normalize();
+    const angle = lerp(38, 18, sstep(0.84, 1.24, d)) * rad$1;
+    const span = clamp$1(
+      Math.sqrt(fore ** 2 + bat ** 2 + 2 * fore * bat * Math.cos(angle)),
+      d - upper + 2e-4,
+      Math.min(fore + bat, d + upper - 2e-4)
+    );
+    const along = clamp$1((d * d + upper ** 2 - span ** 2) / (2 * d), -upper, upper);
+    const pole = V(back ? 0.78 : -0.55, -0.38, -0.94);
+    pole.addScaledVector(n, -pole.dot(n)).normalize();
+    const elbow = n.clone().multiplyScalar(along).addScaledVector(pole, Math.sqrt(Math.max(0, upper ** 2 - along ** 2)));
+    const line = point.clone().sub(shoulder).sub(elbow);
+    const len = line.length();
+    line.normalize();
+    const c = clamp$1((len * len + bat * bat - fore * fore) / (2 * bat * len), -1, 1);
+    const lateral = V(back ? -0.85 : 0.85, 0.22, -0.28);
+    lateral.addScaledVector(line, -lateral.dot(line)).normalize();
+    const rod = line.multiplyScalar(c).addScaledVector(lateral, Math.sqrt(1 - c * c));
+    const w = sstep(0.72, 0.91, d) * sstep(1.56, 1.95, point.y) * (1 - sstep(0.03, 0.1, age));
+    shaft.lerp(rod, w).normalize();
+    return w > 0.01 ? elbow.normalize() : null;
+  }
+  function stroke383({
+    hand,
+    sh,
+    pole,
+    racket,
+    stored,
+    ready,
+    guard,
+    release,
+    back,
+    follow,
+    age,
+    high,
+    strike,
+    axis,
+    hit,
+    type,
+    lunge,
+    lane,
+    depth
+  }) {
+    const q = racket.quaternion;
+    const neutral = frame383(V(-0.24, 0.62, 0.74), V(-1, 0, 0), -78 * rad$1);
+    const guardRod = V(0.68, -0.55, 0.21).normalize();
+    const block = frame383(guardRod, guardRod.clone().cross(V(0, 0.24, 1)), 0);
+    q.copy(neutral).slerp(block, guard);
+    let twist = 0;
+    if (!follow) {
+      hand.lerp(sh.clone().add(V(0.035, -0.345, 0.36)), guard);
+      pole.lerp(V(-0.64, -0.34, -0.93), guard);
+      if (stored) {
+        const arm = stored.arm(-1);
+        const orient = frame383(stored.rod, stored.lateral, stored.roll);
+        const load = ready * (1 - back);
+        hand.lerp(sh.clone().add(arm.offset), load);
+        pole.lerp(arm.pole, load);
+        q.slerp(orient, load);
+        const prep = sample383(smash, -260 + 55 * stored.raise);
+        const draw2 = V(-0.32, 0.87, -0.37).normalize();
+        prep.q = frame383(draw2, V(-1, 0, 0), -78 * rad$1);
+        prep.hand.set(-0.24, 0.235, -0.25);
+        prep.pole.set(-0.76, -0.22, -0.64);
+        const w = load * stored.raise;
+        hand.lerp(sh.clone().add(prep.hand), w);
+        pole.lerp(prep.pole, w);
+        q.slerp(prep.q, w);
+      }
+      if (back || release) {
+        const pose = sample383(back ? backhand : smash, lerp(-130, -20, release));
+        const weight = Math.max(back, release);
+        hand.lerp(sh.clone().add(pose.hand), weight);
+        pole.lerp(pose.pole, weight);
+        q.slerp(pose.q, weight);
+        twist = pose.twist * weight;
+      }
+    }
+    const across = axis.clone().cross(V(0, 0.21, 1));
+    const contact = frame383(axis, across.lengthSq() > 0.01 ? across : V(-1, 0, 0), 0);
+    if (strike > 0) {
+      const w = follow ? follow * (1 - sstep(0.08, 0.25, age)) : strike * (1 - ready);
+      const carry = follow ? sstep(0, 0.09, age) * (1 - 0.6 * lunge) : 0;
+      hand.lerp(hit.clone().add(V(0, 0.07, 0.1).multiplyScalar(carry)), w);
+      q.slerp(contact, w);
+      pole.lerp(V(back ? -0.35 : -0.72, -0.65, -0.42), w);
+    }
+    if (follow && high > 0) {
+      const clip = back ? backhand : type === "clear" || type === "flatClear" ? clear : smash;
+      const frame2 = sample383(clip, age * 1e3);
+      const ref = sample383(clip, 0);
+      const adapt = 1 - sstep(0, 0.094, age);
+      const weight = high * (1 - sstep(0.15, 0.3, age));
+      const delta = Q().setFromUnitVectors(up$1().applyQuaternion(ref.q), axis);
+      frame2.q.premultiply(Q().slerp(delta, adapt));
+      const aim = V(
+        clamp$1(lane / Math.max(1, depth), -0.68, 0.68),
+        type === "smash" ? -0.26 : type === "clear" ? 0.42 : 0.09,
+        1
+      );
+      const lateral = axis.clone().cross(aim);
+      if (lateral.lengthSq() > 0.01) {
+        const square = frame383(axis, lateral, 0);
+        frame2.q.slerp(square, 1 - sstep(0, 0.031, age));
+      }
+      frame2.hand.add(sh).addScaledVector(hit.clone().sub(sh).sub(ref.hand), adapt);
+      if (back) {
+        const fold = sstep(0.055, 0.14, age);
+        frame2.hand.lerp(sh.clone().add(V(-0.2, 0.02, 0.46)), fold);
+        frame2.q.slerp(frame383(V(-0.68, -0.34, 0.64), V(-1, 0, 0), -0.48), fold);
+      }
+      hand.lerp(frame2.hand, weight);
+      q.slerp(frame2.q, weight);
+      pole.lerp(frame2.pole, weight);
+      twist = frame2.twist * weight;
+    }
+    hand.sub(sh).clampLength(0.14, 0.67).add(sh);
+    racket.position.copy(hand);
+    return twist;
+  }
+  function wrist383(limb, racket, elbow, grip, free, guard) {
+    const fore = grip.clone().sub(elbow).normalize();
+    const rod = up$1().applyQuaternion(racket.quaternion);
+    const angle = fore.angleTo(rod);
+    const limit = lerp(68, 82, guard) * rad$1;
+    if (angle > limit && free > 0) {
+      const correction = Q().setFromUnitVectors(rod, fore);
+      racket.quaternion.premultiply(Q().slerp(correction, free * (angle - limit) / angle));
+      rod.copy(up$1()).applyQuaternion(racket.quaternion);
+    }
+    const palm = fore.clone().lerp(rod, 0.21).normalize();
+    const wrist = grip.clone().addScaledVector(palm, -0.052);
+    limb.hand.quaternion.copy(racket.quaternion).premultiply(Q().setFromUnitVectors(rod, palm));
+    return wrist;
+  }
+  const poses = {
+    "low": {
+      "hip": 109.7,
+      "yaw": -16,
+      "lean": -0.726631,
+      "side": 8.192144,
+      "Lhx": -0.367296,
+      "Lhy": 0.312258,
+      "Lhz": -0.083899,
+      "Le": -22.631077,
+      "Rhx": 0.377859,
+      "Rhy": -0.246016,
+      "Rhz": 0.052523,
+      "Re": -20.749556,
+      "az": -33.698251,
+      "el": 27.442562,
+      "face": -42.9,
+      "grip": -78
+    },
+    "side": {
+      "hip": 27,
+      "yaw": 0,
+      "lean": 9,
+      "side": 0,
+      "Lhx": -0.27,
+      "Lhy": -0.18,
+      "Lhz": 0.32,
+      "Le": 0,
+      "Rhx": 0.135,
+      "Rhy": -0.18,
+      "Rhz": 0.43,
+      "Re": 0,
+      "az": -13,
+      "el": 57,
+      "face": 6,
+      "grip": -78
+    }
+  };
+  const rad = Math.PI / 180;
+  function ready38(mode, seconds, weight, yaw, raise) {
+    const mix = mode === "low" ? 1 : mode === "side" ? 0 : sstep(0.85, 1.4, seconds);
+    const channel = (k) => lerp(poses.side[k], poses.low[k], mix);
+    const spine = new THREE.Quaternion().setFromEuler(
+      new THREE.Euler(channel("lean") * rad, yaw, channel("side") * rad, "YXZ")
+    );
+    const az = channel("az") * rad, el2 = channel("el") * rad;
+    const rod = new THREE.Vector3(0, Math.sin(el2), Math.cos(el2)).applyAxisAngle(new THREE.Vector3(0, 1, 0), -az).applyQuaternion(spine);
+    return {
+      weight,
+      rod,
+      yaw,
+      raise,
+      lateral: new THREE.Vector3(-1, 0, 0).applyAxisAngle(new THREE.Vector3(0, 1, 0), -az).applyQuaternion(spine),
+      roll: (channel("face") + channel("grip")) * rad,
+      arm(s) {
+        const id = s < 0 ? "R" : "L";
+        const offset = new THREE.Vector3(-channel(id + "hx"), channel(id + "hy"), channel(id + "hz")).applyQuaternion(spine);
+        const pole = new THREE.Vector3(0.72 * s, -1, -0.84).applyQuaternion(spine).applyAxisAngle(offset.clone().normalize(), channel(id + "e") * rad);
+        return { offset, pole };
+      }
+    };
+  }
+  const motion38 = { enabled: true, pose: "auto" };
+  const key = "star.motion38";
+  function initMotion38() {
+    const button = document.getElementById("motion38");
+    try {
+      motion38.enabled = localStorage.getItem(key) !== "classic";
+    } catch {
+    }
+    const pose = document.getElementById("pose38");
+    const choices = { auto: "自动", low: "林丹式低架拍", side: "剪刀步侧身" };
+    try {
+      const saved = localStorage.getItem(key + ".pose");
+      if (Object.hasOwn(choices, saved)) motion38.pose = saved;
+    } catch {
+    }
+    pose.onclick = () => {
+      const modes = Object.keys(choices);
+      motion38.pose = modes[(modes.indexOf(motion38.pose) + 1) % modes.length];
+      try {
+        localStorage.setItem(key + ".pose", motion38.pose);
+      } catch {
+      }
+      sync();
+    };
+    function sync() {
+      pose.disabled = !motion38.enabled;
+      pose.textContent = "架拍 · " + choices[motion38.pose];
+      button.textContent = motion38.enabled ? "人偶 · Studio 38.3" : "人偶 · 经典";
+      button.setAttribute("aria-pressed", String(motion38.enabled));
+    }
+    button.onclick = () => {
+      motion38.enabled = !motion38.enabled;
+      try {
+        localStorage.setItem(key, motion38.enabled ? "studio" : "classic");
+      } catch {
+      }
+      sync();
+    };
+    sync();
+  }
+  function attachStudio(m, team, accent, band) {
+    const T = THREE, skin = 15838848, navy = 1582402;
+    const sphere = new T.SphereGeometry(1, 12, 9);
+    const elbowMesh = new T.SphereGeometry(1, 8, 7);
+    const gripMesh = new T.SphereGeometry(1, 8, 5);
+    const changes = [];
+    function shape(node, x, y, z, extra = false) {
+      const old = extra ? new T.Vector3() : node.scale.clone();
+      changes.push([node, old, new T.Vector3(x, y, z)]);
+      return node;
+    }
+    function oval(parent, color, x, y, z, geometry = sphere) {
+      const obj = new T.Mesh(geometry, mat3(color));
+      parent.add(obj);
+      return shape(obj, x, y, z, true);
+    }
+    const classic = new T.Group();
+    classic.add(...m.head.children.slice());
+    m.head.add(classic);
+    shape(classic, 0, 0, 0);
+    const studio = new T.Group();
+    m.head.add(studio);
+    shape(studio, 1, 1, 1, true);
+    oval(studio, skin, 0.108, 0.135, 0.112);
+    oval(studio, 1449267, 0.116, 0.096, 0.121).position.set(0, 0.064, -0.015);
+    oval(studio, band, 0.116, 0.027, 0.125).position.y = 0.043;
+    oval(studio, skin, 0.015, 0.022, 0.019).position.set(0, -0.026, 0.107);
+    for (const sign of [-1, 1]) {
+      oval(studio, navy, 0.012, 0.013, 9e-3).position.set(0.041 * sign, 3e-3, 0.105);
+      oval(studio, skin, 0.018, 0.034, 0.017).position.set(0.107 * sign, -8e-3, 0);
+    }
+    shape(m.shorts, 0.188, 0.132, 0.137);
+    shape(m.torso, 0.85, 1, 0.58);
+    shape(m.neck, 0.91, 1, 0.91);
+    m.stripe = new T.Mesh(new T.CylinderGeometry(0.198, 0.194, 1, 16), mat3(accent));
+    m.bodyG.add(m.stripe);
+    shape(m.stripe, 1, 0.025, 0.68, true);
+    for (const l of m.limbs) {
+      const arm = l.hand.parent;
+      l.knee = oval(m.bodyG, skin, 0.085, 0.092, 0.085);
+      l.joint = oval(arm, team, 0.084, 0.081, 0.083);
+      l.elbow = oval(arm, skin, 0.053, 0.055, 0.053, elbowMesh);
+      l.panel = oval(m.bodyG, accent, 0.068, 0.026, 0.075);
+      shape(l.hand, 0.047, 0.067, 0.043);
+      if (l.side < 0) {
+        const thumb = oval(m.racket, skin, 0.018, 0.039, 0.017, gripMesh);
+        thumb.position.set(0.032, 0.012, 0.025);
+        thumb.rotation.z = -0.49;
+        const finger = oval(m.racket, skin, 0.032, 0.017, 0.025, gripMesh);
+        finger.position.set(-0.017, 0.051, 0.024);
+        const butt = oval(m.racket, navy, 0.024, 0.052, 0.024, gripMesh);
+        butt.position.y = -0.04;
+      }
+      shape(l.shoe, 0.067, 0.064, 0.154);
+      shape(l.sole, 0.071, 0.025, 0.16);
+      shape(l.thigh, 1.11, 1, 1.11);
+      shape(l.shin, 1.08, 1, 1.08);
+      shape(l.sleeve, 0.94, 1, 0.94);
+    }
+    m.useStudio = (enabled) => {
+      if (enabled === m.studio) return;
+      m.studio = enabled;
+      m.gait = null;
+      for (const [node, old, next] of changes) node.scale.copy(enabled ? next : old);
+      for (const l of m.limbs) {
+        l.hand.quaternion.identity();
+        l.shoe.rotation.set(0, 0, 0);
+        l.sole.rotation.set(0, 0, 0);
+      }
+    };
+    return m;
+  }
+  function dressFoot(l, ankle, angle, pitch) {
+    const shoe = l.shoe;
+    shoe.rotation.set(pitch, angle, 0, "YXZ");
+    for (const [part, y, z] of [[shoe, -0.019, 0.044], [l.sole, -0.06, 0.045], [l.panel, -0.031, 0.018]]) {
+      part.quaternion.copy(shoe.quaternion);
+      part.position.set(0, y, z).applyQuaternion(shoe.quaternion).add(ankle);
+    }
+  }
+  function gait38(m, a, time, state, run, sign, mirror, scale, airborne, lunge, split) {
+    let g = m.gait;
+    const reset = !g || time < g.time || time - g.time > 0.16 || state !== g.state || g.mirror !== mirror || Math.hypot(a.x - g.x, a.y - g.y) > 1.35;
+    if (reset) {
+      g = m.gait = { x: a.x, y: a.y, time, state, mirror, phase: 0, motion: 0, feet: [], facing: 1 };
+    }
+    const dt = time - g.time;
+    if (dt > 0) {
+      const dx = (a.x - g.x) * sign * mirror / scale, dz = (a.y - g.y) * sign / scale;
+      const travel = Math.hypot(dx, dz);
+      const running = travel > 0.15 * dt && !airborne && lunge < 0.3;
+      if (running) {
+        const turn = g.dx !== void 0 && g.dx * dx + g.dz * dz < -0.2 * travel;
+        g.dx = dx / travel;
+        g.dz = dz / travel;
+        if (g.motion < 0.06 || turn) {
+          for (const f of g.feet) f.start = null;
+          g.facing = Math.abs(dx) > Math.abs(dz) ? Math.sign(dx) : -Math.sign(dz);
+          g.phase = 0;
+        }
+        const stride = lerp(0.36, 1.04, sstep(0.25, 6.8, travel / dt));
+        const lateral = sstep(0.38, 0.9, Math.abs(g.dx));
+        const odd = Math.floor(g.phase) % 2;
+        const length = stride * lerp(odd ? 1 : 0.78, odd ? 0.59 : 0.88, lateral);
+        g.phase += travel / length;
+      }
+      g.motion = airborne ? 0 : clamp$1(g.motion + dt * (running ? 14 : -9), 0, 1);
+      g.x = a.x;
+      g.y = a.y;
+      g.time = time;
+    }
+    const u = g.phase % 1;
+    const weight = g.motion * (1 - lunge) * (airborne ? 0 : 1);
+    const load = Math.sin(Math.PI * clamp$1(u / 0.68, 0, 1));
+    const float = Math.sin(Math.PI * clamp$1((u - 0.68) / 0.32, 0, 1));
+    const lift = (0.021 + 0.019 * run) * weight * float;
+    return {
+      g,
+      weight,
+      lift,
+      dip: weight * (0.045 * load - 0.017 * float),
+      free: airborne || lunge > 0.3 || split > 0.01,
+      scale,
+      sign,
+      mirror
+    };
+  }
+  function placeFoot38(ctx, foot, side2, yaw, speed2, threat, lead, lunge, air) {
+    const { g, weight, sign, mirror, scale, free } = ctx;
+    const sx = sign * mirror * scale, sz = sign * scale;
+    const phase = (g.phase + (side2 === g.facing ? 1 : 0)) % 2;
+    const support = phase < 0.68;
+    const swing = clamp$1((phase - 0.68) / 1.32, 0, 1);
+    const push = sstep(0.28, 0.68, phase);
+    const toeYaw = yaw + side2 * (0.15 + 0.12 * threat) * (1 - lunge);
+    let pitch = lerp(0.19 - 0.09 * threat, support ? 0.095 + 0.39 * push : lerp(0.48, 0.095, sstep(0, 0.92, swing)), weight);
+    pitch = lerp(pitch, lead ? -0.065 : 0.47, lunge);
+    pitch = lerp(pitch, 0.34, air);
+    const id = side2 < 0 ? 0 : 1;
+    const toe = 0.166;
+    const x = Math.sin(toeYaw), z = Math.cos(toeYaw);
+    const tx = g.x + (foot.x + toe * x) * sx;
+    const tz = g.y + (foot.z + toe * z) * sz;
+    let f = g.feet[id];
+    if (!f || free || f.time > g.time) {
+      f = g.feet[id] = { x: tx, z: tz, time: g.time, yaw: toeYaw, contact: false, height: 0 };
+    }
+    if (f.time !== g.time && !free) {
+      const dt = g.time - f.time;
+      const dist = Math.hypot(tx - f.x, tz - f.z) / scale;
+      if (weight > 0.04) {
+        f.settle = null;
+        if (support && dist < 0.57) {
+          f.contact = true;
+          f.height = 0;
+          f.start = null;
+        } else {
+          if (!f.start) f.start = { x: f.x, z: f.z, yaw: f.yaw };
+          const travel = (0.23 + 0.1 * speed2) * weight;
+          const outside = side2 * ctx.dirX > 0;
+          const endX = tx + (outside ? travel : travel * 0.46) * ctx.dirX * sx;
+          const endZ = tz + travel * ctx.dirZ * sz;
+          const u = support ? 0.36 : sstep(0, 1, swing);
+          f.x = lerp(f.start.x, endX, u);
+          f.z = lerp(f.start.z, endZ, u);
+          f.yaw = lerp(f.start.yaw, toeYaw, u);
+          f.height = (0.075 + 0.09 * speed2) * Math.sin(Math.PI * swing) * weight;
+          f.contact = false;
+        }
+      } else {
+        f.start = null;
+        if (!f.settle && (dist > 0.065 || Math.abs(f.yaw - toeYaw) > 0.26 || f.height > 0)) {
+          f.settle = { x: f.x, z: f.z, yaw: f.yaw, height: f.height, t: 0, tx, tz, toeYaw };
+        }
+        const k = f.settle;
+        if (k) {
+          k.t = Math.min(1, k.t + dt / 0.115);
+          const u = sstep(0, 1, k.t);
+          f.x = lerp(k.x, k.tx, u);
+          f.z = lerp(k.z, k.tz, u);
+          f.yaw = lerp(k.yaw, k.toeYaw, u);
+          f.height = k.height * (1 - u) + 0.055 * Math.sin(k.t * Math.PI);
+          if (k.t === 1) {
+            f.settle = null;
+            f.height = 0;
+          }
+        }
+        f.contact = !f.settle;
+      }
+      f.time = g.time;
+    }
+    const angle = free ? toeYaw : f.yaw;
+    const roll = Math.max(0, pitch);
+    const lever = toe * Math.cos(roll) - 0.085 * Math.sin(roll);
+    if (!free) {
+      foot.x = (f.x - g.x) / sx - Math.sin(angle) * lever;
+      foot.z = (f.z - g.y) / sz - Math.cos(angle) * lever;
+      foot.y += f.height;
+      if (foot.x * side2 < 0.078 && weight > 0 && Math.abs(ctx.dirX) > 0.52) {
+        foot.x = 0.078 * side2;
+        f.x = g.x + (foot.x + Math.sin(angle) * lever) * sx;
+        f.contact = false;
+        f.start = null;
+      }
+    }
+    const sin = Math.sin(pitch), cos = Math.cos(pitch);
+    foot.y += 0.06 * cos + 0.045 * sin + Math.hypot(0.025 * cos, 0.16 * sin) - 0.078;
+    return { angle, pitch };
+  }
+  function makeRacket3(frameColor) {
+    var g = new THREE.Group();
+    var handle = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.028, 0.46, 8), mat3(frameColor, 0.7));
+    handle.position.y = 0.23;
+    g.add(handle);
+    var head = new THREE.Mesh(new THREE.TorusGeometry(0.155, 0.018, 10, 36), mat3(frameColor, 0.35, 0.35));
+    head.position.y = 0.6;
+    head.scale.y = 1.28;
+    head.castShadow = true;
+    g.add(head);
+    var stringTex = canvasTex(96, 128, function(c, w, h) {
+      c.clearRect(0, 0, w, h);
+      c.strokeStyle = "rgba(255,255,255,0.85)";
+      c.lineWidth = 1.6;
+      for (var x = 6; x < w; x += 11) {
+        c.beginPath();
+        c.moveTo(x, 0);
+        c.lineTo(x, h);
+        c.stroke();
+      }
+      for (var y = 6; y < h; y += 11) {
+        c.beginPath();
+        c.moveTo(0, y);
+        c.lineTo(w, y);
+        c.stroke();
+      }
+    });
+    var strings = new THREE.Mesh(
+      new THREE.CircleGeometry(0.15, 28),
+      new THREE.MeshBasicMaterial({
+        map: stringTex,
+        transparent: true,
+        side: THREE.DoubleSide,
+        alphaTest: 0.05,
+        depthWrite: false
+      })
+    );
+    strings.position.y = 0.6;
+    strings.scale.y = 1.28;
+    g.add(strings);
+    return g;
+  }
+  function makeStar3(team, trim, band) {
+    const T = THREE, root2 = new T.Group(), bodyG = new T.Group(), armG = new T.Group(), skin = 15838848, navy = 1582402, white = 16186111;
+    root2.add(bodyG);
+    bodyG.add(armG);
+    function mesh(geo, col, parent = bodyG) {
+      const m = new T.Mesh(geo, mat3(col));
+      parent.add(m);
+      return m;
+    }
+    function oval(col, w, h, d, parent, x = 0, y = 0, z = 0) {
+      const m = mesh(new T.IcosahedronGeometry(1, 1), col, parent);
+      m.scale.set(w, h, d);
+      m.position.set(x, y, z);
+      return m;
+    }
+    const tube = (col, r, t, parent) => mesh(new T.CylinderGeometry(t, r, 1, 8), col, parent);
+    const torso = tube(team, 0.17, 0.234);
+    torso.scale.z = 0.63;
+    const shorts = oval(navy, 0.209, 0.148, 0.139);
+    const neck = tube(skin, 0.076, 0.065), head = new T.Group();
+    bodyG.add(head);
+    oval(skin, 0.135, 0.165, 0.137, head);
+    oval(1449267, 0.15, 0.124, 0.156, head, 0, 0.086, -0.018);
+    oval(2568786, 0.12, 0.072, 0.107, head, -0.042, 0.142, 0.021).rotation.z = 0.3;
+    oval(band, 0.152, 0.039, 0.156, head, 0, 0.053, 0);
+    const limbs = [];
+    for (const side2 of [-1, 1]) {
+      oval(navy, 0.014, 0.023, 0.012, head, side2 * 0.052, 2e-3, 0.125);
+      const g = side2 < 0 ? armG : bodyG;
+      limbs.push({
+        side: side2,
+        thigh: tube(skin, 0.09, 0.071),
+        hem: tube(navy, 0.117, 0.105),
+        shin: tube(skin, 0.072, 0.047),
+        sock: tube(white, 0.064, 0.05),
+        shoe: oval(white, 0.081, 0.069, 0.155),
+        sole: oval(trim, 0.085, 0.031, 0.16),
+        upper: tube(skin, 0.065, 0.053, g),
+        sleeve: tube(team, 0.093, 0.079, g),
+        fore: tube(skin, 0.055, 0.036, g),
+        hand: oval(skin, 0.049, 0.061, 0.05, g),
+        wrist: tube(trim, 0.047, 0.048, g)
+      });
+    }
+    const racket = makeRacket3(trim);
+    armG.add(racket);
+    const blob = new T.Mesh(
+      new T.CircleGeometry(0.38, 18),
+      new T.MeshBasicMaterial({ color: 463398, transparent: true, opacity: 0.34, depthWrite: false })
+    );
+    blob.rotation.x = -Math.PI / 2;
+    blob.position.y = 0.018;
+    root2.add(blob);
+    return attachStudio({ root: root2, bodyG, armG, limbs, torso, shorts, head, neck, racket, blob }, team, trim, band);
+  }
+  function animateStar3(m, a, me, dt) {
+    const V2 = (x, y, z) => new THREE.Vector3(x, y, z), up2 = V2(0, 1, 0), sign = me ? -1 : 1, scale = (a.height || 1.78) / 1.78;
+    function link2(o, p, q) {
+      const axis = q.clone().sub(p);
+      o.position.lerpVectors(p, q, 0.5);
+      o.scale.y = axis.length() + 0.024;
+      o.quaternion.setFromUnitVectors(up2, axis.normalize());
+    }
+    function joint(p, q, pole, len) {
+      const axis = q.clone().sub(p), half = axis.length() * 0.5;
+      axis.normalize();
+      pole.addScaledVector(axis, -pole.dot(axis)).normalize();
+      return p.clone().lerp(q, 0.5).addScaledVector(pole, Math.sqrt(Math.max(4e-4, len * len - half * half)));
+    }
+    const studio = motion38.enabled;
+    m.useStudio(studio);
+    m.root.position.set(a.x, 0, a.y);
+    m.root.rotation.y = me ? Math.PI : 0;
+    const jump = jumpHeightOf(a), air = sstep(0, 0.23, jump), speed2 = Math.hypot(a.vx, a.vy), run = sstep(0.15, 4, speed2) * (1 - air);
+    const mirror = a.left372 ? -1 : 1;
+    const facing = V2(mirror * sign * a.vx, 0, sign * a.vy).normalize(), phase = gameState.timeNow * 15;
+    const receiving = gameState.shot && gameState.shot.hitter === "cpu" === me;
+    const left = gameState.shot?.pred?.t - gameState.shot?.t * gameState.shot?.dur;
+    const classicSplit = !receiving && gameState.state === "rally" && left > 0 && left < 0.16 ? Math.sin(Math.PI * left / 0.16) * (1 - run) : 0;
+    const shot = gameState.shot;
+    const elapsed = shot ? shot.t * shot.dur : 0;
+    const rally = gameState.state === "rally";
+    const before = rally && !receiving && elapsed > 0.16 && left > 0 && left < 0.135 ? Math.sin(Math.PI * (0.135 - left) / 0.19) * (1 - run) * (1 - air) : 0;
+    if (studio && (m.splitShot !== shot || !rally)) {
+      m.landFrom = rally && receiving && gameState.timeNow - m.splitAt < 0.09 ? m.splitLift : 0;
+      m.splitShot = shot;
+    }
+    const split = studio ? receiving ? (m.landFrom || 0) * (1 - sstep(0, 0.065, elapsed)) : before : classicSplit;
+    if (studio) {
+      m.splitLift = split;
+      m.splitAt = gameState.timeNow;
+    }
+    const land = studio ? receiving && rally ? sstep(0.015, 0.075, elapsed) * (1 - sstep(0.08, 0.185, elapsed)) * (1 - run) : 0 : receiving ? 1 - sstep(0, 0.095, gameState.shot.t * gameState.shot.dur) : 0;
+    const age = gameState.timeNow - (a.strikeTime30 ?? -1), pose = a.step372;
+    const dive = !!pose?.diving, hold = dive ? 0.23 : pose?.pose > 0.22 ? 0.105 : 0.042, release = dive ? 0.63 : pose?.pose > 0.22 ? 0.415 : 0.32;
+    const brace = a.brace374, poseEnd = brace ? brace.release + 0.045 : release;
+    const follow = brace && age >= 0 && age < poseEnd ? 1 - sstep(brace.hold, poseEnd, age) : a.impact37 && age >= 0 && age < release && !brace && (a.swing > 0 || a.plant373 > 0 || gameState.state === "rally" && pose?.pose > 0.22) ? 1 - sstep(hold, release, age) : 0;
+    const reading = receiving && !follow && gameState.state === "rally" && (me || a.react <= 0);
+    const prep = reading ? prepPose33(a, me) : null;
+    const rear = reading && shot.pred && !["smash", "netKill", "drive"].includes(shot.type) ? sstep(2.65, 4.4, Math.abs(shot.pred.y)) * sstep(1.56, 2.22, shot.pred.z) * sstep(0.02, 0.19, elapsed) * sstep(0.95, 1.85, ball.z) : 0;
+    const retreat = reading ? sstep(0.35, 3.1, -sign * a.vy) : 0;
+    const ready = studio ? Math.max(rear, retreat * 0.85 * sstep(1.25, 1.95, ball.z)) : Math.max(rear, retreat * 0.72 * sstep(1.4, 2.2, ball.z));
+    const timeToTurn = shot?.pred?.t ?? 0;
+    const coil = ready * lerp(0.49, 1, sstep(0.52, 1.36, timeToTurn));
+    const defend = !receiving && shot?.pred && gameState.state === "rally" ? sstep(0.1, 0.32, elapsed) * (1 - follow) * (1 - air) * (1 - run * 0.85) : 0;
+    const threat = defend * sstep(1.44, 2.15, shot?.pred?.z || 0);
+    const stagger = defend - threat;
+    const lane = mirror * sign * (shot?.pred?.x || 0);
+    const roundHead = sstep(0.48, 1.35, lane) * sstep(1.74, 2.18, shot?.pred?.z || 0);
+    const leadSign = lerp(-Math.tanh(lane * 4), 1, roundHead);
+    const queued = me && reading && gameState.pendingHit?.forShot === shot && gameState.pendingHit.until >= gameState.timeNow;
+    const releaseIntent = queued && prep && ball.z > 1.8 ? sstep(0.12, 0.015, left) * sstep(1.46, 0.68, Math.hypot(ball.x - a.x, ball.y - a.y)) : 0;
+    const span372 = receiving ? Math.hypot(ball.x - a.x, ball.y - a.y) : 0;
+    const anticipate = reading && ball.y * sign < 0 && left < 0.24 && span372 < 2.75 && ball.z < 2.36 ? sstep(2.75, 1.73, span372) * sstep(0.24, -0.01, left) * 0.87 : 0;
+    const fastHead = sstep(-0.17, 0.38, mirror * sign * ((shot?.pred?.x ?? a.x) - a.x));
+    const full = sstep(0.65, 1.36, timeToTurn);
+    const autoAngle = lerp(1.53 - 0.75 * fastHead, 1.63, full);
+    const sideAngle = motion38.pose === "side" ? 0.64 : motion38.pose === "low" ? 1.63 : autoAngle;
+    const hipAngle = motion38.pose === "auto" ? sideAngle * lerp(0.55, 0.79, full) : 0.79 * sideAngle;
+    const backPrep = studio && prep?.hand === "反手" ? sstep(0.24, 0.06, left) : 0;
+    const releaseWeight = studio ? releaseIntent : 0;
+    const raised = ready ? sstep(0.68, 0.33, left) * sstep(0.085, 0.36, elapsed) : 0;
+    const stored = studio && ready > 0 ? ready38(
+      motion38.pose,
+      timeToTurn,
+      ready,
+      -sideAngle * (1 - 0.76 * releaseWeight),
+      raised
+    ) : null;
+    const lowGuard = studio && receiving && rally && ["smash", "netKill", "drive"].includes(shot.type) ? (1 - sstep(0.06, 0.21, elapsed)) * (1 - air) : 0;
+    const guardWeight = studio ? Math.max(threat, lowGuard) * (1 - ready) * (1 - follow) : 0;
+    const mix = follow || Math.max(anticipate * (studio ? 1 - ready : 1), (prep?.mix || 0) * (1 - ready));
+    const target2 = follow ? a.impact37 : anticipate ? ball : prep ? gameState.shot.pred : null;
+    const origin = follow && brace ? a.impact37.pivot : a;
+    const at = target2 ? V2(mirror * sign * (target2.x - origin.x), target2.z - jump, sign * (target2.y - origin.y)).multiplyScalar(
+      1 / scale
+    ) : V2(-0.46, 1.46, 0.7);
+    const receive = gameState.state === "serveWait" && (me ? gameState.server === "cpu" : gameState.server === "you");
+    const diveMix = dive ? follow : 0;
+    const low = mix * (1 - sstep(0.35, 1.44, at.y)), high = mix * sstep(1.5, 2.24, at.y), turn = (follow && a.stroke30 === "反手" ? 1 : 0) * follow;
+    const span = Math.hypot(at.x, at.z), ux = at.x / (span || 1), uz = at.z / (span || 1);
+    const extend = (1 - air) * mix * sstep(0.43, 1.44, span) * (1 - sstep(1.66, 2.36, at.y));
+    const step = Math.max(extend, low * sstep(0.26, 1.04, span) * (1 - air), follow * (pose?.pose || 0));
+    const lunge = clamp$1(step, 0, 1), side2 = ux;
+    const back = sstep(0.08, -0.93, at.z) * mix;
+    const overhead = high * (1 - lunge);
+    const reverse = follow && a.stroke30 === "反手" ? -1 : 1;
+    const wind = follow ? reverse * (overhead + 0.48 * turn * (1 - overhead)) * lerp(-0.24, 0.68, sstep(0, 0.11, age)) : -Math.max(1.32 * coil, overhead) * (1 - 0.78 * releaseIntent);
+    const guardYaw = Math.atan2(lane, 4.6) * defend + (studio ? 0.33 * stagger : 0);
+    const baseYaw = Math.atan2(ux, uz) * (0.72 * lunge + 0.19 * back) + 0.78 * wind + guardYaw;
+    const backStroke = follow && a.stroke30 === "反手";
+    const backBlend = backStroke ? follow * (1 - sstep(0.09, 0.28, age)) : backPrep;
+    const torsoTurn = stored ? lerp(baseYaw, stored.yaw, ready) : baseYaw + 0.32 * wind;
+    const unwind = stored ? 0.21 * sstep(0.21, 0.03, left) : 0;
+    const hipTurn = stored ? lerp(baseYaw, -hipAngle * (1 - unwind) * (1 - 0.91 * releaseWeight), ready) : baseYaw;
+    let yaw = studio ? lerp(hipTurn, 1.52, backBlend) : baseYaw;
+    let chestYaw = studio ? lerp(torsoTurn, 1.87, backBlend) : baseYaw + 0.32 * wind;
+    if (studio && rally && !follow) {
+      m.lastCoil = { yaw, chestYaw, time: gameState.timeNow, mirror };
+    } else if (studio && follow && m.lastCoil?.mirror === mirror && high > 0.35) {
+      const gap = a.strikeTime30 - m.lastCoil.time;
+      if (gap > 0 && gap < 0.09 && !backStroke) {
+        yaw = lerp(m.lastCoil.yaw, yaw, sstep(0, 0.174, age + gap));
+        chestYaw = lerp(m.lastCoil.chestYaw, chestYaw, sstep(0, 0.098, age + gap));
+      }
+    } else if (!rally) m.lastCoil = null;
+    const shoulderAxis = V2(Math.cos(chestYaw), 0, -Math.sin(chestYaw));
+    const forward = V2(ux, 0, uz), cross = V2(uz, 0, -ux);
+    const hipAxis = V2(Math.cos(yaw), 0, -Math.sin(yaw));
+    const stride = clamp$1(0.28 + 0.35 * span, 0.25, 0.98) * lunge;
+    const gait = studio ? gait38(
+      m,
+      a,
+      gameState.timeNow,
+      gameState.state,
+      run,
+      sign,
+      mirror,
+      scale,
+      a.jumpT >= 0,
+      lunge,
+      split
+    ) : null;
+    if (studio && follow) at.y -= (gait.lift + 0.048 * split) / scale;
+    if (studio) {
+      gait.dirX = facing.x;
+      gait.dirZ = facing.z;
+    }
+    const preload = studio && !receiving && gameState.state === "rally" && left > 0.13 && left < 0.25 ? Math.sin(Math.PI * (left - 0.13) / 0.12) * (1 - run) : 0;
+    const pushOff = studio && ready && Number.isFinite(left) ? ready * (1 - air) * sstep(0.68, 0.53, left) * (1 - sstep(0.51, 0.34, left)) : 0;
+    const sink = 0.064 * pushOff + 0.105 * (studio ? guardWeight : threat) + 0.09 * (a.crouch || 0) + 0.06 * land + 0.07 * (a.landSquashT > 0 ? 1 : 0) + (receive ? 0.085 : 0);
+    m.bodyG.position.y = jump + (studio ? 0.048 * split + gait.lift : 0.044 * split);
+    m.bodyG.scale.set(mirror * scale, scale, scale);
+    m.blob.material.opacity = 0.34 - 0.16 * air;
+    const h = 0.87 - (studio ? 0.037 * run + gait.dip + 0.056 * preload + 0.031 * guardWeight : 0) + 0.012 * Math.cos(gameState.timeNow * 3) - 0.22 * lunge - 0.19 * lunge * low - sink - 0.04 * run + 0.055 * high;
+    const pelvis = V2(0, lerp(h, 0.205, diveMix), 0).addScaledVector(forward, 0.37 * stride + 0.17 * diveMix);
+    const tilt = clamp$1(0.12 + 0.76 * lunge * low + 0.22 * lunge + 0.34 * diveMix, 0, 1.42);
+    const shoulder = pelvis.clone().add(
+      V2(
+        0.065 * facing.x * run,
+        0.49 * Math.cos(tilt),
+        0.07 * (1 - lunge) + 0.05 * facing.z * run - 0.09 * high
+      )
+    ).addScaledVector(studio && (!target2 || stored) ? V2(0, 0, 1) : forward, 0.49 * Math.sin(tilt));
+    if (studio) {
+      const arch = ready * (0.09 + 0.22 * air) * (1 - releaseWeight) + (backStroke ? 0 : air * high * 0.11 * (1 - sstep(0, 0.052, age)));
+      const fold = overhead * follow * sstep(0, 0.11, age) * (1 - sstep(0.12, 0.29, age));
+      shoulder.z += 0.115 * guardWeight + 0.15 * fold - arch - 0.06 * raised;
+      shoulder.x += 0.095 * fastHead * ready + 0.12 * high * ux;
+      shoulder.sub(pelvis).setLength(0.5).add(pelvis);
+      if (follow && high > 0) {
+        const reach = at.clone().sub(shoulder).addScaledVector(shoulderAxis, 0.182);
+        reach.z += 0.085 * high;
+        const extra = clamp$1(reach.length() - 1.26, 0, 0.21) * high * (1 - sstep(0.015, 0.155, age));
+        if (extra > 0) {
+          reach.setLength(extra);
+          shoulder.add(reach).sub(pelvis).clampLength(0.5, 0.54).add(pelvis);
+          const shift = reach.clone().multiplyScalar(0.48);
+          pelvis.add(shift);
+          shoulder.add(shift);
+        }
+      }
+    }
+    m.shorts.position.copy(pelvis);
+    m.shorts.rotation.y = yaw;
+    link2(m.torso, pelvis, shoulder);
+    m.torso.rotateY(chestYaw);
+    if (studio) {
+      m.stripe.position.lerpVectors(pelvis, shoulder, 0.805);
+      m.stripe.quaternion.copy(m.torso.quaternion);
+    }
+    const chin = shoulder.clone().add(V2(0, (studio ? 0.183 : 0.215) - 0.095 * lunge, 0.047)).addScaledVector(forward, 0.11 * lunge);
+    link2(m.neck, shoulder, chin);
+    m.head.position.copy(chin);
+    m.head.rotation.set(-0.33 * high + 0.22 * low, (studio ? yaw * 0.29 : yaw) + 0.38 * turn + 0.22 * side2 * mix, 0);
+    for (const l of m.limbs) {
+      const s = l.side, r = s < 0, step2 = s * Math.sin(studio ? Math.PI * gait.g.phase : phase) * run;
+      const hip = pelvis.clone().addScaledVector(hipAxis, 0.103 * s);
+      const foot = V2(
+        s * (0.245 + 0.14 * threat + 0.09 * split + 0.052 * land),
+        0.078 + (studio ? 0 : 0.145) * run * Math.max(0, s * Math.cos(phase)) + (r ? 0.04 : 0.2) * air,
+        -s * (0.078 + 0.19 * air)
+      ).addScaledVector(facing, studio ? 0 : 0.32 * step2);
+      const racketLead = !(Math.abs(ux) > 0.69 && ux > 0 && uz > -0.35);
+      const lead = r === racketLead;
+      const plant = forward.clone().multiplyScalar(lead ? clamp$1(0.42 + 0.34 * span, 0.63, 1.04) : -0.28).addScaledVector(cross, 0.108 * s);
+      foot.z -= s * leadSign * (0.2 * stagger + 0.08 * threat);
+      if (studio) {
+        foot.z += s * (leadSign * 0.2 - 0.29) * stagger;
+        foot.x += s * (0.035 * threat - 0.048 * coil);
+        foot.z += s * 0.082 * coil;
+        foot.z *= 1 - 0.66 * gait.weight;
+      }
+      if (receive) foot.z += s * (studio ? -0.18 : 0.18);
+      foot.z -= s * wind * 0.19 * (1 - air);
+      if (studio) {
+        const turnWeight = Math.max(ready, air, backBlend, overhead);
+        const width = 0.295 + 0.084 * air;
+        const stance = hipAxis.clone().multiplyScalar(s * width);
+        const depth = -0.055 + air * lerp(0.1, -0.17, follow ? sstep(0, 0.125, age) : 0);
+        stance.addScaledVector(V2(Math.sin(yaw), 0, Math.cos(yaw)), s * depth);
+        stance.y = 0.078 + air * (0.155 + 0.075 * s * (1 - 2 * follow));
+        foot.lerp(stance, turnWeight);
+        foot.x += 0.1 * s * Math.max(0, guardWeight - threat);
+      }
+      if (diveMix)
+        plant.lerp(
+          forward.clone().multiplyScalar(lead ? -0.04 : -0.24).addScaledVector(cross, 0.2 * s),
+          diveMix
+        );
+      plant.y = 0.08;
+      if (follow && !brace && a.impact37.pivot) {
+        const anchor = a.impact37.pivot;
+        const delta = V2(
+          (anchor.x - a.x) * sign * mirror / scale,
+          0,
+          (anchor.y - a.y) * sign / scale
+        ).clampLength(0, 0.24);
+        plant.addScaledVector(delta, 1 - sstep(0.05, 0.19, age));
+      }
+      foot.lerp(plant, lunge);
+      if (follow && brace) {
+        const b = brace, off = sstep(b.hold + (lead ? 0.032 : 0), poseEnd - (lead ? 0 : 0.03), age);
+        if (m.anchor374 !== a.impact37) {
+          m.anchor374 = a.impact37;
+          m.plants374 = [];
+        }
+        if (!m.plants374[+r])
+          m.plants374[+r] = V2(a.x + foot.x * sign * mirror * scale, 0.078, a.y + foot.z * sign * scale);
+        const q = m.plants374[+r];
+        foot.lerp(V2((q.x - a.x) * sign * mirror / scale, q.y, (q.z - a.y) * sign / scale), 1 - off);
+        foot.y += Math.sin(off * Math.PI) * (lead ? 0.103 : 0.071);
+      }
+      const shoeYaw = yaw + (lead ? 0 : 0.56 * lunge);
+      const ankle = studio ? placeFoot38(gait, foot, s, shoeYaw, run, threat, lead, lunge, air) : null;
+      if (!studio) l.shoe.rotation.y = l.sole.rotation.y = shoeYaw;
+      if (studio && !gait.free) {
+        const f = gait.g.feet[r ? 0 : 1];
+        const dx = foot.x - hip.x, dz = foot.z - hip.z;
+        const span2 = Math.hypot(dx, dz);
+        const limit = Math.sqrt(Math.max(0.04, 0.858 ** 2 - (hip.y - foot.y) ** 2));
+        if (span2 > limit) {
+          f.contact = false;
+          foot.x = hip.x + dx * limit / span2;
+          foot.z = hip.z + dz * limit / span2;
+        }
+      }
+      const kneePole = V2(0.26 * s, 0, 1).applyAxisAngle(up2, studio ? ankle.angle * 0.76 : 0).lerp(forward, lunge * 0.93);
+      if (studio && !diveMix) {
+        const sideGap = foot.clone().sub(pelvis).dot(hipAxis) * s;
+        const pad = (0.12 + 0.055 * air) * (1 - lunge);
+        if (sideGap < pad && !brace) {
+          foot.addScaledVector(hipAxis, s * (pad - sideGap));
+          gait.g.feet[r ? 0 : 1].contact = false;
+        }
+        const heading = V2(Math.sin(yaw), 0, Math.cos(yaw)).addScaledVector(hipAxis, 0.36 * s);
+        kneePole.lerp(heading, (1 - lunge) * 0.9);
+      }
+      const knee = joint(hip, foot, kneePole, 0.43);
+      if (studio && !diveMix) {
+        const distance = s * knee.clone().sub(pelvis).dot(hipAxis);
+        const gap = 0.09 * (1 - lunge);
+        if (distance < gap) knee.addScaledVector(hipAxis, s * (gap - distance));
+      }
+      link2(l.thigh, studio ? hip.clone().lerp(knee, 0.43) : hip, knee);
+      link2(l.hem, studio ? hip.clone().add(V2(0, 0.045, 0)) : hip, hip.clone().lerp(knee, 0.52));
+      link2(l.shin, knee, foot);
+      link2(l.sock, knee.clone().lerp(foot, 0.61), foot);
+      if (studio) {
+        l.knee.position.copy(knee);
+        dressFoot(l, foot, ankle.angle, ankle.pitch);
+      } else {
+        l.shoe.position.copy(foot);
+        l.shoe.position.z += 0.041;
+        l.sole.position.copy(l.shoe.position);
+        l.sole.position.y -= 0.043;
+      }
+      const sh = shoulder.clone().addScaledVector(shoulderAxis, 0.182 * s).add(V2(0, -0.02, 0.085 * s * high)).addScaledVector(forward, -s * 0.13 * lunge);
+      const arm = !r && stored?.arm(s);
+      const hand = sh.clone().add(V2(s * 0.235, -0.29 + 0.12 * high, 0.34 - 0.16 * step2));
+      const pole = V2(s * 0.64, -1 + 1.18 * Math.max(overhead, ready), -0.6);
+      let foreRoll = 0;
+      if (r) {
+        const swing = follow * sstep(0.018, 0.132, age) * (1 - 0.78 * lunge);
+        const whip = follow * sstep(0, 0.059, age) * (1 - 0.72 * lunge);
+        const load = follow ? 0 : Math.max(ready, overhead);
+        const backhand2 = reverse < 0;
+        const guard = me ? 0 : (receiving ? shot?.view35?.cover : shot?.coverSide) || 0;
+        if (receive) hand.add(V2(0.09, 0.24, 0.08));
+        if (!follow) {
+          hand.add(V2(0.13, 0.21, 0.09).multiplyScalar(defend));
+          if (guard && !reading) hand.lerp(sh.clone().add(V2(0.18 + guard * mirror * 0.28, -0.31, 0.3)), 0.9);
+          if (!studio) hand.lerp(sh.clone().add(V2(-0.29, 0.34, -0.13)), load);
+        }
+        const dir = at.clone().sub(sh), dist = dir.length();
+        dir.normalize();
+        const length = clamp$1(dist - 0.59, 0.26, studio ? 0.67 : 0.68);
+        const cos = clamp$1((dist * dist + 0.36 - length * length) / (1.2 * Math.max(1e-3, dist)), -1, 1);
+        const bend = V2(0.27, 1, 0.07);
+        bend.addScaledVector(dir, -bend.dot(dir)).normalize();
+        const axis = dir.clone().multiplyScalar(cos).addScaledVector(bend, Math.sqrt(Math.max(0, 1 - cos * cos))).normalize();
+        const elbowGuide = studio && follow && at.y > 1.56 ? chain383(sh, at, axis, backStroke, age) : null;
+        const hit = at.clone().addScaledVector(axis, -0.6);
+        const strike = follow || Math.max(releaseIntent * 0.74, mix * (1 - load) * (1 - sstep(1.38, 2.05, at.y)));
+        const recovery = follow ? sstep(0.12, 0.27, age) : 0;
+        if (studio) {
+          foreRoll = stroke383({
+            hand,
+            sh,
+            pole,
+            racket: m.racket,
+            stored,
+            ready,
+            guard: guardWeight,
+            release: releaseWeight,
+            back: backStroke ? 1 : backPrep,
+            follow,
+            age,
+            high: sstep(1.54, 2.07, at.y),
+            strike,
+            axis,
+            hit,
+            type: a.swingKind,
+            lunge,
+            lane: shot && !receiving ? mirror * sign * ((shot.toX ?? at.x) - (shot.fromX ?? at.x)) : 0,
+            depth: Math.abs((shot?.toY ?? 0) - (shot?.fromY ?? 0))
+          });
+          if (elbowGuide) pole.lerp(elbowGuide, 1 - sstep(6e-3, 0.085, age));
+        } else {
+          const rest = recovery ? hand.clone() : null;
+          hand.lerp(hit, strike).lerp(sh.clone().add(V2(0.43 * reverse, -0.21, 0.29)), swing);
+          if (rest) hand.lerp(rest, recovery);
+          hand.sub(sh).clampLength(0.12, 0.685).add(sh);
+          const rod = V2(-0.18, 0.79, 0.54).lerp(V2(0.17, 0.84, -0.53), load).lerp(axis, follow || strike * strike).lerp(V2(-0.68 * reverse, -0.28, 0.68), whip).lerp(V2(0.59 * reverse, -0.73, 0.37), swing).lerp(V2(-0.18, 0.79, 0.54), recovery).normalize();
+          m.racket.position.copy(hand);
+          m.racket.quaternion.setFromUnitVectors(up2, rod);
+          const roll = (backhand2 ? -1 : 1) * (1.3 * whip - 0.54 * swing);
+          m.racket.rotateY(roll * (1 - recovery) - 0.84 * load * (1 - releaseIntent));
+        }
+      } else {
+        hand.add((studio ? V2(-0.025, 0.56, 0.17) : V2(0.02, 0.52, 0.09)).multiplyScalar(ready));
+        hand.add(V2(0.17 * mix, 0.38 * high, -0.41 * mix)).addScaledVector(forward, -0.19 * lunge);
+        if (stored) {
+          hand.lerp(sh.clone().add(arm.offset), stored.weight);
+          pole.lerp(arm.pole, stored.weight);
+          hand.lerp(sh.clone().add(V2(0.09, 0.33, 0.35)), raised * ready);
+        }
+        if (studio) {
+          hand.lerp(sh.clone().add(V2(0.04, -0.27, 0.21)), follow * high);
+          hand.lerp(sh.clone().add(V2(0.26, -0.23, 0.22)), guardWeight);
+        }
+        if (diveMix) hand.lerp(sh.clone().addScaledVector(cross, 0.24).setY(0.072), diveMix);
+      }
+      const elbow = joint(sh, hand, pole, 0.335);
+      if (studio) {
+        l.elbow.position.copy(elbow);
+        l.joint.position.copy(sh);
+      }
+      link2(l.upper, sh, elbow);
+      link2(l.sleeve, sh, sh.clone().lerp(elbow, 0.53));
+      const wrist = studio && r ? wrist383(l, m.racket, elbow, hand, follow ? sstep(0, 0.042, age) : 1, guardWeight) : hand;
+      link2(l.fore, elbow, wrist);
+      link2(l.wrist, elbow.clone().lerp(wrist, 0.72), elbow.clone().lerp(wrist, 0.94));
+      if (r) {
+        const twist = reverse * follow * sstep(0, 0.059, age) * (1 - 0.72 * lunge);
+        l.fore.rotateY(studio ? foreRoll * 0.75 : 0.88 * twist);
+        l.wrist.rotateY(studio ? foreRoll : 1.3 * twist);
+      }
+      l.hand.position.copy(hand);
+    }
+  }
   function frame$1(camera, left, right, bottom, top, padding) {
     const zoom = Math.min(1.84 / (right - left), (2 - padding.top - padding.bottom) / (top - bottom));
     camera.zoom = zoom;
@@ -12311,9 +13324,16 @@ body:has(#battleMenu.viewing)
     for (const root2 of roots) root2.traverse((n) => nodes.push(n));
     return nodes;
   }
-  function recordPose(poses2, t, strike) {
+  function recordContact(poses2, t, actor, me) {
+    const model = me ? view3.starYou : view3.starCpu;
+    if (!model?.studio) return;
+    animateStar3(model, actor, me);
+    if (poses2.length && Math.abs(poses2.at(-1).t - t) < 1e-5) poses2.pop();
+    recordPose(poses2, t, true, true);
+  }
+  function recordPose(poses2, t, strike, force = false) {
     const interval = strike ? 1 / 60 : 1 / 30;
-    if (!view3.starYou || poses2.length && t - poses2.at(-1).t < interval - 1e-3) return;
+    if (!view3.starYou || !force && poses2.length && t - poses2.at(-1).t < interval - 1e-3) return;
     actors ?? (actors = collect([view3.starYou.root, view3.starCpu.root]));
     const values = new Float32Array(actors.length * 10);
     actors.forEach((node, i) => {
@@ -12321,7 +13341,7 @@ body:has(#battleMenu.viewing)
       node.quaternion.toArray(values, i * 10 + 3);
       node.scale.toArray(values, i * 10 + 7);
     });
-    poses2.push({ t, values });
+    poses2.push({ t, values, studio: view3.starYou.studio });
   }
   function makeReplay() {
     const scene = view3.scene3.clone();
@@ -12466,12 +13486,13 @@ body:has(#battleMenu.viewing)
     scene.background.copy(view3.scene3.background);
     scene.fog.color.copy(scene.background);
     r.crowd.visible = r.stands.visible = view3.theme !== "C" && (angle === "rear" || angle === "follow");
-    const strokes = poses2.length ? clip.list.filter((s) => s.hitter && Math.abs(s.start - t) < 0.09) : [];
+    const studio = (poses2.find((p) => p.t >= t) ?? poses2.at(-1))?.studio;
+    const strokes = poses2.length && !studio ? clip.list.filter((s) => s.hitter && Math.abs(s.start - t) < 0.09) : [];
     for (const shot2 of strokes) {
       shot2.gripOffset ?? (shot2.gripOffset = fitGrip(r, clip, shot2, r.arms[shot2.hitter === "you" ? 0 : 1]));
     }
     poseAt(r, poses2, t);
-    r.arms.forEach(sizeRacket);
+    if (!studio) r.arms.forEach(sizeRacket);
     for (const shot2 of strokes) {
       const w = 0.5 + 0.5 * Math.cos(Math.PI * (t - shot2.start) / 0.09);
       adjustGrip(r.arms[shot2.hitter === "you" ? 0 : 1], shot2.gripOffset, w);
@@ -12527,6 +13548,7 @@ body:has(#battleMenu.viewing)
         frames: []
       };
       live.push(part);
+      if (!feed && c) recordContact(poses2, elapsed, a, s.hitter === "you");
       sample(s, trajectoryPoint(s, 0), 0);
     }
     function sample(s, p, t) {
@@ -15776,658 +16798,6 @@ body:has(#battleMenu.viewing)
         return;
       }
     });
-  }
-  const poses = {
-    "low": {
-      "hip": 109.7,
-      "yaw": -16,
-      "lean": -0.726631,
-      "side": 8.192144,
-      "Lhx": -0.367296,
-      "Lhy": 0.312258,
-      "Lhz": -0.083899,
-      "Le": -22.631077,
-      "Rhx": 0.377859,
-      "Rhy": -0.246016,
-      "Rhz": 0.052523,
-      "Re": -20.749556,
-      "az": -33.698251,
-      "el": 27.442562,
-      "face": -42.9,
-      "grip": -78
-    },
-    "side": {
-      "hip": 27,
-      "yaw": 0,
-      "lean": 9,
-      "side": 0,
-      "Lhx": -0.27,
-      "Lhy": -0.18,
-      "Lhz": 0.32,
-      "Le": 0,
-      "Rhx": 0.135,
-      "Rhy": -0.18,
-      "Rhz": 0.43,
-      "Re": 0,
-      "az": -13,
-      "el": 57,
-      "face": 6,
-      "grip": -78
-    }
-  };
-  const rad = Math.PI / 180;
-  function ready38(mode, seconds, weight) {
-    const mix = mode === "low" ? 1 : mode === "side" ? 0 : sstep(0.85, 1.4, seconds);
-    const channel = (k) => lerp(poses.side[k], poses.low[k], mix);
-    const yaw = -(channel("hip") + channel("yaw")) * rad;
-    const spine = new THREE.Quaternion().setFromEuler(
-      new THREE.Euler(channel("lean") * rad, yaw, channel("side") * rad, "YXZ")
-    );
-    const az = channel("az") * rad, el2 = channel("el") * rad;
-    const rod = new THREE.Vector3(0, Math.sin(el2), Math.cos(el2)).applyAxisAngle(new THREE.Vector3(0, 1, 0), -az).applyQuaternion(spine);
-    return {
-      weight,
-      rod,
-      yaw,
-      hip: -channel("hip") * rad,
-      roll: (channel("face") + channel("grip")) * rad,
-      arm(s) {
-        const id = s < 0 ? "R" : "L";
-        const offset = new THREE.Vector3(-channel(id + "hx"), channel(id + "hy"), channel(id + "hz")).applyQuaternion(spine);
-        const pole = new THREE.Vector3(0.72 * s, -1, -0.84).applyQuaternion(spine).applyAxisAngle(offset.clone().normalize(), channel(id + "e") * rad);
-        return { offset, pole };
-      }
-    };
-  }
-  const motion38 = { enabled: true, pose: "auto" };
-  const key = "star.motion38";
-  function initMotion38() {
-    const button = document.getElementById("motion38");
-    try {
-      motion38.enabled = localStorage.getItem(key) !== "classic";
-    } catch {
-    }
-    const pose = document.getElementById("pose38");
-    const choices = { auto: "自动", low: "林丹式低架拍", side: "剪刀步侧身" };
-    try {
-      const saved = localStorage.getItem(key + ".pose");
-      if (Object.hasOwn(choices, saved)) motion38.pose = saved;
-    } catch {
-    }
-    pose.onclick = () => {
-      const modes = Object.keys(choices);
-      motion38.pose = modes[(modes.indexOf(motion38.pose) + 1) % modes.length];
-      try {
-        localStorage.setItem(key + ".pose", motion38.pose);
-      } catch {
-      }
-      sync();
-    };
-    function sync() {
-      pose.disabled = !motion38.enabled;
-      pose.textContent = "架拍 · " + choices[motion38.pose];
-      button.textContent = motion38.enabled ? "人偶 · Studio 38.2" : "人偶 · 经典";
-      button.setAttribute("aria-pressed", String(motion38.enabled));
-    }
-    button.onclick = () => {
-      motion38.enabled = !motion38.enabled;
-      try {
-        localStorage.setItem(key, motion38.enabled ? "studio" : "classic");
-      } catch {
-      }
-      sync();
-    };
-    sync();
-  }
-  function attachStudio(m, team, accent, band) {
-    const T = THREE, skin = 15838848, navy = 1582402;
-    const sphere = new T.SphereGeometry(1, 12, 9);
-    const changes = [];
-    function shape(node, x, y, z, extra = false) {
-      const old = extra ? new T.Vector3() : node.scale.clone();
-      changes.push([node, old, new T.Vector3(x, y, z)]);
-      return node;
-    }
-    function oval(parent, color, x, y, z) {
-      const obj = new T.Mesh(sphere, mat3(color));
-      parent.add(obj);
-      return shape(obj, x, y, z, true);
-    }
-    const classic = new T.Group();
-    classic.add(...m.head.children.slice());
-    m.head.add(classic);
-    shape(classic, 0, 0, 0);
-    const studio = new T.Group();
-    m.head.add(studio);
-    shape(studio, 1, 1, 1, true);
-    oval(studio, skin, 0.108, 0.135, 0.112);
-    oval(studio, 1449267, 0.116, 0.096, 0.121).position.set(0, 0.064, -0.015);
-    oval(studio, band, 0.116, 0.027, 0.125).position.y = 0.043;
-    oval(studio, skin, 0.015, 0.022, 0.019).position.set(0, -0.026, 0.107);
-    for (const sign of [-1, 1]) {
-      oval(studio, navy, 0.012, 0.013, 9e-3).position.set(0.041 * sign, 3e-3, 0.105);
-      oval(studio, skin, 0.018, 0.034, 0.017).position.set(0.107 * sign, -8e-3, 0);
-    }
-    shape(m.shorts, 0.188, 0.132, 0.137);
-    shape(m.torso, 0.85, 1, 0.58);
-    shape(m.neck, 0.91, 1, 0.91);
-    m.stripe = new T.Mesh(new T.CylinderGeometry(0.198, 0.194, 1, 16), mat3(accent));
-    m.bodyG.add(m.stripe);
-    shape(m.stripe, 1, 0.025, 0.68, true);
-    for (const l of m.limbs) {
-      const arm = l.hand.parent;
-      l.knee = oval(m.bodyG, skin, 0.085, 0.092, 0.085);
-      l.joint = oval(arm, team, 0.084, 0.081, 0.083);
-      l.elbow = oval(arm, skin, 0.053, 0.055, 0.053);
-      l.panel = oval(m.bodyG, accent, 0.068, 0.026, 0.075);
-      shape(l.hand, 0.049, 0.063, 0.048);
-      shape(l.shoe, 0.067, 0.064, 0.154);
-      shape(l.sole, 0.071, 0.025, 0.16);
-      shape(l.thigh, 1.11, 1, 1.11);
-      shape(l.shin, 1.08, 1, 1.08);
-      shape(l.sleeve, 0.94, 1, 0.94);
-    }
-    m.useStudio = (enabled) => {
-      if (enabled === m.studio) return;
-      m.studio = enabled;
-      m.gait = null;
-      for (const [node, old, next] of changes) node.scale.copy(enabled ? next : old);
-      for (const l of m.limbs) {
-        l.shoe.rotation.set(0, 0, 0);
-        l.sole.rotation.set(0, 0, 0);
-      }
-    };
-    return m;
-  }
-  function dressFoot(l, ankle, angle, pitch) {
-    const shoe = l.shoe;
-    shoe.rotation.set(pitch, angle, 0, "YXZ");
-    for (const [part, y, z] of [[shoe, -0.019, 0.044], [l.sole, -0.06, 0.045], [l.panel, -0.031, 0.018]]) {
-      part.quaternion.copy(shoe.quaternion);
-      part.position.set(0, y, z).applyQuaternion(shoe.quaternion).add(ankle);
-    }
-  }
-  function gait38(m, a, time, state, run, sign, mirror, scale, airborne, lunge, split) {
-    let g = m.gait;
-    const reset = !g || time < g.time || time - g.time > 0.16 || state !== g.state || g.mirror !== mirror || Math.hypot(a.x - g.x, a.y - g.y) > 1.35;
-    if (reset) {
-      g = m.gait = { x: a.x, y: a.y, time, state, mirror, phase: 0, motion: 0, feet: [], facing: 1 };
-    }
-    const dt = time - g.time;
-    if (dt > 0) {
-      const dx = (a.x - g.x) * sign * mirror / scale, dz = (a.y - g.y) * sign / scale;
-      const travel = Math.hypot(dx, dz);
-      const running = travel > 0.15 * dt && !airborne && lunge < 0.3;
-      if (running) {
-        const turn = g.dx !== void 0 && g.dx * dx + g.dz * dz < -0.2 * travel;
-        g.dx = dx / travel;
-        g.dz = dz / travel;
-        if (g.motion < 0.06 || turn) {
-          for (const f of g.feet) f.start = null;
-          g.facing = Math.abs(dx) > Math.abs(dz) ? Math.sign(dx) : -Math.sign(dz);
-          g.phase = 0;
-        }
-        const stride = lerp(0.36, 1.04, sstep(0.25, 6.8, travel / dt));
-        const lateral = sstep(0.38, 0.9, Math.abs(g.dx));
-        const odd = Math.floor(g.phase) % 2;
-        const length = stride * lerp(odd ? 1 : 0.78, odd ? 0.59 : 0.88, lateral);
-        g.phase += travel / length;
-      }
-      g.motion = airborne ? 0 : clamp$1(g.motion + dt * (running ? 14 : -9), 0, 1);
-      g.x = a.x;
-      g.y = a.y;
-      g.time = time;
-    }
-    const u = g.phase % 1;
-    const weight = g.motion * (1 - lunge) * (airborne ? 0 : 1);
-    const load = Math.sin(Math.PI * clamp$1(u / 0.68, 0, 1));
-    const float = Math.sin(Math.PI * clamp$1((u - 0.68) / 0.32, 0, 1));
-    const lift = (0.021 + 0.019 * run) * weight * float;
-    return {
-      g,
-      weight,
-      lift,
-      dip: weight * (0.045 * load - 0.017 * float),
-      free: airborne || lunge > 0.3 || split > 0.01,
-      scale,
-      sign,
-      mirror
-    };
-  }
-  function placeFoot38(ctx, foot, side2, yaw, speed2, threat, lead, lunge, air) {
-    const { g, weight, sign, mirror, scale, free } = ctx;
-    const sx = sign * mirror * scale, sz = sign * scale;
-    const phase = (g.phase + (side2 === g.facing ? 1 : 0)) % 2;
-    const support = phase < 0.68;
-    const swing = clamp$1((phase - 0.68) / 1.32, 0, 1);
-    const push = sstep(0.28, 0.68, phase);
-    const toeYaw = yaw + side2 * (0.15 + 0.12 * threat) * (1 - lunge);
-    let pitch = lerp(0.19 - 0.09 * threat, support ? 0.095 + 0.39 * push : lerp(0.48, 0.095, sstep(0, 0.92, swing)), weight);
-    pitch = lerp(pitch, lead ? -0.065 : 0.47, lunge);
-    pitch = lerp(pitch, 0.34, air);
-    const id = side2 < 0 ? 0 : 1;
-    const toe = 0.166;
-    const x = Math.sin(toeYaw), z = Math.cos(toeYaw);
-    const tx = g.x + (foot.x + toe * x) * sx;
-    const tz = g.y + (foot.z + toe * z) * sz;
-    let f = g.feet[id];
-    if (!f || free || f.time > g.time) {
-      f = g.feet[id] = { x: tx, z: tz, time: g.time, yaw: toeYaw, contact: false, height: 0 };
-    }
-    if (f.time !== g.time && !free) {
-      const dt = g.time - f.time;
-      const dist = Math.hypot(tx - f.x, tz - f.z) / scale;
-      if (weight > 0.04) {
-        f.settle = null;
-        if (support && dist < 0.57) {
-          f.contact = true;
-          f.height = 0;
-          f.start = null;
-        } else {
-          if (!f.start) f.start = { x: f.x, z: f.z, yaw: f.yaw };
-          const travel = (0.23 + 0.1 * speed2) * weight;
-          const outside = side2 * ctx.dirX > 0;
-          const endX = tx + (outside ? travel : travel * 0.46) * ctx.dirX * sx;
-          const endZ = tz + travel * ctx.dirZ * sz;
-          const u = support ? 0.36 : sstep(0, 1, swing);
-          f.x = lerp(f.start.x, endX, u);
-          f.z = lerp(f.start.z, endZ, u);
-          f.yaw = lerp(f.start.yaw, toeYaw, u);
-          f.height = (0.075 + 0.09 * speed2) * Math.sin(Math.PI * swing) * weight;
-          f.contact = false;
-        }
-      } else {
-        f.start = null;
-        if (!f.settle && (dist > 0.065 || Math.abs(f.yaw - toeYaw) > 0.26 || f.height > 0)) {
-          f.settle = { x: f.x, z: f.z, yaw: f.yaw, height: f.height, t: 0, tx, tz, toeYaw };
-        }
-        const k = f.settle;
-        if (k) {
-          k.t = Math.min(1, k.t + dt / 0.115);
-          const u = sstep(0, 1, k.t);
-          f.x = lerp(k.x, k.tx, u);
-          f.z = lerp(k.z, k.tz, u);
-          f.yaw = lerp(k.yaw, k.toeYaw, u);
-          f.height = k.height * (1 - u) + 0.055 * Math.sin(k.t * Math.PI);
-          if (k.t === 1) {
-            f.settle = null;
-            f.height = 0;
-          }
-        }
-        f.contact = !f.settle;
-      }
-      f.time = g.time;
-    }
-    const angle = free ? toeYaw : f.yaw;
-    const roll = Math.max(0, pitch);
-    const lever = toe * Math.cos(roll) - 0.085 * Math.sin(roll);
-    if (!free) {
-      foot.x = (f.x - g.x) / sx - Math.sin(angle) * lever;
-      foot.z = (f.z - g.y) / sz - Math.cos(angle) * lever;
-      foot.y += f.height;
-      if (foot.x * side2 < 0.078 && weight > 0 && Math.abs(ctx.dirX) > 0.52) {
-        foot.x = 0.078 * side2;
-        f.x = g.x + (foot.x + Math.sin(angle) * lever) * sx;
-        f.contact = false;
-        f.start = null;
-      }
-    }
-    const sin = Math.sin(pitch), cos = Math.cos(pitch);
-    foot.y += 0.06 * cos + 0.045 * sin + Math.hypot(0.025 * cos, 0.16 * sin) - 0.078;
-    return { angle, pitch };
-  }
-  function makeRacket3(frameColor) {
-    var g = new THREE.Group();
-    var handle = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.028, 0.46, 8), mat3(frameColor, 0.7));
-    handle.position.y = 0.23;
-    g.add(handle);
-    var head = new THREE.Mesh(new THREE.TorusGeometry(0.155, 0.018, 10, 36), mat3(frameColor, 0.35, 0.35));
-    head.position.y = 0.6;
-    head.scale.y = 1.28;
-    head.castShadow = true;
-    g.add(head);
-    var stringTex = canvasTex(96, 128, function(c, w, h) {
-      c.clearRect(0, 0, w, h);
-      c.strokeStyle = "rgba(255,255,255,0.85)";
-      c.lineWidth = 1.6;
-      for (var x = 6; x < w; x += 11) {
-        c.beginPath();
-        c.moveTo(x, 0);
-        c.lineTo(x, h);
-        c.stroke();
-      }
-      for (var y = 6; y < h; y += 11) {
-        c.beginPath();
-        c.moveTo(0, y);
-        c.lineTo(w, y);
-        c.stroke();
-      }
-    });
-    var strings = new THREE.Mesh(
-      new THREE.CircleGeometry(0.15, 28),
-      new THREE.MeshBasicMaterial({
-        map: stringTex,
-        transparent: true,
-        side: THREE.DoubleSide,
-        alphaTest: 0.05,
-        depthWrite: false
-      })
-    );
-    strings.position.y = 0.6;
-    strings.scale.y = 1.28;
-    g.add(strings);
-    return g;
-  }
-  function makeStar3(team, trim, band) {
-    const T = THREE, root2 = new T.Group(), bodyG = new T.Group(), armG = new T.Group(), skin = 15838848, navy = 1582402, white = 16186111;
-    root2.add(bodyG);
-    bodyG.add(armG);
-    function mesh(geo, col, parent = bodyG) {
-      const m = new T.Mesh(geo, mat3(col));
-      parent.add(m);
-      return m;
-    }
-    function oval(col, w, h, d, parent, x = 0, y = 0, z = 0) {
-      const m = mesh(new T.IcosahedronGeometry(1, 1), col, parent);
-      m.scale.set(w, h, d);
-      m.position.set(x, y, z);
-      return m;
-    }
-    const tube = (col, r, t, parent) => mesh(new T.CylinderGeometry(t, r, 1, 8), col, parent);
-    const torso = tube(team, 0.17, 0.234);
-    torso.scale.z = 0.63;
-    const shorts = oval(navy, 0.209, 0.148, 0.139);
-    const neck = tube(skin, 0.076, 0.065), head = new T.Group();
-    bodyG.add(head);
-    oval(skin, 0.135, 0.165, 0.137, head);
-    oval(1449267, 0.15, 0.124, 0.156, head, 0, 0.086, -0.018);
-    oval(2568786, 0.12, 0.072, 0.107, head, -0.042, 0.142, 0.021).rotation.z = 0.3;
-    oval(band, 0.152, 0.039, 0.156, head, 0, 0.053, 0);
-    const limbs = [];
-    for (const side2 of [-1, 1]) {
-      oval(navy, 0.014, 0.023, 0.012, head, side2 * 0.052, 2e-3, 0.125);
-      const g = side2 < 0 ? armG : bodyG;
-      limbs.push({
-        side: side2,
-        thigh: tube(skin, 0.09, 0.071),
-        hem: tube(navy, 0.117, 0.105),
-        shin: tube(skin, 0.072, 0.047),
-        sock: tube(white, 0.064, 0.05),
-        shoe: oval(white, 0.081, 0.069, 0.155),
-        sole: oval(trim, 0.085, 0.031, 0.16),
-        upper: tube(skin, 0.065, 0.053, g),
-        sleeve: tube(team, 0.093, 0.079, g),
-        fore: tube(skin, 0.055, 0.036, g),
-        hand: oval(skin, 0.049, 0.061, 0.05, g),
-        wrist: tube(trim, 0.047, 0.048, g)
-      });
-    }
-    const racket = makeRacket3(trim);
-    armG.add(racket);
-    const blob = new T.Mesh(
-      new T.CircleGeometry(0.38, 18),
-      new T.MeshBasicMaterial({ color: 463398, transparent: true, opacity: 0.34, depthWrite: false })
-    );
-    blob.rotation.x = -Math.PI / 2;
-    blob.position.y = 0.018;
-    root2.add(blob);
-    return attachStudio({ root: root2, bodyG, armG, limbs, torso, shorts, head, neck, racket, blob }, team, trim, band);
-  }
-  function animateStar3(m, a, me, dt) {
-    const V = (x, y, z) => new THREE.Vector3(x, y, z), up2 = V(0, 1, 0), sign = me ? -1 : 1, scale = (a.height || 1.78) / 1.78;
-    function link2(o, p, q) {
-      const axis = q.clone().sub(p);
-      o.position.lerpVectors(p, q, 0.5);
-      o.scale.y = axis.length() + 0.024;
-      o.quaternion.setFromUnitVectors(up2, axis.normalize());
-    }
-    function joint(p, q, pole, len) {
-      const axis = q.clone().sub(p), half = axis.length() * 0.5;
-      axis.normalize();
-      pole.addScaledVector(axis, -pole.dot(axis)).normalize();
-      return p.clone().lerp(q, 0.5).addScaledVector(pole, Math.sqrt(Math.max(4e-4, len * len - half * half)));
-    }
-    const studio = motion38.enabled;
-    m.useStudio(studio);
-    m.root.position.set(a.x, 0, a.y);
-    m.root.rotation.y = me ? Math.PI : 0;
-    const jump = jumpHeightOf(a), air = sstep(0, 0.23, jump), speed2 = Math.hypot(a.vx, a.vy), run = sstep(0.15, 4, speed2) * (1 - air);
-    const mirror = a.left372 ? -1 : 1;
-    const facing = V(mirror * sign * a.vx, 0, sign * a.vy).normalize(), phase = gameState.timeNow * 15;
-    const receiving = gameState.shot && gameState.shot.hitter === "cpu" === me;
-    const left = gameState.shot?.pred?.t - gameState.shot?.t * gameState.shot?.dur;
-    const split = !receiving && gameState.state === "rally" && left > 0 && left < 0.16 ? Math.sin(Math.PI * left / 0.16) * (1 - run) : 0;
-    const land = receiving ? 1 - sstep(0, 0.095, gameState.shot.t * gameState.shot.dur) : 0;
-    const age = gameState.timeNow - (a.strikeTime30 ?? -1), pose = a.step372;
-    const dive = !!pose?.diving, hold = dive ? 0.23 : pose?.pose > 0.22 ? 0.105 : 0.042, release = dive ? 0.63 : pose?.pose > 0.22 ? 0.415 : 0.32;
-    const brace = a.brace374, poseEnd = brace ? brace.release + 0.045 : release;
-    const follow = brace && age >= 0 && age < poseEnd ? 1 - sstep(brace.hold, poseEnd, age) : a.impact37 && age >= 0 && age < release && !brace && (a.swing > 0 || a.plant373 > 0 || gameState.state === "rally" && pose?.pose > 0.22) ? 1 - sstep(hold, release, age) : 0;
-    const shot = gameState.shot;
-    const reading = receiving && !follow && gameState.state === "rally" && (me || a.react <= 0);
-    const elapsed = shot ? shot.t * shot.dur : 0;
-    const prep = reading ? prepPose33(a, me) : null;
-    const rear = reading && shot.pred && !["smash", "netKill", "drive"].includes(shot.type) ? sstep(2.65, 4.4, Math.abs(shot.pred.y)) * sstep(1.56, 2.22, shot.pred.z) * sstep(0.02, 0.19, elapsed) * sstep(0.95, 1.85, ball.z) : 0;
-    const retreat = reading ? sstep(0.35, 3.1, -sign * a.vy) : 0;
-    const ready = Math.max(rear, retreat * 0.72 * sstep(1.4, 2.2, ball.z));
-    const timeToTurn = shot?.pred?.t ?? 0;
-    const coil = ready * lerp(0.49, 1, sstep(0.52, 1.36, timeToTurn));
-    const defend = !receiving && shot?.pred && gameState.state === "rally" ? sstep(0.1, 0.32, elapsed) * (1 - follow) * (1 - air) * (1 - run * 0.85) : 0;
-    const threat = defend * sstep(1.44, 2.15, shot?.pred?.z || 0);
-    const stagger = defend - threat;
-    const lane = mirror * sign * (shot?.pred?.x || 0);
-    const roundHead = sstep(0.48, 1.35, lane) * sstep(1.74, 2.18, shot?.pred?.z || 0);
-    const leadSign = lerp(-Math.tanh(lane * 4), 1, roundHead);
-    const queued = me && reading && gameState.pendingHit?.forShot === shot && gameState.pendingHit.until >= gameState.timeNow;
-    const releaseIntent = queued && prep && ball.z > 1.8 ? sstep(0.12, 0.015, left) * sstep(1.46, 0.68, Math.hypot(ball.x - a.x, ball.y - a.y)) : 0;
-    const span372 = receiving ? Math.hypot(ball.x - a.x, ball.y - a.y) : 0;
-    const anticipate = reading && ball.y * sign < 0 && left < 0.24 && span372 < 2.75 && ball.z < 2.36 ? sstep(2.75, 1.73, span372) * sstep(0.24, -0.01, left) * 0.87 : 0;
-    const stored = studio && ready > 0 ? ready38(motion38.pose, timeToTurn, ready * (1 - releaseIntent)) : null;
-    const mix = follow || Math.max(anticipate * (studio ? 1 - ready : 1), (prep?.mix || 0) * (1 - ready));
-    const target2 = follow ? a.impact37 : anticipate ? ball : prep ? gameState.shot.pred : null;
-    const origin = follow && brace ? a.impact37.pivot : a;
-    const at = target2 ? V(mirror * sign * (target2.x - origin.x), target2.z - jump, sign * (target2.y - origin.y)).multiplyScalar(
-      1 / scale
-    ) : V(-0.46, 1.46, 0.7);
-    const receive = gameState.state === "serveWait" && (me ? gameState.server === "cpu" : gameState.server === "you");
-    const diveMix = dive ? follow : 0;
-    const low = mix * (1 - sstep(0.35, 1.44, at.y)), high = mix * sstep(1.5, 2.24, at.y), turn = (follow && a.stroke30 === "反手" ? 1 : 0) * follow;
-    const span = Math.hypot(at.x, at.z), ux = at.x / (span || 1), uz = at.z / (span || 1);
-    const extend = (1 - air) * mix * sstep(0.43, 1.44, span) * (1 - sstep(1.66, 2.36, at.y));
-    const step = Math.max(extend, low * sstep(0.26, 1.04, span) * (1 - air), follow * (pose?.pose || 0));
-    const lunge = clamp$1(step, 0, 1), side2 = ux;
-    const back = sstep(0.08, -0.93, at.z) * mix;
-    const overhead = high * (1 - lunge);
-    const reverse = follow && a.stroke30 === "反手" ? -1 : 1;
-    const wind = follow ? reverse * (overhead + 0.48 * turn * (1 - overhead)) * lerp(-0.24, 0.68, sstep(0, 0.11, age)) : -Math.max(1.32 * coil, overhead) * (1 - 0.78 * releaseIntent);
-    const guardYaw = Math.atan2(lane, 4.6) * defend + (studio ? 0.33 * stagger : 0);
-    const baseYaw = Math.atan2(ux, uz) * (0.72 * lunge + 0.19 * back) + 0.78 * wind + guardYaw;
-    const yaw = stored ? lerp(baseYaw, stored.hip, stored.weight) : baseYaw;
-    const chestYaw = stored ? lerp(baseYaw + 0.32 * wind, stored.yaw, stored.weight) : yaw + 0.32 * wind;
-    const shoulderAxis = V(Math.cos(chestYaw), 0, -Math.sin(chestYaw));
-    const forward = V(ux, 0, uz), cross = V(uz, 0, -ux);
-    const hipAxis = V(Math.cos(yaw), 0, -Math.sin(yaw));
-    const stride = clamp$1(0.28 + 0.35 * span, 0.25, 0.98) * lunge;
-    const gait = studio ? gait38(
-      m,
-      a,
-      gameState.timeNow,
-      gameState.state,
-      run,
-      sign,
-      mirror,
-      scale,
-      a.jumpT >= 0,
-      lunge,
-      split
-    ) : null;
-    if (studio) {
-      gait.dirX = facing.x;
-      gait.dirZ = facing.z;
-    }
-    const preload = studio && !receiving && gameState.state === "rally" && left > 0.13 && left < 0.25 ? Math.sin(Math.PI * (left - 0.13) / 0.12) * (1 - run) : 0;
-    const sink = 0.105 * threat + 0.09 * (a.crouch || 0) + 0.06 * land + 0.07 * (a.landSquashT > 0 ? 1 : 0) + (receive ? 0.085 : 0);
-    m.bodyG.position.y = jump + (studio ? 0.061 * split + gait.lift : 0.044 * split);
-    m.bodyG.scale.set(mirror * scale, scale, scale);
-    m.blob.material.opacity = 0.34 - 0.16 * air;
-    const h = 0.87 - (studio ? 0.037 * run + gait.dip + 0.056 * preload + 0.031 * threat : 0) + 0.012 * Math.cos(gameState.timeNow * 3) - 0.22 * lunge - 0.19 * lunge * low - sink - 0.04 * run + 0.055 * high;
-    const pelvis = V(0, lerp(h, 0.205, diveMix), 0).addScaledVector(forward, 0.37 * stride + 0.17 * diveMix);
-    const tilt = clamp$1(0.12 + 0.76 * lunge * low + 0.22 * lunge + 0.34 * diveMix, 0, 1.42);
-    const shoulder = pelvis.clone().add(
-      V(
-        0.065 * facing.x * run,
-        0.49 * Math.cos(tilt),
-        0.07 * (1 - lunge) + 0.05 * facing.z * run - 0.09 * high
-      )
-    ).addScaledVector(studio && (!target2 || stored) ? V(0, 0, 1) : forward, 0.49 * Math.sin(tilt));
-    m.shorts.position.copy(pelvis);
-    m.shorts.rotation.y = yaw;
-    link2(m.torso, pelvis, shoulder);
-    m.torso.rotateY(chestYaw);
-    if (studio) {
-      m.stripe.position.lerpVectors(pelvis, shoulder, 0.805);
-      m.stripe.quaternion.copy(m.torso.quaternion);
-    }
-    const chin = shoulder.clone().add(V(0, (studio ? 0.183 : 0.215) - 0.095 * lunge, 0.047)).addScaledVector(forward, 0.11 * lunge);
-    link2(m.neck, shoulder, chin);
-    m.head.position.copy(chin);
-    m.head.rotation.set(-0.33 * high + 0.22 * low, (studio ? yaw * 0.29 : yaw) + 0.38 * turn + 0.22 * side2 * mix, 0);
-    for (const l of m.limbs) {
-      const s = l.side, r = s < 0, step2 = s * Math.sin(studio ? Math.PI * gait.g.phase : phase) * run;
-      const hip = pelvis.clone().addScaledVector(hipAxis, 0.103 * s);
-      const foot = V(
-        s * (0.245 + 0.14 * threat + 0.09 * split + 0.052 * land),
-        0.078 + (studio ? 0 : 0.145) * run * Math.max(0, s * Math.cos(phase)) + (r ? 0.04 : 0.2) * air,
-        -s * (0.078 + 0.19 * air)
-      ).addScaledVector(facing, studio ? 0 : 0.32 * step2);
-      const racketLead = !(Math.abs(ux) > 0.69 && ux > 0 && uz > -0.35);
-      const lead = r === racketLead;
-      const plant = forward.clone().multiplyScalar(lead ? clamp$1(0.42 + 0.34 * span, 0.63, 1.04) : -0.28).addScaledVector(cross, 0.108 * s);
-      foot.z -= s * leadSign * (0.2 * stagger + 0.08 * threat);
-      if (studio) {
-        foot.z += s * (leadSign * 0.2 - 0.29) * stagger;
-        foot.x += s * (0.035 * threat - 0.048 * coil);
-        foot.z += s * 0.082 * coil;
-        foot.z *= 1 - 0.66 * gait.weight;
-      }
-      if (receive) foot.z += s * (studio ? -0.18 : 0.18);
-      foot.z -= s * wind * 0.19 * (1 - air);
-      if (diveMix)
-        plant.lerp(
-          forward.clone().multiplyScalar(lead ? -0.04 : -0.24).addScaledVector(cross, 0.2 * s),
-          diveMix
-        );
-      plant.y = 0.08;
-      if (follow && !brace && a.impact37.pivot) {
-        const anchor = a.impact37.pivot;
-        const delta = V(
-          (anchor.x - a.x) * sign * mirror / scale,
-          0,
-          (anchor.y - a.y) * sign / scale
-        ).clampLength(0, 0.24);
-        plant.addScaledVector(delta, 1 - sstep(0.05, 0.19, age));
-      }
-      foot.lerp(plant, lunge);
-      if (follow && brace) {
-        const b = brace, off = sstep(b.hold + (lead ? 0.032 : 0), poseEnd - (lead ? 0 : 0.03), age);
-        if (m.anchor374 !== a.impact37) {
-          m.anchor374 = a.impact37;
-          m.plants374 = [];
-        }
-        if (!m.plants374[+r])
-          m.plants374[+r] = V(a.x + foot.x * sign * mirror * scale, 0.078, a.y + foot.z * sign * scale);
-        const q = m.plants374[+r];
-        foot.lerp(V((q.x - a.x) * sign * mirror / scale, q.y, (q.z - a.y) * sign / scale), 1 - off);
-        foot.y += Math.sin(off * Math.PI) * (lead ? 0.103 : 0.071);
-      }
-      const shoeYaw = yaw + (lead ? 0 : 0.56 * lunge);
-      const ankle = studio ? placeFoot38(gait, foot, s, shoeYaw, run, threat, lead, lunge, air) : null;
-      if (!studio) l.shoe.rotation.y = l.sole.rotation.y = shoeYaw;
-      if (studio && !gait.free) {
-        const f = gait.g.feet[r ? 0 : 1];
-        const dx = foot.x - hip.x, dz = foot.z - hip.z;
-        const span2 = Math.hypot(dx, dz);
-        const limit = Math.sqrt(Math.max(0.04, 0.858 ** 2 - (hip.y - foot.y) ** 2));
-        if (span2 > limit) {
-          f.contact = false;
-          foot.x = hip.x + dx * limit / span2;
-          foot.z = hip.z + dz * limit / span2;
-        }
-      }
-      const knee = joint(hip, foot, V(0.26 * s, 0, 1).applyAxisAngle(up2, studio ? ankle.angle * 0.76 : 0).lerp(forward, lunge * 0.93), 0.43);
-      link2(l.thigh, studio ? hip.clone().lerp(knee, 0.43) : hip, knee);
-      link2(l.hem, studio ? hip.clone().add(V(0, 0.045, 0)) : hip, hip.clone().lerp(knee, 0.52));
-      link2(l.shin, knee, foot);
-      link2(l.sock, knee.clone().lerp(foot, 0.61), foot);
-      if (studio) {
-        l.knee.position.copy(knee);
-        dressFoot(l, foot, ankle.angle, ankle.pitch);
-      } else {
-        l.shoe.position.copy(foot);
-        l.shoe.position.z += 0.041;
-        l.sole.position.copy(l.shoe.position);
-        l.sole.position.y -= 0.043;
-      }
-      const sh = shoulder.clone().addScaledVector(shoulderAxis, 0.182 * s).add(V(0, -0.02, 0.085 * s * high)).addScaledVector(forward, -s * 0.13 * lunge);
-      const arm = stored?.arm(s);
-      const hand = sh.clone().add(V(s * 0.235, -0.29 + 0.12 * high, 0.34 - 0.16 * step2));
-      if (r) {
-        const swing = follow * sstep(0.018, 0.132, age) * (1 - 0.78 * lunge);
-        const whip = follow * sstep(0, 0.059, age) * (1 - 0.72 * lunge);
-        const load = follow ? 0 : Math.max(ready, overhead);
-        const backhand = reverse < 0;
-        const guard = me ? 0 : (receiving ? shot?.view35?.cover : shot?.coverSide) || 0;
-        if (receive) hand.add(V(0.09, 0.24, 0.08));
-        if (!follow) {
-          hand.add(V(0.13, 0.21, 0.09).multiplyScalar(defend));
-          if (guard && !reading) hand.lerp(sh.clone().add(V(0.18 + guard * mirror * 0.28, -0.31, 0.3)), 0.9);
-          if (studio) {
-            hand.add(V(0.13, -0.16, 0.12).multiplyScalar(threat));
-            hand.lerp(sh.clone().add(arm?.offset ?? V(-0.36, 0.24, -0.24)), load);
-          } else hand.lerp(sh.clone().add(V(-0.29, 0.34, -0.13)), load);
-        }
-        const dir = at.clone().sub(sh), dist = dir.length();
-        dir.normalize();
-        const length = clamp$1(dist - 0.59, 0.26, 0.68);
-        const cos = clamp$1((dist * dist + 0.36 - length * length) / (1.2 * Math.max(1e-3, dist)), -1, 1);
-        const bend = V(0.27, 1, 0.07);
-        bend.addScaledVector(dir, -bend.dot(dir)).normalize();
-        const axis = dir.clone().multiplyScalar(cos).addScaledVector(bend, Math.sqrt(Math.max(0, 1 - cos * cos))).normalize();
-        const hit = at.clone().addScaledVector(axis, -0.6);
-        const strike = follow || Math.max(releaseIntent * 0.74, mix * (1 - load) * (1 - sstep(1.38, 2.05, at.y)));
-        const recovery = follow ? sstep(0.12, 0.27, age) : 0;
-        const rest = recovery ? hand.clone() : null;
-        hand.lerp(hit, strike).lerp(sh.clone().add(V(0.43 * reverse, -0.21, 0.29)), swing);
-        if (rest) hand.lerp(rest, recovery);
-        hand.sub(sh).clampLength(0.12, 0.685).add(sh);
-        const rod = V(-0.18, 0.79, 0.54).lerp(V(0.24, 0.15, 0.96), studio ? threat : 0).lerp(stored?.rod ?? V(0.17, 0.84, -0.53), load).lerp(axis, follow || strike * strike).lerp(V(-0.68 * reverse, -0.28, 0.68), whip).lerp(V(0.59 * reverse, -0.73, 0.37), swing).lerp(V(-0.18, 0.79, 0.54), recovery).normalize();
-        m.racket.position.copy(hand);
-        m.racket.quaternion.setFromUnitVectors(up2, rod);
-        const roll = (backhand ? -1 : 1) * (1.3 * whip - 0.54 * swing);
-        m.racket.rotateY(roll * (1 - recovery) + (stored?.roll ?? -0.84) * load * (1 - releaseIntent));
-      } else {
-        hand.add((studio ? V(-0.025, 0.56, 0.17) : V(0.02, 0.52, 0.09)).multiplyScalar(ready));
-        hand.add(V(0.17 * mix, 0.38 * high, -0.41 * mix)).addScaledVector(forward, -0.19 * lunge);
-        if (stored) hand.lerp(sh.clone().add(arm.offset), stored.weight);
-        if (diveMix) hand.lerp(sh.clone().addScaledVector(cross, 0.24).setY(0.072), diveMix);
-      }
-      const pole = V(s * 0.64, -1 + 1.18 * Math.max(overhead, ready), -0.6);
-      if (stored) pole.lerp(arm.pole, stored.weight);
-      const elbow = joint(sh, hand, pole, 0.335);
-      if (studio) {
-        l.elbow.position.copy(elbow);
-        l.joint.position.copy(sh);
-      }
-      link2(l.upper, sh, elbow);
-      link2(l.sleeve, sh, sh.clone().lerp(elbow, 0.53));
-      link2(l.fore, elbow, hand);
-      link2(l.wrist, elbow.clone().lerp(hand, 0.72), elbow.clone().lerp(hand, 0.9));
-      if (r) {
-        const twist = reverse * follow * sstep(0, 0.059, age) * (1 - 0.72 * lunge);
-        l.fore.rotateY(0.88 * twist);
-        l.wrist.rotateY(1.3 * twist);
-      }
-      l.hand.position.copy(hand);
-    }
   }
   function createHands() {
     const rig = new THREE.Group(), skin = mat3(13140820), band = mat3(1121849);

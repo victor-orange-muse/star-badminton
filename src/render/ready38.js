@@ -41,19 +41,21 @@ const poses = {
 };
 
 const rad = Math.PI / 180;
-export function ready38(mode, seconds, weight) {
+export function ready38(mode, seconds, weight, yaw, raise) {
   const mix = mode === "low" ? 1 : mode === "side" ? 0 : sstep(.85, 1.4, seconds);
   const channel = k => lerp(poses.side[k], poses.low[k], mix);
   // Convert Studio (-Z forward, right +X) to the game's +Z forward, right -X.
   // Partial turn on a rushed clear. Full pose only when the player has time.
-  const yaw = -(channel("hip") + channel("yaw")) * rad;
+
   const spine = new THREE.Quaternion().setFromEuler(
     new THREE.Euler(channel("lean") * rad, yaw, channel("side") * rad, "YXZ"));
   const az = channel("az") * rad, el = channel("el") * rad;
   const rod = new THREE.Vector3(0, Math.sin(el), Math.cos(el))
     .applyAxisAngle(new THREE.Vector3(0, 1, 0), -az).applyQuaternion(spine);
   return {
-    weight, rod, yaw, hip: -channel("hip") * rad,
+    weight, rod, yaw, raise,
+    lateral: new THREE.Vector3(-1, 0, 0)
+      .applyAxisAngle(new THREE.Vector3(0, 1, 0), -az).applyQuaternion(spine),
     roll: (channel("face") + channel("grip")) * rad,
     arm(s) {
       const id = s < 0 ? "R" : "L";

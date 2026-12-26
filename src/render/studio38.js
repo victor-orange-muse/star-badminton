@@ -22,7 +22,7 @@ export function initMotion38() {
   function sync() {
     pose.disabled = !motion38.enabled;
     pose.textContent = "架拍 · " + choices[motion38.pose];
-    button.textContent = motion38.enabled ? "人偶 · Studio 38.2" : "人偶 · 经典";
+    button.textContent = motion38.enabled ? "人偶 · Studio 38.3" : "人偶 · 经典";
     button.setAttribute("aria-pressed", String(motion38.enabled));
   }
   button.onclick = () => {
@@ -37,14 +37,17 @@ export function initMotion38() {
 export function attachStudio(m, team, accent, band) {
   const T = THREE, skin = 0xf1ae80, navy = 0x182542;
   const sphere = new T.SphereGeometry(1, 12, 9);
+  // Share the small-joint mesh budget between the elbow, fingers and grip.
+  const elbowMesh = new T.SphereGeometry(1, 8, 7);
+  const gripMesh = new T.SphereGeometry(1, 8, 5);
   const changes = [];
   function shape(node, x, y, z, extra = false) {
     const old = extra ? new T.Vector3() : node.scale.clone();
     changes.push([node, old, new T.Vector3(x, y, z)]);
     return node;
   }
-  function oval(parent, color, x, y, z) {
-    const obj = new T.Mesh(sphere, mat3(color));
+  function oval(parent, color, x, y, z, geometry = sphere) {
+    const obj = new T.Mesh(geometry, mat3(color));
     parent.add(obj);
     return shape(obj, x, y, z, true);
   }
@@ -73,9 +76,19 @@ export function attachStudio(m, team, accent, band) {
     const arm = l.hand.parent;
     l.knee = oval(m.bodyG, skin, .085, .092, .085);
     l.joint = oval(arm, team, .084, .081, .083);
-    l.elbow = oval(arm, skin, .053, .055, .053);
+    l.elbow = oval(arm, skin, .053, .055, .053, elbowMesh);
     l.panel = oval(m.bodyG, accent, .068, .026, .075);
-    shape(l.hand, .049, .063, .048);
+    shape(l.hand, .047, .067, .043);
+    if (l.side < 0) {
+      // Grip details share the racket transform, including mirror and replay.
+      const thumb = oval(m.racket, skin,.018,.039,.017,gripMesh);
+      thumb.position.set(.032,.012,.025);
+      thumb.rotation.z = -.49;
+      const finger = oval(m.racket, skin,.032,.017,.025,gripMesh);
+      finger.position.set(-.017,.051,.024);
+      const butt = oval(m.racket, navy,.024,.052,.024,gripMesh);
+      butt.position.y = -.040;
+    }
     shape(l.shoe, .067, .064, .154);
     shape(l.sole, .071, .025, .16);
     // Tube radii are relative to the classic segment meshes, Y is solved per frame.
@@ -89,6 +102,7 @@ export function attachStudio(m, team, accent, band) {
     m.gait = null;
     for (const [node, old, next] of changes) node.scale.copy(enabled ? next : old);
     for (const l of m.limbs) {
+      l.hand.quaternion.identity();
       l.shoe.rotation.set(0, 0, 0);
       l.sole.rotation.set(0, 0, 0);
     }

@@ -1,3 +1,4 @@
+import { animateStar3 } from "./character.js";
 import { positionReplayCamera } from "./replayCamera.js";
 import { makeShuttle3, MESH_DIAMETER, pixelsPerMeter, SKIRT_DIAMETER } from "./shuttle.js";
 import { view3, trailSprites } from "./state.js";
@@ -9,10 +10,21 @@ function collect(roots) {
   return nodes;
 }
 
+// Contacts can fall between display frames. Sample the actual hitter once at
+// the event; replace an equal-time pre-hit sample instead of interpolating
+// through a wrist rotation or moving the recorded arm after the fact.
+export function recordContact(poses, t, actor, me) {
+  const model = me ? view3.starYou : view3.starCpu;
+  if (!model?.studio) return;
+  animateStar3(model, actor, me, 0);
+  if (poses.length && Math.abs(poses.at(-1).t - t) < .00001) poses.pop();
+  recordPose(poses, t, true, true);
+}
+
 // Local transforms preserve the actual animated joints, racket and footwork.
-export function recordPose(poses, t, strike) {
+export function recordPose(poses, t, strike, force = false) {
   const interval = strike ? 1 / 60 : 1 / 30;
-  if (!view3.starYou || (poses.length && t - poses.at(-1).t < interval - 0.001)) return;
+  if (!view3.starYou || (!force && poses.length && t - poses.at(-1).t < interval - 0.001)) return;
   actors ??= collect([view3.starYou.root, view3.starCpu.root]);
   const values = new Float32Array(actors.length * 10);
   actors.forEach((node, i) => {
@@ -20,7 +32,7 @@ export function recordPose(poses, t, strike) {
     node.quaternion.toArray(values, i * 10 + 3);
     node.scale.toArray(values, i * 10 + 7);
   });
-  poses.push({ t, values });
+  poses.push({ t, values, studio: view3.starYou.studio });
 }
 
 function makeReplay() {
@@ -180,12 +192,14 @@ export function renderReplay(ctx, clip, t, v, a, b, angle, assist, shot) {
   scene.background.copy(view3.scene3.background);
   scene.fog.color.copy(scene.background);
   r.crowd.visible = r.stands.visible = view3.theme !== "C" && (angle === "rear" || angle === "follow");
-  const strokes = poses.length ? clip.list.filter((s) => s.hitter && Math.abs(s.start - t) < 0.09) : [];
+  // Studio records the grip and the fingers as one rigid assembly.
+  const studio = (poses.find(p => p.t >= t) ?? poses.at(-1))?.studio;
+  const strokes = poses.length && !studio ? clip.list.filter((s) => s.hitter && Math.abs(s.start - t) < 0.09) : [];
   for (const shot of strokes) {
     shot.gripOffset ??= fitGrip(r, clip, shot, r.arms[shot.hitter === "you" ? 0 : 1]);
   }
   poseAt(r, poses, t);
-  r.arms.forEach(sizeRacket);
+  if (!studio) r.arms.forEach(sizeRacket);
   for (const shot of strokes) {
     const w = 0.5 + 0.5 * Math.cos((Math.PI * (t - shot.start)) / 0.09);
     adjustGrip(r.arms[shot.hitter === "you" ? 0 : 1], shot.gripOffset, w);
