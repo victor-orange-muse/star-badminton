@@ -1,11 +1,5 @@
-import { profile } from "./profile.js";
 import { motionConfig } from "../config/defaults.js";
 import { gameState } from "../state.js";
-
-// Scripted drills own their shot selection and positioning.
-export function rookieMatch() {
-  return profile.aiStrengthId === "rookie" && !gameState.scenario;
-}
 
 function totalPoints() {
   return gameState.scoreYou + gameState.scoreCpu;

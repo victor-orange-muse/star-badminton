@@ -2,7 +2,7 @@ import { AI_STRENGTHS, applyAiProfile, profile } from "../../game/ai/profile.js"
 
 const storageKey = "star.ai.strength";
 const hints = {
-  rookie: "步速较慢，开局多回中路高球",
+  rookie: "反应较慢，适合练习发球和接球",
   amateur: "留有回位时间，试试连续对拉",
   standard: "攻守均衡，适合日常对局",
   expert: "回球更稳，试着调动对手",
@@ -48,5 +48,5 @@ export function initDifficulty() {
     // Keep the game's default strength.
   }
   if (saved && Object.hasOwn(AI_STRENGTHS, saved)) applyAiProfile(profile.aiStyleId, saved);
-  else syncDifficulty();
+  else applyAiProfile(profile.aiStyleId, "standard");
 }

@@ -142,6 +142,7 @@ function launchComputed(hitter, c, fromX, fromY, fromZ, contact) {
   if (gameState.lastShot && gameState.lastShot !== s) gameState.prevShot = gameState.lastShot;
   if (hitter === "cpu") s.bet32 = pick32(s);
   else {
+    s.coverSide = gameState.shot?.hitter === "cpu" ? gameState.shot.coverSide || 0 : 0;
     s.bet32 = gameState.shot?.hitter === "cpu" && gameState.shot.committed32 ? gameState.shot.bet32 : 0;
     if (s.type.indexOf("serve") !== 0 && fromY > 2.45) {
       memory32.push(s.type === "flatClear" ? Math.sign(s.toX) : 0);

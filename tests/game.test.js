@@ -142,7 +142,7 @@ test("离线单文件与 Vite 开发版行为一致", { timeout: 60000 }, async 
     if (url !== versions[2]) {
       p.setDefaultTimeout(4500);
       assert.equal(await p.locator("#menuOverlay .lobby-art").isVisible(), true);
-      assert.equal(await p.textContent("#levelName"), "职业");
+      assert.equal(await p.textContent("#levelName"), "标准");
       for (const [level, react, error, noise] of [
         ["rookie", 420, 22, 0.34],
         ["amateur", 350, 16, 0.26],
@@ -155,16 +155,15 @@ test("离线单文件与 Vite 开发版行为一致", { timeout: 60000 }, async 
         const ai = await p.evaluate(() => {
           const { strength, noise } = __gameTest.trainer.profile();
           const { aiReact, aiError, aiSpeed, playerSpeed } = __gameTest.getParams();
-          return [strength, aiReact, aiError, noise, aiSpeed / playerSpeed];
+          return [strength, aiReact, aiError, noise, aiSpeed === playerSpeed];
         });
-        const scale = level === "rookie" ? 0.75 : 1;
-        assert.deepEqual(ai, [level, react, error, noise, scale]);
+        assert.deepEqual(ai, [level, react, error, noise, true]);
         const presets = await p.evaluate(() => [0, 1].map(() => {
           document.getElementById("speed28").click();
           const { playerSpeed, aiSpeed } = __gameTest.getParams();
           return [playerSpeed, aiSpeed];
         }));
-        assert.deepEqual(presets, [[4.85, 4.85 * scale], [5.45, 5.45 * scale]]);
+        assert.deepEqual(presets, [[4.85, 4.85], [5.45, 5.45]]);
       }
       await p.reload();
       await p.waitForFunction(() => window.__gameTest?.frameTiming().frames >= 2);
@@ -458,6 +457,209 @@ test("离线单文件与 Vite 开发版行为一致", { timeout: 60000 }, async 
       assert.equal(await p.locator("#joy").evaluate((el) => el.style.transform), "");
       await touch.detach();
       assert.deepEqual(errors, []);
+    }
+    if (url === server.resolvedUrls.local[0]) {
+      // Inspect the actual Three.js racket, independent of the swing timer.
+      const pose = await p.evaluate(async () => {
+        const { gameState: g, player, ball } = await import("/src/game/state.js");
+        const { animateStar3 } = await import("/src/render/character.js");
+        const { view3 } = await import("/src/render/state.js");
+        const { resetPositions } = await import("/src/game/match.js");
+        const m = view3.starYou;
+        resetPositions();
+        Object.assign(g, { state: "rally", paused: true, pendingHit: null, timeNow: 10 });
+        player.y = 5.6;
+        const pos = { x: 0.35, y: 5.3, z: 2.45 };
+        Object.assign(ball, pos);
+        function draw() {
+          animateStar3(m, player, true, 1 / 60);
+          m.root.updateMatrixWorld(true);
+          return m.racket.children[1].getWorldPosition(new THREE.Vector3());
+        }
+        function prepare(type, t) {
+          g.shot = { hitter: "cpu", type, t: t - 0.33, dur: 1, pred: { ...pos, t } };
+          const start = draw();
+          g.shot.t = t - 0.02;
+          return { drift: start.distanceTo(draw()), turn: Math.abs(m.shorts.rotation.y) };
+        }
+        const flat = prepare("flatClear", 0.75), high = prepare("clear", 1.6);
+        // Inspect the rendered shaft rather than an internal "ready" flag.
+        const shaft = (left, held, air, decision, distance = .3) => {
+          Object.assign(player, { charging:held, charge:held ? .3 : 0,
+            jumpT:air ? .24 : -1, jumpLock:air ? {amp:.42,dur:.54} : null });
+          Object.assign(ball, { ...pos, y:player.y-distance, z:pos.z+(air ? .4 : 0) });
+          g.shot.t = 1.6-left;
+          g.pendingHit = decision === null ? null : { forShot:g.shot, until:11, decided:decision };
+          draw();
+          return new THREE.Vector3(0,1,0).applyQuaternion(m.racket.quaternion).y;
+        };
+        const held = [false,true].flatMap(air => [
+          shaft(.19,true,air,null), shaft(.038,true,air,null), shaft(.013,true,air,true),
+          shaft(.038,false,air,null), shaft(.038,false,air,false), shaft(.039,false,air,true,2),
+        ]);
+        const drop = shaft(.039,false,true,true);
+        shaft(.2,false,false,null);
+        Object.assign(ball,pos);
+        g.shot = null;
+        const contacts = [];
+        for (const hand of ["正手", "反手"]) {
+          const target = hand === "正手" ? pos : { ...pos, x: -0.48, z: 2.05 };
+          Object.assign(player, { stroke30: hand, swing: 1, impact37: target, strikeTime30: 10 });
+          g.timeNow = 10;
+          const error = draw().distanceTo(new THREE.Vector3(target.x, target.z, target.y));
+          g.timeNow += 0.14;
+          contacts.push({ error, x: draw().x });
+        }
+        const { motion38 } = await import("/src/render/studio38.js");
+        const toggle = document.getElementById("motion38"), poseButton = document.getElementById("pose38");
+        toggle.click();
+        draw();
+        const classic = !m.studio && poseButton.disabled;
+        toggle.click();
+        resetPositions();
+        player.y = 5.6;
+        poseButton.click();
+        const low = prepare("clear", 1.6);
+        poseButton.click();
+        const side = prepare("clear", 1.6);
+        poseButton.click();
+        g.shot = null;
+        const trials = [];
+        for (const hz of [30, 60, 120, 144]) {
+          m.gait = null;
+          Object.assign(player, { x: -2.4, vx: 5.4, vy: 0 });
+          let slip = 0, supports = 0, gap = 1, peakHeel = 0;
+          const prev = [];
+          for (let i = 0; i < Math.floor(.87 * hz); i++) {
+            g.timeNow = 20 + i / hz;
+            player.x = -2.4 + player.vx * i / hz;
+            draw();
+            const points = m.limbs.map((l, j) => {
+              // Measure actual rendered sole transforms at the forefoot pivot.
+              const toe = l.sole.localToWorld(new THREE.Vector3(0, -1, .121 / .16));
+              const planted = m.gait.feet[j].contact;
+              if (planted && prev[j]?.planted) {
+                slip = Math.max(slip, Math.hypot(toe.x-prev[j].toe.x, toe.z-prev[j].toe.z));
+                supports++;
+              }
+              prev[j] = { toe, planted };
+              const heel = l.sole.localToWorld(new THREE.Vector3(0, 0, -.82));
+              peakHeel = Math.max(peakHeel, heel.y - toe.y);
+              return toe;
+            });
+            gap = Math.min(gap, points[0].x - points[1].x);
+          }
+          const before = m.limbs[0].sole.matrixWorld.clone();
+          draw();
+          trials.push({ hz, supports, slip, peakHeel, gap, stable: before.equals(m.limbs[0].sole.matrixWorld) });
+        }
+        const serves = [];
+        for (const side of [0,-.95,.95]) for (const left372 of [false,true]) for (const type of ["serveShort","serveFlick"]) {
+          resetPositions();
+          Object.assign(player,{left372,x:side,y:2.5});
+          Object.assign(g,{server:"you", state:"serveWait", shot:null, timeNow:30});
+          const wait = draw();
+          const point = new THREE.Vector3(side+.22,1.15,2.18);
+          const hand = m.limbs.find(l=>l.side>0).hand.getWorldPosition(new THREE.Vector3());
+          hand.x += Math.sign(hand.x-side)*.084;
+          hand.y -= .11;
+          Object.assign(g,{state:"rally",shot:{type,hitter:"you",dur:1,t:0}});
+          Object.assign(player,{strikeTime30:30, swing:1, impact37:{x:side+.22,y:2.18,z:1.15}});
+          const error = draw().distanceTo(point);
+          const aim = new THREE.Vector3((left372 ? 1 : -1)*(-2*side-.22)/4.8,.24,1).normalize();
+          const facing = new THREE.Vector3(0,0,1).applyQuaternion(m.racket.quaternion).dot(aim);
+          g.timeNow += .105;
+          serves.push({facing, hold:hand.distanceTo(point), wait:wait.distanceTo(point), error, height:draw().y});
+        }
+        resetPositions();
+        Object.assign(player,{x:0,y:1.52,left372:false});
+        Object.assign(g,{state:"rally",shot:{type:"net",hitter:"cpu",dur:1,
+          pred:{x:.41,y:.56,z:1.19,t:.65}}});
+        const net = [];
+        for (const t of [.42,.65,.74,.81]) {
+          g.timeNow = 31+t;
+          g.shot.t = t;
+          Object.assign(ball,{x:.41,y:.56+(t-.65),z:1.19-3.2*(t-.65)});
+          const head = draw();
+          net.push({height:head.y,reach:player.y-head.z,hit:player.swing});
+        }
+        // Drive the actual rig through preparation, contact, and landing.
+        const jumps = [];
+        for (const left372 of [false,true]) for (const kind of ["hop","smash"]) {
+          resetPositions();
+          const amp = kind==="hop" ? .45 : .55, dur = kind==="hop" ? .61 : .65;
+          const point = {x:left372 ? -.38 : .38,y:4.52,z:2.45+amp};
+          const feed = {hitter:"cpu",type:"clear",dur:1.7,pred:{...point,t:1.3}};
+          const hit = {hitter:"you",type:"smash",dur:.54,pred:{x:0,y:-4,z:.7,t:.43}};
+          Object.assign(player,{x:0,y:5,left372,stroke30:"正手",strikeTime30:40});
+          m.gait = m.lastCoil = null;
+          const trial = {kind,left372,maxHip:0,minFeet:1};
+          let prev;
+          for (let i=-70;i<=123;i++) {
+            const t=i*.005, airborne=Math.abs(t)<dur/2;
+            Object.assign(player,{
+              jumpT:airborne ? t+dur/2 : -1,jumpLock:airborne ? {amp,dur,kind} : null,
+              charging:i<-14,charge:i<-14 ? .3 : 0,
+              landSquashT:t>dur/2 ? Math.max(0,.24+dur/2-t) : 0,
+              swing:i<0 ? 0 : Math.max(0,1-t*3.4),impact37:i<0 ? null : point,
+            });
+            Object.assign(g,{state:"rally",shot:i<0 ? feed : hit,timeNow:40+t,
+              pendingHit:i>=-14 && i<0 ? {forShot:feed,until:41,decided:true} : null});
+            g.shot.t=(i<0 ? 1.3+t : t)/g.shot.dur;
+            Object.assign(ball,{x:point.x,y:point.y+3*t,z:point.z-4*t});
+            const center = draw();
+            const [arm,free] = m.limbs;
+            const hips = m.shorts.position;
+            const axis = new THREE.Vector3(1,0,0).applyQuaternion(m.shorts.quaternion);
+            if (i===-10) {
+              const fore = arm.hand.position.clone().sub(arm.elbow.position).normalize();
+              trial.lag = new THREE.Vector3(0,1,0).applyQuaternion(m.racket.quaternion).y;
+              trial.fore = fore.toArray();
+            }
+            if (i===0) {
+              const upper = arm.elbow.position.clone().sub(arm.joint.position);
+              const fore = arm.hand.position.clone().sub(arm.elbow.position);
+              trial.flex = upper.angleTo(fore)*180/Math.PI;
+            }
+            if (i===-23) trial.tuck = hips.y-arm.shoe.position.y;
+            if (i===0) trial.error = center.distanceTo(new THREE.Vector3(point.x,point.z,point.y));
+            if (i===6) {
+              trial.rodY = new THREE.Vector3(0,1,0).applyQuaternion(m.racket.quaternion).y;
+              trial.handHigh = arm.hand.position.y-m.head.position.y;
+            }
+            if (i===Math.round(dur*100)+2) trial.offset = arm.sole.position.y-free.sole.position.y;
+            if (prev && i>0) trial.maxHip=Math.max(trial.maxHip,Math.abs(hips.y-prev.y));
+            if (airborne) trial.minFeet=Math.min(trial.minFeet,
+              free.shoe.position.clone().sub(arm.shoe.position).dot(axis));
+            prev=hips.clone();
+          }
+          jumps.push(trial);
+        }
+        return { jumps, held, drop, serves, net, flat, high, contacts, trials, classic, low, side, mode: motion38.pose };
+      });
+      for (const j of pose.jumps) {
+        assert.ok(j.error<.02 && j.minFeet>.16 && j.maxHip<.03 && j.offset>.04, JSON.stringify(j));
+        assert.ok(j.lag<-.78 && j.fore[2]<-.75 && Math.abs(j.fore[1])<.42,JSON.stringify(j));
+        assert.ok(j.flex>4 && j.flex<34,JSON.stringify(j));
+        assert.ok(j.rodY<-.30 && j.handHigh>.12,JSON.stringify(j));
+        const other = pose.jumps.find(k=>k.left372===j.left372 && k.kind==="hop");
+        if (j.kind==="smash") assert.ok(j.tuck+.09<other.tuck,JSON.stringify(pose.jumps));
+      }
+      assert.ok(pose.held.every(y=>y>.7) && pose.drop<0, JSON.stringify([pose.held,pose.drop]));
+      assert.ok(pose.serves.every(s=>s.facing>.99 && s.hold<.01 && s.wait>.05 && s.wait<.15 && s.error<.01), JSON.stringify(pose.serves));
+      for (let i=0;i<pose.serves.length;i+=2)
+        assert.ok(pose.serves[i+1].height > pose.serves[i].height+.10,JSON.stringify(pose.serves.slice(i,i+2)));
+      assert.ok(pose.net[0].reach>.64 && pose.net[1].height>pose.net[2].height+.15 &&
+        pose.net[2].height>pose.net[3].height+.12 && pose.net.every(s=>!s.hit),JSON.stringify(pose.net));
+      assert.ok(pose.classic && pose.low.turn > pose.side.turn + .5 && pose.mode === "auto");
+      for (const trial of pose.trials) {
+        assert.ok(trial.stable && trial.gap > 0 && trial.peakHeel > .08, JSON.stringify(trial));
+        assert.ok(trial.supports > trial.hz * .15 && trial.slip < .01, JSON.stringify(trial));
+      }
+      assert.ok(pose.flat.turn > 0.35 && pose.high.turn > pose.flat.turn + 0.25);
+      assert.ok(pose.high.drift < 0.03 && pose.flat.drift < 0.03);
+      assert.ok(pose.contacts.every(c => c.error < 0.02));
+      assert.ok(pose.contacts[0].x < 0 && pose.contacts[1].x > 0);
     }
     snapshots.push(snapshot);
     await p.close();

@@ -1,4 +1,3 @@
-import { clamp, lerp, sstep } from "../game/math.js";
 import { mat3 } from "./materials.js";
 
 // Diameters at the feather tips, in metres.
@@ -14,36 +13,34 @@ export function pixelsPerMeter(camera, position, height) {
   return focalLength / Math.max(camera.near, depth);
 }
 
-// Only the first-person lens resizes the 3D mesh. Other views use the flight overlay.
-export function firstPersonDiameter(camera, position, height, shot, highContrast) {
-  // Ease into the tracking aid on serve, with a physical cap even on small screens.
-  const serving = shot?.type === "serveShort" || shot?.type === "serveFlick";
-  const flight = !shot ? 0 : serving ? sstep(0, 0.12, shot.t * shot.dur) : 1;
-  const target = lerp(5.5, highContrast ? 9 : 8, flight);
-  return clamp(target / pixelsPerMeter(camera, position, height), SKIRT_DIAMETER, lerp(0.095, 0.15, flight));
-}
-
+// The simulator tracks the cork centre. Keep the same physical dimensions
+// in every camera, including first person and the duplicate replay mesh.
+const units = metres => metres * MESH_DIAMETER / SKIRT_DIAMETER;
+export const CORK_DIAMETER = .026;
+export const FEATHER_LENGTH = .066;
 export function makeShuttle3(count = 12) {
   const group = new THREE.Group();
-  const cork = new THREE.Mesh(new THREE.SphereGeometry(0.047, 10, 7), mat3(0xfffaf0, 0.7));
+  const cork = new THREE.Mesh(new THREE.SphereGeometry(units(CORK_DIAMETER / 2), 10, 7), mat3(0xfffaf0, 0.7));
   group.add(cork);
-  const band = new THREE.Mesh(new THREE.CylinderGeometry(0.049, 0.049, 0.025, 12), mat3(0xe14343, 0.6));
+  const band = new THREE.Mesh(new THREE.CylinderGeometry(units(.013), units(.013), units(.006), 12), mat3(0xe14343, 0.6));
   band.rotation.x = Math.PI / 2;
-  band.position.z = -0.03;
+  band.position.z = -units(.010);
   group.add(band);
   // Feather roots join the cork at -Z. Each folded vane shares one draw call.
   const vertices = [];
+  const seat = units(.013);
+  const length = Math.sqrt(units(FEATHER_LENGTH)**2 - (MESH_DIAMETER/2 - units(.009))**2);
   function point(angle, r, z) {
     return [Math.cos(angle) * r, Math.sin(angle) * r, z];
   }
   for (let i = 0; i < count; i++) {
     const a = (i * 2 * Math.PI) / count;
-    const root = point(a, 0.032, -0.039),
-      tip = point(a, MESH_DIAMETER / 2, -0.234);
+    const root = point(a, units(.009), -seat),
+      tip = point(a, MESH_DIAMETER / 2, -seat-length);
     for (const side of [-1, 1]) {
       const edge = a + (side * 0.249 * 12) / count;
-      const base = point(edge, 0.045, -0.08),
-        end = point(edge, 0.104, -0.215);
+      const base = point(edge, .045, -seat-.22*length),
+        end = point(edge, .104, -seat-.91*length);
       vertices.push(...root, ...base, ...tip, ...base, ...end, ...tip);
     }
   }

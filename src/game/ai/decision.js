@@ -1,6 +1,5 @@
 import { travelTime } from "./defense.js";
-import { rookieChoice } from "./rookie.js";
-import { aiSpeedNow, rookieMatch } from "./difficulty.js";
+import { aiSpeedNow } from "./difficulty.js";
 import { AI_FEATURES, AI_KINDS, AI_KIND_ORDER, AI_POLICY_W, profile } from "./profile.js";
 import { motionConfig } from "../config/defaults.js";
 import { SHOT_DEFS } from "../config/shotTypes.js";
@@ -256,7 +255,6 @@ function aiScoreWithParams(params, o, kind, lane, station) {
 }
 function chooseCpuShot(o) {
   o = o || {};
-  if (rookieMatch()) return rookieChoice(o);
   var intent = o.intent !== undefined ? o.intent : aiTactic.intent;
   var intentKind = intent ? (typeof intent === "string" ? intent : intent.kind) : null;
   var best = null,
@@ -330,7 +328,7 @@ function chooseCpuShot(o) {
       if (recent36.length >= 2 && recent36[recent36.length - 2] === kind && recent36.at(-1) !== kind) {
         score -= 0.38 + (recent36[0] === kind ? 0.32 : 0);
       }
-      score += randn() * profile.aiNoise; // 其余四档按强度加入探索噪声
+      score += randn() * profile.aiNoise; // 探索噪声按强度：职业0.06只留不可预测性，新手0.34明显乱
       if (score > bestScore) {
         bestScore = score;
         best = {

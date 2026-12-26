@@ -1,6 +1,6 @@
 import { reducedMotion } from "../../render/state.js";
 import { replayAngle, replayCuts } from "../../render/replayDirector.js";
-import { recordPose, renderReplay } from "../../render/replay.js";
+import { recordContact, recordPose, renderReplay } from "../../render/replay.js";
 import { onMatchEvent } from "../../game/events.js";
 import { COURT, speedKmhOf } from "../../game/config/defaults.js";
 import { clamp, lerp } from "../../game/math.js";
@@ -63,6 +63,7 @@ const replay37 = (() => {
       frames: [],
     };
     live.push(part);
+    if (!feed && c) recordContact(poses, elapsed, a, s.hitter === "you");
     sample(s, trajectoryPoint(s, 0), 0);
   }
   function sample(s, p, t) {
