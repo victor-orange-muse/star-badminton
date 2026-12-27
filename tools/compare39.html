@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>V39.3 全身动作对照</title>
+<title>V39.4 步伐对照</title>
 <style>
 *{box-sizing:border-box}body{margin:0 auto;max-width:1140px;padding:24px clamp(10px,3vw,34px);background:#091320;color:#eafbff;font:15px system-ui,sans-serif}
 header,.bar,.row{display:flex;align-items:center;flex-wrap:wrap;gap:7px}header{justify-content:space-between;margin-bottom:17px}
@@ -14,9 +14,9 @@ input{accent-color:#7cedcd;flex:1;min-width:83px;cursor:pointer}.row{margin-top:
 aside{margin-top:14px;border-top:1px solid #263d51;padding-top:12px}
 @media(max-width:630px){body{font-size:13px}button,select{padding:7px 8px}h1{font-size:18px}canvas{height:315px}.tag{font-size:11px}}
 </style>
-<header><h1>星星羽毛球　全身动作库</h1><a href="Star393.html">进入 V39.3 试玩 ↗</a></header>
+<header><h1>星星羽毛球　步伐与重心</h1><a href="Star394.html">进入 V39.4 试玩 ↗</a></header>
 <nav class="bar" id="modes"></nav>
-<section><div class="tag">V39.2　原版</div><div class="tag new">V39.3　全身动作库</div><canvas></canvas></section>
+<section><div class="tag">V39.3　原版</div><div class="tag new">V39.4　步伐与重心</div><canvas></canvas></section>
 <div id="phase" style="color:#80f4d2;margin:6px 0;font-weight:600"></div>
 <div id="delta" style="margin-bottom:12px;color:#acd7de;font-variant-numeric:tabular-nums"></div>
 <div class="bar" id="camera"></div>
@@ -95,7 +95,9 @@ function draw(){
    const [name,t,w]=clip().motions[i];
    const net=name==="foreNet"||name==="backNet";
    const progress=net?"": " · 片段进度 "+Math.round(t*100)+"%";
-   $("#phase").textContent="新版　"+labels[name]+progress;
+   const phase={plant:"触地",reach:"跨出",gather:"垫步",cross:"后交叉",settle:"收步",catch:"接重",free:"离地"};
+   const [r,l]=clip().feet[i];
+   $("#phase").textContent="新版　"+labels[name]+progress+"　左脚"+phase[l]+" · 右脚"+phase[r];
    const delta=packs.map(p=>p.data[mode].steps[i].map(m=>(100*m).toFixed(1)));
    $("#delta").textContent="本帧位移（旧 / 新）　鞋底最大 "+delta[0][0]+" / "+delta[1][0]+" cm　骨盆起伏 "+delta[0][1]+" / "+delta[1][1]+" cm";
    return;
@@ -114,10 +116,18 @@ function choose(k){
    lock.hidden=false;
    const steps=packs[0].data[k].steps;
    const peak=steps.reduce((p,row,j)=>row[0]>steps[p][0]?j:p,0);
-   const pivot=[27,17,9,28,18,23,57,18,26,21,12,12][k-8];
+   const pivot=[27,17,9,28,18,23,57,18,26,21,12,12,33][k-8];
    for(const [label,n] of [["起步",0],["变向或松键",pivot],["旧版最大位移",peak],["末帧",steps.length-1]])
      btn("#marks",label,()=>seek(n));
-   $("#hint").textContent=k>=18?"观察上网时的手脚先后顺序。这里没有按击球键，完整击球请选「上网放网」。":
+   if(k===8||k===20){
+     const feet=clip().feet;
+     const air=feet.findIndex(q=>q[0]!=="plant"&&q[1]!=="plant");
+     const land=feet.findIndex((q,j)=>j>air && q[0]==="plant");
+     const pass=feet.findIndex((q,j)=>j>land && q[1]==="plant");
+     for(const [label,n] of [["左脚蹬离",air],["右脚落地",land],[k===20?"左脚交叉落地":"左脚垫进",pass]])
+       if(n>=0)btn("#marks",label,()=>seek(n));
+   }
+   $("#hint").textContent=k===20?"从斜前和背面看左脚如何从右脚后方穿过，右脚再打开。按 S + D 复现。":k===8?"看右脚打开、左脚离地垫进和两脚重新站稳。按 D 后松开复现。":k>=18?"观察上网时的手脚先后顺序。这里没有按击球键，完整击球请选「上网放网」。":
      "用 1× 看连贯性。再打开固定球场，慢放看脚落地时，髋、肩和手臂是否一起制动。";
    seek(0);return;
  }
@@ -127,7 +137,7 @@ function choose(k){
  $("#hint").textContent=["点正面、拍面朝向，再从倒拍逐帧看到内旋。第 41 帧关注肘和耳朵之间的空间。","看后退侧身如何延续到蹬地，再看落地缓冲。","切到背面看右移。注意左脚垫进、右脚再打开，以及换脚时肩线是否平稳。","对比击球点变化后的躯干伸展。","看手臂前伸、跨步和支撑腿屈膝的顺序。","检查持球与送拍。","观察发长后的重心回收。","保持蓄力，不触球，观察是否出现误挥。"][k];
  seek(k===0?clip().lead-5:k===2?48:k===1?0:clip().lead-12)
 }
-["跳杀","后退到落地","横向并步","站稳高远","上网放网","发短","发长","空跳蓄力","右移急停","左右折返","连续短按","后退制动","横移转后退","斜向折返","摇杆慢移","短距急停","后退转上网","上网转后退","正手上网","反手上网"].forEach((n,k)=>{
+["跳杀","后退到落地","横向并步","站稳高远","上网放网","发短","发长","空跳蓄力","右移急停","左右折返","连续短按","后退制动","横移转后退","斜向折返","摇杆慢移","短距急停","后退转上网","上网转后退","正手上网","反手上网","持拍侧后交叉"].forEach((n,k)=>{
  const el=btn("#modes",n,()=>choose(k));
  if(k>=8)el.style.order=-1;
 });
@@ -151,5 +161,5 @@ function tick(t){
  }
  requestAnimationFrame(tick)
 }
-yaw=2.91;onresize=size;choose(9);size();pause(true);requestAnimationFrame(tick);
+yaw=2.91;onresize=size;choose(8);size();pause(true);requestAnimationFrame(tick);
 </script></html>

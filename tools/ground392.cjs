@@ -27,6 +27,7 @@ function runGroundAudit({hz=60,capture=false,scenario="deep-clear",mirror=false,
     downUp:[[.42,"s"],[.91,"w"]], upDown:[[.34,"w"],[.84,"s"]],
     rightNet:[[.20,"w"]], leftNet:[[.20,"w"]]
   });
+  if(capture)paths.rearCross=[[.54,"sd"]];
   const m=view3.starYou, trace={}, clips={};
   let t=100,held="";
   function change(cmd){
@@ -52,7 +53,7 @@ function runGroundAudit({hz=60,capture=false,scenario="deep-clear",mirror=false,
     if(mirror) a.left372=true;
     let last,airFrames=0;
     const stats=trace[name]={phrases:[],hand:0,frames:0,airFrames:0,sole:0,knee:0,hip:0,width:0,clearance:Infinity};
-    const clip=clips[name]={lead:0,frames:[],inputs:[],steps:[],motions:[]};
+    const clip=clips[name]={lead:0,frames:[],inputs:[],steps:[],motions:[],feet:[]};
     for(let i=-5;i<Math.round(74*hz/60);i++){
       const [,cmd,joy]=(i<0?[]:seq.find(q=>i/hz<q[0]))||[];
       change(joy?"":cmd||"");input.joyX=joy||0;
@@ -83,6 +84,7 @@ function runGroundAudit({hz=60,capture=false,scenario="deep-clear",mirror=false,
           clip.inputs.push(joy?"摇杆轻推":cmd?.toUpperCase()||"松键");
           clip.motions.push(body?[body.name,+body.u.toFixed(3),+body.weight.toFixed(3)] : null);
           clip.steps.push([d,Math.abs(hip-last.hip)]);
+          clip.feet.push(m.gait.feet.map(f=>f.contact?"plant":f.swing?.kind||"free"));
         }
       }
       last=now;
