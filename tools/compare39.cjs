@@ -12,7 +12,7 @@ async function sample(browser,file) {
   await page.click("#startBtn");
   await page.evaluate(runGroundAudit,{hz:60,capture:true,extended:true});
   const transitions=process.argv.includes("--transitions")
-    ? await page.evaluate(require("./transition395.cjs").sampleTransition,{capture:true}) : null;
+    ? await page.evaluate(require("./transition395.cjs").sampleTransition,{capture:true,extra:true}) : null;
   const result=await page.evaluate(()=>{
     const {player:a,gameState:g,view3:v,ball,animateStar3}=motionAudit;
     window.__gameTest.scenario("short-high");
@@ -84,7 +84,7 @@ async function sample(browser,file) {
     return {model,nodes:joints.slice(1).map(n=>n.uuid),data};
   });
   await page.close();
-  if(transitions) result.data=[...result.data.slice(0,8),...transitions];
+  if(transitions) result.data.push(...transitions);
   return result;
 }
 (async()=>{

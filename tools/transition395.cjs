@@ -1,6 +1,6 @@
 // Fixed body-relative feeds isolate animation from input timing. The two
 // builds receive the same impact coordinate, incoming path and support time.
-function sampleTransition({mirror=false,hz=100,capture=false}={}) {
+function sampleTransition({mirror=false,hz=100,capture=false,extra=false}={}) {
   const {player:a,gameState:g,view3:v,ball,animateStar3}=motionAudit;
   const m=v.starYou, clips=[], sign=mirror?-1:1;
   const pos=n=>n.getWorldPosition(new THREE.Vector3());
@@ -13,6 +13,14 @@ function sampleTransition({mirror=false,hz=100,capture=false}={}) {
     ["反手深弓步",-.83,1.13,.57,2.03,"反手挡接","net"],
     ["贴身过渡",.47,.34,1.34,4.1,"正手","clear"]
   ];
+  if(extra)cases.push(
+    ["正手放网",.65,.94,1.42,1.99,"正手","net"],
+    ["反手放网",-.65,.94,1.42,1.99,"反手挡接","net"],
+    ["正手低放",.65,.94,.53,1.99,"正手","net"],
+    ["反手低放",-.65,.94,.53,1.99,"反手挡接","net"],
+    ["正手推球",.65,.94,1.42,1.99,"正手","push"],
+    ["反手挑球",-.65,.94,1.42,1.99,"反手挡接","lift"]
+  );
   const nodes=[];
   if(capture)m.root.traverse(n=>{if(n!==m.root && n.visible && n.scale.x!==0 && !n.isSkinnedMesh)nodes.push(n)});
   for(const [name,x,front,z,y,hand,type] of cases) {
@@ -28,7 +36,9 @@ function sampleTransition({mirror=false,hz=100,capture=false}={}) {
     for(let j=-lead;j<=Math.round(.42*hz);j++) {
       const t=j/hz,hit=t>=0,shot=hit?ret:feed;
       shot.t=(hit?t:1+t)/shot.dur;
-      const base=100+clips.length*2;
+      // Reuse the same idle/breathing phase when comparing alternatives
+      // to a net shot at the same position.
+      const base=100+(clips.length>=10?clips.length-4:clips.length)*2;
       Object.assign(g,{state:"rally",timeNow:base+t,shot,
         pendingHit:!hit&&t>=-.10?{forShot:feed,until:base+.12,decided:true}:null});
       Object.assign(a,{x:0,y,vx:0,vy:0,jumpT:-1,jumpLock:null,landSquashT:0,charging:false,charge:0,
@@ -44,7 +54,10 @@ function sampleTransition({mirror=false,hz=100,capture=false}={}) {
       const d=pos(arm.upper.node).distanceTo(pos(arm.palm.node));
       const hips=pos(m.rig.pelvis.node),feet=pos(arm.ankle.node).distanceTo(pos(other.ankle.node));
       const seam=pos(arm.upper.node).sub(pos(other.upper.node));
-      metrics.push({feet,elbow:Math.asin(Math.min(1,d/.67))*2*deg,
+      const axis=new THREE.Vector3(0,0,1).transformDirection(m.root.getObjectByName("racket").matrixWorld);
+      const face=Math.acos(Math.min(1,Math.abs(axis.y)))*deg;
+      const rod=tip.y-pos(arm.palm.node).y;
+      metrics.push({face,rod,feet,elbow:Math.asin(Math.min(1,d/.67))*2*deg,
         yaw:Math.abs(Math.atan2(seam.z,seam.x*sign)*deg),hip:Math.hypot(hips.x,hips.z-y),
         miss:tip.distanceTo(new THREE.Vector3(target.x,z,target.y)),tip:tip.toArray()});
       if(capture){

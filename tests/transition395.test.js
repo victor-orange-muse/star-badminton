@@ -53,15 +53,25 @@ test("过渡球与反手的实战骨架、持拍镜像及平高追球速度", {t
     assert.ok(actual[0].yaw>140 && actual.slice(1).every(s=>s.yaw<125),JSON.stringify(actual));
     assert.ok(actual.every(s=>s.miss<.035),JSON.stringify(actual));
     for(const hz of [30,60,100,120,144]) {
-      const read=mirror=>p.evaluate(motion.sampleTransition,{hz,mirror});
+      const read=mirror=>p.evaluate(motion.sampleTransition,{hz,mirror,extra:true});
       const right=await read(false),left=await read(true);
       for(const [i,clip] of right.entries()){
         const f=clip.metrics[clip.lead],other=left[i].metrics[clip.lead];
         const context=hz+" "+clip.name+" "+JSON.stringify(f);
         assert.ok(f.miss<.025 && other.miss<.025,context);
         for(const k of ["feet","elbow","yaw","hip"])assert.ok(Math.abs(f[k]-other[k])<.001,context);
-        if(i<5)assert.ok(f.elbow>115 && f.elbow<179,context);
-        else assert.ok(f.elbow<110,context);
+        if(i===5)assert.ok(f.elbow<110,context);
+        else assert.ok(f.elbow>115 && f.elbow<179,context);
+        if(i>=6 && i<=9){
+          for(const pose of [f,other])assert.ok(pose.face<20 && pose.rod<0 && pose.rod>-.19,context);
+        }
+        if(i<3)assert.ok(clip.metrics[clip.lead+Math.round(.08*hz)].elbow>125,context);
+        if(i===2)assert.ok(clip.metrics.slice(0,clip.lead).some(q=>q.rod<-.1),context);
+        if(i>=10){
+          const ready=clip.lead-Math.round(.15*hz);
+          const ref=right[i-4].metrics[ready];
+          assert.ok(Math.abs(clip.metrics[ready].face-ref.face)<.01 && f.face>35,context);
+        }
         if(i===2)assert.ok(f.yaw>140,context);
         if(i===1 || i===4)assert.ok(f.yaw<126,context);
         if(i===3 || i===4)assert.ok(f.feet>1.34 && f.hip<.21,context);

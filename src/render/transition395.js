@@ -16,7 +16,9 @@ export function reach395(at, hand, court, amount, age, follow, speed) {
   const high=deep?0:sstep(1.53,2.05,at.y);
   const load=amount*(1-high);
   const step=load*wide*clamp(.69+.32*low+.18*net+.10*speed,.6,1);
-  const turn=deep?amount*(follow?1-sstep(.045,.235,age):1):0;
+  // A compact backhand can unwind promptly. Keep the shoulder turned
+  // longer only when the support leg and the arm are stretched out.
+  const turn=deep?amount*(follow?1-sstep(.045+.030*wide,.235+.050*wide,age):1):0;
   // A wide block can use the near foot. On a forward approach the
   // racket leg crosses in front and the free arm counterbalances it.
   const front=net*sstep(.02,.54,at.z);
@@ -86,40 +88,4 @@ export function recover395(m,impact,time,age,back) {
   }
   if(age>.048 && r.previous) q.copy(r.previous.clone().rotateTowards(q,22*r.dt));
   r.q.copy(q);
-}
-
-// Re-solve AFTER clavicle motion. The grip is on the intersection of two
-// spheres (arm reach and shaft length). Never lengthen a bone to reach a miss.
-export function fitGrip395(sh,hand,racket,target,amount,wide) {
-  const grip=hand.position;
-  const old=V(0,1,0).applyQuaternion(racket.quaternion);
-  const tip=grip.clone().addScaledVector(old,.60).lerp(target,amount);
-  const dir=tip.sub(sh);
-  const d=dir.length();
-  if(d<.16) return;
-  dir.normalize();
-  const offset=grip.clone().sub(sh);
-  const extension=lerp(offset.length(),.584+.078*wide,amount*sstep(.43,.97,d));
-  const len=clamp(extension,Math.min(.669,Math.max(.16,Math.abs(d-.60))),.669);
-  const along=clamp((d*d+len*len-.36)/(2*d),-len,len);
-  offset.addScaledVector(dir,-offset.dot(dir));
-  // A grip lifted towards the face gives a square but folded wrist.
-  // Bias the elbow plane towards the court on side reaches, and out
-  // beside the body on net lunges so the shaft can reach past the hand.
-  const radial=V(dir.x<0?.48:-.48,-.28,.92);
-  radial.addScaledVector(dir,-radial.dot(dir));
-  if(radial.lengthSq()>.01) {
-    offset.normalize().lerp(radial.normalize(),amount*wide*sstep(.67,.19,dir.y)*.94);
-  }
-  if(offset.lengthSq()<1e-7) {
-    offset.set(0,1,0);
-    if(Math.abs(dir.y)>.94)offset.set(1,0,0);
-    offset.addScaledVector(dir,-offset.dot(dir));
-  }
-  grip.copy(sh).addScaledVector(dir,along)
-    .addScaledVector(offset.normalize(),Math.sqrt(Math.max(0,len*len-along*along)));
-  const rod=dir.multiplyScalar(d).add(sh).sub(grip).normalize();
-  const delta=new THREE.Quaternion().setFromUnitVectors(old,rod);
-  racket.quaternion.premultiply(delta);
-  hand.quaternion.premultiply(delta);
 }

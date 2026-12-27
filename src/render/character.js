@@ -1,6 +1,7 @@
 import { flightLeg386, landing386, overhead386 } from "./overhead386.js";
 import { solveRig39 } from "./rig39.js";
-import { reach395, swing395, recover395 } from "./transition395.js";
+import { reach395, swing395 } from "./transition395.js";
+import { release396 } from "./release396.js";
 import { net385, service385, lowAxis384, stroke383, wrist383, chain383 } from "./swing383.js";
 import { ready38 } from "./ready38.js";
 import { attachStudio, dressFoot, motion38 } from "./studio38.js";
@@ -339,6 +340,8 @@ function animateStar3(m, a, me, dt) {
   const approach=Math.max(track,winding,commit395,reading && pick ? mix*sstep(-.10,0,left) : 0);
   const reachPose=studio && !service && !dive && a.jumpT<0 && target && (follow || approach)
     ? reach395(at,detail,Math.abs(a.y)/scale,follow || approach,age,follow,run) : null;
+  const releasePose=release396(reachPose,at,follow,age,left,commit395,track,forecourt,
+    follow && !receiving ? shot?.type ?? a.swingKind : null,brace);
   const stretch=reachPose?.reach || 0;
   const rearTurn=reachPose?.turn || 0;
   const step = Math.max(extend, low * sstep(0.26, 1.04, span) * (1 - air), follow * (pose?.pose || 0),
@@ -346,8 +349,8 @@ function animateStar3(m, a, me, dt) {
   // The incoming net read and the confirmed lunge need not have
   // identical depth. Absorb the difference after planting, never delay
   // the actual stroke or the racket target.
-  const lastApproach = studio && follow && touch && !dive &&
-    m.lastCoil?.forecourt && m.lastCoil.mirror===mirror &&
+  const lastApproach = studio && follow && releasePose && !dive &&
+    (m.lastCoil?.forecourt || m.lastCoil?.lunge>.28) && m.lastCoil.mirror===mirror &&
     Math.abs(a.strikeTime30-m.lastCoil.time)<.085 ? m.lastCoil : null;
   const lunge = lastApproach ? lerp(lastApproach.lunge,clamp(step,0,1),sstep(0,.083,age)) : clamp(step, 0, 1),
     side = ux,
@@ -449,9 +452,12 @@ function animateStar3(m, a, me, dt) {
     if(reachPose) {
       const p=reachPose;
       const weight=p.deep?rearTurn:stretch;
-      const opening=p.deep && follow ? .29*sstep(0,.115,age) : 0;
-      yaw=lerp(yaw,p.aim*(p.deep?.82:.81)-opening,weight);
-      chestYaw=lerp(chestYaw,p.aim-.56*opening,weight);
+      // Load the support hip first; the sternum and counter arm follow.
+      const drive=releasePose?.send || 0;
+      const opening=p.deep ? .29*drive : .13*drive*(p.back?1:-1);
+      const coil=(releasePose?.wind || 0)*(p.back?1:-1);
+      yaw=lerp(yaw,p.aim*.81-opening-.055*coil,weight);
+      chestYaw=lerp(chestYaw,p.aim-.56*opening+.105*coil,weight);
       // A late change of grip cannot spin the whole player in one frame.
       const prev=m.lastCoil;
       if(follow && prev?.mirror===mirror && gap>=0 && gap<.08 && weight>0) {
@@ -523,6 +529,12 @@ function animateStar3(m, a, me, dt) {
     // take up the last part of the distance before moving the trunk.
     pelvis.x += serveShift;
     if(stretch) pelvis.y=lerp(pelvis.y,.71-.19*reachPose.low-.049*reachPose.wide,stretch);
+    if(releasePose && !reachPose.deep) {
+      // Leave room for the forearm and racket, especially on a near net
+      // feed. Keep both feet in court space while the hip absorbs load.
+      const room=sstep(1.54,.92,span)*releasePose.reach;
+      pelvis.addScaledVector(forward,-.11*room);
+    }
     pelvis.z -= .142*service + .19*checkReach;
     pelvis.x += .032*transfer - gait.g.lagX;
     pelvis.z += .039*takeoff - gait.g.lagZ;
@@ -567,7 +579,7 @@ function animateStar3(m, a, me, dt) {
       shoulder.lerp(lean.setLength(.5).add(pelvis),body.poseWeight*(1-lunge));
     }
     if(stretch) {
-      const tilt=.16+.56*reachPose.low+.13*reachPose.wide;
+      const tilt=.13+.47*reachPose.low+.10*reachPose.wide;
       shoulder.lerp(pelvis.clone().addScaledVector(forward,.5*Math.sin(tilt))
         .add(V(0,.5*Math.cos(tilt),0)),stretch);
     }
@@ -871,7 +883,7 @@ function animateStar3(m, a, me, dt) {
         ? chain383(sh,at,axis,backStroke,follow ? age : 0) : null;
       const lane = shot && !receiving ? mirror*sign*((shot.toX ?? at.x)-(shot.fromX ?? at.x)) : 0;
       const depth = Math.abs((shot?.toY ?? 0)-(shot?.fromY ?? 0));
-      const type = follow && !receiving ? shot?.type ?? a.swingKind : a.swingKind;
+      const type = follow && !receiving ? shot?.type ?? a.swingKind : forecourt ? "net" : a.swingKind;
       if (studio && (follow || forecourt) && at.y < 1.95)
         lowAxis384(axis,dir,dist,type,lane,depth,sstep(1.95,1.56,at.y));
       const hit = at.clone().addScaledVector(axis, -0.6);
@@ -917,7 +929,6 @@ function animateStar3(m, a, me, dt) {
           hand.lerp(sh.clone().add(V(.41,.015,.21)),hold);
           m.racket.position.copy(hand);
         }
-        if(backStroke || m.return395) recover395(m,a.impact37,gameState.timeNow,age,backStroke);
 
       } else {
         const rest = recovery ? hand.clone() : null;
@@ -1014,11 +1025,7 @@ function animateStar3(m, a, me, dt) {
     lunge:lunge*(1-air)*(1-diveMix), direction:forward,
     travel:travel.clone().multiplyScalar(1-ready),
     guard:guardWeight, opening:1-Math.max(follow,releaseWeight,forecourt), net:touch,
-    stretch,wide:reachPose?.wide,contact:at,
-    // Tracking a shuttle to the floor is not a strike. Leave the wrist
-    // free until release instead of pinning the strings to a missed feed.
-    align:reachPose ? reachPose.load*(follow ? 1-sstep(0,.065,age) :
-      commit395*sstep(.047,.002,left)) : 0
+    stretch,releasePose,impact:a.impact37,age,backStroke
   });
 }
 
