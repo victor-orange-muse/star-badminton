@@ -100,7 +100,7 @@ export function service385(sh, point, waiting, age, flick, lane) {
   const normal = V(lane, .24 + carry*(flick ? .58 : .23),1);
   // Start with a downward shaft in the diagonal string plane. Only let
   // the plane yield if the follow-through would overextend the arm.
-  const down = .39 - (flick ? .39 : .17)*carry;
+  const down = .155 - (flick ? .195 : .075)*carry;
   const rod = V(.92,-down,-.92*lane+down*normal.y).normalize();
   const hand = tip.clone().addScaledVector(rod,-.6).sub(sh).clampLength(.14,.653).add(sh);
   rod.subVectors(tip,hand).normalize();
@@ -159,7 +159,7 @@ export function stroke383({hand, sh, pole, racket, stored, ready, guard, release
       pole.lerp(arm.pole,load);
       q.slerp(orient,load);
       // Raise the elbow during the approach. No forward stroke on a missed ball.
-      const draw = V(-.19,.94,-.28).normalize();
+      const draw = V(.31,.935,-.21).normalize();
       const face = draw.clone().cross(V(.16,.07,1));
       const w = load * stored.raise;
       hand.lerp(sh.clone().add(V(-.265,.208,-.284)),w);
@@ -171,7 +171,9 @@ export function stroke383({hand, sh, pole, racket, stored, ready, guard, release
       hand.lerp(sh.clone().add(V(-.267,.235,-.239)),lag);
       pole.lerp(V(-.285,.815,.78),lag);
       const trail = V(-.105,-.965,-.24).normalize();
-      q.slerp(frame383(trail,V(1,0,0),-.65),lag);
+      // In this body frame +X is inward for the racket arm. Keep the
+      // striking side facing in during the drop, not away from the ear.
+      q.slerp(frame383(trail,trail.clone().cross(V(1,0,0)),0),lag);
       twist = -.44*lag;
     }
     if (stored && !back && release > 0) {
@@ -184,7 +186,18 @@ export function stroke383({hand, sh, pole, racket, stored, ready, guard, release
       const right = axis.clone().cross(V(0,0,1));
       const square = frame383(axis,right.lengthSq()>.001 ? right : V(1,0,0),0);
       const snap = sample383(smash,-Math.max(0,lead)*1000*(1.52-.25*sstep(0,.018,lead)));
-      snap.q.premultiply(square.multiply(sample383(smash,0).q.invert()));
+      snap.q.premultiply(square.clone().multiply(sample383(smash,0).q.invert()));
+      // Preserve the sampled shaft path. Parallel-transport the contact
+      // frame to the shaft, then unwind the palm before pronation.
+      const rod=up().applyQuaternion(snap.q);
+      const aligned=Q().setFromUnitVectors(axis.clone().normalize(),rod).multiply(square);
+      const inward=frame383(rod,rod.clone().cross(V(1,0,0)),0);
+      snap.q.copy(aligned).slerp(inward,sstep(.001,.024,lead));
+      // Lead away from the face while the forearm folds behind the elbow.
+      // Release the guide before the contact IK takes over.
+      const out=sstep(.054,.024,lead)*sstep(.002,.019,lead)*ready*attackLoad;
+      hand.x-=.064*out;
+      pole.lerp(V(-.94,.13,.65),out);
       const arc = ready*sstep(.041,.016,lead);
       q.slerp(snap.q,arc);
       twist = lerp(twist,snap.twist,arc);
@@ -233,6 +246,15 @@ export function stroke383({hand, sh, pole, racket, stored, ready, guard, release
       ? frame383(axis,lateral,slice ? .36 : 0).multiply(ref.q.clone().invert())
       : Q().setFromUnitVectors(up().applyQuaternion(ref.q),axis);
     frame.q.premultiply(Q().slerp(delta,1-sstep(.031,.145,age)));
+    if (!back && age<.13) {
+      // The source roll grows during pronation. The right-handed model
+      // uses -X as the hitting side, so positive source roll is -Y here.
+      const rod=up().applyQuaternion(frame.q);
+      const roll=Q().setFromUnitVectors(axis.clone().normalize(),rod)
+        .multiply(delta.clone().multiply(ref.q))
+        .multiply(Q().setFromAxisAngle(up(),ref.twist-frame.twist));
+      frame.q.slerp(roll,1-sstep(.042,.13,age));
+    }
     frame.hand.add(sh).addScaledVector(hit.clone().sub(sh).sub(ref.hand),adapt);
     if (back) {
       // Finish supination out from the shoulder, then let the elbow fold

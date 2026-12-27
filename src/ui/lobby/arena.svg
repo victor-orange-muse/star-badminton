@@ -1,0 +1,27 @@
+<svg class="arena-sky" viewBox="0 0 1440 800" preserveAspectRatio="xMidYMid slice" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <linearGradient id="courtTint" x2="0" y2="1"><stop stop-color="#157da8"/><stop offset="1" stop-color="#101440"/></linearGradient>
+    <linearGradient id="arenaBeam" x2="0" y2="1"><stop stop-color="#bafaff" stop-opacity=".37"/><stop offset="1" stop-color="#77f1ff" stop-opacity="0"/></linearGradient>
+    <pattern id="seatDots" width="72" height="27" patternUnits="userSpaceOnUse">
+      <path fill="#8993ff" d="M0 0h4v6H0zM35 9h6v3h-6zM64 1h3v5h-3zM19 18h4v6h-4z"/>
+      <path fill="#eafcff" d="M53 18h3v3h-3zM8 3h2v3H8z"/>
+    </pattern>
+    <pattern id="lamps" width="22" height="34" patternUnits="userSpaceOnUse"><path fill="#b9ffff" d="M0 2h18v12H0zm0 16h18v12H0z"/></pattern>
+    <pattern id="lobbyDots" width="12" height="12" patternUnits="userSpaceOnUse"><circle cx="4" cy="4" r="2" fill="#8f95ff"/></pattern>
+    <g id="lights"><rect width="154" height="34" fill="url(#lamps)"/><path d="M0 25h154l110 415h-465Z" fill="url(#arenaBeam)"/></g>
+  </defs>
+  <path d="M0 0H960L300 665H0Z" fill="url(#lobbyDots)" opacity=".16"/>
+  <g stroke="#697fff" fill="none">
+    <path d="M-90 270Q710 -65 1510 270M-90 284Q710 -51 1510 284" stroke-width="3" opacity=".3"/>
+    <path d="M-90 329Q710 35 1510 329" stroke-width="35" opacity=".12"/>
+    <path d="M-90 331Q710 39 1510 331" stroke-width="3" opacity=".45"/>
+  </g>
+  <g opacity=".5" fill="url(#seatDots)">
+    <path d="M0 351Q680 102 1440 340V450Q770 263 0 450Z"/>
+    <path d="M0 471Q760 292 1440 471V600H0Z"/>
+  </g>
+  <path d="M0 459Q800 277 1440 457M0 482Q800 300 1440 480" stroke="#5c8eff" stroke-width="4" fill="none" opacity=".57"/>
+  <g opacity=".74"><use href="#lights" transform="translate(60 231) rotate(-16)"/><use href="#lights" transform="translate(519 118) rotate(-3)"/><use href="#lights" transform="translate(1182 161) rotate(15)"/></g>
+  <path d="M0 551Q750 485 1440 551V800H0Z" fill="url(#courtTint)" stroke="#7fdcff" stroke-width="4"/>
+  <path d="M0 575H1440M0 619H1440M0 740H1440M214 800L765 521M1403 800L1062 526M1165 800L1019 521M900 800L925 521" fill="none" stroke="#91f9fc" stroke-width="4" opacity=".48"/>
+</svg>

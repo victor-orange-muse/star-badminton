@@ -187,6 +187,8 @@ function initControls() {
     if (k === " ") {
       e.preventDefault();
       if (!e.repeat && gameState.state === "menu") {
+        // Opening a match with Space must not also serve in one-button mode.
+        e.stopImmediatePropagation();
         ensureAudio();
         startMatch();
       }

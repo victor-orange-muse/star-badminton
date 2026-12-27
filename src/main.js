@@ -9,7 +9,7 @@ import { prewarmTrajectories } from "./game/physics/trajectory.js";
 import { ball, gameState } from "./game/state.js";
 import { update } from "./game/update.js";
 import { initControls } from "./input/controls.js";
-import { initShotPad, refresh26 } from "./input/shotPad.js";
+import { initShotPad, refresh26, setShotScheme } from "./input/shotPad.js";
 import { frameClock } from "./platform/clock.js";
 import { draw, resize } from "./render/scene.js";
 import { frameTiming, view3 } from "./render/state.js";
@@ -24,6 +24,7 @@ import { initDifficulty, syncDifficulty } from "./ui/lobby/difficulty.js";
 import { initStart } from "./ui/lobby/start.js";
 import { initResult } from "./ui/result/result.js";
 import { initCamera } from "./ui/settings/camera.js";
+import { initScheme } from "./ui/settings/preferences.js";
 import { initOptions } from "./ui/settings/options.js";
 
 let infoTimer = 0;
@@ -105,9 +106,9 @@ window.addEventListener("resize", resize);
 
 initResult();
 initControls();
+initOptions();
 initStart();
 initFeedback();
-initOptions();
 initPanel();
 initCamera();
 onProfileChanged(() => {
@@ -119,6 +120,7 @@ initTrainingPanel();
 initDifficulty();
 initTestApi();
 initShotPad();
+initScheme(setShotScheme);
 initDrills();
 initLessons();
 initReview();

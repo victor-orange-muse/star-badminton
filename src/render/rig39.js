@@ -1,0 +1,308 @@
+import { kit39 } from "./kit39.js";
+import { clamp, lerp, sstep } from "../game/math.js";
+
+// Body coordinates only. No gameplay state, time integration or contact decisions here.
+const V=(...v)=>new THREE.Vector3(...v);
+const Q=()=>new THREE.Quaternion();
+const vertical=()=>V(0,1,0);
+const rotation=(x,y,z)=>Q().setFromRotationMatrix(new THREE.Matrix4().makeBasis(x,y,z));
+const perpendicular=(v,n)=>v.addScaledVector(n,-v.dot(n));
+const LEG=.44, ARM=.335;
+
+export function createRig39(m, team, trim) {
+  const bones=[];
+  function bone(name,parent,x,y,z) {
+    const node=new THREE.Bone();
+    node.name=name;
+    node.position.set(x,y,z);
+    if (parent) parent.node.add(node);
+    const b={node,parent,index:bones.length,p:V(),q:Q()};
+    bones.push(node);
+    return b;
+  }
+  const pelvis=bone("pelvis",null,0,0,0);
+  const waist=bone("lumbar",pelvis,0,.105,0);
+  const chest=bone("thorax",waist,0,.17,0);
+  const collar=bone("shoulderLine",chest,0,.205,0);
+  const neck=bone("neck",collar,0,.035,0);
+  const head=bone("head",neck,0,.151,.034);
+  const sides=m.limbs.map(({side})=>{
+    const suffix=side<0?".bat":".free";
+    const clav=bone("clavicle"+suffix,collar,0,0,0);
+    // The outer clavicle carries the scapular frame, which in turn
+    // carries the upper-arm socket. The bind span stays at 19.5 cm.
+    const scap=bone("scapula"+suffix,clav,side*.145,0,0);
+    const upper=bone("upper"+suffix,scap,side*.050,0,0);
+    const fore=bone("elbow"+suffix,upper,0,-ARM,0);
+    const wrist=bone("wrist"+suffix,fore,0,-.283,0);
+    const palm=bone("palm"+suffix,wrist,0,-.052,0);
+    const thigh=bone("hip"+suffix,pelvis,side*.103,0,0);
+    const shin=bone("knee"+suffix,thigh,0,-LEG,0);
+    const ankle=bone("ankle"+suffix,shin,0,-LEG,0);
+    const toe=bone("toe"+suffix,ankle,0,-.067,.145);
+    return {side,clav,scap,upper,fore,wrist,palm,thigh,shin,ankle,toe};
+  });
+  const grip=bone("racket",sides[0].palm,0,0,0);
+  bone("sweetSpot",grip,0,.6,0);
+  const rig={pelvis,waist,chest,collar,neck,head,sides,grip};
+  const mesh=kit39(rig,team,trim);
+  mesh.add(pelvis.node);
+  mesh.updateMatrixWorld(true);
+  mesh.bind(new THREE.Skeleton(bones));
+  m.bodyG.add(mesh);
+  rig.mesh=mesh;
+  const old=[m.torso,m.shorts,m.neck,m.stripe];
+  for(const l of m.limbs)
+    old.push(l.upper,l.fore,l.sleeve,l.wrist,l.joint,l.elbow,l.thigh,l.shin,l.sock,l.knee,l.hem);
+  rig.old=old;
+  return rig;
+}
+
+// Solve in body space, store only parent-relative rotations. Local offsets
+// never change below the pelvis, even when a replay samples between frames.
+function turn(b,q) {
+  b.q.copy(q);
+  if (!b.parent) {
+    b.node.quaternion.copy(q);
+    b.p.copy(b.node.position);
+  } else {
+    b.node.quaternion.copy(b.parent.q).invert().multiply(q);
+    b.p.copy(b.node.position).applyQuaternion(b.parent.q).add(b.parent.p);
+  }
+}
+function lineUp(dir,heading) {
+  const x=perpendicular(V(1,0,0).applyQuaternion(heading),dir);
+  if(x.lengthSq()<.0001) x.crossVectors(dir,V(0,0,1));
+  x.normalize();
+  return rotation(x,dir,x.clone().cross(dir));
+}
+
+// A cached bend plane remains defined through arm extension. Limit the
+// rotation of that plane, never blend the contact point away from the ball.
+function bendPlane(chain,axis,pole,dt,arm) {
+  const next=perpendicular(pole,axis);
+  // A second draw or a contact capture at the same time must reuse the
+  // previous simulation sample, not feed the current solve back into itself.
+  if (dt!==0) {
+    chain.previous=dt===null ? null : chain.bend;
+    chain.interval=dt;
+  }
+  const prev=chain.previous ? perpendicular(chain.previous.clone(),axis) : null;
+  if(next.lengthSq()<1e-7) {
+    if(prev?.lengthSq()>.01) next.copy(prev);
+    else next.crossVectors(axis,Math.abs(axis.x)<.8 ? V(1,0,0) : vertical());
+  }
+  next.normalize();
+  if(prev?.lengthSq()>.005) {
+    prev.normalize();
+    const angle=Math.atan2(axis.dot(prev.clone().cross(next)),prev.dot(next));
+    const max=(arm ? (chain.fast ? 109 : 30) : 21)*chain.interval;
+    next.copy(prev).applyAxisAngle(axis,clamp(angle,-max,max));
+  }
+  chain.bend=next.clone();
+  return next;
+}
+
+function hinge(a,b,start,goal,pole,length,dt,twist=0) {
+  const axis=goal.clone().sub(start);
+  const d=clamp(axis.length(),.065,2*length);
+  if(axis.lengthSq()<1e-8) axis.set(0,-1,0);
+  axis.normalize();
+  const bend=bendPlane(a,axis,pole,dt,length===ARM);
+  const mid=axis.clone().multiplyScalar(.5*d)
+    .addScaledVector(bend,Math.sqrt(Math.max(0,length*length-.25*d*d)));
+  const x=bend.clone().cross(axis).normalize();
+  const y1=mid.clone().normalize().negate();
+  const y2=mid.addScaledVector(axis,-d).normalize();
+  turn(a,rotation(x,y1,x.clone().cross(y1)));
+  const q=rotation(x,y2,x.clone().cross(y2));
+  if(twist) q.multiply(Q().setFromAxisAngle(vertical(),-twist));
+  turn(b,q);
+}
+
+function socket(parent,bone) {
+  return bone.node.position.clone().applyQuaternion(parent.q).add(parent.p);
+}
+
+// Approximate shoulder girdle motion in the thorax frame. Estimate lift
+// from the upper arm (not the racket), so bending only the wrist does not
+// shrug the shoulder. Reduce secondary rotation at full extension to keep
+// the hand on its already determined target.
+function shoulderGirdle(chain,rib,socketDir,upperDir,aim,base,goal) {
+  const {clav,scap,upper,side}=chain;
+  const local=upperDir.applyQuaternion(rib.clone().invert()).normalize();
+  const lift=sstep(-.67,.78,local.y);
+  const roll=clamp(local.z,-1,1);
+  const sideAxis=V(side,0,0).applyQuaternion(rib);
+  const neutralQ=Q().setFromUnitVectors(sideAxis,socketDir).multiply(rib);
+  const slack=.67-aim.clone().addScaledVector(socketDir,-.195).length();
+  const room=sstep(.001,.046,slack);
+  const blade=Q().setFromEuler(new THREE.Euler(
+    -.21*lift, -side*(.34*roll-.09*lift),side*.59*lift,"ZYX"));
+  const collar=Q().setFromEuler(new THREE.Euler(
+    -.10*lift,side*(.125*lift-.085*roll),side*.085*lift,"ZYX"));
+  const cq=neutralQ.clone().multiply(collar);
+  const sq=cq.clone().multiply(blade);
+  const end=base.clone().add(clavOffset(scap,cq)).add(clavOffset(upper,sq));
+  const extra=end.distanceTo(goal)-.67;
+  const mix=slack<=0 ? 0 : extra>0 ? Math.min(room,.95*slack/(slack+extra)) : room;
+  turn(clav,neutralQ.clone().slerp(cq,mix));
+  turn(scap,neutralQ.clone().slerp(sq,mix));
+  return socket(scap,upper);
+}
+function clavOffset(bone,q) {
+  return bone.node.position.clone().applyQuaternion(q);
+}
+
+// The shoulder has moved since the authored net pose. Extend the grip
+// using the final socket, rotating about the original string centre.
+function extendNet(shoulder,hand,racket,weight) {
+  const grip=hand.position;
+  const old=vertical().applyQuaternion(racket.quaternion);
+  const tip=grip.clone().addScaledVector(old,.6);
+  const axis=tip.clone().sub(shoulder);
+  const d=axis.length(), span=grip.distanceTo(shoulder);
+  if(d<.65 || span>=.649) return;
+  const len=lerp(span,.649,weight*sstep(.65,.92,d));
+  axis.normalize();
+  const radial=perpendicular(grip.clone().sub(shoulder),axis);
+  if(radial.lengthSq()<1e-8) return;
+  const along=(d*d+len*len-.36)/(2*d);
+  grip.copy(shoulder).addScaledVector(axis,along)
+    .addScaledVector(radial.normalize(),Math.sqrt(Math.max(0,len*len-along*along)));
+  const align=Q().setFromUnitVectors(old,tip.sub(grip).normalize());
+  racket.quaternion.premultiply(align);
+  hand.quaternion.premultiply(align);
+}
+
+// Support contacts are fixed before the chest is aimed. Yield through the
+// pelvis instead of stretching a shank or dragging a planted foot.
+function support(m,r,base,q) {
+  const root=base.clone();
+  for(let n=0;n<3;n++) for(let i=0;i<2;i++) {
+    const l=m.limbs[i];
+    if(!l.bearing) continue;
+    const hip=r.sides[i].thigh.node.position.clone().applyQuaternion(q).add(root);
+    const to=l.ankleGoal.clone().sub(hip);
+    const error=to.length()-2*LEG+.003;
+    if(error>0) root.add(to.setLength(error));
+  }
+  return root;
+}
+
+export function solveRig39(m,{time,state,mirror,air,transfer,service,windUp,guide,across,reach,drive,
+  lunge, direction, travel, guard, opening, net=0}) {
+  const r=m.rig;
+  const elapsed=time-r.time;
+  const dt=elapsed>=0 && elapsed<.13 && r.state===state && r.mirror===mirror &&
+    r.origin.distanceToSquared(m.root.position)<1 ? elapsed : null;
+  r.time=time; r.state=state; r.mirror=mirror; r.origin=m.root.position.clone();
+
+  const hips=m.shorts.quaternion.clone();
+  // Through a transfer one hip drops, while the ribs counterbalance.
+  const roll=.068*transfer+.045*direction.x*lunge;
+  hips.multiply(Q().setFromAxisAngle(V(0,0,1),roll));
+  // Shift over the outside foot during the last approach, keeping the
+  // collision root and both planted toes at their original coordinates.
+  const weight=m.shorts.position.clone().addScaledVector(direction,.058*lunge);
+  const root=support(m,r,weight,hips);
+  r.pelvis.node.position.copy(root);
+  turn(r.pelvis,hips);
+  const sockets=m.limbs.map(l=>l.joint.position.clone());
+  const center=sockets[0].clone().lerp(sockets[1],.5);
+  const mid=center.clone();
+  mid.addScaledVector(travel,.055).addScaledVector(direction,.074*lunge);
+  mid.x-=.018*transfer;
+  const axis=mid.clone().sub(root).normalize();
+  const rib=lineUp(axis,m.torso.quaternion);
+  // Split the bend and rotation along the spine. Lumbar leads the
+  // shoulders in the wind-up and the thorax carries through at release.
+  const bow=.086*windUp-.052*across;
+  const lower=hips.clone().slerp(rib,.49).multiply(Q().setFromAxisAngle(V(1,0,0),bow));
+  turn(r.waist,lower);
+  const chestBase=socket(r.waist,r.chest);
+  const thorax=lineUp(mid.clone().sub(chestBase).normalize(),rib);
+  // Distribute side bends instead of folding at a single vertebra.
+  const bend=lower.angleTo(thorax);
+  if(bend>.78) thorax.slerp(lower,1-.78/bend);
+  turn(r.chest,thorax);
+  turn(r.collar,rib);
+  // Keep the chin forward with a bent neck in low defensive positions.
+  const look=m.head.quaternion.clone();
+  const neckDir=m.head.position.clone().sub(socket(r.collar,r.neck)).normalize();
+  turn(r.neck,lineUp(neckDir,look).multiply(Q().setFromAxisAngle(V(1,0,0),-.22)));
+  turn(r.head,look);
+  m.head.position.copy(r.head.p);
+
+  for(let i=0;i<2;i++) {
+    const chain=r.sides[i], l=m.limbs[i], s=chain.side;
+    const hip=socket(r.pelvis,chain.thigh);
+    const knee=l.knee.position.clone().sub(hip);
+    const heading=V(.28*s,0,1).applyQuaternion(hips);
+    knee.addScaledVector(heading,.035*(1-air));
+    hinge(chain.thigh,chain.shin,hip,l.ankleGoal,knee,LEG,dt);
+    turn(chain.ankle,l.shoe.quaternion);
+    turn(chain.toe,l.shoe.quaternion);
+    const correction=chain.ankle.p.clone().sub(l.ankleGoal);
+    if(correction.lengthSq()>1e-14)
+      for(const part of [l.shoe,l.sole,l.panel]) part.position.add(correction);
+    l.knee.position.copy(chain.shin.p);
+
+    const goal=l.hand.position;
+    const base=r.collar.p;
+    const socketDir=sockets[i].clone().sub(center).normalize();
+    if(s>0) {
+      // The balance arm opens against the lunge. The guide hand starts
+      // folding before the racket is released, then settles at the ribs.
+      const balance=base.clone().add(V(.53,-.10,-.23).applyQuaternion(hips))
+        .addScaledVector(direction,-.24);
+      goal.lerp(balance,.86*lunge*(1-service));
+      // Spread the balance arm behind an approaching net stroke.
+      const wing=base.clone().add(V(.67,-.31,-.27).applyQuaternion(hips))
+        .addScaledVector(direction,-.14);
+      goal.lerp(wing,Math.max(lunge,net)*(1-service));
+      goal.lerp(base.clone().add(V(.38,-.07,.46).applyQuaternion(rib)),guard*.46);
+      goal.addScaledVector(V(.04,.035,.078).applyQuaternion(hips),windUp*guide);
+      goal.addScaledVector(travel,-.082);
+    } else {
+      goal.addScaledVector(travel,.044*opening);
+    }
+    // Both clavicles follow the same rib cage. Roll the hitting shoulder
+    // into a long reach before using the elbow's remaining extension.
+    const aim=goal.clone().sub(base);
+    const loading=sstep(.66,.86,aim.length());
+    const assist=s<0 ? Math.max(reach,loading) : loading;
+    socketDir.lerp(aim.clone().normalize(),.14*assist*(1-net)).normalize();
+    const length=aim.length();
+    if(length>.475) {
+      const alpha=socketDir.angleTo(aim);
+      const max=Math.acos(clamp((length*length+.195**2-.6698**2)/(.39*length),-1,1));
+      if(alpha>max) {
+        const delta=Q().setFromUnitVectors(socketDir,aim.clone().normalize());
+        socketDir.applyQuaternion(Q().slerp(delta,1-max/alpha));
+      }
+    }
+    const upperDir=l.elbow.position.clone().sub(sockets[i]);
+    const sh=shoulderGirdle(chain,rib,socketDir,upperDir,aim,base,goal);
+    if (s<0 && net) extendNet(sh,l.hand,m.racket,net);
+    if (s>0 && (net || lunge)) {
+      const length=goal.distanceTo(sh);
+      const span=lerp(length,.645,Math.max(net,lunge)*(1-service));
+      goal.sub(sh).setLength(span).add(sh);
+    }
+    const pole=l.elbow.position.clone().sub(sh);
+    if(s>0 && !service)
+      pole.addScaledVector(V(.22,-.75,.12).applyQuaternion(rib),.09+.075*across+.12*lunge);
+    chain.upper.fast = s<0 && (drive>0 || reach>0);
+    hinge(chain.upper,chain.fore,sh,goal,pole,ARM,dt,l.roll39);
+    turn(chain.wrist,chain.fore.q);
+    turn(chain.palm,l.hand.quaternion);
+    goal.copy(chain.palm.p);
+    l.joint.position.copy(sh);
+    l.elbow.position.copy(chain.fore.p);
+    if(s<0) {
+      turn(r.grip,m.racket.quaternion);
+      m.racket.position.copy(goal);
+    }
+  }
+}

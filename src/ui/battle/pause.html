@@ -1,9 +1,68 @@
 <dialog id="battleMenu" aria-labelledby="pauseTitle">
-<header><strong id="pauseTitle">已暂停<small id="pauseDifficulty"></small></strong><button id="resumeBattle" autofocus>继续比赛</button></header>
-<div class="themePicker" aria-label="电脑画面风格">
-<button data-theme="A">赛事转播</button><button data-theme="B">星际街机</button><button data-theme="C">极简训练</button>
+<header>
+  <strong id="pauseTitle"><span id="menuTitle">比赛暂停</span><small id="pauseDifficulty"></small></strong>
+  <button id="resumeBattle" autofocus>继续比赛</button>
+</header>
+<nav class="pref-nav" aria-label="设置类别">
+  <button data-tab="match">本局</button>
+  <button data-tab="controls">操作</button>
+  <button data-tab="visuals">画面与音效</button>
+  <button data-tab="lab">训练与复盘</button>
+  <button data-tab="about">关于</button>
+</nav>
+<!-- include ui/settings/panel.html -->
+<div data-pane="match" class="match-options">
+  <button id="editKeys">自定义横屏键位</button>
+  <button id="pauseReplay">上一分慢放</button>
+  <button id="restartBtn">重开一局</button>
+  <button id="pauseHome">返回大厅</button>
 </div>
-<button id="editKeys">自定义横屏键位</button>
+<div data-pane="controls" hidden>
+  <div class="schemes" role="group" aria-label="操作模式">
+    <button data-scheme="dynamic"><b>动感</b><small>一键击球 · 自动跑位</small></button>
+    <button data-scheme="modern"><b>现代</b><small>三键战术 · 三区选向</small></button>
+    <button disabled><b>经典</b><span class="soon">升级中</span><small>六键技巧 · 精准选向</small></button>
+  </div>
+  <div id="schemeGuide" aria-live="polite"></div>
+  <div class="schemes legacy" role="group" aria-label="原有操作">
+    <button data-scheme="3">原版三键</button>
+    <button data-scheme="6">原版六键</button>
+  </div>
+  <div class="preferences">
+    <button id="footBtn">辅助跑位</button>
+    <button id="pose38">架拍 · 自动</button>
+  </div>
+</div>
+<div data-pane="visuals" hidden>
+  <div class="preferences">
+    <button id="soundBtn">音效</button>
+    <button id="shadowBtn">阴影</button>
+    <button id="shuttleBtn">球体增强</button>
+    <button id="trailBtn">飞行拖尾</button>
+    <button id="landingBtn">落点预判</button>
+    <button id="speedBtn">初速仪表</button>
+    <button id="motion38" aria-pressed="true">人偶 · Studio 39.3</button>
+    <button disabled>震动反馈 <span class="soon">升级中</span></button>
+  </div>
+  <div class="themePicker" aria-label="电脑画面风格">
+    <button data-theme="A">赛事转播</button><button data-theme="B">星际街机</button><button data-theme="C">极简训练</button>
+  </div>
+</div>
+<div data-pane="about" hidden>
+  <strong>星星羽毛球 <em>STAR OPEN</em></strong>
+  <p>V39.3　·　Preview 12</p>
+  <p>在大厅选择难度和操作方式。比赛暂停后可调整视角，手机横屏可拖动按键。</p>
+  <p>战绩保存在这台设备上。回到大厅后，本局慢放将清空。</p>
+</div>
+<div data-pane="lab" hidden>
+<div id="lab"><button data-drill="deep-clear">后场高远</button><button data-drill="flat-clear">后场平高</button><button id="strike35">突击与反制</button><button data-drill="net-shot">网前小球</button><button id="hub34">反手战术</button><button data-drill="">七分对局</button><button id="open32">物理实验室</button><button id="bet32">AI · 自动</button><button id="open33">击球复盘</button><button id="focus33">定点练习</button></div>
+<details><summary>操作说明与击球数据</summary>
+<div id="compare27" hidden><strong>最近杀球　km/h</strong><div id="me27">我　—</div><div id="ai27">AI　—</div></div><div id="numbers"></div>
+<div id="guide"><div id="run28"><strong>步法对比</strong> <button id="turn28" aria-pressed="true">急停与转向 · 快</button> <button id="speed28" aria-pressed="true">跑速 · 5.45 m/s</button><br>分别点按切回 V27 参数。两项只影响步法，杀球保持新版。</div>头顶后场练习：站到球后抢高点，晚退或偏离会换成反手动作。网前球低时长按 Z 挑球，球高时再按 C 扑球。杀球对照显示初速、蓄力和击球高度。<br>Z 点平高 / 长高远　 X 点快吊 / 长慢吊　 C 点杀 / 按住 260 毫秒蓄满，松手击球<br>网前自动显示推挑、挡放和扑球。按下锁区，长按分界 180 毫秒。<br>方向键跑位兼瞄准。要反向出球，可用 WASD 跑位、方向键选线，或用鼠标拖动球键。<br>手机左摇杆移动，右键滑动瞄准。高点起跳轻按 X 打劈吊，长按仍为慢吊。后场轻按 X 时向上选深打软压，接推时轻按 C 向上选深打反抽。手机按住球键向上滑再松开。<br>六键上排 U 平高、I 快吊、O 点杀，下排 J 高远、K 慢吊、L 重杀。接杀时上排改为挑深、挡网、反抽。<br>蓝色圈为意向，回报为无拦截时的预计结果。球场纵深从网开始计算。<br><details id="history26"><summary>查看最近 30 拍的实测轨迹</summary><div id="table26"></div></details></div>
+</details>
+<button id="trainBtn" hidden>AI 训练室</button>
+<button id="devBtn" hidden>测试模式</button>
+</div>
 <section id="keyEditor" aria-label="横屏键位编辑">
 <div class="keyTools">
 <strong id="keyTitle">拖动按键</strong>
@@ -13,18 +72,4 @@
 </div>
 <div id="keyTargets"></div>
 </section>
-<!-- include ui/settings/panel.html -->
-<div class="toolbar" aria-label="比赛视觉反馈">
-<button class="tool-btn" id="motion38" aria-pressed="true">人偶 · Studio 38.7</button>
-<button class="tool-btn" id="pose38">架拍 · 自动</button>
-<button class="tool-btn" id="trailBtn">飞行拖尾</button>
-<button class="tool-btn" id="shuttleBtn">球体增强</button>
-<button class="tool-btn" id="landingBtn">落点预判</button>
-</div>
-<h3>训练与复盘</h3>
-<div id="lab"><button data-drill="deep-clear">后场高远</button><button data-drill="flat-clear">后场平高</button><button id="strike35">突击与反制</button><button data-drill="net-shot">网前小球</button><button id="hub34">反手战术</button><button data-drill="">七分对局</button><button id="open32">物理实验室</button><button id="bet32">AI · 自动</button><button id="open33">击球复盘</button><button id="focus33">定点练习</button></div>
-<details><summary>操作说明与击球数据</summary>
-<div id="compare27" hidden><strong>最近杀球　km/h</strong><div id="me27">我　—</div><div id="ai27">AI　—</div></div><div id="numbers"></div>
-<div id="guide"><div id="run28"><strong>步法对比</strong> <button id="turn28" aria-pressed="true">急停与转向 · 快</button> <button id="speed28" aria-pressed="true">跑速 · 5.45 m/s</button><br>分别点按切回 V27 参数。两项只影响步法，杀球保持新版。</div>头顶后场练习：站到球后抢高点，晚退或偏离会换成反手动作。网前球低时长按 Z 挑球，球高时再按 C 扑球。杀球对照显示初速、蓄力和击球高度。<br>Z 点平高 / 长高远　 X 点快吊 / 长慢吊　 C 点杀 / 按住 260 毫秒蓄满，松手击球<br>网前自动显示推挑、挡放和扑球。按下锁区，长按分界 180 毫秒。<br>方向键跑位兼瞄准。要反向出球，可用 WASD 跑位、方向键选线，或用鼠标拖动球键。<br>手机左摇杆移动，右键滑动瞄准。高点起跳轻按 X 打劈吊，长按仍为慢吊。后场轻按 X 时向上选深打软压，接推时轻按 C 向上选深打反抽。手机按住球键向上滑再松开。<br>六键上排 U 平高、I 快吊、O 点杀，下排 J 高远、K 慢吊、L 重杀。接杀时上排改为挑深、挡网、反抽。<br>蓝色圈为意向，回报为无拦截时的预计结果。球场纵深从网开始计算。<br><details id="history26"><summary>查看最近 30 拍的实测轨迹</summary><div id="table26"></div></details></div>
-</details>
 </dialog>

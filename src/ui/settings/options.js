@@ -1,3 +1,4 @@
+import { readPreference, savePreference } from "./preferences.js";
 import { ensureAudio, soundSettings, tone } from "../../audio/sound.js";
 import { TUNING, motionConfig } from "../../game/config/defaults.js";
 import { gameState } from "../../game/state.js";
@@ -31,26 +32,53 @@ function tune28() {
 }
 
 function initOptions() {
-  footBtn.addEventListener("click", function () {
-    gameState.footworkAssist = !gameState.footworkAssist;
-    footBtn.textContent = "辅助跑位：" + (gameState.footworkAssist ? "开" : "关（手动）");
-    footBtn.classList.toggle("on", gameState.footworkAssist);
+  function toggle(button, label, state, key, apply) {
+    function sync() {
+      const enabled = state[key];
+      button.textContent = label;
+      button.setAttribute("aria-pressed", String(enabled));
+      button.classList.toggle("on", enabled);
+      apply?.(enabled);
+    }
+    const fallback = state[key];
+    let preference;
+    function load(name, defaultValue = fallback) {
+      preference = name;
+      state[key] = readPreference(preference, defaultValue);
+      sync();
+    }
+    load(key);
+    button.addEventListener("click", () => {
+      state[key] = !state[key];
+      sync();
+      savePreference(preference, state[key]);
+    });
+    return load;
+  }
+  const loadAssist = toggle(footBtn, "辅助跑位", gameState, "footworkAssist");
+  const change = document.getElementById("switch26");
+  change.addEventListener("schemechange", () => {
+    footBtn.disabled = change.dataset.schemeName === "dynamic";
+    if (footBtn.disabled) {
+      footBtn.textContent = "自动跑位与回中";
+      footBtn.setAttribute("aria-pressed", "true");
+    } else if (change.dataset.schemeName === "modern") loadAssist("modernAssist", true);
+    else loadAssist("footworkAssist");
   });
-  soundBtn.addEventListener("click", function () {
-    soundSettings.soundOn = !soundSettings.soundOn;
-    soundBtn.textContent = "音效：" + (soundSettings.soundOn ? "开" : "关");
+  toggle(shadowBtn, "场地阴影", view3, "shadowOn", (enabled) => {
+    if (view3.keyLight3) view3.keyLight3.castShadow = enabled;
+  });
+  toggle(soundBtn, "比赛音效", soundSettings, "soundOn", (enabled) => {
+    const button = document.getElementById("lobbySound");
+    button.setAttribute("aria-pressed", String(enabled));
+    button.title = enabled ? "关闭音效" : "开启音效";
+  });
+  soundBtn.addEventListener("click", () => {
     if (soundSettings.soundOn) {
       ensureAudio();
       tone(880, 0.1, "sine", 0.1);
     }
   });
-  if (shadowBtn)
-    shadowBtn.addEventListener("click", function () {
-      view3.shadowOn = !view3.shadowOn;
-      if (view3.keyLight3) view3.keyLight3.castShadow = view3.shadowOn; // 关阴影省一遍深度渲染，真机卡顿时用
-      shadowBtn.textContent = "阴影：" + (view3.shadowOn ? "开" : "关");
-      shadowBtn.classList.toggle("on", view3.shadowOn);
-    });
   document.getElementById("turn28").onclick = () => {
     motionConfig.quick28 = !motionConfig.quick28;
     tune28();

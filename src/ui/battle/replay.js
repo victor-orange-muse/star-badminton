@@ -407,6 +407,7 @@ const replay37 = (() => {
     paint(start);
     play();
   }
+  document.getElementById("pauseReplay").onclick = () => openClip(recent, "上一分慢放", "auto");
   document.getElementById("dev37").onclick = () => openClip(recent, "上一分复盘", "chart");
   replayButton.onclick = () => {
     if (selectedPoint === null) return openClip(recent, "末分慢放", "auto");
@@ -445,6 +446,7 @@ const replay37 = (() => {
     finish,
     watch,
     selectPoint,
+    hasRecent: () => !!recent,
     clearMatch,
     showing: () => d.open,
     capture() {

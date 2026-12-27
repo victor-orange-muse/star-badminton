@@ -8,6 +8,7 @@ const hud = document.querySelector(".hud");
 
 export function initFeedback() {
   for (const [id, key, label] of [
+    ["speedBtn", "speedOn", "初速仪表"],
     ["trailBtn", "trailOn", "飞行拖尾"],
     ["shuttleBtn", "shuttleAssist", "球体增强"],
     ["landingBtn", "landingOn", "落点预判"],
@@ -18,7 +19,8 @@ export function initFeedback() {
       const enabled = gameState[key];
       button.classList.toggle("on", enabled);
       button.setAttribute("aria-pressed", String(enabled));
-      button.textContent = label + (enabled ? " · 开" : " · 关");
+      button.textContent = label;
+      if (id === "speedBtn") document.getElementById("speedPanel").hidden = !enabled;
     }
     try {
       gameState[key] = localStorage.getItem(storage) !== "false";

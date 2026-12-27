@@ -1,6 +1,7 @@
 // MotionStudio056.html, person / place(). The match looks down +Z; Studio uses -Z.
 // Keep the match hand and racket nodes so replay and service use the same transforms.
 import { mat3 } from "./materials.js";
+import { createRig39 } from "./rig39.js";
 
 export const motion38 = { enabled: true, pose: "auto" };
 const key = "star.motion38";
@@ -22,7 +23,7 @@ export function initMotion38() {
   function sync() {
     pose.disabled = !motion38.enabled;
     pose.textContent = "架拍 · " + choices[motion38.pose];
-    button.textContent = motion38.enabled ? "人偶 · Studio 38.7" : "人偶 · 经典";
+    button.textContent = motion38.enabled ? "人偶 · Studio 39.3" : "人偶 · 经典";
     button.setAttribute("aria-pressed", String(motion38.enabled));
   }
   button.onclick = () => {
@@ -96,9 +97,14 @@ export function attachStudio(m, team, accent, band) {
     shape(l.shin, 1.08, 1, 1.08);
     shape(l.sleeve, .94, 1, .94);
   }
+  m.rig = createRig39(m,team,accent);
+  m.rig.shapes = changes;
   m.useStudio = enabled => {
     if (enabled === m.studio) return;
     m.studio = enabled;
+    m.rig.time = undefined;
+    m.rig.mesh.visible = enabled;
+    for (const part of m.rig.old) part.visible = !enabled;
     m.gait = null;
     for (const [node, old, next] of changes) node.scale.copy(enabled ? next : old);
     for (const l of m.limbs) {

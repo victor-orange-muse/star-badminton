@@ -316,7 +316,7 @@ export function tryRushJump(a, x, y, held, sample) {
       a.hopCd > 0 || planted374(a) || a.recover > 0.14 || a.stunT > 0.05 ||
       a.balance < 0.52 || a.y < 1.82 || !["clear", "flatClear", "lift", "push", "serveFlick"].includes(shot.type)) return;
   const queued = pending?.forShot === shot && pending.key === "c" && pending.ctx !== "net" &&
-    (!pending.plan || pending.plan.type === "smash") && pending.until >= timeNow;
+    (!pending.plan || pending.plan.modern || pending.plan.type === "smash") && pending.until >= timeNow;
   if (!queued && !(held?.source === shot && held.index === 2 && held.ctx !== "net")) return;
   const mag = Math.hypot(x, y);
   if (mag < 0.22) return;

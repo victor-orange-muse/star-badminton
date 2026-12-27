@@ -1,4 +1,5 @@
 import { ensureAudio, tone } from "../audio/sound.js";
+import { COURT } from "../game/config/defaults.js";
 import { playerHit } from "../game/actions.js";
 import { contextOf, forecast33 } from "../game/contact.js";
 import { launchServe } from "../game/match.js";
@@ -7,12 +8,15 @@ import { jumpHeightOf, release361, resetStep36, step361 } from "../game/movement
 import { isPush36 } from "../game/physics/solver.js";
 import { LONG_PRESS, ball, gameState, input, player } from "../game/state.js";
 import { arrows26, axis26, shotInput } from "./axis.js";
+import { initDynamicPad, aimDynamicKeys, refreshDynamic } from "./dynamicPad.js";
+import { tactics, lanes, slideLane, modernPlan } from "./modern.js";
 import { proj } from "../render/camera.js";
 import { fill29 } from "../render/effects.js";
 import { view3 } from "../render/state.js";
 import { guide34 } from "../ui/battle/lessons.js";
 import { feedback26, marker26 } from "../ui/components/elements.js";
 
+const laneTarget = document.getElementById("laneTarget");
 const data26 = [],
   pad26 = document.querySelector("#pad3"),
   split26 = document.querySelector("#sixpad");
@@ -56,6 +60,10 @@ function clear26() {
     shotInput.held26.btn.classList.remove("down", "winding29", "ready29", "long36");
     shotInput.held26.btn.style.removeProperty("--press36");
     shotInput.held26.btn.style.removeProperty("--power29");
+  }
+  if (shotInput.held26?.modern) {
+    laneTarget.hidden = true;
+    shotInput.held26.btn.lastElementChild.textContent = "← 中 →";
   }
   shotInput.held26 = null;
   marker26.hidden = true;
@@ -102,12 +110,33 @@ function name37(h, n) {
   }
   return names35(h.ctx)[n];
 }
+function previewLane(h) {
+  // Project the chosen third onto the opponent's singles court in the active camera.
+  const width = (2 * COURT.singlesHalf) / 3;
+  const x = (h.side - 0.5) * width;
+  const third = COURT.halfLen / 3;
+  const [near, far] = [[2 * third, COURT.halfLen], [0, third], [0, COURT.halfLen]][h.index];
+  const corners = [[x, near], [x, far], [x + width, far], [x + width, near]];
+  const polygon = corners.map(([u, v]) => {
+    const pt = proj(u, -v, 0);
+    return (100 * pt.x) / view3.W + "% " + (100 * pt.y) / view3.H + "%";
+  });
+  laneTarget.style.clipPath = "polygon(" + polygon.join(",") + ")";
+  laneTarget.hidden = false;
+  if (h.displaySide !== h.side) {
+    h.displaySide = h.side;
+    h.btn.lastElementChild.textContent = ["◀ 左", "中路", "右 ▶"][h.side + 1];
+    feedback26.textContent = tactics[h.index] + " · " + lanes[h.side + 1] + "　松手出拍";
+  }
+}
+
 function refresh26() {
+  if (shotInput.dynamic) return refreshDynamic();
   const h = shotInput.held26,
     ctx = h ? h.ctx : ctx37(),
     srv = gameState.state === "serveWait" && gameState.server === "you";
   const guard = guard35();
-  const tag = ctx + srv + shotInput.six26 + guard;
+  const tag = shotInput.modern ? "modern" + srv : ctx + srv + shotInput.six26 + guard;
   if (pad26.dataset.tag !== tag) {
     pad26.dataset.tag = tag;
     for (const pad of [pad26, split26]) {
@@ -122,9 +151,9 @@ function refresh26() {
           "<small>" +
           "ZXC"[i] +
           "</small>" +
-          labels[i * 2] +
+          (shotInput.modern && !srv ? tactics[i] : labels[i * 2]) +
           "<small>" +
-          (srv ? ["后场", "网前", "发球后用"][i] : "长按" + labels[i * 2 + 1]) +
+          (srv ? ["后场", "网前", "发球后用"][i] : shotInput.modern ? "← 中 →" : "长按" + labels[i * 2 + 1]) +
           "</small>"),
     );
     Array.from(split26.children).forEach(
@@ -132,6 +161,7 @@ function refresh26() {
     );
   }
   if (!h) return;
+  if (h.modern) return previewLane(h);
   const idx = slot26(h),
     d = h.deep;
   if (h.fixed == null && h.index < 2) {
@@ -218,6 +248,7 @@ function begin26(index, fixed, token, btn, e) {
   if (gameState.state === "rally" && (!gameState.shot || gameState.shot.hitter !== "cpu")) return;
   gameState.pendingHit = null;
   shotInput.held26 = {
+    modern: shotInput.modern && fixed == null,
     preMove361: [axis26(0), axis26(1)],
     index,
     fixed,
@@ -231,7 +262,7 @@ function begin26(index, fixed, token, btn, e) {
     startY: e?.clientY,
     source: gameState.shot,
   };
-  if (index === 2 && fixed == null) {
+  if (!shotInput.modern && index === 2 && fixed == null) {
     player.charging = true;
     player.charge = 0;
   }
@@ -244,6 +275,7 @@ function begin26(index, fixed, token, btn, e) {
   }
 }
 function aimKeys33() {
+  if (shotInput.dynamic) return aimDynamicKeys();
   if (typeof shotInput.held26?.token !== "string") return;
   const dy = axis26(1);
   if (shotInput.held26.runKey !== dy) shotInput.held26.runKey = 0;
@@ -253,13 +285,21 @@ function aim26(side, deep) {
   const h = shotInput.held26;
   if (!h) return;
   h.side = side;
-  h.deep = deep;
+  h.deep = h.modern ? 0 : deep;
   h.x = side ? side * 2.21 : h.base;
   refresh26();
 }
 function finish26(token) {
   const h = shotInput.held26;
   if (!h || h.token !== token) return;
+  if (h.modern) {
+    clear26();
+    if (gameState.paused || (h.source && h.source !== gameState.shot)) return;
+    const plan = modernPlan(h.index, h.side);
+    feedback26.textContent = plan.name + " · " + lanes[h.side + 1];
+    playerHit("zxc"[h.index], 0, { ctx: h.ctx, plan, zMode: h.ctx === "net" ? "long" : "short" });
+    return;
+  }
   const n = slot26(h),
     ctx = h.ctx,
     near = ctx === "net",
@@ -322,7 +362,33 @@ function names35(ctx) {
   return guard35() ? ["挑深", a[1], "挡网", a[3], "反抽", a[5]] : a;
 }
 
+export function showServeControls() {
+  const touch = matchMedia("(pointer: coarse)").matches;
+  feedback26.textContent = shotInput.dynamic
+    ? (touch ? "点按发短球 · 上滑发长球" : "空格发短球 · ↑ + 空格发长球")
+    : (touch ? "点击发长或发短开始" : "Z 发长球 · X 发短球");
+}
+
+export function setShotScheme(mode) {
+  clear26();
+  gameState.pendingHit = null;
+  arrows26.clear();
+  shotInput.modern = mode === "modern";
+  shotInput.six26 = mode === "6";
+  shotInput.dynamic = mode === "dynamic";
+  document.getElementById("dynamicHit").hidden = !shotInput.dynamic;
+  document.getElementById("feet36").hidden = shotInput.dynamic;
+  document.querySelector("#joy .joy-label").textContent = shotInput.dynamic ? "手动接管" : "移动";
+  pad26.hidden = shotInput.six26 || shotInput.dynamic;
+  split26.hidden = !shotInput.six26;
+  pad26.classList.toggle("modern", shotInput.modern);
+  if (gameState.state === "serveWait" && gameState.server === "you") showServeControls();
+  else if (gameState.state === "rally" || gameState.state === "serveWait") feedback26.textContent = "";
+  refresh26();
+}
+
 function initShotPad() {
+  initDynamicPad(clear26);
   for (const [pad, len] of [
     [pad26, 3],
     [split26, 6],
@@ -343,6 +409,7 @@ function initShotPad() {
         if (!h || h.token !== e.pointerId) return;
         const dx = e.clientX - h.startX,
           dy = h.startY - e.clientY;
+        if (h.modern) return aim26(slideLane(dx, h.side), 0);
         if (Math.abs(dx) < 6 && Math.abs(dy) < 6) {
           aim26(0, 0);
           return;
@@ -353,7 +420,11 @@ function initShotPad() {
         h.deep = Math.abs(dy) > Math.max(18, Math.abs(dx) * 0.52) ? Math.sign(dy) : 0;
         refresh26();
       };
-      b.onpointerup = (e) => finish26(e.pointerId);
+      b.onpointerup = (e) => {
+        const h = shotInput.held26;
+        if (h?.modern && h.token === e.pointerId) h.side = slideLane(e.clientX - h.startX, h.side);
+        finish26(e.pointerId);
+      };
       b.onlostpointercapture = b.onpointercancel = (e) => {
         if (shotInput.held26?.token === e.pointerId) {
           clear26();
@@ -382,14 +453,7 @@ function initShotPad() {
     touchStep36 = null;
     resetStep36(player);
   });
-  document.querySelector("#switch26").onclick = function () {
-    clear26();
-    shotInput.six26 = !shotInput.six26;
-    pad26.hidden = shotInput.six26;
-    split26.hidden = !shotInput.six26;
-    this.textContent = shotInput.six26 ? "六键 · 换三键" : "三键 · 换六键";
-    refresh26();
-  };
+
   window.addEventListener("keydown", (e) => {
     if (/INPUT|TEXTAREA|SELECT/.test(e.target.tagName) || e.ctrlKey || e.metaKey || e.altKey) return;
     if (e.key.startsWith("Arrow")) {
@@ -400,7 +464,7 @@ function initShotPad() {
       }
       return;
     }
-    if (e.repeat) return;
+    if (e.repeat || shotInput.dynamic) return;
     const k = e.key.toLowerCase(),
       i = "zxc".indexOf(k),
       j = "uiojkl".indexOf(k);
