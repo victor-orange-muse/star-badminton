@@ -1,3 +1,4 @@
+import {balance} from "./balance.js";
 import {plan} from "./steps.js";
 import {clamp,lerp,sstep} from "../src/game/math.js";
 import {gait38,placeFoot38} from "../src/render/footwork38.js";
@@ -9,7 +10,7 @@ const T=THREE,V=(...xyz)=>new T.Vector3(...xyz);
 const up=V(0,1,0);
 const limit=(v,m)=>clamp(v,-m,m);
 const gravity=9.81;
-export const defaults={modern:true,inertia:1,damping:1,push:1};
+export const defaults={modern:true,linked:true,inertia:1,damping:1,push:1};
 export const createState=()=>({
   off:V(),speed:V(),vel:V(),acc:V(),lean:V(),leanSpeed:V(),
   height:.783,dy:0,load:.5,twist:0,drive:0,brake:0,roll:0,turn:0,
@@ -58,20 +59,26 @@ export function simulate(m,s,a,t,dt,params,input){
   s.brake=Math.max(stop,s.brake*Math.exp(-dt/.119));
   s.drive=Math.max(launch,s.drive*Math.exp(-dt/.096));
   s.vel.copy(vel);
-  const gait=params.modern?plan(m,a,t,dt,input):gait38(m,a,t,"rally",pace,-1,1,1,false,0,0);
+  const gait=params.modern?plan(m,a,t,dt,input,params.linked):gait38(m,a,t,"rally",pace,-1,1,1,false,0,0);
   const feet=feetOf(m,a,gait,s,dt);
   const contacts=feet.filter(f=>f.on).length;
   const center=s.off.clone().addScaledVector(s.acc,-.007);
   const share=loadShare(feet,center);
   const anchor=feet[0].goal.clone().lerp(feet[1].goal,1-share).setY(0);
-  s.load=lerp(s.load,share,1-Math.exp(-dt/.06));
+  const linked=params.modern && params.linked;
   const target=anchor.clone().multiplyScalar(contacts ? .105 : 0).clampLength(0,.046);
   const turn=clamp(vel.x/5.45,-1,1);
   const retreat=sstep(.7,4.7,-vel.z);
-  s.turn=lerp(s.turn,turn,1-Math.exp(-dt/.08));
-  s.roll=lerp(s.roll,2*s.load-1,1-Math.exp(-dt/.045));
-  s.twist=lerp(s.twist,.09+.37*turn-.89*retreat+.105*s.roll,1-Math.exp(-dt/.098));
+  const body=linked?balance(s,dt,params,feet,share,turn,pace,retreat):null;
+  if(!linked){
+    s.load=lerp(s.load,share,1-Math.exp(-dt/.06));
+    s.turn=lerp(s.turn,turn,1-Math.exp(-dt/.08));
+    s.roll=lerp(s.roll,2*s.load-1,1-Math.exp(-dt/.045));
+    s.twist=lerp(s.twist,.09+.37*turn-.89*retreat+.105*s.roll,1-Math.exp(-dt/.098));
 
+  }
+  const stride=body?.stride??pace,back=body?.back??retreat;
+  const braking=body?.brake??s.brake;
   // Unilateral ground reaction. Compress on braking and touchdown,
   // then release into the next step. No upward impulse in free flight.
   // The swing clock predicts time to next contact. Build the vertical
@@ -87,32 +94,35 @@ export function simulate(m,s,a,t,dt,params,input){
   }
   const toeDrive=sstep(.095,.01,until)*sstep(0,.038,flight)*(1-s.brake)*sstep(.838,.79,s.height);
   s.compression=lerp(s.compression,s.brake,1-Math.exp(-dt/.058));
-  const rest=.783-.022*pace-.053*s.compression+.009*s.drive*params.push;
+  const rest=linked?.783-.025*stride-.041*s.compression+.006*s.drive*params.push:
+    .783-.022*pace-.053*s.compression+.009*s.drive*params.push;
   const desiredLean=vel.clone().multiplyScalar(.014);
   desiredLean.addScaledVector(s.acc,.0024*params.inertia);
   desiredLean.z+=.128+.052*s.brake;
+  if(linked)desiredLean.copy(body.lean);
   desiredLean.clampLength(0,.245);
   let normal=0;
   for(let i=0;i<4;i++){
     const h=dt/4, w=21/Math.sqrt(params.inertia);
     const bend=target.clone().sub(s.off).multiplyScalar(w*w)
       .addScaledVector(s.speed,-2*.87*w*params.damping)
-      .addScaledVector(accel,-.42*params.inertia);
+      .addScaledVector(linked?s.acc:accel,-.42*params.inertia);
     s.speed.addScaledVector(bend,h).clampLength(0,2.55);
     s.off.addScaledVector(s.speed,h).clampLength(0,.128);
     const tilt=desiredLean.clone().sub(s.lean).multiplyScalar(20*20)
       .addScaledVector(s.leanSpeed,-33*params.damping);
     s.leanSpeed.addScaledVector(tilt,h);
     s.lean.addScaledVector(s.leanSpeed,h);
-    const k=26*26;
-    const support=gravity+k*(rest-s.height)-37*params.damping*s.dy;
+    const k=linked?23*23:26*26;
+    const support=gravity+k*(rest-s.height)-(linked?33:37)*params.damping*s.dy;
     const launch=gravity+(.5*gravity*flight*params.push-s.dy)/Math.max(.02,until);
     const drive=lerp(support,Math.max(support,launch),toeDrive);
     // Smooth unilateral spring cutoff so unloading does not abruptly
     // switch the load indicator between fully planted and zero.
     normal=contacts?Math.min(4*gravity,.5*(drive+Math.hypot(drive,1.8))):0;
+    if(linked)s.height+=h*(s.dy+.5*h*(normal-gravity));
     s.dy+=h*(normal-gravity);
-    s.height+=s.dy*h;
+    if(!linked)s.height+=s.dy*h;
     if(s.height<.59 || s.height>.849){
       s.height=clamp(s.height,.59,.849);
       s.dy=0;
@@ -136,14 +146,14 @@ export function simulate(m,s,a,t,dt,params,input){
   }
   m.shorts.position.copy(pelvis);
   m.shorts.quaternion.copy(hipQ);
-  const ribYaw=.65*s.twist-.165*s.roll-.24*retreat;
+  const ribYaw=linked?body.yaw:.65*s.twist-.165*s.roll-.24*retreat;
   const torsoGoal=V(s.lean.x,Math.sqrt(Math.max(.10,.25-s.lean.lengthSq())),s.lean.z);
   const rib=new T.Quaternion().setFromUnitVectors(up,torsoGoal.clone().normalize())
     .multiply(new T.Quaternion().setFromAxisAngle(up,ribYaw));
   m.torso.quaternion.copy(rib);
   const chest=pelvis.clone().add(torsoGoal);
   m.head.position.copy(chest).add(V(0,.19,.044));
-  m.head.rotation.set(-.07-.1*retreat,ribYaw*.32,0);
+  m.head.rotation.set(-.07-.1*back,ribYaw*.32,0);
   m.blob.position.set(pelvis.x,.015,pelvis.z);
   for(let i=0;i<2;i++){
     const l=m.limbs[i],side=l.side,f=feet[i],hip=hipAt(i);
@@ -161,10 +171,14 @@ export function simulate(m,s,a,t,dt,params,input){
     dressFoot(l,f.goal,f.angle,f.pitch);
     const shoulder=chest.clone().add(V(.188*side,-.022,0).applyQuaternion(rib));
     l.joint.position.copy(shoulder);
-    const balance=side*s.roll;
-    const arm=i ? V(.292-.09*s.turn,-.205-.055*balance,.27+.105*balance-.115*pace)
-                : V(-.063-.06*s.turn,-.178+.054*balance,.438-.061*balance);
-    arm.y+=.055*s.brake+.057*retreat;
+    const counter=side*(body?.arms??s.roll);
+    const arm=i ? V(.292-.09*s.turn,-.205-.055*counter,.27+.105*counter-.115*stride)
+                : V(-.063-.06*s.turn,-.178+.054*counter,.438-.061*counter);
+    arm.y+=.055*braking+.057*back;
+    if(linked){
+      arm.z+=side*.084*body.wind;
+      arm.x+=.045*body.arms;
+    }
     arm.applyQuaternion(rib);
     const elbow=V(side*.38,-.34,-.095).applyQuaternion(rib);
     l.elbow.position.copy(shoulder).add(elbow);
@@ -172,7 +186,7 @@ export function simulate(m,s,a,t,dt,params,input){
     l.roll39=0;
     l.hand.quaternion.setFromUnitVectors(up,arm.clone().sub(elbow).normalize());
     if(i===0){
-      const rod=V(-.26+.045*s.turn,.66+.24*retreat-.08*s.brake,.66-.24*retreat)
+      const rod=V(-.26+.045*s.turn,.66+.24*back-.08*braking,.66-.24*back)
         .applyQuaternion(new T.Quaternion().slerp(rib,.56));
       m.racket.quaternion.copy(frame383(rod,V(-1,0,0).applyQuaternion(rib),-1.36));
       l.hand.quaternion.copy(m.racket.quaternion);

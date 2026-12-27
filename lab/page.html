@@ -2,24 +2,24 @@
 <html lang="zh-CN">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>垫步与制动 · Human Motion Lab 0.2</title>
+<title>全身惯性与重心 · Human Motion Lab 0.3</title>
 <style>/*CSS*/</style></head>
 <body>
 <header><div class="wrap top">
   <div class="brand"><svg viewBox="0 0 36 36" width="36" height="36" fill="none" stroke="currentColor" stroke-width="2.7" stroke-linecap="round"><circle cx="23" cy="6" r="3" fill="currentColor"/><path d="M4 14l10-4 8 5 9-4M17 13l-4 8 10 2 4 10M13 21l-6 9H2"/></svg>
-    <span>Human Motion Lab</span><small>0.2</small></div>
+    <span>Human Motion Lab</span><small>0.3</small></div>
   <div class="actions"><button id="export">导出 CSV</button><button id="help">操作说明</button></div>
 </div></header>
 <main class="wrap">
-<div class="headline"><div><h1>垫步与制动</h1><p>比较同一次折返中，两脚怎样交替承重。</p></div>
+<div class="headline"><div><h1>全身惯性与重心</h1><p>用同一套步伐，观察骨盆、肩和双臂如何接续转向。</p></div>
   <div class="keys"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd><span>直接操控</span></div></div>
 <div class="layout">
 <div class="work">
 <nav id="modes" aria-label="移动场景"></nav>
-<div class="group" id="compare" aria-label="切换右侧步伐"><span>右侧对照</span><button id="old" aria-pressed="false">0.1 原步伐</button><button id="modern" aria-pressed="true">0.2 新步伐</button></div>
+<div class="group" id="compare" aria-label="切换右侧人偶"><span>右侧对照</span><button id="old" aria-pressed="false">0.1</button><button id="modern" aria-pressed="false">0.2 步伐</button><button id="linked" aria-pressed="true">0.3 全身联动</button></div>
 <section class="stage">
   <div class="views" id="views"><canvas id="court" aria-label="V39.2 和实验人偶并排对照"></canvas><canvas id="overlay"></canvas>
-    <div class="title a"><b>A</b> V39.2 原版</div><div class="title b"><b>B</b> <span id="version">0.2 新步伐</span></div>
+    <div class="title a"><b>A</b> V39.2 原版</div><div class="title b"><b>B</b> <span id="version">0.3 全身联动</span></div>
     <div class="readout a" id="a"></div><div class="readout b" id="b"></div>
     <div id="divider"></div>
   </div>
@@ -39,6 +39,9 @@
   <section class="panel">
     <div class="bar"><h2>实验人偶</h2><span id="state"></span></div>
     <div id="steps"></div>
+    <div id="motionData"><div class="bar">重心竖直速度 <b id="comSpeed"></b></div>
+    <div class="bar">躯干单帧转角 <b id="ribAngle"></b></div>
+    <div class="bar">上肢单帧转角 <b id="armAngle"></b></div></div>
     <div class="metrics">
       <div>水平速度<strong id="speedVal"></strong></div>
       <div>骨盆偏移<strong id="offset"></strong></div>
@@ -61,8 +64,9 @@
 <dialog id="info"><div class="bar"><h2>怎么观察这两个人偶</h2><button id="close">关闭</button></div>
 <p>先看「左右折返」，再点「首次反向」。切到 0.25×，观察外侧脚、膝盖、髋和肩的先后顺序。打开固定球场检查支撑脚有没有滑动。</p>
 <p>拖动画面转视角，滚轮缩放。空格播放，方向键左右逐帧。按 WASD 或拖动圆盘直接操控，松开后继续模拟收步。自由模式保留最近 12 秒，重播可查看已录轨迹。回到中心会清除自由录制。</p>
+<p>0.2 与 0.3 使用同一套换脚时序。上肢和躯干显示该组关节相对父骨的最大单帧转角。点「上肢峰值」或「躯干峰值」可定位整段中转动最快的一帧。转角大不一定是错误，结合慢放判断。</p>
 <p>圆点为分段质量估算的全身重心，虚线落到地面投影。脚底亮环代表接触，脚掌接触时仍可卸力。箭头按估计的竖直负荷和水平加速方向绘制，长度为示意。负荷以体重倍数表示，不是测力台数据。膝屈曲以伸直为 0°。</p>
-<p>两边共用 V39.2 跑位。右侧可在同一帧切换 0.1 和 0.2，保留之前的输入。反向后，承重标记取外侧脚支撑估计达到体重 20% 的首帧，反蹬指速度反向后外脚支撑且向新方向加速，换重指另一脚成为主要支撑。无击球、比赛和自动跑位。数据可导出为 CSV。</p></dialog>
+<p>两边共用 V39.2 跑位。右侧可在同一帧切换 0.1、0.2 和 0.3，保留之前的输入。反向后，承重标记取外侧脚支撑估计达到体重 20% 的首帧，反蹬指速度反向后外脚支撑且向新方向加速，换重指另一脚成为主要支撑。无击球、比赛和自动跑位。数据可导出为 CSV。</p></dialog>
 <div id="error" hidden></div>
 <script>/*THREE*/</script><script>/*APP*/</script>
 </body></html>

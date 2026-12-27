@@ -49,12 +49,17 @@ export function createSession(){
     m.root.traverse(n=>map.set(n,n));
     return replayRig39(m,map);
   });
-  let s,a,t;
+  let s,a,t,previousHeight,previousPose;
+  const groups=models[1].rig.mesh.skeleton.bones.map(b=>{
+    if(/^(pelvis|lumbar|thorax|neck|head|shoulderLine)$/.test(b.name))return "ribAngle";
+    if(/^(elbow|upper|clavicle|scapula|wrist|palm|racket)/.test(b.name))return "armAngle";
+  });
+  const prevQ=new THREE.Quaternion(),nextQ=new THREE.Quaternion();
   const tmp=V();
   function reset(){
     a={...player,x:0,y:3.53,vx:0,vy:0,crouch:.22};
     s=createState();
-    t=0;
+    t=0;previousHeight=previousPose=null;
     Object.assign(gameState,{state:"rally",shot:null,pendingHit:null,timeNow:0});
     for(const m of models){
       m.rig.time=undefined;m.gait=null;m.retreatPose=null;
@@ -74,7 +79,19 @@ export function createSession(){
     const state=load.contacts===0?"腾空":load.normal<.08?"触地卸力":load.brake>.29?"制动缓冲":
       Math.hypot(a.vx,a.vy)<.05?(load.contacts===2?"站稳":"收脚"):
       s.drive>.35?"蹬伸":"换步";
-    return {keys,x:a.x,z:a.y,vx:a.vx,vz:a.vy,state,pair,load,pose:savePose39(models)};
+    const pose=savePose39(models);
+    const angles={ribAngle:0,armAngle:0};
+    if(previousPose)groups.forEach((name,j)=>{
+      if(!name)return;
+      const k=pose.length/2+10+4*j;
+      prevQ.fromArray(previousPose,k).normalize();
+      nextQ.fromArray(pose,k).normalize();
+      angles[name]=Math.max(angles[name],prevQ.angleTo(nextQ)*180/Math.PI);
+    });
+    const height=pair[1].com.y;
+    const vertical=previousHeight==null?0:(height-previousHeight)/dt;
+    previousHeight=height;previousPose=pose;
+    return {keys,x:a.x,z:a.y,vx:a.vx,vz:a.vy,state,pair,load,pose,vertical,...angles};
   }
   function start(params,seed){
     reset();

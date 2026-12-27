@@ -4,7 +4,7 @@ const assert=require("node:assert/strict");
 const fs=require("node:fs");
 const path=require("node:path");
 const {pathToFileURL}=require("node:url");
-const html=path.resolve(process.argv[2]||"../HumanMotionLab02.html");
+const html=path.resolve(process.argv[2]||"../HumanMotionLab03.html");
 
 async function checkMechanics(page){
   // Reuse the release vendor bundle. The audit entry is never shipped.
@@ -23,11 +23,21 @@ async function checkMechanics(page){
     const sim=createSession();
     const run=(seq,p)=>{
       sim.start(p);
-      return seq.map(cmd=>sim.advance(cmd,p));
+      return seq.map(cmd=>{
+        const frame=sim.advance(cmd,p);
+        const rig=sim.models[1].rig;
+        for(const c of rig.sides){
+          for(const [a,b,size] of [[c.thigh,c.shin,.44],[c.shin,c.ankle,.44],[c.upper,c.fore,.335],[c.fore,c.wrist,.283]]){
+            if(!(Math.abs(a.p.distanceTo(b.p)-size)<1e-6))throw Error("bone length changed");
+          }
+        }
+        return frame;
+      });
     };
     const invariant=(pass,n)=>{if(!pass) throw Error(n)};
     function audit(frames,strict=true){
       const anchors=[null,null],weighted=[false,false],steps=[0,0];
+      let torso=0,arm=0,comDV=0,leg=0,legName='',torsoName='';
       let drift=0,sink=0,land=0,air=0,hip=0,dv=0,width=Infinity;
       for(const [i,f] of frames.entries()){
         const prev=frames[i-1],feet=f.pair[1].feet;
@@ -38,6 +48,21 @@ async function checkMechanics(page){
         }
         if(i)hip=Math.max(hip,Math.abs(f.pair[1].hip.y-prev.pair[1].hip.y));
         if(i>1)dv=Math.max(dv,60*Math.abs(f.pair[1].hip.y-2*prev.pair[1].hip.y+frames[i-2].pair[1].hip.y));
+        if(i){
+          const bones=sim.models[1].rig.mesh.skeleton.bones;
+          for(const [j,b] of bones.entries()){
+            const k=f.pose.length/2+10+4*j;
+            const q=frame=>new THREE.Quaternion().fromArray(frame.pose,k).normalize();
+            const angle=q(f).angleTo(q(prev))*180/Math.PI;
+            if(/^(pelvis|lumbar|thorax|neck|head|shoulderLine)$/.test(b.name))if(angle>torso){torso=angle;torsoName=b.name+' '+(i+1)}
+            if(/^(hip|knee|ankle)/.test(b.name)&&angle>leg){leg=angle;legName=b.name+' '+(i+1)}
+            if(/^(elbow|upper|clavicle|scapula|wrist|palm|racket)/.test(b.name))arm=Math.max(arm,angle);
+          }
+        }
+        if(i>1){
+          const center=frame=>frame.pair[1].com.y;
+          comDV=Math.max(comDV,60*Math.abs(center(f)-2*center(prev)+center(frames[i-2])));
+        }
         width=Math.min(width,feet[1].pos.x-feet[0].pos.x);
         for(const [j,foot] of feet.entries()){
           sink=Math.max(sink,-foot.sole);
@@ -58,7 +83,7 @@ async function checkMechanics(page){
       if(strict)invariant(width>.19 && hip<.045,"foot separation or hip jump "+[width,hip]);
       const events=reversal(frames);
       const delta=events?.swap>=0?events.swap-events.start:"-";
-      return {land,steps:steps.join("/"),air,delta,hipMm:+(hip*1000).toFixed(2),
+      return {leg:+leg.toFixed(1),legName,torsoName,torso:+torso.toFixed(2),arm:+arm.toFixed(2),comDV:+comDV.toFixed(3),land,steps:steps.join("/"),air,delta,hipMm:+(hip*1000).toFixed(2),
         dv:+dv.toFixed(3),gapCm:+(width*100).toFixed(1),driftMm:+(drift*1000).toFixed(3),sinkMm:+(sink*1000).toFixed(3)};
     }
     const results=[];
@@ -83,11 +108,17 @@ async function checkMechanics(page){
       }
       const extra={air,hip,peak,drift};
       invariant(drift<.01 && hip<.045 && peak<.27,drill.name+JSON.stringify(extra));
-      const legacy=run(seq,{...defaults,modern:false});
-      results.push({drill:drill.name,version:"0.1",...audit(legacy,false)});
-      results.push({drill:drill.name,version:"0.2",...audit(frames)});
+      const legacy=run(seq,{...defaults,linked:false});
+      invariant(frames.every(f=>[f.ribAngle,f.armAngle,f.vertical].every(Number.isFinite)),"diagnostic not finite");
+      const before=audit(legacy),after=audit(frames);
+      invariant(after.torso<before.torso && after.arm<before.arm && after.leg<=before.leg,
+        "joint spike regression "+drill.name);
+      invariant(after.comDV<=before.comDV,"vertical velocity spike "+drill.name);
+      results.push({drill:drill.name,version:"0.2",...before});
+      results.push({drill:drill.name,version:"0.3",...after});
       for(const [i,f] of frames.entries()){
         const ref=legacy[i];
+        invariant(ref.pair[1].feet.every((v,j)=>v.on===f.pair[1].feet[j].on),"foot timing changed");
         invariant(f.x===ref.x && f.z===ref.z && f.vx===ref.vx && f.vz===ref.vz,"plan changes path");
         invariant(f.pose.slice(0,f.pose.length/2).every((v,k)=>v===ref.pose[k]),"left rig changed");
       }
@@ -150,7 +181,12 @@ async function checkPage(page){
   await click("modern");
   assert.match(await frame(),/^34 /);
   assert.match(await page.locator("#version").innerText(),/0.2/);
-  assert.equal(await page.locator("#marks .event").count(),4);
+  await click("linked");assert.match(await frame(),/^34 /);
+  assert.match(await page.locator("#version").innerText(),/0.3/);
+  assert.equal(await page.locator("#marks .event").count(),6);
+  await page.locator("#marks .event").last().click();
+  assert.ok(parseFloat(await page.locator("#armAngle").innerText())>5);
+  await page.locator("#marks button").nth(2).click();
   await click("prev");assert.match(await frame(),/^33 /);
   await page.keyboard.press("ArrowRight");assert.match(await frame(),/^34 /);
   await click("bones");await click("bones");
@@ -170,11 +206,11 @@ async function checkPage(page){
   await page.waitForFunction(()=>document.querySelector("#play").textContent==="播放");
   assert.match(await page.locator("#speedVal").innerText(),/^0.00/);
   const end=await frame();
-  await click("old");await click("modern");
+  await click("old");await click("linked");
   assert.equal(await frame(),end);
   const [file]=await Promise.all([page.waitForEvent("download"),click("export")]);
   const csv=fs.readFileSync(await file.path(),"utf8");
-  assert.ok(csv.includes(",d,") && csv.includes(",0.2,") && csv.split("\n").length>30);
+  assert.ok(csv.includes(",d,") && csv.includes(",0.3,") && csv.split("\n").length>30);
   await page.setViewportSize({width:390,height:844});
   const pad=await page.locator("#pad").boundingBox();
   await page.mouse.move(pad.x+pad.width*.12,pad.y+pad.height/2);

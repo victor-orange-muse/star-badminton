@@ -54,7 +54,7 @@ function room(g,f,i,dx,dz){
   return Math.min(range,side*dx>.5?(x*side+.106)/Math.abs(dx):Infinity);
 }
 
-export function plan(m,a,t,dt,input){
+export function plan(m,a,t,dt,input,linked){
   const g=m.gait??=init(a);
   const fs=g.feet;
   const vx=(a.x-g.x)/dt,vz=(a.y-g.z)/dt;
@@ -113,7 +113,15 @@ export function plan(m,a,t,dt,input){
     k.tx=lerp(k.tx??tx,tx,w);
     k.tz=lerp(k.tz??tz,tz,w);
     k.yaw=lerp(k.yaw??p.yaw,p.yaw,w);
-    fly(f,{x:a.x+k.tx+vx*horizon,z:a.y+k.tz+vz*horizon,yaw:k.yaw},dt);
+    let targetZ=a.y+k.tz+vz*horizon;
+    // During a fore/aft reversal the controller crosses zero quickly.
+    // Start redirecting the airborne foot from the current command. Fade
+    // this lead out before contact so the toe still lands on the same spot.
+    if(linked && Math.abs(input.z)>.8 && k.role!=="收步"){
+      const mismatch=clamp(5.45*input.z-vz,-6,6);
+      targetZ+=mismatch*Math.min(.041,left)*sstep(0,.05,left);
+    }
+    fly(f,{x:a.x+k.tx+vx*horizon,z:targetZ,yaw:k.yaw},dt);
   }
   // Reserve distinct lanes when the feet pass. A toe that was already
   // loaded never moves, even when both legs finish a swing on this tick.

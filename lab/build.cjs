@@ -1,6 +1,6 @@
-// Run from the repository root: node lab/build.cjs ../HumanMotionLab02.html
+// Run from the repository root: node lab/build.cjs ../HumanMotionLab03.html
 const fs=require("node:fs"),path=require("node:path");
-const dst=path.resolve(process.argv[2]||"../HumanMotionLab02.html");
+const dst=path.resolve(process.argv[2]||"../HumanMotionLab03.html");
 if(!/\.html$/i.test(dst)||path.basename(dst).toLowerCase()==="index.html")
   throw Error("Use a separate HTML file for the lab");
 const read=n=>fs.readFileSync(path.join(__dirname,n),"utf8");

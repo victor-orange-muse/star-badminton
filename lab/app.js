@@ -46,6 +46,9 @@ function draw(){
   $("percent").children[1].textContent="右脚 "+right+"%";
   const [r,l]=f.pair[1].feet;
   $("steps").textContent="左脚"+l.phase+"　·　右脚"+r.phase;
+  $("comSpeed").textContent=number(f.vertical,2)+" m/s";
+  $("ribAngle").textContent=number(f.ribAngle,1)+"°";
+  $("armAngle").textContent=number(f.armAngle,1)+"°";
   $("knees").textContent="左 "+Math.round(l.knee)+"°　右 "+Math.round(r.knee)+"°";
   f.pair.forEach((sample,i)=>{
     const [r,l]=sample.feet;
@@ -98,6 +101,10 @@ function markers(){
   if(events)for(const [key,title] of [["brace","承重"],["zero","速度过零"],["push","反蹬"],["swap","换重"]]){
     const i=events[key];
     if(i>=0)button("marks",title+" · "+(i+1),()=>seek(i)).className="event";
+  }
+  if(frames.length>1)for(const [key,title] of [["ribAngle","躯干峰值"],["armAngle","上肢峰值"]]){
+    const i=frames.reduce((best,f,n)=>f[key]>frames[best][key]?n:best,0);
+    button("marks",title+" · "+(i+1),()=>seek(i)).className="event";
   }
   button("marks","末帧",()=>seek(frames.length-1));
 }
@@ -201,16 +208,16 @@ function refresh(){
     build(frames.map(f=>f.keys));
   });
 }
-function selectPlan(modern){
-  if(params.modern===modern)return;
+function selectPlan(key){
+  if($(key).getAttribute("aria-pressed")==="true")return;
   stopInput();play(false);
-  params.modern=modern;
-  attr($("old"),!modern);attr($("modern"),modern);
-  $("version").textContent=modern?"0.2 新步伐":"0.1 原步伐";
+  params.modern=key!=="old";
+  params.linked=key==="linked";
+  for(const name of ["old","modern","linked"])attr($(name),key===name);
+  $("version").textContent=$(key).textContent;
   build(frames.map(f=>f.keys));
 }
-$("old").onclick=()=>selectPlan(false);
-$("modern").onclick=()=>selectPlan(true);
+for(const name of ["old","modern","linked"])$(name).onclick=()=>selectPlan(name);
 const controls=[];
 for(const [field,label,min,max] of [["inertia","躯干惯性",.45,1.6],["damping","身体阻尼",.55,1.5],["push","蹬伸强度",.55,1.45]]){
   const row=document.createElement("label");row.className="control";
@@ -250,14 +257,14 @@ disc.onlostpointercapture=releasePad;
 $("help").onclick=()=>{if(live||playing)toggle();$("info").showModal()};
 $("close").onclick=()=>$("info").close();
 $("export").onclick=()=>{
-  const header="帧,按键,逻辑X_m,逻辑Z_m,原版重心高度_m,实验重心高度_m,左膝_deg,右膝_deg,左脚接触,右脚接触,支撑估计_BW,惯性,阻尼,蹬伸,水平速度_mps,骨盆偏移_m,右脚估计_BW,左脚估计_BW,步伐版本,右脚动作,左脚动作,横向速度_mps,纵向速度_mps";
+  const header="帧,按键,逻辑X_m,逻辑Z_m,原版重心高度_m,实验重心高度_m,左膝_deg,右膝_deg,左脚接触,右脚接触,支撑估计_BW,惯性,阻尼,蹬伸,水平速度_mps,骨盆偏移_m,右脚估计_BW,左脚估计_BW,步伐版本,右脚动作,左脚动作,横向速度_mps,纵向速度_mps,重心竖直速度_mps,躯干最大转角_deg,上肢最大转角_deg";
   const rows=frames.map((f,i)=>[i+1,f.keys,f.x,f.z,...f.pair.map(p=>p.com.y),
     ...[1,0].map(j=>f.pair[1].feet[j].knee),...[1,0].map(j=>+f.pair[1].feet[j].on),
     f.load.normal,params.inertia,params.damping,params.push,Math.hypot(f.vx,f.vz),
-    Math.hypot(f.pair[1].hip.x,f.pair[1].hip.z),f.load.normal*f.load.share,f.load.normal*(1-f.load.share),params.modern?"0.2":"0.1",...f.pair[1].feet.map(v=>v.phase),f.vx,f.vz].map(n=>typeof n==="number"?+n.toFixed(5):n).join(","));
+    Math.hypot(f.pair[1].hip.x,f.pair[1].hip.z),f.load.normal*f.load.share,f.load.normal*(1-f.load.share),params.linked?"0.3":params.modern?"0.2":"0.1",...f.pair[1].feet.map(v=>v.phase),f.vx,f.vz,f.vertical,f.ribAngle,f.armAngle].map(n=>typeof n==="number"?+n.toFixed(5):n).join(","));
   const a=document.createElement("a");
   a.href=URL.createObjectURL(new Blob(["\ufeff"+[header,...rows].join("\r\n")],{type:"text/csv;charset=utf-8"}));
-  a.download="MotionLab02-"+(drills[id]?.name||"自由移动")+".csv";a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1500);
+  a.download="MotionLab03-"+(drills[id]?.name||"自由移动")+".csv";a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1500);
 };
 preset(0);
 new ResizeObserver(()=>{view.resize();graph();draw()}).observe(panel);
