@@ -1,6 +1,7 @@
 import { clamp, lerp, sstep } from "../game/math.js";
 
 import { begin393, landing393, stop393 } from "./motion393.js";
+import { balance394 } from "./balance394.js";
 
 // Ground locomotion lives entirely on the render model. Both feet share a
 // sequence of landings. The clock and destination of a committed stride
@@ -30,20 +31,44 @@ function stride(g,i,first=false) {
   const side=sideOf(i), lead=side===g.facing;
   const lateral=sstep(.42,.95,Math.abs(g.dx));
   const pace=sstep(.8,4.7,first ? Math.min(5.4,g.speed*1.8) : g.speed);
-  const interval=lerp(.282,lerp(.25,.224,lateral),pace);
+  const interval=lerp(.282,lerp(.25,lead?.189:.25,lateral),pace);
   const duration=first ? lerp(.196,.164,pace) :
     Math.max(.135,g.nextLand-g.prevTime);
-  const {x,z,yaw}=landing393(g,i,lead,pace);
-  const high=lerp(lead?.186:.148,lead?.133:.105,lateral);
+  let {x,z,yaw}=landing393(g,i,lead,pace);
+  if(lead && g.feet[1-i].swing?.kind==="cross"){
+    x=-.36;z=-.22;yaw=-.88;
+  }
+  const high=lerp(lead?.186:.148,lead?.132:.098,lateral);
   startSwing(g,i,duration,side*Math.max(.125,side*x),z,yaw,
     lerp(lead?.068:.052,high,pace),lead?"reach":"gather");
+  // Opening off a standing start uses the next samples of actual speed.
+  // Leave a short interval for the trailing foot to catch up, a longer
+  // one for the next reach. Both belong to the same landing clock.
+  g.feet[i].swing.opening=first;
   g.nextLand=g.prevTime+duration+interval;
   g.next=1-i;
   // At joystick speed the moving foot still has to pass the planted
   // shoe. Free that shoe before the two swing paths crowd together.
   const roll=sstep(.45,2.1,g.speed)*(1-sstep(2.1,4.6,g.speed));
-  const stance=lerp(interval+.018,lerp(.157,.09,lateral),pace)-.108*roll*lateral;
-  g.release=first ? g.prevTime+lerp(.145,lerp(.087,.043,lateral),pace) : g.nextLand-2*interval+stance;
+  const stance=lerp(interval+.018,lerp(.157,lead?.072:.101,lateral),pace)-.108*roll*lateral;
+  const partner=g.feet[1-i];
+  // An interrupted rear crossover can leave the newly leading leg on a
+  // long arc when support runs out. Keep its pose and shorten the descent.
+  const pending=partner.swing;
+  const interrupted=g.phrase?.turning || (g.crossPlant && i===1);
+  if(!first && interrupted && pending && pending.duration-pending.t>.138){
+    const factor=.138/(pending.duration-pending.t);
+    g.nextLand-=pending.duration-pending.t-.138;
+    pending.t*=factor;
+    pending.duration*=factor;
+    pending.vx/=factor;
+    pending.vz/=factor;
+    pending.dx/=factor;
+    pending.dz/=factor;
+  }
+  const contact=partner.swing ? g.prevTime+partner.swing.duration-partner.swing.t :
+    partner.landed??g.prevTime;
+  g.release=first ? g.prevTime+lerp(.145,lerp(.087,.055,lateral),pace) : contact+stance;
   g.phase++;
 }
 
@@ -51,7 +76,10 @@ function brake(g,i) {
   const f=g.feet[i], rest=f.rest;
   if (!rest) return;
   const dx=(f.x-g.prevX)/g.sx-rest.tx, dz=(f.z-g.prevZ)/g.sz-rest.tz;
-  if(!f.swing && Math.hypot(dx,dz)<.092 && Math.abs(f.yaw-rest.angle)<.28) return;
+  if(!f.swing){
+    if(g.time-f.landed<.075 && Math.hypot(dx,dz)<.35) return;
+    if(Math.hypot(dx,dz)<.155 && Math.abs(f.yaw-rest.angle)<.44) return;
+  }
   const sec=clamp(.102+.12*Math.hypot(dx,dz),.12,.245);
   startSwing(g,i,sec,rest.x,rest.z,rest.angle,f.height>.065?.018:.048,"settle");
 }
@@ -74,6 +102,7 @@ function advanceFeet(g,dt,active) {
   const begin=active && (!g.moving || turning);
   const releasing=!active && g.moving;
   if (begin) {
+    g.distance=0;
     g.headingX=g.dx;
     g.headingZ=g.dz;
     g.facing=Math.abs(g.dx)>.50 ? Math.sign(g.dx) : -1;
@@ -98,11 +127,15 @@ function advanceFeet(g,dt,active) {
         if(k && k.kind!=="catch" && k.duration-k.t>.052) brake(g,i);
       }
     }
-    if(g.feet.every(f=>!f.swing)) {
+    // Let the brake pose finish before stepping toward a new ready
+    // position. Otherwise a foot chases the moving rest slot twice.
+    const settled=g.phrase?.stop==null || g.time-g.phrase.stop>=.32;
+    if(settled && g.feet.every(f=>!f.swing)) {
       const error=f=>f.rest?Math.hypot((f.x-g.x)/g.sx-f.rest.tx,(f.z-g.y)/g.sz-f.rest.tz):0;
       brake(g,error(g.feet[0])>=error(g.feet[1])?0:1);
     }
   }
+  if(active)g.distance+=g.speed*dt;
   // A support cannot outlast the leg's reach. Check actual root travel:
   // a dash can accelerate after takeoff, before the scheduled weight swap.
   for(let i=0;i<2;i++){
@@ -112,7 +145,7 @@ function advanceFeet(g,dt,active) {
     const x=(f.x-g.x)/g.sx-Math.sin(f.yaw)*arm;
     const z=(f.z-g.y)/g.sz-Math.cos(f.yaw)*arm;
     const range=Math.hypot(x-.08*sideOf(i),z);
-    if(active && i===g.next && range>.475 && x*g.dx+z*g.dz<0) stride(g,i);
+    if(active && i===g.next && range>lerp(.475,.44,sstep(.6,.98,Math.abs(g.dx))) && x*g.dx+z*g.dz<0) stride(g,i);
     else if(!active && range>.508) brake(g,i);
   }
   const loose0=!!g.feet[0].swing, loose1=!!g.feet[1].swing;
@@ -126,21 +159,44 @@ function advanceFeet(g,dt,active) {
       const u=k.t/k.duration, w=u*u*(3-2*u), arc=Math.sin(Math.PI*u);
       const t0=u*(1-u)**2*k.duration, t1=u*u*(1-u)*k.duration;
       const open=(k.kind==="settle" || k.kind==="catch")?0:k.kind==="gather"?u:1-u;
-      const clearance=.66*sideOf(i)*sstep(.4,.93,k.lateral)*arc*arc*open**2;
-      let x=lerp(k.fromX,k.x,w)+t0*k.vx+t1*k.dx+clearance-over*g.vx;
+      // The free foot passes behind only when sustained travel confirms a
+      // racket-side retreat. Resolve this early in the existing swing, so
+      // a short tap cannot commit a crossover or restart a foot in flight.
+      if(i===1 && k.kind==="gather" && u<.38 && g.phrase?.rear &&
+          g.facing<0 && g.dx<-.50 && g.dz<-.51 && g.distance>.47 && g.speed>3.15){
+        k.kind="cross";
+        k.angle=-.61;
+        k.x=.085+Math.sin(k.angle)*lever(.075);
+        k.z=-.245+Math.cos(k.angle)*lever(.075);
+      }
+      const lateral=k.kind==="cross"?0:sstep(.48,.95,k.lateral);
+      if(k.opening && u<.55){
+        const fast=lateral*sstep(1.6,4.8,g.speed);
+        k.x=lerp(k.x,sideOf(i)*.536,fast*ease(dt,.019));
+        k.height=lerp(k.height,.129,fast*ease(dt,.028));
+        if(g.next===1-i)g.nextLand=Math.min(g.nextLand,g.time+k.duration-k.t+lerp(.28,.189,fast));
+      }
+      const clearance=(k.kind==="gather"?.25:.53)*sideOf(i)*lateral*arc*arc*open**2;
+      // At 30 Hz the remaining fraction of a frame after touchdown can
+      // otherwise erase most of the reach just as the shoe plants.
+      const excess=k.opening?lerp(over,Math.min(over,.007),lateral):over;
+      let x=lerp(k.fromX,k.x,w)+t0*k.vx+t1*k.dx+clearance-excess*g.vx;
       // The gathering toe passes behind the other leg; leave a separate
       // lateral lane even if the lead shoe lifted a display frame late.
       if(k.kind==="gather") {
-        const margin=.23*sstep(.45,.9,k.lateral)*sstep(.44,.74,u)*(1-sstep(.83,.99,u));
+        const margin=.088*sstep(.45,.9,k.lateral)*sstep(.44,.74,u)*(1-sstep(.83,.99,u));
         x+=sideOf(i)*margin;
       }
-      const z=lerp(k.fromZ,k.z,w)+t0*k.vz+t1*k.dz-over*g.vz;
+      const behind=k.kind==="cross"?-.07*arc*arc:0;
+      const z=lerp(k.fromZ,k.z,w)+t0*k.vz+t1*k.dz-over*g.vz-behind;
       f.yaw=lerp(k.yaw,k.angle,w);
-      f.height=k.h*(1-w)+k.height*arc*(1+.42*(1-arc)**4);
+      const edgeLift=k.kind==="reach" || k.kind==="gather"?lateral:0;
+      f.height=k.h*(1-w)+k.height*arc*lerp(1+.42*(1-arc)**4,1+.65*(1-arc)**4,edgeLift);
       f.pitch=lerp(k.pitch,.075,w)+(k.kind==="catch"?0:k.kind==="settle"?.065:.235)*arc*arc;
       f.x=g.x+g.sx*x;
       f.z=g.y+g.sz*z;
       if(k.t>=k.duration-1e-7){
+        if(i===1)g.crossPlant=k.kind==="cross";
         f.swing=null;
         f.height=0;
         f.contact=true;
@@ -163,7 +219,11 @@ function advanceFeet(g,dt,active) {
     const da=lever(a.pitch)-.045, db=lever(b.pitch)-.045;
     const dz=(b.z-a.z)/g.sz+da*Math.cos(a.yaw)-db*Math.cos(b.yaw);
     const width=(b.x-a.x)/g.sx+da*Math.sin(a.yaw)-db*Math.sin(b.yaw);
-    const min=.265-.105*sstep(.145,.36,Math.abs(dz));
+    const crossing=b.swing?.kind==="cross" || (b.contact && g.crossPlant);
+    // Leave enough depth for the passing leg. A negative projected
+    // separation on the hip line is intended, but not a knee collision.
+    const min=crossing ? Math.max(.265-.38*sstep(.16,.36,-dz),-.24-.78*dz)
+      : .265-.105*sstep(.145,.36,Math.abs(dz));
     if(width<min) {
       const need=min-width;
       // Preserve the support constraint through lift-off. Going from
@@ -222,7 +282,7 @@ export function gait38(m,a,time,state,run,sign,mirror,scale,airborne,lunge,split
     const active=g.speed>(g.moving?.14:.24) && !free;
     if(active) {g.dx=g.vx/g.speed;g.dz=g.vz/g.speed}
     g.braking=false;
-    if(free) {g.moving=false;g.load=0;g.phrase=null}
+    if(free) {g.moving=false;g.load=0;g.phrase=null;g.crossPlant=false}
     else if(g.feet.length===2) advanceFeet(g,dt,active);
     // A single change of support drives the hips, opposite shoulder,
     // guard arm and trunk. No separate oscillator for the arms.
@@ -239,6 +299,7 @@ export function gait38(m,a,time,state,run,sign,mirror,scale,airborne,lunge,split
     const push=g.feet.some(f=>f.contact);
     const sink=.038*pace+.033*g.brake+.012*(push?1:-1)*pace;
     g.flex=lerp(g.flex,sink,ease(dt,.085));
+    balance394(g,dt,free,pace);
   }
   const weight=airborne?0:(1-sstep(.12,.68,lunge))*g.motion;
   return {g,weight,free,scale,sign,mirror,lift:0,dip:airborne?0:g.flex*(1-sstep(.2,.6,lunge)),

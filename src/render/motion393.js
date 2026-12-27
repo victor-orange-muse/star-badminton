@@ -1,5 +1,6 @@
 import { clamp, lerp, sstep } from "../game/math.js";
 import { foreNet, backNet } from "./net393.js";
+import { blend394 } from "./balance394.js";
 
 // Whole-body goal keys, in the player's frame (-X racket, +Z net).
 // cm: pelvis xyz, degrees: hip yaw, rib yaw, forward and lateral lean,
@@ -172,11 +173,11 @@ export function fullBody393(gait,ctx) {
   const weight=key.weight*free*(1-.55*ctx.guard)*(1-(net ? .38 : .65)*ctx.lunge);
   const carrying=ctx.ready*(.25+.75*ctx.raised);
   const poseWeight=weight*(1-.75*carrying);
-  return {
+  return blend394(gait,{
     name:key.name,phase:key.u,weight,poseWeight,
     armWeight:poseWeight*(1-ctx.guard)*(1-ctx.lunge)*(1-.42*ctx.net)*(1-ctx.close),
     hips:a[3]*deg,ribs:a[4]*deg,lean:a[5]*deg,side:a[6]*deg,
     x:a[0]*.01,y:a[1]*.01,z:a[2]*.01,pose:a,net,
     arm(i){return new THREE.Vector3().fromArray(a,7+3*i).multiplyScalar(.01)}
-  };
+  },ctx);
 }
