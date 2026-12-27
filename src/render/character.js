@@ -1,4 +1,5 @@
 import { flightLeg386, landing386, overhead386 } from "./overhead386.js";
+import { solveRig39 } from "./rig39.js";
 import { net385, service385, lowAxis384, stroke383, wrist383, chain383 } from "./swing383.js";
 import { ready38 } from "./ready38.js";
 import { attachStudio, dressFoot, motion38 } from "./studio38.js";
@@ -676,6 +677,8 @@ function animateStar3(m, a, me, dt) {
     link(l.sock, knee.clone().lerp(foot, 0.61), foot);
     if (studio) {
       l.knee.position.copy(knee);
+      l.ankleGoal = foot;
+      l.bearing = !air && !diveMix && (ankle.planted || foot.y < .15);
       dressFoot(l, foot, ankle.angle, ankle.pitch);
     } else {
       l.shoe.position.copy(foot);
@@ -815,8 +818,16 @@ function animateStar3(m, a, me, dt) {
       l.wrist.rotateY(studio ? foreRoll : 1.30*twist);
     }
     if (studio && !r) l.hand.quaternion.setFromUnitVectors(up,hand.clone().sub(elbow).normalize());
+    l.roll39 = r ? foreRoll : 0;
     l.hand.position.copy(hand);
   }
+  if (studio) solveRig39(m, {
+    time:gameState.timeNow, state:gameState.state, mirror, air, transfer, service,drive:attackLoad,
+    windUp:action.windUp, guide:action.guide, across:action.across, reach:reachOut,
+    lunge:lunge*(1-air)*(1-diveMix), direction:forward,
+    travel:facing.clone().multiplyScalar(gait.weight*run*(1-service)*(1-follow)*(1-ready)),
+    guard:guardWeight, opening:1-Math.max(follow,releaseWeight,forecourt)
+  });
 }
 
 export { animateStar3, makeStar3, makeRacket3 };

@@ -1,4 +1,5 @@
 import { animateStar3 } from "./character.js";
+import { savePose39, replayRig39, seekPose39 } from "./pose39.js";
 import { positionReplayCamera } from "./replayCamera.js";
 import { makeShuttle3, MESH_DIAMETER, pixelsPerMeter, SKIRT_DIAMETER } from "./shuttle.js";
 import { view3, trailSprites } from "./state.js";
@@ -23,8 +24,13 @@ export function recordContact(poses, t, actor, me) {
 
 // Local transforms preserve the actual animated joints, racket and footwork.
 export function recordPose(poses, t, strike, force = false) {
-  const interval = strike ? 1 / 60 : 1 / 30;
+  const studio = view3.starYou?.studio;
+  const interval = studio || strike ? 1 / 60 : 1 / 30;
   if (!view3.starYou || (!force && poses.length && t - poses.at(-1).t < interval - 0.001)) return;
+  if (studio) {
+    poses.push({t, studio, values:savePose39([view3.starYou,view3.starCpu])});
+    return;
+  }
   actors ??= collect([view3.starYou.root, view3.starCpu.root]);
   const values = new Float32Array(actors.length * 10);
   actors.forEach((node, i) => {
@@ -36,7 +42,7 @@ export function recordPose(poses, t, strike, force = false) {
 }
 
 function makeReplay() {
-  const scene = view3.scene3.clone();
+  const scene = THREE.SkeletonUtils.clone(view3.scene3);
   const mapping = new Map();
   const original = collect([view3.scene3]),
     copies = collect([scene]);
@@ -73,6 +79,7 @@ function makeReplay() {
   });
   return {
     arms,
+    rigs: [view3.starYou,view3.starCpu].map(actor=>replayRig39(actor,mapping)),
     scene,
     roots,
     nodes: collect(roots),
@@ -91,9 +98,15 @@ function poseAt(r, poses, t) {
   let j = 0;
   while (j < poses.length - 1 && poses[j].t < t) j++;
   if (poses.length) {
-    const left = poses[Math.max(0, j - 1)],
-      right = poses[j];
+    const right = poses[j], previous = poses[Math.max(0,j-1)];
+    // A pause-menu model change is a cut between two clip formats.
+    const left = previous.studio === right.studio ? previous : right;
     const u = Math.max(0, Math.min(1, (t - left.t) / (right.t - left.t || 1)));
+    for (const rig of r.rigs) rig.show(!!right.studio);
+    if (right.studio) {
+      seekPose39(r.rigs,left.values,right.values,u,r.v);
+      return;
+    }
     nodes.forEach((node, i) => {
       const k = i * 10;
       node.position.fromArray(left.values, k).lerp(r.v.fromArray(right.values, k), u);
