@@ -1091,6 +1091,122 @@ test("经典瞄准支持连续两轴输入、边缘触控和球路锁定", async
   }
 });
 
+test("双手键盘操作：WASD 跑位和选向，右手三键、六键或空格均无需方向键", { timeout: 60000 }, async (t) => {
+  const browser = await chromium.launch({ executablePath, args: ["--enable-unsafe-swiftshader"] });
+  t.after(() => browser.close());
+  const p = await browser.newPage({ viewport: { width: 1280, height: 720 }, offline: true });
+  const errors = [];
+  p.on("pageerror", e => errors.push(e.message));
+  await p.goto(new URL("../index.html", import.meta.url).href);
+  await p.click("#openScheme");
+  await p.click('[data-scheme="classic"]');
+  await p.click("#resumeBattle");
+  await p.click("#startBtn");
+  await p.keyboard.down("u");
+  await p.keyboard.press("d");
+  assert.match(await p.innerText("#feedback"), /发球区偏右/);
+  assert.match(await p.innerText("#hot"), /发长／发短/);
+  await p.keyboard.up("u");
+  assert.equal(await p.evaluate(() => __gameTest.getState().shot?.type), "serveFlick");
+  const results = await p.evaluate(() => {
+    const g = __gameTest;
+    const mode = m => document.querySelector('[data-scheme="' + m + '"]').click();
+    const send = (key, down, repeat = false) =>
+      window.dispatchEvent(new KeyboardEvent(down ? "keydown" : "keyup", { key, repeat }));
+    const tap = key => { send(key, true); send(key, false); };
+    const state = () => g.getState();
+    const start = () => {
+      g.scenario("flat-clear");
+      g.step(state().shot.dur * 0.42);
+    };
+    const finish = () => {
+      for (let i = 0; i < 260 && state().shot?.hitter === "cpu"; i++) g.step(0.008);
+      const s = state().shot;
+      return [s?.hitter, s?.type, Math.abs(s?.actualX) < 0.86 ? 0 : Math.sign(s?.actualX)];
+    };
+    const aim = (shot, side) => {
+      start();
+      const before = state().player;
+      send(shot, true);
+      if (side) tap(side);
+      g.step(0.06);
+      const after = state().player;
+      send(shot, false);
+      return [before.x === after.x && before.y === after.y, ...finish()];
+    };
+    const classic = [..."uiojkl"].map((k, i) => aim(k, i % 2 ? "d" : "a"));
+    g.scenario("defense-block");
+    send("o", true);
+    const guard = document.getElementById("hot").textContent;
+    send("o", false);
+    start();
+    send("i", true);
+    const depth = () => Number(document.getElementById("feedback").textContent.split("深 ")[1].split(" ")[0]);
+    const center = depth();
+    tap("w");
+    const deep = depth();
+    tap("s");
+    const short = depth();
+    send("i", false);
+    start();
+    send("s", true);
+    send("i", true);
+    const runDepth = depth();
+    send("s", false);
+    send("i", false);
+    // Keep running left while selecting the opposite lane, then let go.
+    const cross = () => {
+      start();
+      const x = state().player.x;
+      send("a", true);
+      send("k", true);
+      const same = document.getElementById("feedback").textContent.includes("左");
+      send("d", true);
+      g.step(0.065);
+      const moving = state().player.x < x;
+      send("a", false);
+      send("k", false);
+      send("d", true, true);
+      g.step(0.09);
+      const noTurn = state().player.x <= x;
+      send("d", false);
+      return [same, moving, noTurn, ...finish()];
+    };
+    const crossClassic = cross();
+    mode("modern");
+    const crossModern = cross();
+    const modern = [aim("j", "a"), aim("k", "d"), aim("l", null)];
+    const serve = (key, dir) => {
+      g.forceServe(0, 0, "you");
+      send(key, true);
+      if (dir) tap(dir);
+      send(key, false);
+      return state().shot?.type;
+    };
+    const modernServe = [serve("j"), serve("k")];
+    mode("dynamic");
+    const dynamicServe = [serve(" "), serve(" ", "w")];
+    const dynamic = aim(" ", "a");
+    g.setPaused(true);
+    return { classic, guard, modern, center, deep, short, runDepth, crossClassic, crossModern, modernServe, dynamicServe, dynamic };
+  });
+  assert.deepEqual(results.classic.map(r => r[2]), ["flatClear", "drop", "smash", "clear", "drop", "smash"]);
+  assert.match(results.guard, /挑深／挡网／反抽/);
+  assert.ok(results.classic.every(([still, hitter,, side], i) => still && hitter === "you" && side === (i % 2 ? 1 : -1)));
+  assert.ok(results.short < results.center && results.center < results.deep);
+  assert.equal(results.center, results.runDepth);
+  for (const run of [results.crossClassic, results.crossModern])
+    assert.deepEqual(run, [true, true, true, "you", "drop", 1]);
+  assert.deepEqual(results.modern, [
+    [true, "you", "flatClear", -1], [true, "you", "drop", 1], [true, "you", "smash", 0],
+  ]);
+  assert.deepEqual(results.modernServe, ["serveFlick", "serveShort"]);
+  assert.deepEqual(results.dynamicServe, ["serveShort", "serveFlick"]);
+  assert.equal(results.dynamic[1], "you");
+  assert.equal(results.dynamic[3], -1);
+  assert.deepEqual(errors, []);
+});
+
 test("经典手动六键、发球区、真实落点、手动起跳及偏好保存", { timeout: 70000 }, async (t) => {
   const browser = await chromium.launch({ executablePath, args: ["--enable-unsafe-swiftshader"] });
   t.after(() => browser.close());

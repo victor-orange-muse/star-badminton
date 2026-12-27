@@ -70,19 +70,23 @@ export function initScheme(setShotScheme) {
     document.getElementById("classicOptions").hidden = mode !== "classic";
     document.getElementById("showClassicAim").hidden = mode !== "classic";
     document.getElementById("footBtn").hidden = mode === "classic";
-    setShotScheme(mode);
     change.dataset.schemeName = mode;
     change.textContent = names[mode] + " · 换" + names[isSix ? primary : six];
     document.getElementById("schemeName").textContent = names[mode];
     for (const button of schemes)
       button.setAttribute("aria-pressed", String(button.dataset.scheme === mode));
+    const touch = matchMedia("(pointer: coarse)").matches;
     document.getElementById("schemeGuide").textContent = {
-      classic: "手动跑位。拖动球键瞄准，上深下浅，松手出拍。加速中再按步法键起跳。",
-      dynamic: "自动跑位和回中。每拍点一次击球，左右选边，上滑打深，下滑放网。",
-      modern: "点按打中路，左滑或右滑选边，松手出拍。按住不会换球路。",
+      classic: touch ? "手动跑位。拖动球键瞄准，上深下浅，松手出拍。加速中再按步法键起跳。" :
+        "WASD 跑位，UIO / JKL 选球。按住球键点 A / D 选边、W / S 调深浅，松开球键出拍。",
+      dynamic: touch ? "自动跑位和回中。每拍点一次击球，左右选边，上滑打深，下滑放网。" :
+        "AI 跑位和选球，点空格击球。按住空格点 A / D 选边、W / S 调深浅。WASD 可接管跑位。",
+      modern: touch ? "点按打中路，左滑或右滑选边，松手出拍。按住不会换球路。" :
+        "WASD 跑位，J 后场、K 网前、L 进攻。按住球键点 A / D 选边，松开球键出拍。",
       3: "轻点打快球，长按换球路或蓄力，滑动瞄准。",
       6: "每个键对应一种球路，按住滑动瞄准，松手出拍。",
     }[mode];
+    document.getElementById("tips").textContent = document.getElementById("schemeGuide").textContent;
     for (const item of document.querySelectorAll("#hot [data-modern]")) {
       const hint = item.dataset[mode] || item.dataset.original;
       const split = hint.lastIndexOf(" ");
@@ -90,6 +94,7 @@ export function initScheme(setShotScheme) {
       key.textContent = hint.slice(0, split);
       item.replaceChildren(key, hint.slice(split));
     }
+    setShotScheme(mode);
     if (save) {
       savePreference("sixKeys", isSix);
       savePreference("classic", six === "classic");

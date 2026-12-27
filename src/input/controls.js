@@ -14,6 +14,7 @@ import { release361, step361 } from "../game/movement.js";
 import { gameState, input, player } from "../game/state.js";
 import { view3 } from "../render/state.js";
 import { canvas } from "../ui/components/elements.js";
+import { aimWithMovementKey } from "./shotPad.js";
 
 /* ============ 输入 ============ */
 function pressKey(key) {
@@ -180,8 +181,10 @@ function initControls() {
     }
     var k = e.key.toLowerCase();
     if (KEY_DIRS[k]) {
-      input.keys[KEY_DIRS[k]] = true;
       e.preventDefault();
+      // Once a key has selected a shot, OS key repeat must not turn it into a
+      // running input, even if the player releases the shot button first.
+      if (!e.repeat && !aimWithMovementKey(KEY_DIRS[k])) input.keys[KEY_DIRS[k]] = true;
       return;
     }
     if (k === " ") {

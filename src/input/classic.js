@@ -52,6 +52,17 @@ export function aimPointer(h, e) {
   h.v = stickAxis(dy, dy > 0 ? h.startY : innerHeight - h.startY);
 }
 
+// A single tap should reach a useful lane regardless of keyboard repeat rate.
+// Long clears and defensive drives already travel close to the baseline.
+export function aimClassicKey(h, direction) {
+  if (direction === "left" || direction === "right") {
+    h.u = direction === "left" ? -0.68 : 0.68;
+  } else {
+    const stroke = h.serveSide ? serves[h.index] : strokes[h.zone][h.fixed];
+    h.v = direction === "down" ? -0.45 : stroke[3] >= 6 ? 0.15 : 0.45;
+  }
+}
+
 // Each key press nudges the aim. Holding continues the motion until the arrow
 // is released, at which point that coordinate stays put until the stroke.
 export function aimKeyboard(h, x, y, now) {

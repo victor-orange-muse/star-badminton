@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 <meta name="color-scheme" content="dark" />
 <link rel="icon" href="data:," />
-<title>星星羽毛球 · V37.4 · 弓步支撑与回位</title>
+<title>星星羽毛球 · STAR OPEN</title>
 <!-- Generated offline release. Edit src/ and run npm run build. -->
 <style>
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent;}
@@ -3237,13 +3237,15 @@ body:has(#battleMenu.viewing)
     <p>单打对战，先得 7 分获胜。可在大厅或暂停菜单切换操作模式。</p>
     <h3>动感模式</h3>
     <p>自动跑位和回中。点按发短球，上滑发长球。来球快到时点一次「击球」，系统根据对手站位和触球条件选球。每拍都需要松手，按住不会连打。</p>
-    <p>在击球键上左右滑选边，上滑打后场，下滑放网。摇杆可接管跑位，松开恢复自动。键盘用空格击球，可配合方向键，WASD 接管移动。</p>
+    <p>键盘只需点空格，AI 帮你跑位和选球。按住空格再点 A / D 选边、W / S 选深浅。空格短发，空格加 W 长发。平时用 WASD 或摇杆接管跑位。触屏滑动击球键也能选方向。</p>
     <h3>现代模式</h3>
     <p>左手跑位，右手选择后场、网前或进攻。点按打中路，向左或右滑一小段选边，滑回起点恢复中路。松手出拍，系统根据触球位置选择技术。接杀时三个键分别挑深、挡网和反抽。</p>
-    <p>键盘用 WASD 跑位，Z 后场、X 网前、C 进攻，按住击球键配合 ← → 选边。辅助跑位只在主动移动时微调方向。</p>
+    <p>左手 WASD 跑位，右手 J 后场、K 网前、L 进攻。J 长发，K 短发。原来的 Z / X / C 也能用。辅助跑位只在主动移动时微调方向。</p>
+    <p>现代和经典都能边跑边打。按着 A 或 D 出拍，球就打向那一侧。想打反方向，按住球键再点另一侧，松开球键出拍。比如向左跑时按住 K，点 D 再松 K，就能回到右路。站定直接点球键打中路。</p>
     <h3>经典模式</h3>
     <p>左手摇杆跑位，按住右侧任一球键拖动。左右微调线路，上深下浅，松手出拍。轻点瞄准中路。瞄准圈仅表示意图，实际落点受击球时机、站位和发力影响。</p>
-    <p>键盘用 WASD 移动。按住 U、I、O 选平高、快吊、点杀，J、K、L 选高远、慢吊、重杀。轻点方向键微调，长按连续移动。U 长发，I 短发。前场和防守按键跟随来球切换。</p>
+    <p>左手 WASD 跑位。右手 U、I、O 选平高、快吊、点杀，J、K、L 选高远、慢吊、重杀。U 长发，I 短发。前场和防守按键跟随来球切换。</p>
+    <p>按住球键再点 A / D 选左右，点 W 加深、S 减浅，松开球键击球。选向不会让人转身。原本按住的 W / S 只管跑位。也可以用方向键精细调整。</p>
     <p>不自动回中或起跳。提速键或 Shift 原地按起跳，跑动中按加速，加速时再按起跳。中心死区越大，手指轻微移动越不容易偏离中路。</p>
     <h3>原版三键与六键</h3>
     <p>左手摇杆跑位，右手按住击球键滑动瞄准，松手出拍。三键模式下轻点打快球，长按切换球路。六键模式下分别选择具体球路。原地按提速键起跳，跑动提速配合杀球可突击。</p>
@@ -3287,7 +3289,7 @@ body:has(#battleMenu.viewing)
 </article></dialog>
 
 <dialog id="box35"><header><strong>突击与反制 · V37.4</strong><button id="back35">返回球场</button></header>
-<p>原地按 Shift 起跳，跑动时按住 Shift 提速。提速时用 C 选择进攻，够得到高点时自动起跳，松手出拍。方向键选落点。</p>
+<p>WASD 跑位，原地按 Shift 起跳，跑动时按 Shift 提速。现代按 L 进攻，经典按 O 点杀、L 重杀。按住球键再点 A / D 选边。下方 Z、X、C 提示对应原版三键。</p>
 <div style="display:flex;gap:8px;margin:10px 0"><button id="you372">我方 · 右手</button><button id="cpu372">AI · 右手</button></div>
 <button data-s35="serve-short"><b>短发接球 · 身前取球</b><small>先轻点 X 挡，再提前向前挪半步比较。站位距网 3.06 米。</small></button><button data-s35="wing373"><b>两翼接杀 · 侧弓步</b><small>左右交替。提示消失前轻点 X，试试原地接和提前挪半步。</small></button>
 <button data-s35="dive373"><b>极限接杀 · 鱼跃</b><small>先按 X 挡，看到杀球启动再按提示方向。提前跑到位会改用弓步。</small></button>
@@ -3302,7 +3304,7 @@ body:has(#battleMenu.viewing)
 <p>手机按跳跃，再点右列的点杀或重杀。打开「击球复盘」查看防守余量和落地恢复。</p></dialog><dialog id="tactics34" aria-label="反手战术"><header><strong>反手战术 · V37.4</strong><button id="close34">返回球场</button></header><article>
 <div>默认右手，我方反手在左、对手反手在右。左手时反向。固定战术喂球线路不变。</div>
 <section class="cards34" id="cards34"></section>
-<small>前两项可原地试打，默认帮你选边，方向键或滑动可改线。陪练接到首拍吊球后会往中后场回推。是否赶得上、用什么姿态接第二拍，沿用对局判定。</small>
+<small>前两项可原地试打。现代和经典按住球键点 A / D 改线，触屏滑动球键选向。陪练接到首拍吊球后会往中后场回推。是否赶得上、用什么姿态接第二拍，沿用对局判定。</small>
 <div id="stats34"></div>
 <footer><small>轻点 Z 打平高，长按 X 慢吊，长按 Z 高远。键盘也可直接用 U、K、J。</small><button id="old34">头顶后场</button></footer>
 </article></dialog>
@@ -3383,8 +3385,17 @@ body:has(#battleMenu.viewing)
 </div>
 
 </div>
-<footer id="hot"><button type="button" id="toggleHot" aria-expanded="true">按键提示</button><span><kbd>WASD</kbd> 移动</span><span data-classic="↑↓←→ 瞄准" data-dynamic="空格 击球" data-modern="← → 选边" data-original="↑↓←→ 瞄准"></span><span data-classic="U I O 平高／快吊／点杀" data-dynamic="← → 选边" data-modern="Z 后场" data-original="Z 拉球"></span><span data-classic="J K L 高远／慢吊／重杀" data-dynamic="↑ 后场" data-modern="X 网前" data-original="X 吊球"></span><span data-classic="U / I 长发／短发" data-dynamic="↓ 网前" data-modern="C 进攻" data-original="C 杀球"></span><span><kbd>Shift</kbd> 原地跳 / 跑动提速</span><span class="viewShortcut"><kbd>V</kbd> 切换视角</span></footer>
-<div id="feedback">选好球路，松手锁定</div><div id="tips">WASD 跑位　↑↓←→ 瞄准<br>Shift 原地跳 · 跑动提速<br>提速中按 C 抢高点突击<br>松手出拍</div>
+<footer id="hot">
+  <button type="button" id="toggleHot" aria-expanded="true">按键提示</button>
+  <span data-classic="WASD 跑位" data-dynamic="空格 智能击球" data-modern="WASD 跑位" data-original="WASD 移动"></span>
+  <span data-classic="球键 + A/D 选边" data-dynamic="WASD 接管跑位" data-modern="球键 + A/D 选边" data-original="↑↓←→ 瞄准"></span>
+  <span data-strokes data-classic="U I O 平高／快吊／点杀" data-dynamic="空格 + A/D 选边" data-modern="J 后场" data-original="Z 拉球"></span>
+  <span data-strokes data-classic="J K L 高远／慢吊／重杀" data-dynamic="空格 + W 后场" data-modern="K 网前" data-original="X 吊球"></span>
+  <span data-classic="球键 + W/S 深／浅" data-dynamic="空格 + S 网前" data-modern="L 进攻" data-original="C 杀球"></span>
+  <span><kbd>Shift</kbd> 原地跳 / 跑动提速</span>
+  <span class="viewShortcut"><kbd>V</kbd> 切换视角</span>
+</footer>
+<div id="feedback">选好球路，松手锁定</div><div id="tips"></div>
 
 <div class="controls">
 <div class="joy" id="joy" aria-label="虚拟摇杆，四向移动"><div class="nub" id="joyNub"></div><div class="joy-label">移动</div></div>
@@ -3594,7 +3605,10 @@ body:has(#battleMenu.viewing)
 <div id="lab"><button data-drill="deep-clear">后场高远</button><button data-drill="flat-clear">后场平高</button><button id="strike35">突击与反制</button><button data-drill="net-shot">网前小球</button><button id="hub34">反手战术</button><button data-drill="">七分对局</button><button id="open32">物理实验室</button><button id="bet32">AI · 自动</button><button id="open33">击球复盘</button><button id="focus33">定点练习</button></div>
 <details><summary>操作说明与击球数据</summary>
 <div id="compare27" hidden><strong>最近杀球　km/h</strong><div id="me27">我　—</div><div id="ai27">AI　—</div></div><div id="numbers"></div>
-<div id="guide"><div id="run28"><strong>步法对比</strong> <button id="turn28" aria-pressed="true">急停与转向 · 快</button> <button id="speed28" aria-pressed="true">跑速 · 5.45 m/s</button><br>分别点按切回 V27 参数。两项只影响步法，杀球保持新版。</div>头顶后场练习：站到球后抢高点，晚退或偏离会换成反手动作。网前球低时长按 Z 挑球，球高时再按 C 扑球。杀球对照显示初速、蓄力和击球高度。<br>Z 点平高 / 长高远　 X 点快吊 / 长慢吊　 C 点杀 / 按住 260 毫秒蓄满，松手击球<br>网前自动显示推挑、挡放和扑球。按下锁区，长按分界 180 毫秒。<br>方向键跑位兼瞄准。要反向出球，可用 WASD 跑位、方向键选线，或用鼠标拖动球键。<br>手机左摇杆移动，右键滑动瞄准。高点起跳轻按 X 打劈吊，长按仍为慢吊。后场轻按 X 时向上选深打软压，接推时轻按 C 向上选深打反抽。手机按住球键向上滑再松开。<br>六键上排 U 平高、I 快吊、O 点杀，下排 J 高远、K 慢吊、L 重杀。接杀时上排改为挑深、挡网、反抽。<br>蓝色圈为意向，回报为无拦截时的预计结果。球场纵深从网开始计算。<br><details id="history26"><summary>查看最近 30 拍的实测轨迹</summary><div id="table26"></div></details></div>
+<div id="guide"><div id="run28"><strong>步法对比</strong> <button id="turn28" aria-pressed="true">急停与转向 · 快</button> <button id="speed28" aria-pressed="true">跑速 · 5.45 m/s</button><br>分别点按切回 V27 参数。两项只影响步法，杀球保持新版。</div>
+现代和经典用 WASD 跑位。按住球键点 A 或 D 选边，松开球键出拍。经典可再点 W 加深或 S 减浅。动感直接点空格击球，按住空格也能用 WASD 选方向。<br>
+现代 J 后场、K 网前、L 进攻。经典 U / I / O 和 J / K / L 分别对应上下排，按键提示随来球变化。<br>
+<strong>原版三键与六键</strong><br>头顶后场练习：站到球后抢高点，晚退或偏离会换成反手动作。网前球低时长按 Z 挑球，球高时再按 C 扑球。杀球对照显示初速、蓄力和击球高度。<br>Z 点平高 / 长高远　 X 点快吊 / 长慢吊　 C 点杀 / 按住 260 毫秒蓄满，松手击球<br>网前自动显示推挑、挡放和扑球。按下锁区，长按分界 180 毫秒。<br>方向键跑位兼瞄准。要反向出球，可用 WASD 跑位、方向键选线，或用鼠标拖动球键。<br>手机左摇杆移动，右键滑动瞄准。高点起跳轻按 X 打劈吊，长按仍为慢吊。后场轻按 X 时向上选深打软压，接推时轻按 C 向上选深打反抽。手机按住球键向上滑再松开。<br>六键上排 U 平高、I 快吊、O 点杀，下排 J 高远、K 慢吊、L 重杀。接杀时上排改为挑深、挡网、反抽。<br>蓝色圈为意向，回报为无拦截时的预计结果。球场纵深从网开始计算。<br><details id="history26"><summary>查看最近 30 拍的实测轨迹</summary><div id="table26"></div></details></div>
 </details>
 <button id="trainBtn" hidden>AI 训练室</button>
 <button id="devBtn" hidden>测试模式</button>
@@ -17240,6 +17254,14 @@ body:has(#battleMenu.viewing)
     h.u = stickAxis(dx, dx < 0 ? h.startX : innerWidth - h.startX);
     h.v = stickAxis(dy, dy > 0 ? h.startY : innerHeight - h.startY);
   }
+  function aimClassicKey(h, direction2) {
+    if (direction2 === "left" || direction2 === "right") {
+      h.u = direction2 === "left" ? -0.68 : 0.68;
+    } else {
+      const stroke = h.serveSide ? serves[h.index] : strokes[h.zone][h.fixed];
+      h.v = direction2 === "down" ? -0.45 : stroke[3] >= 6 ? 0.15 : 0.45;
+    }
+  }
   function aimKeyboard(h, x, y, now) {
     const dt = (now - (h.lastAim ?? now)) / 1e3;
     const travel = dt * 2.6 * classicSettings.sensitivity / 100;
@@ -17354,7 +17376,7 @@ body:has(#battleMenu.viewing)
     const ready2 = (gameState.state === "rally" || gameState.state === "serveWait") && gameState.pendingHit?.plan?.dynamic;
     const approaching = gameState.state === "rally" && gameState.shot?.hitter === "cpu" && (1 - gameState.shot.t) * gameState.shot.dur > preparationWindow + 0.34;
     const title = serving ? "发球" : ready2 && !held ? "已准备" : "击球";
-    const hint = serving ? held?.direction === "deep" ? "长发球" : "上滑发长" : held ? names[held.direction] : ready2 ? "等待触球" : waiting ? "自动回位" : approaching ? "跑位中" : "智能选球";
+    const hint = serving ? held?.direction === "deep" ? "长发球" : held?.token === " " ? "W 发长" : "上滑发长" : held ? names[held.direction] : ready2 ? "等待触球" : waiting ? "自动回位" : approaching ? "跑位中" : "智能选球";
     const state = held ? "held" : ready2 ? "ready" : waiting || approaching ? "recover" : "idle";
     if (button.dataset.state !== state) button.dataset.state = state;
     if (button.firstElementChild.textContent !== title) button.firstElementChild.textContent = title;
@@ -17429,7 +17451,7 @@ body:has(#battleMenu.viewing)
   function aimDynamicKeys() {
     const h = shotInput.held26;
     if (h?.token === " ") {
-      h.direction = direction(axis26(0) * 32, axis26(1) * 32);
+      h.direction = direction(axis26(0) * 32, (axis26(1) || (h.serve && input.keys.up ? 1 : 0)) * 32);
       refreshDynamic();
     }
   }
@@ -17553,7 +17575,7 @@ body:has(#battleMenu.viewing)
     if (typeof h.token === "string") aimKeyboard(h, axis26(0), axis26(1), performance.now());
     const { name, x, depth } = classicTarget(h);
     const edge = Math.abs(x) > COURT.singlesHalf - 0.15 || depth > COURT.halfLen - 0.12;
-    const side2 = Math.abs(x) < 5e-3 ? "中路" : (x < 0 ? "左 " : "右 ") + Math.abs(x).toFixed(2) + " m";
+    const side2 = h.serveSide ? "发球区" + (Math.abs(h.u) < 5e-3 ? "中间" : h.u < 0 ? "偏左" : "偏右") : Math.abs(x) < 5e-3 ? "中路" : (x < 0 ? "左 " : "右 ") + Math.abs(x).toFixed(2) + " m";
     const wording = name + " · " + side2 + " · 深 " + depth.toFixed(2) + " m";
     if (h.previewText !== wording) {
       feedback26.textContent = wording;
@@ -17583,8 +17605,14 @@ body:has(#battleMenu.viewing)
         });
       }
       const labels = srv ? ["发长", "发长", "发短", "发短", "点杀", "重杀"] : shotInput.classic ? classicLabels(zone) : names35(ctx);
+      if (shotInput.classic) {
+        document.querySelectorAll("#hot [data-strokes]").forEach((row, i) => {
+          const keys = row.querySelector("kbd");
+          if (keys) row.replaceChildren(keys, srv ? "发长／发短／—" : [labels[i], labels[i + 2], labels[i + 4]].join("／"));
+        });
+      }
       Array.from(pad26.children).forEach(
-        (b, i) => b.innerHTML = "<small>" + "ZXC"[i] + "</small>" + (shotInput.modern && !srv ? tactics[i] : labels[i * 2]) + "<small>" + (srv ? ["后场", "网前", "发球后用"][i] : shotInput.modern ? "← 中 →" : "长按" + labels[i * 2 + 1]) + "</small>"
+        (b, i) => b.innerHTML = "<small>" + (shotInput.modern ? "JKL" : "ZXC")[i] + "</small>" + (shotInput.modern && !srv ? tactics[i] : labels[i * 2]) + "<small>" + (srv ? ["后场", "网前", "发球后用"][i] : shotInput.modern ? "← 中 →" : "长按" + labels[i * 2 + 1]) + "</small>"
       );
       Array.from(split26.children).forEach(
         (b, i) => b.innerHTML = labels[slots355[i]] + "<small>" + "UIOJKL"[i] + "</small>"
@@ -17665,6 +17693,13 @@ body:has(#battleMenu.viewing)
       player.charge = 0;
     }
     btn.classList.add("down");
+    const held = shotInput.held26;
+    if (!e && (held.classic || held.modern) && !arrows26.size) {
+      const { left, right } = input.keys;
+      const side2 = Number(!!right) - Number(!!left);
+      if (held.modern) return aim26(side2, 0);
+      if (side2) aimClassicKey(held, side2 < 0 ? "left" : "right");
+    }
     if (shotInput.classic) return refresh26();
     if (e) aim26(0, 0);
     else {
@@ -17672,6 +17707,22 @@ body:has(#battleMenu.viewing)
       shotInput.held26.runKey = !(k.up || k.down || k.left || k.right) ? axis26(1) : 0;
       aimKeys33();
     }
+  }
+  function aimWithMovementKey(direction2) {
+    const h = shotInput.held26;
+    if (typeof h?.token !== "string" || arrows26.size || gameState.paused) return false;
+    if (h.classic) {
+      aimClassicKey(h, direction2);
+    } else if (h.modern) {
+      if (direction2 === "up" || direction2 === "down") return false;
+      h.side = direction2 === "left" ? -1 : 1;
+    } else if (shotInput.dynamic) {
+      h.direction = { up: "deep", down: "short", left: "left", right: "right" }[direction2];
+    } else {
+      return false;
+    }
+    refresh26();
+    return true;
   }
   function aimKeys33() {
     if (shotInput.dynamic) return aimDynamicKeys();
@@ -17768,10 +17819,10 @@ body:has(#battleMenu.viewing)
   function showServeControls() {
     const touch2 = matchMedia("(pointer: coarse)").matches;
     if (shotInput.classic) {
-      feedback26.textContent = touch2 ? "拖动发球键瞄准 · 松手发球" : "U 长发 · I 短发 · 方向键瞄准";
+      feedback26.textContent = touch2 ? "拖动发球键瞄准 · 松手发球" : "U 长发 · I 短发 · 按住球键点 A / D 选边";
       return;
     }
-    feedback26.textContent = shotInput.dynamic ? touch2 ? "点按发短球 · 上滑发长球" : "空格发短球 · ↑ + 空格发长球" : touch2 ? "点击发长或发短开始" : "Z 发长球 · X 发短球";
+    feedback26.textContent = shotInput.dynamic ? touch2 ? "点按发短球 · 上滑发长球" : "空格短发 · 按住空格点 W 长发" : touch2 ? "点击发长或发短开始" : shotInput.modern ? "J 长发 · K 短发" : "Z 发长球 · X 发短球";
   }
   function setShotScheme(mode) {
     clear26();
@@ -17790,6 +17841,7 @@ body:has(#battleMenu.viewing)
     pad26.hidden = shotInput.six26 || shotInput.dynamic;
     split26.hidden = !shotInput.six26;
     pad26.classList.toggle("modern", shotInput.modern);
+    pad26.dataset.tag = "";
     if (gameState.state === "serveWait" && gameState.server === "you") showServeControls();
     else if (gameState.state === "rally" || gameState.state === "serveWait") feedback26.textContent = "";
     refresh26();
@@ -17872,9 +17924,11 @@ body:has(#battleMenu.viewing)
         return;
       }
       if (e.repeat || shotInput.dynamic) return;
-      const k = e.key.toLowerCase(), i = "zxc".indexOf(k), j = "uiojkl".indexOf(k);
+      const k = e.key.toLowerCase();
+      const i = shotInput.modern && "jkl".includes(k) ? "jkl".indexOf(k) : "zxc".indexOf(k);
+      const j = "uiojkl".indexOf(k);
       if (i >= 0 && !shotInput.classic) begin26(i, null, k, pad26.children[i]);
-      else if (j >= 0) begin26(j % 3, slots355[j], k, split26.children[j]);
+      else if (j >= 0 && !shotInput.modern) begin26(j % 3, slots355[j], k, split26.children[j]);
     });
     window.addEventListener("keyup", (e) => {
       if (e.key.startsWith("Arrow")) {
@@ -19308,8 +19362,8 @@ body:has(#battleMenu.viewing)
       }
       var k = e.key.toLowerCase();
       if (KEY_DIRS[k]) {
-        input.keys[KEY_DIRS[k]] = true;
         e.preventDefault();
+        if (!e.repeat && !aimWithMovementKey(KEY_DIRS[k])) input.keys[KEY_DIRS[k]] = true;
         return;
       }
       if (k === " ") {
@@ -20417,19 +20471,20 @@ body:has(#battleMenu.viewing)
       document.getElementById("classicOptions").hidden = mode !== "classic";
       document.getElementById("showClassicAim").hidden = mode !== "classic";
       document.getElementById("footBtn").hidden = mode === "classic";
-      setShotScheme2(mode);
       change.dataset.schemeName = mode;
       change.textContent = names2[mode] + " · 换" + names2[isSix ? primary : six];
       document.getElementById("schemeName").textContent = names2[mode];
       for (const button2 of schemes)
         button2.setAttribute("aria-pressed", String(button2.dataset.scheme === mode));
+      const touch2 = matchMedia("(pointer: coarse)").matches;
       document.getElementById("schemeGuide").textContent = {
-        classic: "手动跑位。拖动球键瞄准，上深下浅，松手出拍。加速中再按步法键起跳。",
-        dynamic: "自动跑位和回中。每拍点一次击球，左右选边，上滑打深，下滑放网。",
-        modern: "点按打中路，左滑或右滑选边，松手出拍。按住不会换球路。",
+        classic: touch2 ? "手动跑位。拖动球键瞄准，上深下浅，松手出拍。加速中再按步法键起跳。" : "WASD 跑位，UIO / JKL 选球。按住球键点 A / D 选边、W / S 调深浅，松开球键出拍。",
+        dynamic: touch2 ? "自动跑位和回中。每拍点一次击球，左右选边，上滑打深，下滑放网。" : "AI 跑位和选球，点空格击球。按住空格点 A / D 选边、W / S 调深浅。WASD 可接管跑位。",
+        modern: touch2 ? "点按打中路，左滑或右滑选边，松手出拍。按住不会换球路。" : "WASD 跑位，J 后场、K 网前、L 进攻。按住球键点 A / D 选边，松开球键出拍。",
         3: "轻点打快球，长按换球路或蓄力，滑动瞄准。",
         6: "每个键对应一种球路，按住滑动瞄准，松手出拍。"
       }[mode];
+      document.getElementById("tips").textContent = document.getElementById("schemeGuide").textContent;
       for (const item of document.querySelectorAll("#hot [data-modern]")) {
         const hint = item.dataset[mode] || item.dataset.original;
         const split = hint.lastIndexOf(" ");
@@ -20437,6 +20492,7 @@ body:has(#battleMenu.viewing)
         key2.textContent = hint.slice(0, split);
         item.replaceChildren(key2, hint.slice(split));
       }
+      setShotScheme2(mode);
       if (save) {
         savePreference("sixKeys", isSix);
         savePreference("classic", six === "classic");
