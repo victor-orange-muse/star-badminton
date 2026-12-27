@@ -869,7 +869,8 @@ test("现代模式实战选边、接杀三键、低点进攻和分开保存辅�
   await p.goto(new URL("../index.html", import.meta.url).href);
   assert.equal(await p.textContent("#schemeName"), "现代");
   await p.tap("#openScheme");
-  assert.equal(await p.locator(".schemes button:disabled").count(), 2);
+  assert.equal(await p.locator(".schemes button:disabled").count(), 1);
+  assert.equal(await p.locator(".schemes button:disabled b").textContent(), "经典");
   assert.equal(await p.getAttribute("#footBtn", "aria-pressed"), "true");
   await p.tap('[data-scheme="3"]');
   assert.equal(await p.getAttribute("#footBtn", "aria-pressed"), "false");
@@ -945,5 +946,124 @@ test("现代模式实战选边、接杀三键、低点进攻和分开保存辅�
   assert.equal(results.before, results.still);
   assert.ok(results.left < results.still);
   assert.deepEqual(results.opposite, ["you", "drop", 1]);
+  assert.deepEqual(errors, []);
+});
+
+test("动感模式按对手的移动和站位选空当，拖动可指定方向", async () => {
+  const { chooseDynamic } = await import("../src/game/dynamic.js");
+  const player = { x: -0.2, y: 4.7 };
+  const high = { score: 0.81, rel: 0.3, z: 2.45, hand: "正手" };
+  const pick = (y, vx, direction, contact = high) =>
+    chooseDynamic(contact, player, { x: 0.28, y, vx }, { type: "clear" }, direction);
+  assert.equal(pick(-5.4, 3).key, "x");
+  assert.equal(pick(-1.5, 3).key, "z");
+  assert.equal(pick(-3.2, 3).key, "c");
+  assert.ok(pick(-3.2, 3).x < 0);
+  assert.ok(pick(-3.2, 3, "right").x > 0);
+  assert.equal(pick(-3.2, 3, "deep").key, "z");
+  assert.equal(pick(-3.2, 3, "short").key, "x");
+  assert.equal(pick(-3.2, 3, "auto", { ...high, z: 0.64 }).key, "z");
+});
+
+test("动感模式一键发接、自动步法、手动接管、回中与单拍输入隔离", { timeout: 60000 }, async (t) => {
+  const browser = await chromium.launch({ executablePath, args: ["--enable-unsafe-swiftshader"] });
+  t.after(() => browser.close());
+  const p = await browser.newPage({ viewport: { width: 844, height: 390 }, offline: true, isMobile: true, hasTouch: true });
+  p.setDefaultTimeout(7000);
+  const errors = [];
+  p.on("pageerror", e => errors.push(e.message));
+  await p.goto(new URL("../index.html", import.meta.url).href);
+  await p.tap("#openScheme");
+  await p.tap('[data-scheme="dynamic"]');
+  assert.equal(await p.isDisabled("#footBtn"), true);
+  await p.tap("#resumeBattle");
+  await p.reload();
+  assert.equal(await p.textContent("#schemeName"), "动感");
+  await p.tap("#startBtn");
+  assert.ok(await p.isVisible("#dynamicHit"));
+  for (const id of ["pad3", "sixpad", "step36"]) assert.ok(!await p.isVisible("#" + id));
+  await p.tap("#battlePause");
+  await p.tap("#editKeys");
+  assert.equal(await p.locator("#keyTargets button").count(), 2);
+  await p.tap("#cancelKeys");
+  await p.tap("#resumeBattle");
+  await p.tap("#dynamicHit");
+  assert.equal(await p.evaluate(() => __gameTest.getState().lastServe.type), "serveShort");
+  const r = await p.evaluate(() => {
+    const g = __gameTest;
+    const key = (type, key = " ") => window.dispatchEvent(new KeyboardEvent("key" + type, { key }));
+    const tap = () => { key("down"); key("up"); };
+    const hit = document.getElementById("dynamicHit");
+    const pointer = (type, x = 0, y = 0) => hit.dispatchEvent(new PointerEvent("pointer" + type, {
+      pointerId: 1, clientX: 700 + x, clientY: 290 + y,
+    }));
+    const waitHit = () => {
+      let jump = 0;
+      for (let i = 0; i < 250 && g.getState().state === "rally" && g.getState().shot?.hitter === "cpu"; i++) {
+        g.step(0.01);
+        jump = Math.max(jump, g.playerState().jumpHeight);
+      }
+      const { shot, player } = g.getState();
+      return { hitter: shot?.hitter, type: shot?.type, x: shot?.actualX, jump, player };
+    };
+    g.forceServe(0, 0, "you");
+    pointer("down"); pointer("up", 0, -30);
+    const serve = g.getState().shot.type;
+    g.forceServe(0, 0, "cpu");
+    g.serve("short");
+    key("down");
+    g.step(1.18);
+    key("up");
+    const held = g.getState();
+    g.scenario("deep-clear");
+    pointer("down"); pointer("cancel");
+    const canceled = !g.getState().pendingHit;
+    const start = g.getState().player;
+    key("down", "a");
+    g.step(0.18);
+    key("up", "a");
+    const manual = g.getState().player;
+    g.step(0.86);
+    const auto = g.getState().player;
+    pointer("down"); pointer("move", -28); pointer("up", -28);
+    const left = waitHit();
+    g.step(0.28);
+    const recovered = g.getState().player;
+    g.scenario("heavy-smash");
+    g.step(0.42);
+    tap();
+    const attack = waitHit();
+    g.scenario("defense-block");
+    g.step(0.13);
+    pointer("down"); pointer("up", 24);
+    const defense = waitHit();
+    g.forceServe(0, 0, "cpu");
+    g.serve("flick");
+    const initial = g.getState().player;
+    g.step(0.8);
+    const moved = g.getState().player;
+    g.step(1.68);
+    const idle = g.getState();
+    g.scenario("deep-clear");
+    tap();
+    document.getElementById("switch26").click();
+    const cleared = !g.getState().pendingHit;
+    g.setPaused(true);
+    return { serve, held: held.scoreCpu, canceled, start, manual, auto, left, recovered, attack, defense,
+      moved, initial, idle: idle.scoreCpu, cleared };
+  });
+  assert.equal(r.serve, "serveFlick");
+  assert.equal(r.held, 1);
+  assert.ok(r.canceled);
+  assert.ok(r.manual.x < r.start.x - 0.4 && r.auto.x > r.manual.x + 0.4);
+  assert.ok(r.left.hitter === "you" && r.left.x < -0.8);
+  assert.ok(r.recovered.y < r.left.player.y - 0.3);
+  assert.ok(r.attack.jump > 0.25 && r.attack.type === "smash");
+  assert.ok(r.defense.hitter === "you" && r.defense.x > 0.8);
+  assert.ok(r.moved.y > r.initial.y + 1);
+  assert.equal(r.idle, 1);
+  assert.ok(r.cleared);
+  await p.tap("#switch26");
+  assert.equal(await p.getAttribute("#switch26", "data-scheme-name"), "dynamic");
   assert.deepEqual(errors, []);
 });

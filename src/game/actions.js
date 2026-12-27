@@ -8,6 +8,7 @@ import { clamp, dist2 } from "./math.js";
 import { effReachOf, playerReachFor, reachTolOf } from "./movement.js";
 import { computeShot, netModelOf, resolveShotIntent } from "./shots.js";
 import { LONG_PRESS, ball, cpu, gameState, input, netDuel, player, shotKeyHeld, shotPress } from "./state.js";
+import { chooseDynamic, preparationWindow } from "./dynamic.js";
 import { modernIntent, modernStroke } from "../input/modern.js";
 import { report26 } from "../input/shotPad.js";
 import { addFloat, burst, chargeEffect } from "../render/effects.js";
@@ -98,13 +99,17 @@ function playerHit(key, charge, opts) {
       else addFloat(player.x, player.y, 2.1, "按 Z 或 X 发球", "#ffe45e", 24);
     } else {
       gameState.pendingHit = mkPending(gameState.timeNow + 3.2); // 接发提前按键缓冲到球进圈
-      player.swing = 1;
+      if (!opts.plan?.dynamic) player.swing = 1;
     }
     return true;
   }
   if (gameState.state !== "rally") return true; // 非回合按键直接忽略，不留残留到下一分
   if (player.whiffCd > 0) return false;
   if (!gameState.shot || gameState.shot.hitter !== "cpu") return true; // 自己出球飞行中按键不建缓冲：旧版存下过期缓冲，对手回球瞬间必挥空+锁0.18s吞掉下一拍
+  if (opts.plan?.dynamic) {
+    gameState.pendingHit = mkPending(gameState.timeNow + preparationWindow);
+    return true;
+  }
   player.swingKind = KEYMAP[lockCtx][key]; // Only the confirmed contact starts a full swing.
   var bufferUntil =
     bufferTriggerRadius(gameState.shot, key, opts.zMode || (key === "z" ? "long" : null), lockCtx) !== null
@@ -203,6 +208,12 @@ function tryPlayerHit(key, charge, opts) {
   var snap = null;
   var judgeContact = snap ? snap.contact : contact;
   var judgeActor = snap ? { x: snap.px, y: snap.py } : player;
+  if (opts.plan?.dynamic) {
+    const intent = chooseDynamic(contact, player, cpu, gameState.shot, opts.plan.direction);
+    key = intent.key;
+    opts.ctx = intent.ctx;
+    opts.plan.x = intent.x;
+  }
   var lane0 = opts.plan ? Math.sign(opts.plan.x) : currentDirLane();
   const modern = opts.plan?.modern;
   var resolved = resolveShotIntent(key, judgeActor, true, judgeContact, gameState.shot, {

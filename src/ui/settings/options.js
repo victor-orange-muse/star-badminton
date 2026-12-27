@@ -58,7 +58,11 @@ function initOptions() {
   const loadAssist = toggle(footBtn, "辅助跑位", gameState, "footworkAssist");
   const change = document.getElementById("switch26");
   change.addEventListener("schemechange", () => {
-    if (change.dataset.schemeName === "modern") loadAssist("modernAssist", true);
+    footBtn.disabled = change.dataset.schemeName === "dynamic";
+    if (footBtn.disabled) {
+      footBtn.textContent = "自动跑位与回中";
+      footBtn.setAttribute("aria-pressed", "true");
+    } else if (change.dataset.schemeName === "modern") loadAssist("modernAssist", true);
     else loadAssist("footworkAssist");
   });
   toggle(shadowBtn, "场地阴影", view3, "shadowOn", (enabled) => {

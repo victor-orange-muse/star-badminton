@@ -8,6 +8,7 @@ import { jumpHeightOf, release361, resetStep36, step361 } from "../game/movement
 import { isPush36 } from "../game/physics/solver.js";
 import { LONG_PRESS, ball, gameState, input, player } from "../game/state.js";
 import { arrows26, axis26, shotInput } from "./axis.js";
+import { initDynamicPad, aimDynamicKeys, refreshDynamic } from "./dynamicPad.js";
 import { tactics, lanes, slideLane, modernPlan } from "./modern.js";
 import { proj } from "../render/camera.js";
 import { fill29 } from "../render/effects.js";
@@ -130,6 +131,7 @@ function previewLane(h) {
 }
 
 function refresh26() {
+  if (shotInput.dynamic) return refreshDynamic();
   const h = shotInput.held26,
     ctx = h ? h.ctx : ctx37(),
     srv = gameState.state === "serveWait" && gameState.server === "you";
@@ -273,6 +275,7 @@ function begin26(index, fixed, token, btn, e) {
   }
 }
 function aimKeys33() {
+  if (shotInput.dynamic) return aimDynamicKeys();
   if (typeof shotInput.held26?.token !== "string") return;
   const dy = axis26(1);
   if (shotInput.held26.runKey !== dy) shotInput.held26.runKey = 0;
@@ -359,20 +362,33 @@ function names35(ctx) {
   return guard35() ? ["挑深", a[1], "挡网", a[3], "反抽", a[5]] : a;
 }
 
+export function showServeControls() {
+  const touch = matchMedia("(pointer: coarse)").matches;
+  feedback26.textContent = shotInput.dynamic
+    ? (touch ? "点按发短球 · 上滑发长球" : "空格发短球 · ↑ + 空格发长球")
+    : (touch ? "点击发长或发短开始" : "Z 发长球 · X 发短球");
+}
+
 export function setShotScheme(mode) {
   clear26();
   gameState.pendingHit = null;
   arrows26.clear();
   shotInput.modern = mode === "modern";
   shotInput.six26 = mode === "6";
-  pad26.hidden = shotInput.six26;
+  shotInput.dynamic = mode === "dynamic";
+  document.getElementById("dynamicHit").hidden = !shotInput.dynamic;
+  document.getElementById("feet36").hidden = shotInput.dynamic;
+  document.querySelector("#joy .joy-label").textContent = shotInput.dynamic ? "手动接管" : "移动";
+  pad26.hidden = shotInput.six26 || shotInput.dynamic;
   split26.hidden = !shotInput.six26;
   pad26.classList.toggle("modern", shotInput.modern);
-  if (gameState.state === "rally") feedback26.textContent = "";
+  if (gameState.state === "serveWait" && gameState.server === "you") showServeControls();
+  else if (gameState.state === "rally" || gameState.state === "serveWait") feedback26.textContent = "";
   refresh26();
 }
 
 function initShotPad() {
+  initDynamicPad(clear26);
   for (const [pad, len] of [
     [pad26, 3],
     [split26, 6],
@@ -448,7 +464,7 @@ function initShotPad() {
       }
       return;
     }
-    if (e.repeat) return;
+    if (e.repeat || shotInput.dynamic) return;
     const k = e.key.toLowerCase(),
       i = "zxc".indexOf(k),
       j = "uiojkl".indexOf(k);

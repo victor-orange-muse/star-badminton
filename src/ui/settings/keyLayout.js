@@ -95,8 +95,8 @@ export function initKeyLayout(menu) {
     targets.replaceChildren();
     keys = [];
     if (!mobile.matches) return;
-    mode = get("pad3").hidden ? "sixpad" : "pad3";
-    const nodes = [get("joy"), ...get(mode).children, get("step36")];
+    mode = !get("dynamicHit").hidden ? "dynamicHit" : get("pad3").hidden ? "sixpad" : "pad3";
+    const nodes = mode === "dynamicHit" ? [get("joy"), get(mode)] : [get("joy"), ...get(mode).children, get("step36")];
     keys = nodes.map((node, i) => ({
       node,
       rect: node.getBoundingClientRect(),
@@ -104,7 +104,7 @@ export function initKeyLayout(menu) {
       y: 0,
       scale: 1,
       opacity: 1,
-      name: i === 0 ? "摇杆" : i === nodes.length - 1 ? "步法" : "击球 " + i,
+      name: i === 0 ? "摇杆" : node.id === "dynamicHit" ? "击球" : i === nodes.length - 1 ? "步法" : "击球 " + i,
     }));
     if (!reset)
       keys.forEach((key, i) => {

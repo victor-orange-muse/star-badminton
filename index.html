@@ -3040,6 +3040,31 @@ body:has(#battleMenu.viewing)
   .wrap #battleScreen {right:calc(var(--edge) + 57px);}
 }
 
+/* The one-button layout has its own saved touch position. */
+.wrap #rightHand [hidden] {display:none!important;}
+.wrap #dynamicHit {
+  display:flex;flex-direction:column;justify-content:center;align-items:center;gap:3px;
+  width:100%;min-height:var(--pad-height);margin:0;padding:0;
+  background:linear-gradient(155deg,#fff09c,#ffcc48 65%,#f39a29);
+  color:#112445;border:2px solid #fff8c7;border-radius:22px;
+  box-shadow:inset 0 0 0 4px #fff4b060,0 5px 0 #bd7628,0 8px 16px #03163580;
+  touch-action:none;user-select:none;-webkit-user-select:none;
+  font-size:clamp(17px,5dvh,28px);cursor:pointer;
+}
+.wrap #dynamicHit small {font-size:clamp(10px,3dvh,14px);font-weight:bold;}
+.wrap #dynamicHit[data-state=ready] {
+  background:linear-gradient(145deg,#b9fff0,#41d7bd);border-color:#cefff6;
+  box-shadow:inset 0 0 0 4px #ffffff4a,0 5px 0 #1d948f,0 5px 18px #32f4ce55;
+}
+.wrap #dynamicHit[data-state=held] {transform:translateY(3px);box-shadow:inset 0 0 0 5px #fffaa994,0 0 0 4px #69fdf1;}
+.wrap #dynamicHit[data-state=recover] {background:#153258db;color:#ceefff;border-color:#82c6ff;box-shadow:inset 0 0 0 4px #ffffff15;}
+@media (pointer:coarse) and (orientation:landscape) {
+  .wrap #dynamicHit {
+    position:absolute;right:max(6vw,var(--edge));bottom:calc(var(--bottom) + 6dvh);
+    width:calc(1.76 * var(--key));height:calc(1.76 * var(--key));min-height:0;border-radius:50%;
+  }
+}
+
 </style>
 </head>
 <body>
@@ -3166,9 +3191,12 @@ body:has(#battleMenu.viewing)
     <button data-practice="defense-block">接杀防守<small>盯住来球，轻点挡网</small></button>
   </section>
   <section id="lobbyHelp" hidden>
-    <h3>单打比赛 · V39.3 · Preview 11</h3>
+    <h3>单打比赛 · V39.3 · Preview 12</h3>
     <p>赛后点选一分看慢放。出现「同类练习」时可直接练球，点左上角「战报」返回。</p>
     <p>单打对战，先得 7 分获胜。发球时选 Z 发长球，选 X 发短球。</p>
+    <h3>动感模式</h3>
+    <p>自动跑位和回中。点按发短球，上滑发长球。来球快到时点一次「击球」，系统根据对手站位和触球条件选球。每拍都需要松手，按住不会连打。</p>
+    <p>在击球键上左右滑选边，上滑打后场，下滑放网。摇杆可接管跑位，松开恢复自动。键盘用空格击球，可配合方向键，WASD 接管移动。</p>
     <h3>现代模式</h3>
     <p>左手跑位，右手选择后场、网前或进攻。点按打中路，向左或右滑一小段选边，滑回起点恢复中路。松手出拍，系统根据触球位置选择技术。接杀时三个键分别挑深、挡网和反抽。</p>
     <p>键盘用 WASD 跑位，Z 后场、X 网前、C 进攻，按住击球键配合 ← → 选边。辅助跑位只在主动移动时微调方向。</p>
@@ -3310,7 +3338,7 @@ body:has(#battleMenu.viewing)
 </div>
 
 </div>
-<footer id="hot"><button type="button" id="toggleHot" aria-expanded="true">按键提示</button><span><kbd>WASD</kbd> 移动</span><span data-modern="← → 选边" data-original="↑↓←→ 瞄准"></span><span data-modern="Z 后场" data-original="Z 拉球"></span><span data-modern="X 网前" data-original="X 吊球"></span><span data-modern="C 进攻" data-original="C 杀球"></span><span><kbd>Shift</kbd> 原地跳 / 跑动提速</span><span class="viewShortcut"><kbd>V</kbd> 切换视角</span></footer>
+<footer id="hot"><button type="button" id="toggleHot" aria-expanded="true">按键提示</button><span><kbd>WASD</kbd> 移动</span><span data-dynamic="空格 击球" data-modern="← → 选边" data-original="↑↓←→ 瞄准"></span><span data-dynamic="← → 选边" data-modern="Z 后场" data-original="Z 拉球"></span><span data-dynamic="↑ 后场" data-modern="X 网前" data-original="X 吊球"></span><span data-dynamic="↓ 网前" data-modern="C 进攻" data-original="C 杀球"></span><span><kbd>Shift</kbd> 原地跳 / 跑动提速</span><span class="viewShortcut"><kbd>V</kbd> 切换视角</span></footer>
 <div id="feedback">选好球路，松手锁定</div><div id="tips">WASD 跑位　↑↓←→ 瞄准<br>Shift 原地跳 · 跑动提速<br>提速中按 C 抢高点突击<br>松手出拍</div>
 
 <div class="controls">
@@ -3321,7 +3349,7 @@ body:has(#battleMenu.viewing)
 <button class="ctl hit" id="btnC" type="button"><span class="charge-fill" id="chargeFill"></span><span class="charge-cap" id="chargeCap"></span><span class="key">C</span><span class="shot-name" id="nameC">杀球</span><small id="subC">点按点杀·按住蓄力</small></button>
 <div class="atk-hint" id="atkHint"><span class="shot-name" id="nameAtk">点按快球 · 长按控节奏</span><small id="subAtk">点按 Z 平高 X 软压 C 点杀 · 长按 Z 高远 X 慢吊</small></div>
 </div>
-<div id="rightHand"><button id="switch26">三键 · 换六键</button><div id="pad3"></div><div id="sixpad" hidden></div><div id="feet36"><button id="step36">提速<small>原地跳</small></button></div></div></div>
+<div id="rightHand"><button id="switch26">三键 · 换六键</button><button id="dynamicHit" hidden><b>击球</b><small>智能选球</small></button><div id="pad3"></div><div id="sixpad" hidden></div><div id="feet36"><button id="step36">提速<small>原地跳</small></button></div></div></div>
 
 <section class="train" id="trainPanel" hidden>
 <h2>AI 训练室 · 本地狂跑</h2>
@@ -3476,7 +3504,7 @@ body:has(#battleMenu.viewing)
 </div>
 <div data-pane="controls" hidden>
   <div class="schemes" role="group" aria-label="操作模式">
-    <button disabled><b>动感</b><span class="soon">升级中</span><small>一键击球 · 自动跑位</small></button>
+    <button data-scheme="dynamic"><b>动感</b><small>一键击球 · 自动跑位</small></button>
     <button data-scheme="modern"><b>现代</b><small>三键战术 · 三区选向</small></button>
     <button disabled><b>经典</b><span class="soon">升级中</span><small>六键技巧 · 精准选向</small></button>
   </div>
@@ -3507,7 +3535,7 @@ body:has(#battleMenu.viewing)
 </div>
 <div data-pane="about" hidden>
   <strong>星星羽毛球 <em>STAR OPEN</em></strong>
-  <p>V39.3　·　Preview 11</p>
+  <p>V39.3　·　Preview 12</p>
   <p>在大厅选择难度和操作方式。比赛暂停后可调整视角，手机横屏可拖动按键。</p>
   <p>战绩保存在这台设备上。回到大厅后，本局慢放将清空。</p>
 </div>
@@ -4495,6 +4523,7 @@ body:has(#battleMenu.viewing)
   shotInput.held26 = null;
   shotInput.six26 = false;
   shotInput.modern = false;
+  shotInput.dynamic = false;
   shotInput.start26 = 0;
   shotInput.strokes26 = 0;
   const arrows26 = /* @__PURE__ */ new Set();
@@ -4506,7 +4535,7 @@ body:has(#battleMenu.viewing)
     const x = Number(!!k.right) - Number(!!k.left) + input.joyX;
     const y = Number(!!k.down) - Number(!!k.up) + input.joyY;
     if (x * x + y * y > 64e-4) return i ? y : x;
-    if (shotInput.modern) return 0;
+    if (shotInput.modern || shotInput.dynamic) return 0;
     if (shotInput.held26)
       return shotInput.held26.preMove361?.[i] === axis26(i) ? i ? -axis26(1) : axis26(0) : 0;
     return i ? -axis26(1) : axis26(0);
@@ -11878,19 +11907,19 @@ body:has(#battleMenu.viewing)
     ]) {
       let sync = function() {
         const enabled = gameState[key2];
-        button.classList.toggle("on", enabled);
-        button.setAttribute("aria-pressed", String(enabled));
-        button.textContent = label;
+        button2.classList.toggle("on", enabled);
+        button2.setAttribute("aria-pressed", String(enabled));
+        button2.textContent = label;
         if (id === "speedBtn") document.getElementById("speedPanel").hidden = !enabled;
       };
-      const button = document.getElementById(id);
+      const button2 = document.getElementById(id);
       const storage = "star.visual." + key2;
       try {
         gameState[key2] = localStorage.getItem(storage) !== "false";
       } catch {
       }
       sync();
-      button.onclick = () => {
+      button2.onclick = () => {
         gameState[key2] = !gameState[key2];
         if (!gameState.trailOn) trail.length = 0;
         sync();
@@ -13054,7 +13083,7 @@ body:has(#battleMenu.viewing)
     reach: reach2,
     drive,
     lunge,
-    direction,
+    direction: direction2,
     travel,
     guard,
     opening,
@@ -13068,16 +13097,16 @@ body:has(#battleMenu.viewing)
     r.mirror = mirror;
     r.origin = m.root.position.clone();
     const hips = m.shorts.quaternion.clone();
-    const roll = 0.068 * transfer + 0.045 * direction.x * lunge;
+    const roll = 0.068 * transfer + 0.045 * direction2.x * lunge;
     hips.multiply(Q$1().setFromAxisAngle(V$1(0, 0, 1), roll));
-    const weight = m.shorts.position.clone().addScaledVector(direction, 0.058 * lunge);
+    const weight = m.shorts.position.clone().addScaledVector(direction2, 0.058 * lunge);
     const root2 = support(m, r, weight, hips);
     r.pelvis.node.position.copy(root2);
     turn(r.pelvis, hips);
     const sockets = m.limbs.map((l) => l.joint.position.clone());
     const center = sockets[0].clone().lerp(sockets[1], 0.5);
     const mid = center.clone();
-    mid.addScaledVector(travel, 0.055).addScaledVector(direction, 0.074 * lunge);
+    mid.addScaledVector(travel, 0.055).addScaledVector(direction2, 0.074 * lunge);
     mid.x -= 0.018 * transfer;
     const axis = mid.clone().sub(root2).normalize();
     const rib = lineUp(axis, m.torso.quaternion);
@@ -13112,9 +13141,9 @@ body:has(#battleMenu.viewing)
       const base = r.collar.p;
       const socketDir = sockets[i].clone().sub(center).normalize();
       if (s > 0) {
-        const balance = base.clone().add(V$1(0.53, -0.1, -0.23).applyQuaternion(hips)).addScaledVector(direction, -0.24);
+        const balance = base.clone().add(V$1(0.53, -0.1, -0.23).applyQuaternion(hips)).addScaledVector(direction2, -0.24);
         goal.lerp(balance, 0.86 * lunge * (1 - service));
-        const wing = base.clone().add(V$1(0.67, -0.31, -0.27).applyQuaternion(hips)).addScaledVector(direction, -0.14);
+        const wing = base.clone().add(V$1(0.67, -0.31, -0.27).applyQuaternion(hips)).addScaledVector(direction2, -0.14);
         goal.lerp(wing, Math.max(lunge, net) * (1 - service));
         goal.lerp(base.clone().add(V$1(0.38, -0.07, 0.46).applyQuaternion(rib)), guard * 0.46);
         goal.addScaledVector(V$1(0.04, 0.035, 0.078).applyQuaternion(hips), windUp * guide);
@@ -13519,7 +13548,7 @@ body:has(#battleMenu.viewing)
   const motion38 = { enabled: true, pose: "auto" };
   const key$1 = "star.motion38";
   function initMotion38() {
-    const button = document.getElementById("motion38");
+    const button2 = document.getElementById("motion38");
     try {
       motion38.enabled = localStorage.getItem(key$1) !== "classic";
     } catch {
@@ -13543,10 +13572,10 @@ body:has(#battleMenu.viewing)
     function sync() {
       pose.disabled = !motion38.enabled;
       pose.textContent = "架拍 · " + choices[motion38.pose];
-      button.textContent = motion38.enabled ? "人偶 · Studio 39.3" : "人偶 · 经典";
-      button.setAttribute("aria-pressed", String(motion38.enabled));
+      button2.textContent = motion38.enabled ? "人偶 · Studio 39.3" : "人偶 · 经典";
+      button2.setAttribute("aria-pressed", String(motion38.enabled));
     }
-    button.onclick = () => {
+    button2.onclick = () => {
       motion38.enabled = !motion38.enabled;
       try {
         localStorage.setItem(key$1, motion38.enabled ? "studio" : "classic");
@@ -15441,15 +15470,15 @@ body:has(#battleMenu.viewing)
     const highlight = document.getElementById("bestSmash");
     const replayButton = document.getElementById("lastReplay");
     let selectedPoint = null;
-    function bindDrill(button, id) {
+    function bindDrill(button2, id) {
       const drill = drills[id];
-      button.hidden = !drill;
-      button.dataset.drillTarget = drill ? id : "";
-      button.replaceChildren();
+      button2.hidden = !drill;
+      button2.dataset.drillTarget = drill ? id : "";
+      button2.replaceChildren();
       if (drill) {
         const label = document.createElement("small");
         label.textContent = "同类练习";
-        button.append(label, drill.label);
+        button2.append(label, drill.label);
       }
     }
     function selectPoint(index2) {
@@ -15527,7 +15556,7 @@ body:has(#battleMenu.viewing)
       if (!gameState.scenario) archive.add(live.length ? last : null, best?.clip);
       reset();
     }
-    const d = document.getElementById("point37"), get2 = (s) => d.querySelector(s), bar = get2("input"), toggle = get2("#toggle37"), assist = get2("#assist37"), nav = get2("nav"), lenses = get2("#lenses37"), more = get2("#more37"), onAir = get2("#onAir37"), buttons = [...d.querySelectorAll("[data-angle]")], labels = Object.fromEntries(buttons.map((button) => [button.dataset.angle, button.textContent])), ctx = get2("canvas").getContext("2d");
+    const d = document.getElementById("point37"), get2 = (s) => d.querySelector(s), bar = get2("input"), toggle = get2("#toggle37"), assist = get2("#assist37"), nav = get2("nav"), lenses = get2("#lenses37"), more = get2("#more37"), onAir = get2("#onAir37"), buttons = [...d.querySelectorAll("[data-angle]")], labels = Object.fromEntries(buttons.map((button2) => [button2.dataset.angle, button2.textContent])), ctx = get2("canvas").getContext("2d");
     let raf = 0, stamp, pos, index, top;
     function stop() {
       cancelAnimationFrame(raf);
@@ -15622,9 +15651,9 @@ body:has(#battleMenu.viewing)
       raf = requestAnimationFrame(tick);
     }
     toggle.onclick = () => raf ? stop() : play();
-    function step(direction) {
+    function step(direction2) {
       stop();
-      paint(pos + direction / 60);
+      paint(pos + direction2 / 60);
     }
     get2("#prevFrame37").onclick = () => step(-1);
     get2("#nextFrame37").onclick = () => step(1);
@@ -15680,16 +15709,16 @@ body:has(#battleMenu.viewing)
       more.classList.toggle("active", !!extra);
       more.textContent = extra ? labels[value] : "更多机位";
       onAir.hidden = value !== "auto";
-      for (const button of buttons) {
-        const active = button.dataset.angle === value;
-        button.classList.toggle("active", active);
-        button.setAttribute("aria-pressed", String(active));
+      for (const button2 of buttons) {
+        const active = button2.dataset.angle === value;
+        button2.classList.toggle("active", active);
+        button2.setAttribute("aria-pressed", String(active));
       }
     }
-    for (const button of buttons)
-      button.onclick = () => {
-        setAngle(button.dataset.angle);
-        if (lenses.contains(button)) more.focus({ preventScroll: true });
+    for (const button2 of buttons)
+      button2.onclick = () => {
+        setAngle(button2.dataset.angle);
+        if (lenses.contains(button2)) more.focus({ preventScroll: true });
         paint(pos);
       };
     window.addEventListener("resize", () => {
@@ -16631,8 +16660,8 @@ body:has(#battleMenu.viewing)
     get$2("camHint").textContent = view3.followMode === "first" ? "从球员眼前看球，随跑位和来球调整视线。" : "镜头跟随你的跑位。";
     const name = active ? CAM_PRESETS[active].label : "自定义";
     const sameCustom = custom && CAM_SLIDERS.every(({ key: key2 }) => custom[key2] === motionConfig.params[key2]);
-    for (const button of get$2("camPresets").children) {
-      button.setAttribute("aria-pressed", String(button.dataset.camPreset === (active || "custom")));
+    for (const button2 of get$2("camPresets").children) {
+      button2.setAttribute("aria-pressed", String(button2.dataset.camPreset === (active || "custom")));
     }
     camSummaryEl.textContent = name;
     get$2("openView").dataset.mode = active || "custom";
@@ -16739,11 +16768,11 @@ body:has(#battleMenu.viewing)
       camSliderEls[cfg.key] = { input: inputEl, out, cfg };
     });
     for (const id of [...views, "custom"]) {
-      const button = document.createElement("button");
-      button.dataset.camPreset = id;
-      button.textContent = id === "custom" ? "自定义" : CAM_PRESETS[id].label;
-      button.onclick = () => choose(id);
-      get$2("camPresets").append(button);
+      const button2 = document.createElement("button");
+      button2.dataset.camPreset = id;
+      button2.textContent = id === "custom" ? "自定义" : CAM_PRESETS[id].label;
+      button2.onclick = () => choose(id);
+      get$2("camPresets").append(button2);
     }
     get$2("camToggle").onclick = () => setCamOpen(true);
     get$2("camCopyBtn").onclick = () => {
@@ -16945,7 +16974,7 @@ body:has(#battleMenu.viewing)
     if (gameState.server === "you") {
       gameState.stateTimer = 999;
       el.serveTip.textContent = "轮到你发球";
-      feedback26.textContent = matchMedia("(pointer: coarse)").matches ? "点击发长或发短开始" : "Z 发长球 · X 发短球";
+      showServeControls();
     } else {
       gameState.stateTimer = 1;
       feedback26.textContent = "";
@@ -17080,6 +17109,167 @@ body:has(#battleMenu.viewing)
     }
     gameState.shot = null;
   }
+  const routes = /* @__PURE__ */ new WeakMap();
+  const preparationWindow = 1.05;
+  function interceptRoute(shot, actor, speed) {
+    const saved = routes.get(shot);
+    if (saved) return saved;
+    const hand = actor.left372 ? -1 : 1;
+    const ceiling = actor.height + 0.7;
+    let best, lowest = Infinity;
+    for (let i = 0; i <= 48; i++) {
+      const t = shot.t + (1 - shot.t) * i / 48;
+      const p = trajectoryPoint(shot, t);
+      if (p.y < 0.12 || p.z > ceiling || p.z < 0.18 || p.vz > 0) continue;
+      const x = clamp$1(p.x - hand * 0.26, -2.72, 2.72);
+      const y = clamp$1(p.y + (p.z < 1.6 ? 0.63 : 0.33), 0.7, 6.6);
+      const distance = Math.hypot(x - actor.x, y - actor.y);
+      const time = (t - shot.t) * shot.dur;
+      const shortfall = Math.max(0, distance - speed * Math.max(0, time - 0.065));
+      const cost = shortfall * 1.5 + (ceiling - p.z) * 0.46 + distance * 0.1 + time * 0.16;
+      if (cost < lowest) {
+        lowest = cost;
+        best = { x, y, t };
+      }
+    }
+    best ?? (best = { x: clamp$1(shot.toX, -2.72, 2.72), y: clamp$1(shot.toY + 0.35, 0.65, 6.6), t: 0.97 });
+    routes.set(shot, best);
+    return best;
+  }
+  function autoPosition(shot, actor, speed) {
+    if (shot.hitter === "you" || shot.fault === "net") {
+      const front = shot.type === "net" || shot.type === "drop";
+      return { x: clamp$1(shot.toX * 0.16, -0.42, 0.42), y: front ? 2.66 : 3.42 };
+    }
+    return interceptRoute(shot, actor, speed);
+  }
+  function wantsJump(shot, actor, plan) {
+    if (!plan?.dynamic || plan.direction === "deep" || plan.direction === "short" || actor.jumpT >= 0 || actor.hopCd > 0 || Math.hypot(actor.vx, actor.vy) > 1.35 || !["clear", "lift", "serveFlick", "flatClear"].includes(shot.type)) return false;
+    const p = trajectoryPoint(shot, shot.t + 0.27 / shot.dur);
+    return p.vz < 0 && p.z > actor.height + 0.9 && p.z < actor.height + 1.29 && actor.y - p.y > 0.05 && actor.y - p.y < 0.88 && Math.abs(p.x - actor.x) < 0.72;
+  }
+  function readyToSwing(shot, actor, point, contact, speed) {
+    if (point.y < 0.025) return false;
+    const remaining = (interceptRoute(shot, actor, speed).t - shot.t) * shot.dur;
+    return remaining <= 0.018 || contact.rel <= 0.08 || point.z < 0.86 || actor.jumpT > 0.12 && point.vz < 0 && point.z < actor.height + 1.25 && contact.dxy < 0.86;
+  }
+  function chooseDynamic(contact, actor, opponent, shot, direction2) {
+    const near = actor.y - contact.rel < 2.25 && contact.z < 2.28;
+    const opponentDepth = Math.abs(opponent.y);
+    const projectedX = opponent.x + clamp$1(opponent.vx * 0.16, -0.58, 0.58);
+    const risk = contact.score < 0.37 || contact.rel < -0.35 || contact.z < 0.78;
+    const high = contact.z >= 2 && contact.rel > -0.1 && contact.hand !== "反手";
+    const opening = Math.abs(projectedX) > 0.62;
+    let key2;
+    if (direction2 === "deep") key2 = "z";
+    else if (direction2 === "short") key2 = "x";
+    else if (shot.type === "smash") {
+      key2 = risk || opponentDepth < 2.6 ? "z" : opening && contact.z > 1.1 ? "c" : "x";
+    } else if (risk) key2 = "z";
+    else if (near && contact.z > 1.78 && contact.rel > 0) key2 = "c";
+    else if (opponentDepth < 2.4) key2 = "z";
+    else if (opponentDepth > 4.65 && (!high || actor.y > 4.45)) key2 = "x";
+    else if (high && actor.y < 5.6) key2 = "c";
+    else if (!near && contact.z > 1.1 && opening && actor.y < 4.1) key2 = "c";
+    else key2 = opponentDepth > 3.55 ? "x" : "z";
+    const manual = direction2 === "left" || direction2 === "right";
+    const side2 = manual ? direction2 === "left" ? -1 : 1 : opening ? -Math.sign(projectedX) : actor.x >= 0 ? -1 : 1;
+    const x = risk && !manual ? 0 : side2 * (manual ? 1.85 : key2 === "c" ? 1.68 : 1.8);
+    return { key: key2, x, ctx: near ? "net" : "back" };
+  }
+  const button = document.getElementById("dynamicHit");
+  const names = { auto: "智能选球", left: "打左路", right: "打右路", deep: "打后场", short: "放网前" };
+  function direction(dx, dy) {
+    if (Math.max(Math.abs(dx), Math.abs(dy)) < 16) return "auto";
+    if (Math.abs(dx) > Math.abs(dy)) return dx < 0 ? "left" : "right";
+    return dy > 0 ? "deep" : "short";
+  }
+  function refreshDynamic() {
+    const serving = gameState.state === "serveWait" && gameState.server === "you";
+    const waiting = gameState.state === "rally" && gameState.shot?.hitter === "you";
+    const held = shotInput.held26;
+    const ready2 = (gameState.state === "rally" || gameState.state === "serveWait") && gameState.pendingHit?.plan?.dynamic;
+    const approaching = gameState.state === "rally" && gameState.shot?.hitter === "cpu" && (1 - gameState.shot.t) * gameState.shot.dur > preparationWindow + 0.34;
+    const title = serving ? "发球" : ready2 && !held ? "已准备" : "击球";
+    const hint = serving ? held?.direction === "deep" ? "长发球" : "上滑发长" : held ? names[held.direction] : ready2 ? "等待触球" : waiting ? "自动回位" : approaching ? "跑位中" : "智能选球";
+    const state = held ? "held" : ready2 ? "ready" : waiting || approaching ? "recover" : "idle";
+    if (button.dataset.state !== state) button.dataset.state = state;
+    if (button.firstElementChild.textContent !== title) button.firstElementChild.textContent = title;
+    if (button.lastElementChild.textContent !== hint) button.lastElementChild.textContent = hint;
+  }
+  function initDynamicPad(clear) {
+    function begin(token, e) {
+      if (!shotInput.dynamic || shotInput.held26 || gameState.paused || gameState.state !== "serveWait" && !(gameState.state === "rally" && gameState.shot?.hitter === "cpu")) return;
+      ensureAudio();
+      const serve = gameState.state === "serveWait" && gameState.server === "you";
+      shotInput.held26 = {
+        token,
+        btn: button,
+        serve,
+        source: gameState.shot,
+        startX: e?.clientX,
+        startY: e?.clientY,
+        direction: "auto"
+      };
+      if (gameState.pendingHit?.plan?.dynamic) feedback26.textContent = "";
+      gameState.pendingHit = null;
+      if (!e) aimDynamicKeys();
+      else refreshDynamic();
+    }
+    function finish(token) {
+      const h = shotInput.held26;
+      if (!shotInput.dynamic || !h || h.token !== token) return;
+      clear();
+      if (gameState.paused || h.source && h.source !== gameState.shot) return;
+      if (h.serve) {
+        if (gameState.state === "serveWait" && gameState.server === "you")
+          launchServe(h.direction === "deep" ? "flick" : "short");
+      } else if (gameState.shot?.hitter === "cpu" || gameState.state === "serveWait" && gameState.server === "cpu") {
+        const plan = { dynamic: true, modern: true, direction: h.direction, deep: 0 };
+        playerHit("z", 0, { plan });
+        if (gameState.pendingHit) feedback26.textContent = names[h.direction] + " · 已准备";
+      }
+      refreshDynamic();
+    }
+    button.oncontextmenu = (e) => e.preventDefault();
+    button.onpointerdown = (e) => {
+      if (e.button !== 0) return;
+      e.preventDefault();
+      button.setPointerCapture(e.pointerId);
+      begin(e.pointerId, e);
+    };
+    function updateGesture(e) {
+      const h = shotInput.held26;
+      if (h?.token !== e.pointerId || h.btn !== button) return;
+      h.direction = direction(e.clientX - h.startX, h.startY - e.clientY);
+      refreshDynamic();
+    }
+    button.onpointermove = updateGesture;
+    button.onpointerup = (e) => {
+      updateGesture(e);
+      finish(e.pointerId);
+    };
+    button.onlostpointercapture = button.onpointercancel = (e) => {
+      if (shotInput.held26?.token === e.pointerId) {
+        clear();
+        refreshDynamic();
+      }
+    };
+    window.addEventListener("keydown", (e) => {
+      if (!shotInput.dynamic || gameState.paused || e.ctrlKey || e.metaKey || e.altKey || document.querySelector("dialog[open]") || /INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) return;
+      if (e.key === " " && !e.repeat) begin(" ");
+    });
+    window.addEventListener("keyup", (e) => {
+      if (e.key === " ") finish(" ");
+    });
+  }
+  function aimDynamicKeys() {
+    const h = shotInput.held26;
+    if (h?.token === " ") {
+      h.direction = direction(axis26(0) * 32, axis26(1) * 32);
+      refreshDynamic();
+    }
+  }
   const tactics = ["后场", "网前", "进攻"];
   const lanes = ["左路", "中路", "右路"];
   function slideLane(dx, previous2) {
@@ -17108,7 +17298,7 @@ body:has(#battleMenu.viewing)
     }
     const { type } = resolved;
     const heavy = type === "smash" && cls.canHeavy && !cls.canPoint;
-    const names = {
+    const names2 = {
       flatClear: "平高",
       clear: "高远",
       lift: "挑球",
@@ -17119,7 +17309,7 @@ body:has(#battleMenu.viewing)
       drop: resolved.dropVariant === "fast" ? "快吊" : "慢吊",
       smash: heavy ? "重杀" : "点杀"
     };
-    return { ...resolved, reason: names[type], power: heavy || type === "netKill" ? 1 : 0 };
+    return { ...resolved, reason: names2[type], power: heavy || type === "netKill" ? 1 : 0 };
   }
   const laneTarget = document.getElementById("laneTarget");
   const data26 = [], pad26 = document.querySelector("#pad3"), split26 = document.querySelector("#sixpad");
@@ -17193,14 +17383,15 @@ body:has(#battleMenu.viewing)
     }
   }
   function refresh26() {
+    if (shotInput.dynamic) return refreshDynamic();
     const h = shotInput.held26, ctx = h ? h.ctx : ctx37(), srv = gameState.state === "serveWait" && gameState.server === "you";
     const guard = guard35();
     const tag = shotInput.modern ? "modern" + srv : ctx + srv + shotInput.six26 + guard;
     if (pad26.dataset.tag !== tag) {
       pad26.dataset.tag = tag;
       for (const pad of [pad26, split26]) {
-        Array.from(pad.children).forEach((button, i) => {
-          button.disabled = srv && i % 3 === 2;
+        Array.from(pad.children).forEach((button2, i) => {
+          button2.disabled = srv && i % 3 === 2;
         });
       }
       const labels = srv ? ["发长", "发长", "发短", "发短", "点杀", "重杀"] : names35(ctx);
@@ -17285,6 +17476,7 @@ body:has(#battleMenu.viewing)
     }
   }
   function aimKeys33() {
+    if (shotInput.dynamic) return aimDynamicKeys();
     if (typeof shotInput.held26?.token !== "string") return;
     const dy = axis26(1);
     if (shotInput.held26.runKey !== dy) shotInput.held26.runKey = 0;
@@ -17355,19 +17547,29 @@ body:has(#battleMenu.viewing)
     const a = labels26[ctx];
     return guard35() ? ["挑深", a[1], "挡网", a[3], "反抽", a[5]] : a;
   }
+  function showServeControls() {
+    const touch2 = matchMedia("(pointer: coarse)").matches;
+    feedback26.textContent = shotInput.dynamic ? touch2 ? "点按发短球 · 上滑发长球" : "空格发短球 · ↑ + 空格发长球" : touch2 ? "点击发长或发短开始" : "Z 发长球 · X 发短球";
+  }
   function setShotScheme(mode) {
     clear26();
     gameState.pendingHit = null;
     arrows26.clear();
     shotInput.modern = mode === "modern";
     shotInput.six26 = mode === "6";
-    pad26.hidden = shotInput.six26;
+    shotInput.dynamic = mode === "dynamic";
+    document.getElementById("dynamicHit").hidden = !shotInput.dynamic;
+    document.getElementById("feet36").hidden = shotInput.dynamic;
+    document.querySelector("#joy .joy-label").textContent = shotInput.dynamic ? "手动接管" : "移动";
+    pad26.hidden = shotInput.six26 || shotInput.dynamic;
     split26.hidden = !shotInput.six26;
     pad26.classList.toggle("modern", shotInput.modern);
-    if (gameState.state === "rally") feedback26.textContent = "";
+    if (gameState.state === "serveWait" && gameState.server === "you") showServeControls();
+    else if (gameState.state === "rally" || gameState.state === "serveWait") feedback26.textContent = "";
     refresh26();
   }
   function initShotPad() {
+    initDynamicPad(clear26);
     for (const [pad, len] of [
       [pad26, 3],
       [split26, 6]
@@ -17438,7 +17640,7 @@ body:has(#battleMenu.viewing)
         }
         return;
       }
-      if (e.repeat) return;
+      if (e.repeat || shotInput.dynamic) return;
       const k = e.key.toLowerCase(), i = "zxc".indexOf(k), j = "uiojkl".indexOf(k);
       if (i >= 0) begin26(i, null, k, pad26.children[i]);
       else if (j >= 0) begin26(j % 3, slots355[j], k, split26.children[j]);
@@ -17688,13 +17890,17 @@ body:has(#battleMenu.viewing)
         else addFloat(player.x, player.y, 2.1, "按 Z 或 X 发球", "#ffe45e", 24);
       } else {
         gameState.pendingHit = mkPending(gameState.timeNow + 3.2);
-        player.swing = 1;
+        if (!opts.plan?.dynamic) player.swing = 1;
       }
       return true;
     }
     if (gameState.state !== "rally") return true;
     if (player.whiffCd > 0) return false;
     if (!gameState.shot || gameState.shot.hitter !== "cpu") return true;
+    if (opts.plan?.dynamic) {
+      gameState.pendingHit = mkPending(gameState.timeNow + preparationWindow);
+      return true;
+    }
     player.swingKind = KEYMAP[lockCtx][key2];
     var bufferUntil = bufferTriggerRadius(gameState.shot, key2, opts.zMode || (key2 === "z" ? "long" : null), lockCtx) !== null ? gameState.timeNow + Math.max(motionConfig.params.swingWindow, gameState.shot.dur * (1 - gameState.shot.t) + 0.05) : gameState.timeNow + motionConfig.params.swingWindow;
     if (player.jumpT >= 0) {
@@ -17741,6 +17947,12 @@ body:has(#battleMenu.viewing)
       return false;
     var judgeContact = contact;
     var judgeActor = player;
+    if (opts.plan?.dynamic) {
+      const intent = chooseDynamic(contact, player, cpu, gameState.shot, opts.plan.direction);
+      key2 = intent.key;
+      opts.ctx = intent.ctx;
+      opts.plan.x = intent.x;
+    }
     var lane0 = opts.plan ? Math.sign(opts.plan.x) : currentDirLane();
     const modern = opts.plan?.modern;
     var resolved = resolveShotIntent(key2, judgeActor, true, judgeContact, gameState.shot, {
@@ -18433,6 +18645,8 @@ body:has(#battleMenu.viewing)
         if (gameState.state === "rally" && gameState.shot && gameState.shot.hitter === "cpu") {
           gameState.pendingHit.forShot = gameState.shot;
           gameState.pendingHit.awaitServe = false;
+          if (gameState.pendingHit.plan?.dynamic)
+            gameState.pendingHit.until = gameState.timeNow + preparationWindow;
         } else if (gameState.state !== "serveWait" || gameState.timeNow > gameState.pendingHit.until)
           gameState.pendingHit = null;
       } else if (!gameState.pendingHit.forShot || gameState.pendingHit.forShot !== gameState.shot)
@@ -18444,6 +18658,20 @@ body:has(#battleMenu.viewing)
       kx /= kmag;
       ky /= kmag;
       kmag = 1;
+    }
+    let auto;
+    if (shotInput.dynamic && gameState.state === "rally" && gameState.shot && kmag <= 0.08 && !input.dragTarget) {
+      const shot = gameState.shot;
+      auto = autoPosition(shot, player, motionConfig.params.playerSpeed);
+      const dx = auto.x - player.x, dy = auto.y - player.y;
+      const distance = Math.hypot(dx, dy);
+      if (distance > 0.09) {
+        kx = dx / distance;
+        ky = dy / distance;
+        const time = auto.t == null ? Infinity : (auto.t - shot.t) * shot.dur;
+        if (distance > 1.35 && distance > (time - 0.1) * motionConfig.params.playerSpeed && player.cool36 <= 0 && player.jumpT < 0) player.arm36 = 0.12;
+      }
+      if (shot.hitter === "cpu" && wantsJump(shot, player, gameState.pendingHit?.plan) && smashJumpReady(player)) startJump(player, "smash");
     }
     run36(player, kx, ky, dt);
     tryRushJump(player, kx, ky, shotInput.held26, trajectoryPoint);
@@ -18462,6 +18690,8 @@ body:has(#battleMenu.viewing)
     if (gameState.state === "serveWait" && gameState.server === "you") {
       player.vx = player.vy = 0;
       input.dragTarget = null;
+    } else if (auto) {
+      moveActor(player, auto.x, auto.y, pSpeed * hopMultOf(player), dt, true);
     } else if (kmag > 0.08) {
       var mvx = kx, mvy = ky, brake373 = 1;
       if (gameState.pendingHit?.forShot === gameState.shot && gameState.shot && gameState.shot.hitter === "cpu" && player.jumpT < 0 && ["serveShort", "net", "drop"].includes(gameState.shot.type) && gameState.shot.toY < 2.45 && ball.y > -0.25 && ball.z < 1.72) {
@@ -18471,7 +18701,7 @@ body:has(#battleMenu.viewing)
           brake373 = Math.min(1, Math.hypot(mvx, mvy) / Math.max(0.01, kmag));
         }
       }
-      if (gameState.footworkAssist && gameState.state === "rally" && gameState.shot && gameState.shot.hitter === "cpu" && gameState.shot.fault !== "net") {
+      if (!shotInput.dynamic && gameState.footworkAssist && gameState.state === "rally" && gameState.shot && gameState.shot.hitter === "cpu" && gameState.shot.fault !== "net") {
         var atx = clamp$1(gameState.shot.toX, -2.9, 2.9), aty = clamp$1(gameState.shot.toY + 0.3, 0.55, 6.55);
         var adx = atx - player.x, ady = aty - player.y, ad = Math.sqrt(adx * adx + ady * ady) || 1;
         const assist = shotInput.modern ? 0.4 * sstep(1.65, 0.8, ad) : 0.4;
@@ -18628,6 +18858,9 @@ body:has(#battleMenu.viewing)
         pendContact.rel <= 0.05 && pendContact.dxy <= playerReachFor(pendContact, gameState.shot.type) && ball.z >= 0.05 || // 球滑到身侧/身后且在椭圆内：侧身过渡出拍，不白等身前窗口
         pendTrig !== null && ball.y >= gameState.shot.toY - 0.02 && pendContact.dxy <= playerReachFor(pendContact, gameState.shot.type) + TUNING.serveShortReachBonus || // 球已到落点深度还没进触发圈（横向偏了）：最后机会出拍，不白等
         gameState.timeNow > gameState.pendingHit.until - 0.05;
+        if (gameState.pendingHit.plan?.dynamic) {
+          pendReady = readyToSwing(gameState.shot, player, p, pendContact, motionConfig.params.playerSpeed);
+        }
         if (pendReady && gameState.pendingHit.decideUntil && gameState.timeNow < gameState.pendingHit.decideUntil && shotKeyHeld[gameState.pendingHit.key] && !gameState.pendingHit.decided && ball.y <= player.y + 0.18 && ball.z >= 0.45 && gameState.timeNow <= gameState.pendingHit.until - 0.05)
           pendReady = false;
         if (!gameState.pendingHit.plan && pendReady && gameState.pendingHit.key === "c" && gameState.pendingHit.ctx === "net" && ball.y > -0.05 && ball.y < player.y - 0.05 && ball.z >= 1.62 && gameState.shot.t < 0.92 && gameState.timeNow <= gameState.pendingHit.until - 0.05) {
@@ -18651,7 +18884,8 @@ body:has(#battleMenu.viewing)
           forceCross: gameState.pendingHit.forceCross
         })) ;
         else if (gameState.timeNow > gameState.pendingHit.until) {
-          if (gameState.pendingHit.plan) feedback26.textContent = "没够到 · 提前移动或稍晚出拍";
+          if (gameState.pendingHit.plan?.dynamic) feedback26.textContent = "还没到击球点 · 再点一次";
+          else if (gameState.pendingHit.plan) feedback26.textContent = "没够到 · 提前移动或稍晚出拍";
           gameState.pendingHit = null;
         }
       }
@@ -18763,9 +18997,9 @@ body:has(#battleMenu.viewing)
     var px = (clientX - r.left) / r.width * view3.W, py = (clientY - r.top) / r.height * view3.H;
     const camera = view3.camera3;
     if (!camera) return null;
-    const direction = new THREE.Vector3(2 * px / view3.W - 1, 1 - 2 * py / view3.H, 0.5).unproject(camera).sub(camera.position);
-    if (direction.y >= -1e-6) return null;
-    const hit = direction.multiplyScalar(-camera.position.y / direction.y).add(camera.position);
+    const direction2 = new THREE.Vector3(2 * px / view3.W - 1, 1 - 2 * py / view3.H, 0.5).unproject(camera).sub(camera.position);
+    if (direction2.y >= -1e-6) return null;
+    const hit = direction2.multiplyScalar(-camera.position.y / direction2.y).add(camera.position);
     return { x: clamp$1(hit.x, -3, 3), y: clamp$1(hit.z, 0.3, 6.9) };
   }
   var KEY_DIRS = { a: "left", d: "right", w: "up", s: "down" };
@@ -18850,6 +19084,7 @@ body:has(#battleMenu.viewing)
       if (k === " ") {
         e.preventDefault();
         if (!e.repeat && gameState.state === "menu") {
+          e.stopImmediatePropagation();
           ensureAudio();
           startMatch();
         }
@@ -19895,27 +20130,28 @@ body:has(#battleMenu.viewing)
   function initScheme(setShotScheme2) {
     const change = document.getElementById("switch26");
     const schemes = document.querySelectorAll("[data-scheme]");
-    const names = { modern: "现代", 3: "三键", 6: "六键" };
+    const names2 = { dynamic: "动感", modern: "现代", 3: "三键", 6: "六键" };
     const modern = readPreference("modern", readPreference("sixKeys", null) === null);
-    let trio = modern ? "modern" : "3";
+    let primary = readPreference("dynamic", false) ? "dynamic" : modern ? "modern" : "3";
     let selected;
     function select(mode, save = true) {
       if (mode === selected) return;
       selected = mode;
-      if (mode !== "6") trio = mode;
+      if (mode !== "6") primary = mode;
       setShotScheme2(mode);
       change.dataset.schemeName = mode;
-      change.textContent = names[mode] + " · 换" + names[mode === "6" ? trio : "6"];
-      document.getElementById("schemeName").textContent = names[mode];
-      for (const button of schemes)
-        button.setAttribute("aria-pressed", String(button.dataset.scheme === mode));
+      change.textContent = names2[mode] + " · 换" + names2[mode === "6" ? primary : "6"];
+      document.getElementById("schemeName").textContent = names2[mode];
+      for (const button2 of schemes)
+        button2.setAttribute("aria-pressed", String(button2.dataset.scheme === mode));
       document.getElementById("schemeGuide").textContent = {
+        dynamic: "自动跑位和回中。每拍点一次击球，左右选边，上滑打深，下滑放网。",
         modern: "点按打中路，左滑或右滑选边，松手出拍。按住不会换球路。",
         3: "轻点打快球，长按换球路或蓄力，滑动瞄准。",
         6: "每个键对应一种球路，按住滑动瞄准，松手出拍。"
       }[mode];
       for (const item of document.querySelectorAll("#hot [data-modern]")) {
-        const hint = mode === "modern" ? item.dataset.modern : item.dataset.original;
+        const hint = item.dataset[mode] || item.dataset.original;
         const split = hint.lastIndexOf(" ");
         const key2 = document.createElement("kbd");
         key2.textContent = hint.slice(0, split);
@@ -19923,13 +20159,14 @@ body:has(#battleMenu.viewing)
       }
       if (save) {
         savePreference("sixKeys", mode === "6");
-        savePreference("modern", trio === "modern");
+        savePreference("dynamic", primary === "dynamic");
+        savePreference("modern", primary === "modern");
       }
       change.dispatchEvent(new Event("schemechange"));
     }
-    for (const button of schemes) button.onclick = () => select(button.dataset.scheme);
-    change.onclick = () => select(selected === "6" ? trio : "6");
-    select(readPreference("sixKeys", false) ? "6" : trio, false);
+    for (const button2 of schemes) button2.onclick = () => select(button2.dataset.scheme);
+    change.onclick = () => select(selected === "6" ? primary : "6");
+    select(readPreference("sixKeys", false) ? "6" : primary, false);
   }
   var footBtn = document.getElementById("footBtn");
   var soundBtn = document.getElementById("soundBtn");
@@ -19945,12 +20182,12 @@ body:has(#battleMenu.viewing)
     speed.textContent = "跑速 · " + motionConfig.MOVE_SPEED.toFixed(2) + " m/s";
   }
   function initOptions() {
-    function toggle(button, label, state, key2, apply) {
+    function toggle(button2, label, state, key2, apply) {
       function sync() {
         const enabled = state[key2];
-        button.textContent = label;
-        button.setAttribute("aria-pressed", String(enabled));
-        button.classList.toggle("on", enabled);
+        button2.textContent = label;
+        button2.setAttribute("aria-pressed", String(enabled));
+        button2.classList.toggle("on", enabled);
         apply?.(enabled);
       }
       const fallback = state[key2];
@@ -19961,7 +20198,7 @@ body:has(#battleMenu.viewing)
         sync();
       }
       load(key2);
-      button.addEventListener("click", () => {
+      button2.addEventListener("click", () => {
         state[key2] = !state[key2];
         sync();
         savePreference(preference, state[key2]);
@@ -19971,16 +20208,20 @@ body:has(#battleMenu.viewing)
     const loadAssist = toggle(footBtn, "辅助跑位", gameState, "footworkAssist");
     const change = document.getElementById("switch26");
     change.addEventListener("schemechange", () => {
-      if (change.dataset.schemeName === "modern") loadAssist("modernAssist", true);
+      footBtn.disabled = change.dataset.schemeName === "dynamic";
+      if (footBtn.disabled) {
+        footBtn.textContent = "自动跑位与回中";
+        footBtn.setAttribute("aria-pressed", "true");
+      } else if (change.dataset.schemeName === "modern") loadAssist("modernAssist", true);
       else loadAssist("footworkAssist");
     });
     toggle(shadowBtn, "场地阴影", view3, "shadowOn", (enabled) => {
       if (view3.keyLight3) view3.keyLight3.castShadow = enabled;
     });
     toggle(soundBtn, "比赛音效", soundSettings, "soundOn", (enabled) => {
-      const button = document.getElementById("lobbySound");
-      button.setAttribute("aria-pressed", String(enabled));
-      button.title = enabled ? "关闭音效" : "开启音效";
+      const button2 = document.getElementById("lobbySound");
+      button2.setAttribute("aria-pressed", String(enabled));
+      button2.title = enabled ? "关闭音效" : "开启音效";
     });
     soundBtn.addEventListener("click", () => {
       if (soundSettings.soundOn) {
@@ -20490,9 +20731,9 @@ body:has(#battleMenu.viewing)
     }
     function apply() {
       const theme = desktop.matches ? choice : "";
-      for (const button of buttons) {
-        document.body.classList.toggle(button.dataset.theme, button.dataset.theme === theme);
-        button.setAttribute("aria-pressed", String(button.dataset.theme === choice));
+      for (const button2 of buttons) {
+        document.body.classList.toggle(button2.dataset.theme, button2.dataset.theme === theme);
+        button2.setAttribute("aria-pressed", String(button2.dataset.theme === choice));
       }
       if (!view3.arena) return;
       view3.theme = theme;
@@ -20505,9 +20746,9 @@ body:has(#battleMenu.viewing)
       signs.forEach((o) => o.visible = theme !== "C");
       view3.shuttle3.children[2].material.color.setHex(theme === "C" ? 14810986 : 16777215);
     }
-    for (const button of buttons)
-      button.onclick = () => {
-        choice = button.dataset.theme;
+    for (const button2 of buttons)
+      button2.onclick = () => {
+        choice = button2.dataset.theme;
         apply();
         try {
           localStorage.setItem("star.desktop", choice);
@@ -20531,20 +20772,20 @@ body:has(#battleMenu.viewing)
     document.getElementById("levelName").textContent = name;
     document.getElementById("resultDifficulty").textContent = name;
     document.getElementById("pauseDifficulty").textContent = "AI · " + name;
-    for (const button of document.querySelectorAll("#difficultyList button")) {
-      button.setAttribute("aria-pressed", String(button.dataset.level === active));
+    for (const button2 of document.querySelectorAll("#difficultyList button")) {
+      button2.setAttribute("aria-pressed", String(button2.dataset.level === active));
     }
   }
   function initDifficulty() {
     const list = document.getElementById("difficultyList");
     for (const [id, level] of Object.entries(AI_STRENGTHS)) {
-      const button = document.createElement("button");
-      button.dataset.level = id;
-      button.append(level.name);
+      const button2 = document.createElement("button");
+      button2.dataset.level = id;
+      button2.append(level.name);
       const hint = document.createElement("small");
       hint.textContent = hints[id];
-      button.append(hint);
-      button.onclick = () => {
+      button2.append(hint);
+      button2.onclick = () => {
         applyAiProfile(profile.aiStyleId, id);
         try {
           localStorage.setItem(storageKey$1, id);
@@ -20552,7 +20793,7 @@ body:has(#battleMenu.viewing)
         }
         document.getElementById("lobbyDialog").close();
       };
-      list.append(button);
+      list.append(button2);
     }
     let saved;
     try {
@@ -20624,13 +20865,13 @@ body:has(#battleMenu.viewing)
     });
   }
   function initBattleScreen() {
-    const button = document.getElementById("battleScreen");
+    const button2 = document.getElementById("battleScreen");
     function sync() {
       if (!document.fullscreenElement) owned = false;
-      button.hidden = !touch.matches || !document.fullscreenEnabled;
-      button.textContent = document.fullscreenElement ? "退出全屏" : "全屏";
+      button2.hidden = !touch.matches || !document.fullscreenEnabled;
+      button2.textContent = document.fullscreenElement ? "退出全屏" : "全屏";
     }
-    button.onclick = () => document.fullscreenElement ? leaveBattleScreen() : enterBattleScreen();
+    button2.onclick = () => document.fullscreenElement ? leaveBattleScreen() : enterBattleScreen();
     document.addEventListener("fullscreenchange", sync);
     touch.addEventListener("change", sync);
     sync();
@@ -20694,32 +20935,32 @@ body:has(#battleMenu.viewing)
       get$1("keyTitle").textContent = key2.name;
     }
     function addTarget(key2) {
-      const button = document.createElement("button");
-      key2.target = button;
-      button.setAttribute("aria-label", key2.name);
-      targets.append(button);
+      const button2 = document.createElement("button");
+      key2.target = button2;
+      button2.setAttribute("aria-label", key2.name);
+      targets.append(button2);
       paint(key2);
       let drag;
-      button.onpointerdown = (e) => {
+      button2.onpointerdown = (e) => {
         select(key2);
-        button.setPointerCapture(e.pointerId);
+        button2.setPointerCapture(e.pointerId);
         drag = { id: e.pointerId, x: e.clientX - key2.x, y: e.clientY - key2.y };
       };
-      button.onpointermove = (e) => {
+      button2.onpointermove = (e) => {
         if (drag?.id === e.pointerId) place(key2, e.clientX - drag.x, e.clientY - drag.y, key2.scale);
       };
-      button.onlostpointercapture = () => {
+      button2.onlostpointercapture = () => {
         drag = null;
       };
-      button.onclick = () => select(key2);
+      button2.onclick = () => select(key2);
     }
     function load(reset = false) {
       for (const { node } of keys) Object.assign(node.style, { translate: "", scale: "", opacity: "" });
       targets.replaceChildren();
       keys = [];
       if (!mobile.matches) return;
-      mode = get$1("pad3").hidden ? "sixpad" : "pad3";
-      const nodes = [get$1("joy"), ...get$1(mode).children, get$1("step36")];
+      mode = !get$1("dynamicHit").hidden ? "dynamicHit" : get$1("pad3").hidden ? "sixpad" : "pad3";
+      const nodes = mode === "dynamicHit" ? [get$1("joy"), get$1(mode)] : [get$1("joy"), ...get$1(mode).children, get$1("step36")];
       keys = nodes.map((node, i) => ({
         node,
         rect: node.getBoundingClientRect(),
@@ -20727,7 +20968,7 @@ body:has(#battleMenu.viewing)
         y: 0,
         scale: 1,
         opacity: 1,
-        name: i === 0 ? "摇杆" : i === nodes.length - 1 ? "步法" : "击球 " + i
+        name: i === 0 ? "摇杆" : node.id === "dynamicHit" ? "击球" : i === nodes.length - 1 ? "步法" : "击球 " + i
       }));
       if (!reset)
         keys.forEach((key2, i) => {
@@ -20793,13 +21034,13 @@ body:has(#battleMenu.viewing)
     const get2 = (id) => document.getElementById(id);
     const tabs = menu.querySelectorAll("[data-tab]");
     function select(tab) {
-      for (const button of tabs)
-        button.setAttribute("aria-pressed", String(button.dataset.tab === tab));
+      for (const button2 of tabs)
+        button2.setAttribute("aria-pressed", String(button2.dataset.tab === tab));
       for (const panel of menu.querySelectorAll("[data-pane]")) panel.hidden = panel.dataset.pane !== tab;
       get2("camPanel").hidden = tab !== "match";
       menu.scrollTop = 0;
     }
-    for (const button of tabs) button.onclick = () => select(button.dataset.tab);
+    for (const button2 of tabs) button2.onclick = () => select(button2.dataset.tab);
     function open(lobby, tab) {
       wasPaused = gameState.paused;
       gameState.paused = true;
@@ -20929,10 +21170,10 @@ body:has(#battleMenu.viewing)
       get("numbers").textContent = "";
       window.scrollTo(0, 0);
     }
-    for (const button of dialog.querySelectorAll("[data-practice]")) {
-      button.onclick = () => {
+    for (const button2 of dialog.querySelectorAll("[data-practice]")) {
+      button2.onclick = () => {
         dialog.close();
-        practice(button.dataset.practice, button.querySelector("small").textContent);
+        practice(button2.dataset.practice, button2.querySelector("small").textContent);
         enterBattleScreen();
       };
     }
@@ -20946,9 +21187,9 @@ body:has(#battleMenu.viewing)
       back.removeAttribute("aria-label");
     }
     onMatchEvent("match:start", clearReturn);
-    for (const button of [get("practicePoint"), get("practice37")]) {
-      button.onclick = () => {
-        const id = button.dataset.drillTarget;
+    for (const button2 of [get("practicePoint"), get("practice37")]) {
+      button2.onclick = () => {
+        const id = button2.dataset.drillTarget;
         if (!drills[id] || report.hidden || gameState.state !== "over") return;
         if (get("point37").open) get("point37").close();
         const keys = [
@@ -21079,19 +21320,19 @@ body:has(#battleMenu.viewing)
     const detail = byId("overText");
     detail.textContent = "本局暂无逐分记录";
     points.forEach(({ winner, you, cpu: cpu2, strokes, reason, lastShot }, i) => {
-      const button = document.createElement("button");
-      button.type = "button";
-      button.className = winner;
-      button.textContent = i + 1;
-      button.setAttribute("aria-label", "第 " + (i + 1) + " 分，" + (winner === "you" ? "你" : "AI") + "得分");
-      button.setAttribute("aria-pressed", "false");
-      button.onclick = () => {
+      const button2 = document.createElement("button");
+      button2.type = "button";
+      button2.className = winner;
+      button2.textContent = i + 1;
+      button2.setAttribute("aria-label", "第 " + (i + 1) + " 分，" + (winner === "you" ? "你" : "AI") + "得分");
+      button2.setAttribute("aria-pressed", "false");
+      button2.onclick = () => {
         strip.querySelector('[aria-pressed="true"]')?.setAttribute("aria-pressed", "false");
-        button.setAttribute("aria-pressed", "true");
+        button2.setAttribute("aria-pressed", "true");
         replay37.selectPoint(i);
         detail.textContent = "第 " + (i + 1) + " 分　" + you + " : " + cpu2 + "　·　" + strokes + " 拍　·　" + reason + (lastShot ? "（" + lastShot + "）" : "");
       };
-      strip.append(button);
+      strip.append(button2);
     });
     strip.lastElementChild?.click();
   }

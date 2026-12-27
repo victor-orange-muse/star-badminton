@@ -1,3 +1,4 @@
+import { autoPosition, preparationWindow, readyToSwing, wantsJump } from "./dynamic.js";
 import { emitMatchEvent } from "./events.js";
 import { SFX } from "../audio/sound.js";
 import { launchScenario } from "../dev/scenarios.js";
@@ -21,6 +22,8 @@ import {
   reachEllipse,
   reachTolOf,
   run36,
+  smashJumpReady,
+  startJump,
   tryRushJump,
 } from "./movement.js";
 import { isPush36 } from "./physics/solver.js";
@@ -121,6 +124,8 @@ function update(dt) {
       if (gameState.state === "rally" && gameState.shot && gameState.shot.hitter === "cpu") {
         gameState.pendingHit.forShot = gameState.shot;
         gameState.pendingHit.awaitServe = false;
+        if (gameState.pendingHit.plan?.dynamic)
+          gameState.pendingHit.until = gameState.timeNow + preparationWindow;
       } else if (gameState.state !== "serveWait" || gameState.timeNow > gameState.pendingHit.until)
         gameState.pendingHit = null;
     } else if (!gameState.pendingHit.forShot || gameState.pendingHit.forShot !== gameState.shot)
@@ -134,6 +139,24 @@ function update(dt) {
     kx /= kmag;
     ky /= kmag;
     kmag = 1;
+  }
+  // Manual input always wins. Auto positioning supplies a destination, never
+  // writes an actor position and uses the same dash and jump cooldowns as Shift.
+  let auto;
+  if (shotInput.dynamic && gameState.state === "rally" && gameState.shot && kmag <= 0.08 && !input.dragTarget) {
+    const shot = gameState.shot;
+    auto = autoPosition(shot, player, motionConfig.params.playerSpeed);
+    const dx = auto.x - player.x, dy = auto.y - player.y;
+    const distance = Math.hypot(dx, dy);
+    if (distance > 0.09) {
+      kx = dx / distance;
+      ky = dy / distance;
+      const time = auto.t == null ? Infinity : (auto.t - shot.t) * shot.dur;
+      if (distance > 1.35 && distance > (time - 0.1) * motionConfig.params.playerSpeed &&
+          player.cool36 <= 0 && player.jumpT < 0) player.arm36 = 0.12;
+    }
+    if (shot.hitter === "cpu" && wantsJump(shot, player, gameState.pendingHit?.plan) &&
+        smashJumpReady(player, true)) startJump(player, "smash");
   }
   run36(player, kx, ky, dt);
   tryRushJump(player, kx, ky, shotInput.held26, trajectoryPoint);
@@ -152,6 +175,8 @@ function update(dt) {
   if (gameState.state === "serveWait" && gameState.server === "you") {
     player.vx = player.vy = 0;
     input.dragTarget = null; // 你发球锁定站位；接发可提前移动
+  } else if (auto) {
+    moveActor(player, auto.x, auto.y, pSpeed * hopMultOf(player), dt, true);
   } else if (kmag > 0.08) {
     // 移动方向严格跟随按键/摇杆；辅助跑位只在按住方向且方向大体朝落点时
     // 轻微修正跑位（手动60%+落点方向40%），不抢方向、不自动跑、到位死区停稳
@@ -177,7 +202,7 @@ function update(dt) {
       }
     }
     if (
-      gameState.footworkAssist &&
+      !shotInput.dynamic && gameState.footworkAssist &&
       gameState.state === "rally" &&
       gameState.shot &&
       gameState.shot.hitter === "cpu" &&
@@ -459,6 +484,9 @@ function update(dt) {
           pendContact.dxy <=
             playerReachFor(pendContact, gameState.shot.type) + TUNING.serveShortReachBonus) || // 球已到落点深度还没进触发圈（横向偏了）：最后机会出拍，不白等
         gameState.timeNow > gameState.pendingHit.until - 0.05;
+      if (gameState.pendingHit.plan?.dynamic) {
+        pendReady = readyToSwing(gameState.shot, player, p, pendContact, motionConfig.params.playerSpeed);
+      }
       /* C 扑压缓冲：球还在往身前飞且高度够扑时不出拍，等进扑压几何；
    球已过身/掉到网带下/快落地时放行，推挡兜底不白等。 */
       /* 决策窗：手指还按着且没到0.18s，先等松手(快球)/按满(控节奏)；
@@ -525,7 +553,8 @@ function update(dt) {
       ) {
         /* 窗口内击中 */
       } else if (gameState.timeNow > gameState.pendingHit.until) {
-        if (gameState.pendingHit.plan) feedback26.textContent = "没够到 · 提前移动或稍晚出拍";
+        if (gameState.pendingHit.plan?.dynamic) feedback26.textContent = "还没到击球点 · 再点一次";
+        else if (gameState.pendingHit.plan) feedback26.textContent = "没够到 · 提前移动或稍晚出拍";
         gameState.pendingHit = null;
       }
     }

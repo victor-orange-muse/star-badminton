@@ -9,7 +9,7 @@ import { dist2, rand } from "./math.js";
 import { resetStep36 } from "./movement.js";
 import { aiTactic, ball, cpu, floats, gameState, input, netDuel, particles, player, trail } from "./state.js";
 import { shotInput } from "../input/axis.js";
-import { clear26 } from "../input/shotPad.js";
+import { clear26, showServeControls } from "../input/shotPad.js";
 import { burst } from "../render/effects.js";
 import { showBanner, updateHud } from "../ui/battle/hud.js";
 import { cue34, focus34, tip34 } from "../ui/battle/lessons.js";
@@ -192,7 +192,7 @@ function beginServe() {
   if (gameState.server === "you") {
     gameState.stateTimer = 999; // 等玩家选 Z/X，不自动发
     el.serveTip.textContent = "轮到你发球";
-    feedback26.textContent = matchMedia("(pointer: coarse)").matches ? "点击发长或发短开始" : "Z 发长球 · X 发短球";
+    showServeControls();
   } else {
     gameState.stateTimer = 1.0;
     feedback26.textContent = "";
