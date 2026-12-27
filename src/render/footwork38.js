@@ -1,202 +1,282 @@
 import { clamp, lerp, sstep } from "../game/math.js";
 
-// All lengths in player-local metres. Only this visual state owns foot anchors.
-// Cadence uses simulation seconds, corrected by travel. The gameplay root is read-only.
-export function gait38(m, a, time, state, run, sign, mirror, scale, airborne, lunge, split) {
-  let g = m.gait;
-  const reset = !g || time < g.time || time - g.time > 0.16 || state !== g.state ||
-    g.mirror !== mirror || Math.hypot(a.x - g.x, a.y - g.y) > 1.35;
-  if (reset) {
-    g = m.gait = { x: a.x, y: a.y, time, state, mirror, phase: 0, motion: 0, lagX: 0, lagZ: 0, feet: [], facing: 1 };
-  }
-  const dt = time - g.time;
-  if (dt > 0) {
-    const dx = (a.x - g.x) * sign * mirror / scale, dz = (a.y - g.y) * sign / scale;
-    const travel = Math.hypot(dx, dz);
-    const running = travel > .16*dt && !airborne && lunge < .3 && split < .01;
-    g.moving = running;
-    if (running) {
-      const dxn = dx/travel, dzn = dz/travel;
-      const turn = g.dx !== undefined && g.dx*dxn + g.dz*dzn < .4;
-      if (!g.motion || turn || g.interrupted) {
-        // Select a lead foot once per push, independent of frame count.
-        g.facing = Math.abs(dxn) > .72 ? Math.sign(dxn) : -1;
-        g.phase = 0;
-        g.cadence = 0;
-        g.distance = 0;
-        for (const f of g.feet) { f.start = null; f.cycle = -1; }
-      }
-      g.dx = dxn;
-      g.dz = dzn;
-      g.speed = travel/dt;
-      g.distance += travel;
-      const long = sstep(1.1,4.8,g.speed);
-      const across = sstep(.48,.9,Math.abs(dxn));
-      // On a deep retreat the non-racket foot passes behind once. The
-      // final chasse keeps the racket leg to the rear for the scissor.
-      g.stride = lerp(.45,lerp(1.245,.88,across),long);
-      // The initial support starts under the hip, not a full stride ahead.
-      if (g.phase === 0) g.phase = Math.min(.56,lerp(.51,.21,across)/g.stride);
-      // A foot already swinging carries through a small speed change.
-      // Bound the phase correction on sharp accelerations and decelerations.
-      const rate = g.speed/g.stride;
-      g.cadence = g.cadence ? lerp(g.cadence,rate,1-Math.exp(-dt/.067)) : rate;
-      g.phase += dt*clamp(g.cadence,.86*rate,1.14*rate);
-      g.interrupted = false;
-    } else g.interrupted = true;
-    // Only the trunk eases in and out. Keep the simulation root untouched.
-    const trail = running ? Math.min(.082,travel/dt*.016) : 0;
-    const ease = 1-Math.exp(-dt/.061);
-    g.lagX = lerp(g.lagX,(g.dx || 0)*trail,ease);
-    g.lagZ = lerp(g.lagZ,(g.dz || 0)*trail,ease);
-    g.motion = airborne ? 0 : clamp(g.motion + dt*(running ? 10 : -7),0,1);
-    g.x = a.x;
-    g.y = a.y;
-    g.time = time;
-  }
-  const u = g.phase % 1;
-  const weight = g.motion * (1 - lunge) * (airborne ? 0 : 1);
-  // The knees absorb each weight transfer without bouncing the whole torso.
-  const pace = sstep(1.9,4.8,g.speed || 0);
-  const lateral = sstep(.48,.90,Math.abs(g.dx || 0));
-  const stance = Math.min(1,lerp(.82,.43,lateral)/(g.stride || .45));
-  // A passing step has a brief unsupported interval. Sink as the
-  // leading knee accepts weight, then unload just before toe-off.
-  const flight = Math.sin(Math.PI*clamp((u-stance)/Math.max(.001,1-stance),0,1));
-  const load = Math.sin(Math.PI*clamp(u/stance,0,1));
-  const target = weight * (.045 + .022*load - .014*flight*pace);
-  g.flex ??= 0;
-  if (dt > 0) g.flex += (target-g.flex)*(1-Math.exp(-dt/.064));
-  const transfer = weight*pace*Math.cos(Math.PI*g.phase)*g.facing;
-  return { g, weight, pace, stance, transfer, lift: 0, dip: g.flex,
-    free: airborne || lunge > 0.3 || split > 0.01, scale, sign, mirror };
+// Ground locomotion lives entirely on the render model. Both feet share a
+// sequence of landings. The clock and destination of a committed stride
+// are independent of later changes in the gameplay root's speed.
+const lever=pitch=>.166*Math.cos(pitch)-.085*Math.sin(pitch);
+const ease=(dt,tau)=>1-Math.exp(-dt/tau);
+const limit=(x,max)=>clamp(x,-max,max);
+const sideOf=i=>i===0?-1:1;
+
+function startSwing(g,i,seconds,x,z,yaw,height,kind) {
+  const f=g.feet[i];
+  f.swing={
+    t:0, duration:seconds, kind,
+    fromX:(f.x-g.prevX)/g.sx,fromZ:(f.z-g.prevZ)/g.sz,
+    yaw:f.yaw,pitch:f.pitch,h:f.height,
+    x:x+Math.sin(yaw)*lever(.075),z:z+Math.cos(yaw)*lever(.075),
+    angle:yaw,height:Math.max(0,height-.5*f.height),
+    // Endpoint tangents in the moving frame. A planted toe leaves the
+    // court at rest. On interruption inherit the actual foot velocity.
+    vx:limit(f.vx-g.vx,6),vz:limit(f.vz-g.vz,6),
+    dx:limit(g.vx,6),dz:limit(g.vz,6),lateral:Math.abs(g.dx)
+  };
+  f.contact=false;
 }
 
-// A foot rolls around its forefoot, not the ankle. Local +Z points towards the net.
-// Anchor is the projected forefoot on the court, so raising the heel doesn't slide it.
-export function placeFoot38(ctx, foot, side, yaw, speed, threat, lead, lunge, air) {
-  const { g, weight, sign, mirror, scale, free } = ctx;
-  const sx = sign * mirror * scale, sz = sign * scale;
-  const gather = side !== g.facing;
-  const lateral = sstep(.48,.90,Math.abs(g.dx || 0));
-  const stride = g.stride || .45;
-  const period = g.phase + (gather ? 0 : 1);
-  const phase = period%2;
-  // The support interval is limited by leg reach, not half the animation.
-  // At speed allow a brief low transfer rather than towing the planted shoe.
-  const stance = ctx.stance;
-  const support = phase < stance;
-  const swing = clamp((phase-stance)/(2-stance),0,1);
-  const push = sstep(.1,1,phase/stance);
-  const toeYaw = yaw + side * (0.15 + 0.12 * threat) * (1 - lunge);
-  let pitch = lerp(0.19 - 0.09 * threat, support ? 0.065 + 0.31 * push :
-    lerp(.375, .065, sstep(0, .94, swing)), weight);
-  if (!support && g.moving && !free)
-    pitch += .38*weight*ctx.pace*Math.sin(Math.PI*swing)**2;
-  pitch = lerp(pitch, lead ? -0.065 : 0.47, lunge);
-  pitch = lerp(pitch, 0.34, air);
-  const id = side < 0 ? 0 : 1;
-  const toe = .166;
-  const planned = !free && g.moving;
-  const x = Math.sin(toeYaw), z = Math.cos(toeYaw);
-  const tx = g.x + (foot.x + toe * x) * sx;
-  const tz = g.y + (foot.z + toe * z) * sz;
-  let f = g.feet[id];
-  if (!f || free || f.time > g.time) {
-    f = g.feet[id] = { x: tx, z: tz, time: g.time, yaw: toeYaw, contact: false, height: 0, cycle:-1 };
+function stride(g,i,first=false) {
+  const side=sideOf(i), lead=side===g.facing;
+  const lateral=sstep(.42,.95,Math.abs(g.dx));
+  const pace=sstep(.8,4.7,first ? Math.min(5.4,g.speed*1.8) : g.speed);
+  const interval=lerp(.282,lerp(.25,.224,lateral),pace);
+  const duration=first ? lerp(.196,.164,pace) :
+    Math.max(.135,g.nextLand-g.prevTime);
+  const reach=lerp(.16,lerp(.345,.28,lateral),pace);
+  // Open the leading leg, bring the trailing foot underneath the pelvis.
+  // Use different depth lanes in a retreat and keep space between knees.
+  const x=side*lerp(.18,lead?.285:.186,lateral)+g.dx*reach*(1-lateral*.34);
+  const z=g.dz*reach-side*.082*lateral;
+  const yaw=side*.19+g.dx*.26;
+  const high=lerp(lead?.186:.148,lead?.133:.105,lateral);
+  startSwing(g,i,duration,side*Math.max(.125,side*x),z,yaw,
+    lerp(lead?.068:.052,high,pace),lead?"reach":"gather");
+  g.nextLand=g.prevTime+duration+interval;
+  g.next=1-i;
+  const stance=lerp(interval+.018,lerp(.157,.09,lateral),pace);
+  g.release=first ? g.prevTime+lerp(.145,lerp(.087,.043,lateral),pace) : g.nextLand-2*interval+stance;
+  g.phase++;
+}
+
+function brake(g,i) {
+  const f=g.feet[i], rest=f.rest;
+  if (!rest) return;
+  const dx=(f.x-g.prevX)/g.sx-rest.tx, dz=(f.z-g.prevZ)/g.sz-rest.tz;
+  if(!f.swing && Math.hypot(dx,dz)<.092 && Math.abs(f.yaw-rest.angle)<.28) return;
+  const sec=clamp(.102+.12*Math.hypot(dx,dz),.12,.245);
+  startSwing(g,i,sec,rest.x,rest.z,rest.angle,f.height>.065?.018:.048,"settle");
+}
+
+// Finish the lower foot's descent on an interruption. Repeated short
+// taps must not restart two arcs and leave both shoes hanging in the air.
+function catchWeight(g,i) {
+  const f=g.feet[i], k=f.swing;
+  if(!k || k.kind==="catch" || k.duration-k.t<=.052) return;
+  const x=(f.x-g.prevX)/g.sx-Math.sin(f.yaw)*lever(f.pitch);
+  const z=(f.z-g.prevZ)/g.sz-Math.cos(f.yaw)*lever(f.pitch);
+  const side=sideOf(i);
+  const tx=side*clamp(x*side,.17,.39), tz=limit(z,.32);
+  const duration=clamp(.035+f.height*.33+.083*Math.hypot(tx-x,tz-z),.046,.106);
+  startSwing(g,i,duration,tx,tz,f.yaw,0,"catch");
+}
+
+function advanceFeet(g,dt,active) {
+  const turning=active && g.moving && g.headingX*g.dx+g.headingZ*g.dz<.42;
+  const begin=active && (!g.moving || turning);
+  const releasing=!active && g.moving;
+  if (begin) {
+    g.headingX=g.dx;
+    g.headingZ=g.dz;
+    g.facing=Math.abs(g.dx)>.50 ? Math.sign(g.dx) : -1;
+    const lead=g.facing>0?1:0;
+    stride(g,lead,true);
+    // A trailing shoe in flight cannot turn into a stationary anchor.
+    catchWeight(g,1-lead);
+    g.braking=turning;
+  } else if (active) {
+    if (g.prevTime+dt*.5>=g.release-1e-7 && !g.feet[g.next].swing) stride(g,g.next);
+  } else {
+    // The first foot takes the stop. Keep the other planted until there
+    // is support, unless it was already in flight when the input changed.
+    if(releasing) {
+      g.braking=true;
+      const support=g.feet[0].height<=g.feet[1].height ? 0 : 1;
+      if(g.feet.every(f=>f.swing)) catchWeight(g,support);
+      for(let i=0;i<2;i++) {
+        const k=g.feet[i].swing;
+        if(k && k.kind!=="catch" && k.duration-k.t>.052) brake(g,i);
+      }
+    }
+    if(g.feet.every(f=>!f.swing)) {
+      const error=f=>f.rest?Math.hypot((f.x-g.x)/g.sx-f.rest.tx,(f.z-g.y)/g.sz-f.rest.tz):0;
+      brake(g,error(g.feet[0])>=error(g.feet[1])?0:1);
+    }
   }
-  if (f.time !== g.time && !free) {
-    const dt = g.time - f.time;
-    const dist = Math.hypot(tx - f.x, tz - f.z) / scale;
-    if (planned) {
-      f.settle = null;
-      const cycle = Math.floor(period/2);
-      const travel = stance*stride;
-      const sideLane = side*lerp(.165,.356,lateral);
-      const behind = g.dz < -.48 && gather && cycle === 0;
-      // Separate the crossing leg in depth as well as width. The toe target
-      // is recorded in court coordinates and remains fixed through stance.
-      const chase = g.dz < -.48 ? .084*(gather ? -1 : 1)*sstep(2.5,3.8,g.distance) : 0;
-      const px = sideLane + g.dx*(.5*travel+chase);
-      const pz = g.dz*(.5*travel+chase) - .07*side*lateral;
-      const lever = toe*Math.cos(.065)-.085*Math.sin(.065);
-      const x0 = g.x+(px+lever*x)*sx;
-      const z0 = g.y+(pz+lever*z)*sz;
-      if (support) {
-        if (f.cycle !== cycle) {
-          // Preserve the initial push-off foot. Otherwise land at the
-          // sub-frame crossing, not at the end of this display frame.
-          if (cycle > 0) {
-            f.x = x0-g.dx*phase*stride*sx;
-            f.z = z0-g.dz*phase*stride*sz;
-            f.yaw = toeYaw;
-          }
-          f.cycle = cycle;
-        }
-        f.contact = true;
-        f.start = null;
-        f.height = 0;
-      } else {
-        const remain = (2-phase)*stride;
-        if (!f.start) f.start = { x:f.x, z:f.z, yaw:f.yaw, u:Math.max(0,swing-dt*g.speed/((2-stance)*stride)) };
-        const k = f.start;
-        const u = clamp((swing-k.u)/Math.max(.01,1-k.u),0,1);
-        const blend = u*u*u*(10-15*u+6*u*u);
-        f.x = lerp(k.x,x0+g.dx*remain*sx,blend);
-        f.z = lerp(k.z,z0+g.dz*remain*sz,blend);
-        f.yaw = lerp(k.yaw,toeYaw,blend);
-        const arc = Math.sin(Math.PI*u);
-        if (behind) f.x += .095*arc*arc*sx;
-        // Start opening the lead leg before the gathering foot closes
-        // the gap. Endpoints and velocities stay unchanged at toe-off.
-        const open = gather ? u : 1-u;
-        f.x += side*.35*lateral*arc*arc*open*sx;
-        // Fold the trailing shin as it passes the support foot. A lateral
-        // chasse stays lower than a deep approach or crossover.
-        const clearance = lerp(gather ? .147 : .187,gather ? .098 : .129,lateral);
-        f.height = lerp(gather ? .048 : .076,clearance,ctx.pace)*arc;
-        f.contact = false;
+  // A support cannot outlast the leg's reach. Check actual root travel:
+  // a dash can accelerate after takeoff, before the scheduled weight swap.
+  for(let i=0;i<2;i++){
+    const f=g.feet[i];
+    if(f.swing) continue;
+    const arm=lever(f.pitch);
+    const x=(f.x-g.x)/g.sx-Math.sin(f.yaw)*arm;
+    const z=(f.z-g.y)/g.sz-Math.cos(f.yaw)*arm;
+    const range=Math.hypot(x-.08*sideOf(i),z);
+    if(active && i===g.next && range>.475 && x*g.dx+z*g.dz<0) stride(g,i);
+    else if(!active && range>.508) brake(g,i);
+  }
+  const loose0=!!g.feet[0].swing, loose1=!!g.feet[1].swing;
+  g.moving=active;
+  for(let i=0;i<2;i++){
+    const f=g.feet[i], k=f.swing;
+    const x0=f.x,z0=f.z;
+    if(k) {
+      const over=Math.max(0,k.t+dt-k.duration);
+      k.t=Math.min(k.duration,k.t+dt);
+      const u=k.t/k.duration, w=u*u*(3-2*u), arc=Math.sin(Math.PI*u);
+      const t0=u*(1-u)**2*k.duration, t1=u*u*(1-u)*k.duration;
+      const open=(k.kind==="settle" || k.kind==="catch")?0:k.kind==="gather"?u:1-u;
+      const clearance=.66*sideOf(i)*sstep(.4,.93,k.lateral)*arc*arc*open**2;
+      let x=lerp(k.fromX,k.x,w)+t0*k.vx+t1*k.dx+clearance-over*g.vx;
+      // The gathering toe passes behind the other leg; leave a separate
+      // lateral lane even if the lead shoe lifted a display frame late.
+      if(k.kind==="gather") {
+        const margin=.23*sstep(.45,.9,k.lateral)*sstep(.44,.74,u)*(1-sstep(.83,.99,u));
+        x+=sideOf(i)*margin;
+      }
+      const z=lerp(k.fromZ,k.z,w)+t0*k.vz+t1*k.dz-over*g.vz;
+      f.yaw=lerp(k.yaw,k.angle,w);
+      f.height=k.h*(1-w)+k.height*arc*(1+.42*(1-arc)**4);
+      f.pitch=lerp(k.pitch,.075,w)+(k.kind==="catch"?0:k.kind==="settle"?.065:.235)*arc*arc;
+      f.x=g.x+g.sx*x;
+      f.z=g.y+g.sz*z;
+      if(k.t>=k.duration-1e-7){
+        f.swing=null;
+        f.height=0;
+        f.contact=true;
+        f.landed=g.time;
+        g.load=sideOf(i);
       }
     } else {
-      // At rest gather the trailing foot with a low draw, rather than dragging both.
-      f.start = null;
-      // On braking, one foot absorbs the stop while the other comes in.
-      const partner = g.feet[1-id];
-      // Finish a swing already in progress before releasing the other
-      // support. A stop may arrive at any point of the stride.
-      const canStep = f.height > 0 || (partner?.settle ? partner.settle.t > .93 : !partner?.height);
-      if (canStep && !f.settle && (dist > 0.065 || Math.abs(f.yaw - toeYaw) > 0.26 || f.height > 0)) {
-        f.settle = { x: f.x, z: f.z, yaw: f.yaw, height: f.height, t: 0, tx, tz, toeYaw };
-      }
-      const k = f.settle;
-      if (k) {
-        k.t = Math.min(1, k.t + dt / .145);
-        const u = sstep(0, 1, k.t);
-        f.x = lerp(k.x, k.tx, u);
-        f.z = lerp(k.z, k.tz, u);
-        f.yaw = lerp(k.yaw, k.toeYaw, u);
-        f.height = k.height * (1 - u) + Math.max(0,.047-k.height) * Math.sin(k.t * Math.PI);
-        if (k.t === 1) { f.settle = null; f.height = 0; }
-      }
-      if (!f.settle) f.height = 0;
-      f.contact = !f.settle;
+      f.contact=true;
+      const push=active ? sstep(.09,0,g.release-g.time) : 0;
+      f.pitch=lerp(f.pitch,active?.085+.26*push:f.rest?.pitch??.17,ease(dt,.045));
     }
-    f.time = g.time;
+    f.oldX=x0;
+    f.oldZ=z0;
   }
-  const angle = free ? toeYaw : f.yaw;
-  if (!free && f.contact) {
-    // Pivot through a modest heel rise. Rapid travel is handled by the next foot.
-    pitch = Math.min(pitch,.375);
+  // Resolve foot clearance as a pair. Use sole centres, not toe markers:
+  // their headings can be very different in a stop. A planted partner
+  // is a hard constraint, and a foot may pass behind in a different lane.
+  if(loose0 || loose1) {
+    const [a,b]=g.feet;
+    const da=lever(a.pitch)-.045, db=lever(b.pitch)-.045;
+    const dz=(b.z-a.z)/g.sz+da*Math.cos(a.yaw)-db*Math.cos(b.yaw);
+    const width=(b.x-a.x)/g.sx+da*Math.sin(a.yaw)-db*Math.sin(b.yaw);
+    const min=.265-.105*sstep(.145,.36,Math.abs(dz));
+    if(width<min) {
+      const need=min-width;
+      const left=loose0?(loose1?.5:1):0;
+      a.x-=need*left*g.sx;
+      b.x+=need*(1-left)*g.sx;
+    }
   }
-  const roll = Math.max(0, pitch);
-  const lever = toe * Math.cos(roll) - 0.085 * Math.sin(roll);
-  if (!free) {
-    foot.x = (f.x - g.x) / sx - Math.sin(angle) * lever;
-    foot.z = (f.z - g.y) / sz - Math.cos(angle) * lever;
-    foot.y += f.height;
+  for(const f of g.feet) {
+    f.vx=(f.x-f.oldX)/dt/g.sx;
+    f.vz=(f.z-f.oldZ)/dt/g.sz;
   }
-  // The sole is an ellipsoid offset from the ankle; use its exact support plane.
-  const sin = Math.sin(pitch), cos = Math.cos(pitch);
-  foot.y += 0.06 * cos + 0.045 * sin + Math.hypot(0.025 * cos, 0.16 * sin) - 0.078;
-  return { angle, pitch, planned, planted: !free && f.contact };
+}
+
+// A braking player keeps the racket prepared until the body settles.
+// Read from the previous display sample only; a repeated draw is inert.
+export function retreat392(m,now,target,shot) {
+  const last=m.retreatPose;
+  if(!m.gait || !last || !shot || last.shot!==shot || now<last.time || now-last.time>.16) {
+    m.retreatPose={time:now,shot,value:target};
+  } else if(now>last.time) {
+    const tau=target>last.value?.073:.14;
+    last.value=lerp(last.value,target,ease(now-last.time,tau));
+    last.time=now;
+  }
+  return m.retreatPose.value;
+}
+
+export function gait38(m,a,time,state,run,sign,mirror,scale,airborne,lunge,split) {
+  let g=m.gait;
+  const sx=sign*mirror*scale, sz=sign*scale;
+  const free=airborne || lunge>.30 || split>.01;
+  if(!g || time<g.time || time-g.time>.16 || state!==g.state ||
+     g.sx!==sx || g.sz!==sz || Math.hypot(a.x-g.x,a.y-g.y)>1.35){
+    g=m.gait={time,state,sx,sz,x:a.x,y:a.y,feet:[],phase:0,facing:1,
+      lagX:0,lagZ:0,leanX:0,leanZ:0,motion:0,flex:0,shift:0,load:0,
+      brake:0,speed:0,dx:0,dz:0,moving:false};
+  }
+  if(!airborne && lunge>.23) {
+    if(g.lungeStart==null) g.lungeStart=time;
+  } else { g.lungeStart=null;g.lead=null; }
+  const dt=time-g.time;
+  if(dt>0){
+    g.prevTime=g.time;g.time=time;
+    for(const f of g.feet){
+      f.prev={x:f.x,z:f.z,yaw:f.yaw,pitch:f.pitch,h:f.height};
+    }
+    g.prevX=g.x;g.prevZ=g.y;
+    g.x=a.x;g.y=a.y;
+    g.vx=(a.x-g.prevX)/sx/dt;g.vz=(a.y-g.prevZ)/sz/dt;
+    const oldSpeed=g.speed;
+    g.speed=Math.hypot(g.vx,g.vz);
+    const active=g.speed>(g.moving?.14:.24) && !free;
+    if(active) {g.dx=g.vx/g.speed;g.dz=g.vz/g.speed}
+    g.braking=false;
+    if(free) {g.moving=false;g.load=0}
+    else if(g.feet.length===2) advanceFeet(g,dt,active);
+    // A single change of support drives the hips, opposite shoulder,
+    // guard arm and trunk. No separate oscillator for the arms.
+    const pace=active?sstep(.18,4.8,g.speed):0;
+    g.brake=Math.max(g.brake*Math.exp(-dt/.116),g.braking?g.motion:
+      clamp((oldSpeed-g.speed)/dt/115,0,1)*g.motion);
+    g.motion=lerp(g.motion,pace,ease(dt,active?.065:.118));
+    const press=active?g.load:0;
+    g.shift=lerp(g.shift,press*pace,ease(dt,.09));
+    g.leanX=lerp(g.leanX,g.dx*pace,ease(dt,.087));
+    g.leanZ=lerp(g.leanZ,g.dz*pace,ease(dt,.087));
+    g.lagX=g.leanX*.038;
+    g.lagZ=g.leanZ*.038;
+    const push=g.feet.some(f=>f.contact);
+    const sink=.038*pace+.033*g.brake+.012*(push?1:-1)*pace;
+    g.flex=lerp(g.flex,sink,ease(dt,.085));
+  }
+  const weight=airborne?0:(1-sstep(.12,.68,lunge))*g.motion;
+  return {g,weight,free,scale,sign,mirror,lift:0,dip:airborne?0:g.flex*(1-sstep(.2,.6,lunge)),
+    transfer:free?0:(1-lunge)*g.shift,airborne,dt};
+}
+
+export function placeFoot38(ctx,foot,side,yaw,speed,threat,lead,lunge,air){
+  const {g,free}=ctx,i=side<0?0:1;
+  let toeYaw=yaw+side*(.15+.12*threat)*(1-lunge);
+  let pitch=lerp(.19-.09*threat,lead?-.065:.47,lunge);
+  pitch=lerp(pitch,.34,air);
+  if(ctx.service) pitch=lerp(pitch,.035,ctx.service);
+  let f=g.feet[i];
+  if(!f || free) {
+    const prev=f?.prev;
+    // Enter a reach from the actual supporting foot. Switching from
+    // pursuit to lunge must not teleport either shoe to its final slot.
+    if(free && !ctx.airborne && prev && g.prevTime!=null) {
+      const dt=g.time-g.prevTime;
+      const oldLever=lever(Math.max(0,prev.pitch));
+      const px=(prev.x-g.x)/g.sx-Math.sin(prev.yaw)*oldLever;
+      const pz=(prev.z-g.y)/g.sz-Math.cos(prev.yaw)*oldLever;
+      const dist=Math.hypot(foot.x-px,foot.z-pz);
+      const t=Math.min(1,dt*(lead?8.7:6.6)/Math.max(.001,dist));
+      foot.x=lerp(px,foot.x,t);foot.z=lerp(pz,foot.z,t);
+      foot.y+=prev.h*(1-t)+.038*Math.sin(Math.PI*t)*(1-t);
+      toeYaw=prev.yaw+limit(toeYaw-prev.yaw,dt*12);
+      pitch=prev.pitch+limit(pitch-prev.pitch,dt*5);
+    }
+    const d=lever(Math.max(0,pitch));
+    f=g.feet[i]={prev,x:g.x+(foot.x+Math.sin(toeYaw)*d)*g.sx,
+      z:g.y+(foot.z+Math.cos(toeYaw)*d)*g.sz,
+      contact:!free,vx:0,vz:0,yaw:toeYaw,pitch,height:free&&!ctx.airborne?Math.max(0,foot.y-.078):0};
+  }
+  f.rest={x:foot.x,z:foot.z,angle:toeYaw,pitch,
+    tx:foot.x+Math.sin(toeYaw)*lever(.075),tz:foot.z+Math.cos(toeYaw)*lever(.075)};
+  if(!free) {
+    pitch=f.pitch;
+    const d=lever(Math.max(0,pitch));
+    foot.x=(f.x-g.x)/g.sx-Math.sin(f.yaw)*d;
+    foot.z=(f.z-g.y)/g.sz-Math.cos(f.yaw)*d;
+    foot.y+=f.height;
+  }
+  const sin=Math.sin(pitch),cos=Math.cos(pitch);
+  foot.y+=.06*cos+.045*sin+Math.hypot(.025*cos,.16*sin)-.078;
+  return {angle:f.yaw,pitch,planned:!free && (g.moving || !!f.swing),planted:!free && f.contact};
 }
