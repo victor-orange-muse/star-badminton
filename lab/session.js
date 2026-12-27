@@ -34,7 +34,9 @@ function measure(m) {
     const pos=c.ankle.p.clone().add(V(0,-.06,.045).applyQuaternion(c.ankle.q));
     const toe=c.ankle.p.clone().add(V(0,-.085,.166).applyQuaternion(c.ankle.q));
     const on=m.gait.feet[i].contact;
-    return {pos,toe,on,knee:u.angleTo(v)*180/Math.PI};
+    const up=V(0,1,0).applyQuaternion(c.ankle.q);
+    const sole=pos.y-Math.hypot(.025*up.y,.16*Math.sqrt(Math.max(0,1-up.y**2)));
+    return {pos,toe,on,sole,phase:on?"触地":m.gait.feet[i].swing?.role||"摆动",knee:u.angleTo(v)*180/Math.PI};
   });
   return {com,feet,hip:r.pelvis.p.clone()};
 }
@@ -67,7 +69,7 @@ export function createSession(){
     gameState.timeNow=t*dt;
     moveActor(a,a.x+3*x/n,a.y+3*z/n,motionConfig.params.playerSpeed,dt,true);
     animateStar3(models[0],a,true,dt);
-    const load=simulate(models[1],s,a,t*dt,dt,params);
+    const load=simulate(models[1],s,a,t*dt,dt,params,{x:x/n,z:z/n});
     const pair=models.map(measure);
     const state=load.contacts===0?"腾空":load.normal<.08?"触地卸力":load.brake>.29?"制动缓冲":
       Math.hypot(a.vx,a.vy)<.05?(load.contacts===2?"站稳":"收脚"):

@@ -4,7 +4,7 @@ const assert=require("node:assert/strict");
 const fs=require("node:fs");
 const path=require("node:path");
 const {pathToFileURL}=require("node:url");
-const html=path.resolve(process.argv[2]||"../HumanMotionLab01.html");
+const html=path.resolve(process.argv[2]||"../HumanMotionLab02.html");
 
 async function checkMechanics(page){
   // Reuse the release vendor bundle. The audit entry is never shipped.
@@ -13,18 +13,54 @@ async function checkMechanics(page){
     stdin:{resolveDir:__dirname,contents:`
       import {createSession, commands, drills} from "./session.js";
       import {defaults} from "./dynamics.js";
-      window.check={createSession,commands,drills,defaults};
+      import {bears,reversal} from "./events.js";
+      window.check={createSession,commands,drills,defaults,bears,reversal};
     `},bundle:true,format:"iife",write:false
   }).outputFiles[0].text;
   await page.addScriptTag({content:code});
   const report=await page.evaluate(()=>{
-    const {createSession,commands,drills,defaults}=window.check;
+    const {createSession,commands,drills,defaults,bears,reversal}=window.check;
     const sim=createSession();
     const run=(seq,p)=>{
       sim.start(p);
       return seq.map(cmd=>sim.advance(cmd,p));
     };
     const invariant=(pass,n)=>{if(!pass) throw Error(n)};
+    function audit(frames,strict=true){
+      const anchors=[null,null],weighted=[false,false],steps=[0,0];
+      let drift=0,sink=0,land=0,air=0,hip=0,dv=0,width=Infinity;
+      for(const [i,f] of frames.entries()){
+        const prev=frames[i-1],feet=f.pair[1].feet;
+        if(!f.load.contacts){
+          air++;
+          invariant(f.load.normal===0,"load in flight");
+          if(strict)invariant(prev?.load.contacts!==2,"both feet released at once");
+        }
+        if(i)hip=Math.max(hip,Math.abs(f.pair[1].hip.y-prev.pair[1].hip.y));
+        if(i>1)dv=Math.max(dv,60*Math.abs(f.pair[1].hip.y-2*prev.pair[1].hip.y+frames[i-2].pair[1].hip.y));
+        width=Math.min(width,feet[1].pos.x-feet[0].pos.x);
+        for(const [j,foot] of feet.entries()){
+          sink=Math.max(sink,-foot.sole);
+          if(!foot.on){anchors[j]=null;weighted[j]=false;continue}
+          const x=f.x-foot.toe.x,z=f.z-foot.toe.z;
+          if(!anchors[j]){
+            anchors[j]={x,z};
+            if(i)land++;
+          }
+          if(!weighted[j] && bears(f,j)){
+            if(i)steps[j]++;
+            weighted[j]=true;
+          }
+          drift=Math.max(drift,Math.hypot(x-anchors[j].x,z-anchors[j].z));
+        }
+      }
+      invariant(drift<.01 && sink<.002,"whole stance drift or shoe penetration "+[drift,sink]);
+      if(strict)invariant(width>.19 && hip<.045,"foot separation or hip jump "+[width,hip]);
+      const events=reversal(frames);
+      const delta=events?.swap>=0?events.swap-events.start:"-";
+      return {land,steps:steps.join("/"),air,delta,hipMm:+(hip*1000).toFixed(2),
+        dv:+dv.toFixed(3),gapCm:+(width*100).toFixed(1),driftMm:+(drift*1000).toFixed(3),sinkMm:+(sink*1000).toFixed(3)};
+    }
     const results=[];
     for(const [id,drill] of drills.entries()){
       const seq=commands(id);
@@ -47,7 +83,15 @@ async function checkMechanics(page){
       }
       const extra={air,hip,peak,drift};
       invariant(drift<.01 && hip<.045 && peak<.27,drill.name+JSON.stringify(extra));
-      const variant=run(seq,{inertia:1.5,damping:.7,push:1.3});
+      const legacy=run(seq,{...defaults,modern:false});
+      results.push({drill:drill.name,version:"0.1",...audit(legacy,false)});
+      results.push({drill:drill.name,version:"0.2",...audit(frames)});
+      for(const [i,f] of frames.entries()){
+        const ref=legacy[i];
+        invariant(f.x===ref.x && f.z===ref.z && f.vx===ref.vx && f.vz===ref.vz,"plan changes path");
+        invariant(f.pose.slice(0,f.pose.length/2).every((v,k)=>v===ref.pose[k]),"left rig changed");
+      }
+      const variant=run(seq,{...defaults,inertia:1.5,damping:.7,push:1.3});
       let response=0;
       for(const [i,f] of variant.entries()){
         const ref=frames[i];
@@ -66,16 +110,24 @@ async function checkMechanics(page){
           invariant(pt.distanceTo(frames[i].pair[j].hip)<1e-5,"pose seeking");
         }
       }
-      results.push({drill:drill.name,frames:frames.length,air,drift,hip,peak,response});
+      const cut=Math.floor(seq.length/2);
+      const alt=run([...seq.slice(0,cut),"as","dw","w"],defaults);
+      invariant(frames.slice(0,cut).every((f,i)=>f.pose.every((v,k)=>v===alt[i].pose[k])),"future input affected prefix");
     }
+    const mirror=run(commands(0).map(k=>k==="d"?"a":k==="a"?"d":""),defaults);
+    const base=run(commands(0),defaults);
+    invariant(mirror.every((f,i)=>f.pair[1].feet.every((v,j)=>v.on===base[i].pair[1].feet[1-j].on)),"lateral mirror");
+    const tap=run(["d","d",...Array(40).fill("")],defaults);
+    invariant(tap.every(f=>f.load.contacts>0) && tap.at(-1).load.contacts===2,"tap should settle without flight");
     // Repeated reversals, boundary hits and short taps outside presets.
     let seed=377;
     const rand=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296);
     const input=["","a","d","w","s","aw","wd","as","ds"];
     const seq=[];
-    while(seq.length<1200) seq.push(...Array(2+Math.floor(rand()*34)).fill(input[Math.floor(rand()*input.length)]));
+    while(seq.length<2400) seq.push(...Array(2+Math.floor(rand()*34)).fill(input[Math.floor(rand()*input.length)]));
     for(const [inertia,damping,push] of [[.45,1.5,.55],[1.6,.55,1.45]]){
-      const test=run(seq,{inertia,damping,push});
+      const test=run(seq,{...defaults,inertia,damping,push});
+      audit(test);
       invariant(test.every(f=>f.pose.every(Number.isFinite) && f.load.normal>=0 &&
         f.load.normal<=4 && f.pair[1].com.length()<1.6),"stress stability");
     }
@@ -92,6 +144,13 @@ async function checkPage(page){
   await page.locator("#marks button").nth(2).click();
   const frame=()=>page.locator("#frame").innerText();
   assert.match(await frame(),/^34 \/ 125/);
+  await click("old");
+  assert.match(await frame(),/^34 /);
+  assert.match(await page.locator("#version").innerText(),/0.1/);
+  await click("modern");
+  assert.match(await frame(),/^34 /);
+  assert.match(await page.locator("#version").innerText(),/0.2/);
+  assert.equal(await page.locator("#marks .event").count(),4);
   await click("prev");assert.match(await frame(),/^33 /);
   await page.keyboard.press("ArrowRight");assert.match(await frame(),/^34 /);
   await click("bones");await click("bones");
@@ -100,15 +159,22 @@ async function checkPage(page){
   await page.locator(".control input").first().fill("1.4");
   assert.match(await frame(),/^34 /);
   await click("reset");
+  await page.locator("#speed").selectOption("0.25×");
+  await click("play");
+  await page.waitForFunction(()=>parseInt(document.querySelector("#frame").textContent)>36);
+  await click("play");
   await click("center");
   await page.keyboard.down("d");
   await page.waitForFunction(()=>parseFloat(document.querySelector("#speedVal").textContent)>3);
   await page.keyboard.up("d");
   await page.waitForFunction(()=>document.querySelector("#play").textContent==="播放");
   assert.match(await page.locator("#speedVal").innerText(),/^0.00/);
+  const end=await frame();
+  await click("old");await click("modern");
+  assert.equal(await frame(),end);
   const [file]=await Promise.all([page.waitForEvent("download"),click("export")]);
   const csv=fs.readFileSync(await file.path(),"utf8");
-  assert.ok(csv.includes(",d,") && csv.split("\n").length>30);
+  assert.ok(csv.includes(",d,") && csv.includes(",0.2,") && csv.split("\n").length>30);
   await page.setViewportSize({width:390,height:844});
   const pad=await page.locator("#pad").boundingBox();
   await page.mouse.move(pad.x+pad.width*.12,pad.y+pad.height/2);

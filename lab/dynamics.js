@@ -1,3 +1,4 @@
+import {plan} from "./steps.js";
 import {clamp,lerp,sstep} from "../src/game/math.js";
 import {gait38,placeFoot38} from "../src/render/footwork38.js";
 import {solveRig39} from "../src/render/rig39.js";
@@ -8,7 +9,7 @@ const T=THREE,V=(...xyz)=>new T.Vector3(...xyz);
 const up=V(0,1,0);
 const limit=(v,m)=>clamp(v,-m,m);
 const gravity=9.81;
-export const defaults={inertia:1,damping:1,push:1};
+export const defaults={modern:true,inertia:1,damping:1,push:1};
 export const createState=()=>({
   off:V(),speed:V(),vel:V(),acc:V(),lean:V(),leanSpeed:V(),
   height:.783,dy:0,load:.5,twist:0,drive:0,brake:0,roll:0,turn:0,
@@ -20,7 +21,7 @@ export const createState=()=>({
 function feetOf(m,a,gait,s,dt){
   return m.limbs.map((l,i)=>{
     const side=l.side,goal=V(.278*side,.078,-.086*side);
-    const ankle=placeFoot38(gait,goal,side,.08,0,.38,false,0,0);
+    const ankle=gait.planned?{pitch:gait.g.feet[i].pitch,angle:gait.g.feet[i].yaw}:placeFoot38(gait,goal,side,.08,0,.38,false,0,0);
     const f=gait.g.feet[i];
     const pressure=f.contact?(i===0?s.load:1-s.load):0;
     const toeOff=f.contact?s.drive*(1-s.brake):0;
@@ -45,7 +46,7 @@ function loadShare(feet,point) {
 // A reduced model in the moving player's local frame. Root acceleration
 // is a prescribed disturbance, not a force the legs must literally supply.
 // Spring states are never written to the gameplay actor.
-export function simulate(m,s,a,t,dt,params){
+export function simulate(m,s,a,t,dt,params,input){
   m.root.position.set(a.x,0,a.y);
   m.root.rotation.y=Math.PI;
   m.useStudio(true);
@@ -57,7 +58,7 @@ export function simulate(m,s,a,t,dt,params){
   s.brake=Math.max(stop,s.brake*Math.exp(-dt/.119));
   s.drive=Math.max(launch,s.drive*Math.exp(-dt/.096));
   s.vel.copy(vel);
-  const gait=gait38(m,a,t,"rally",pace,-1,1,1,false,0,0);
+  const gait=params.modern?plan(m,a,t,dt,input):gait38(m,a,t,"rally",pace,-1,1,1,false,0,0);
   const feet=feetOf(m,a,gait,s,dt);
   const contacts=feet.filter(f=>f.on).length;
   const center=s.off.clone().addScaledVector(s.acc,-.007);
@@ -81,7 +82,7 @@ export function simulate(m,s,a,t,dt,params){
     const next=gait.g.feet[1-support].swing;
     const reach=feet[support].goal.clone().setY(0);
     const range=(.455+reach.dot(vel)/Math.max(.01,speed))/Math.max(1,speed);
-    until=Math.max(0,Math.min(range,gait.g.release-t));
+    until=Math.max(0,Math.min(gait.planned?1:range,gait.g.release-t));
     if(next) flight=clamp(next.duration-next.t-until,0,.165);
   }
   const toeDrive=sstep(.095,.01,until)*sstep(0,.038,flight)*(1-s.brake)*sstep(.838,.79,s.height);
