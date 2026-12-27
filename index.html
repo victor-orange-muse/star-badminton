@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 <meta name="color-scheme" content="dark" />
 <link rel="icon" href="data:," />
-<title>星星羽毛球 · STAR OPEN · V39.4</title>
+<title>星星羽毛球 · STAR OPEN · Preview 14</title>
 <!-- Generated offline release. Edit src/ and run npm run build. -->
 <style>
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent;}
@@ -3028,7 +3028,7 @@ body:has(#battleMenu.viewing)
     background:radial-gradient(circle,#101f38a1 33%,#c0e1ff50 35%,#10224099 37%);
     box-shadow:0 0 0 2px #c0e7ff99,inset 0 0 20px #a0eaff45;
   }
-  .wrap #feedback:not(:empty) {background:#0a1833df;border:1px solid #99d9ff38;}
+  .wrap #feedback:not(:empty) {background:#0a1833df;border:1px solid #99d9ff38;max-height:44px;}
   .wrap #battleScreen {right:calc(var(--edge) + 67px);}
 }
 #point37 #angles button.active {background:var(--aqua);color:#072c3e;}
@@ -3065,6 +3065,10 @@ body:has(#battleMenu.viewing)
   }
 }
 
+#battleMenu:not(.training) #legacyTraining {display:none;}
+#battleMenu.training [data-pane=controls]:has(#classicOptions:not([hidden])) .preferences {
+  grid-template-columns:repeat(3,minmax(0,1fr));
+}
 #classicOptions {
   display:grid;grid-template-columns:1fr 1fr auto;gap:14px;align-items:center;
   margin-bottom:9px;border-radius:12px;background:#091a32;padding:8px 11px;
@@ -3096,6 +3100,7 @@ body:has(#battleMenu.viewing)
   #battleMenu [data-pane=controls]:has(#classicOptions:not([hidden])) {
     display:grid;grid-template-columns:1fr 1fr;column-gap:7px;
   }
+  #battleMenu.training [data-pane=controls]:has(#classicOptions:not([hidden])) {grid-template-columns:1fr 2fr;}
   #battleMenu [data-pane=controls] :is(.schemes:not(.legacy),#schemeGuide,#classicOptions) {grid-column:1/-1;}
   #battleMenu [data-pane=controls] .schemes:not(.legacy) button {padding-block:5px;}
   #battleMenu [data-pane=controls] :is(.schemes.legacy,.preferences) {margin:0;}
@@ -3232,7 +3237,7 @@ body:has(#battleMenu.viewing)
     <button data-practice="defense-block">接杀防守<small>盯住来球，轻点挡网</small></button>
   </section>
   <section id="lobbyHelp" hidden>
-    <h3>单打比赛 · V39.4 · Preview 13</h3>
+    <h3>单打比赛 · V39.4 · Preview 14</h3>
     <p>赛后点选一分看慢放。出现「同类练习」时可直接练球，点左上角「战报」返回。</p>
     <p>单打对战，先得 7 分获胜。可在大厅或暂停菜单切换操作模式。</p>
     <h3>动感模式</h3>
@@ -3244,6 +3249,7 @@ body:has(#battleMenu.viewing)
     <p>现代和经典都能边跑边打。按着 A 或 D 出拍，球就打向那一侧。想打反方向，按住球键再点另一侧，松开球键出拍。比如向左跑时按住 K，点 D 再松 K，就能回到右路。站定直接点球键打中路。</p>
     <h3>经典模式</h3>
     <p>左手摇杆跑位，按住右侧任一球键拖动。左右微调线路，上深下浅，松手出拍。轻点瞄准中路。瞄准圈仅表示意图，实际落点受击球时机、站位和发力影响。</p>
+    <p>高远球轻点就能打深，轻推微调，大幅上滑可以压线，也可能出界。专项训练中可在暂停菜单的「操作」里打开「旧版滑动」对比手感。击球后对照目标和预计落点，预计值按对手不拦截时的飞行轨迹计算。</p>
     <p>左手 WASD 跑位。右手 U、I、O 选平高、快吊、点杀，J、K、L 选高远、慢吊、重杀。U 长发，I 短发。前场和防守按键跟随来球切换。</p>
     <p>按住球键再点 A / D 选左右，点 W 加深、S 减浅，松开球键击球。选向不会让人转身。原本按住的 W / S 只管跑位。也可以用方向键精细调整。</p>
     <p>不自动回中或起跳。提速键或 Shift 原地按起跳，跑动中按加速，加速时再按起跳。中心死区越大，手指轻微移动越不容易偏离中路。</p>
@@ -3576,6 +3582,7 @@ body:has(#battleMenu.viewing)
   </div>
   <div class="preferences">
     <button id="showClassicAim" hidden>瞄准圈</button>
+    <button id="legacyTraining" hidden aria-pressed="false">旧版滑动</button>
     <button id="footBtn">辅助跑位</button>
     <button id="pose38">架拍 · 自动</button>
   </div>
@@ -3597,7 +3604,7 @@ body:has(#battleMenu.viewing)
 </div>
 <div data-pane="about" hidden>
   <strong>星星羽毛球 <em>STAR OPEN</em></strong>
-  <p>V39.4　·　Preview 13</p>
+  <p>V39.4　·　Preview 14</p>
   <p>在大厅选择难度和操作方式。比赛暂停后可调整视角，手机横屏可拖动按键。</p>
   <p>战绩保存在这台设备上。回到大厅后，本局慢放将清空。</p>
 </div>
@@ -17339,7 +17346,7 @@ body:has(#battleMenu.viewing)
     }
     gameState.shot = null;
   }
-  const classicSettings = { sensitivity: 100, deadZone: 5, showAim: true };
+  const classicSettings = { sensitivity: 100, deadZone: 5, showAim: true, legacyTraining: false };
   const strokes = {
     back: [
       ["平高", "flatClear", 4.15, 6.4, 6.85],
@@ -17373,15 +17380,32 @@ body:has(#battleMenu.viewing)
   function classicLabels(zone) {
     return strokes[zone].map(([name]) => name);
   }
+  const travelAtDefault = 52;
+  const edgeGap = 4;
+  const classicEdgeRoom = travelAtDefault + classicSettings.deadZone + edgeGap;
+  const fullTravel = (settings) => travelAtDefault * 100 / settings.sensitivity;
+  const usableTravel = (room, settings) => Math.max(14, room - settings.deadZone - edgeGap);
   function stickAxis(distance, room, settings = classicSettings) {
-    const travel = Math.min(52 * 100 / settings.sensitivity, Math.max(14, room - settings.deadZone - 4));
+    const travel = Math.min(fullTravel(settings), usableTravel(room, settings));
     if (Math.abs(distance) <= settings.deadZone) return 0;
     return Math.sign(distance) * Math.min(1, (Math.abs(distance) - settings.deadZone) / travel);
   }
+  function lateralAim(dx, room, settings = classicSettings) {
+    const travel = fullTravel(settings);
+    const available = Math.min(travel, usableTravel(room, settings));
+    const moved = clamp$1(Math.abs(dx) - settings.deadZone, 0, available);
+    const precision = Math.min(22, available * 0.78);
+    const extra = (1 - available / travel) * sstep(precision, available, moved);
+    return Math.sign(dx) * (moved / travel + extra);
+  }
   function aimPointer(h, e) {
     const dx = e.clientX - h.startX, dy = h.startY - e.clientY;
-    h.u = stickAxis(dx, dx < 0 ? h.startX : innerWidth - h.startX);
+    h.u = h.legacyAim ? stickAxis(dx, dx < 0 ? h.startX : innerWidth - h.startX) : lateralAim(dx, Math.min(h.startX, innerWidth - h.startX));
     h.v = stickAxis(dy, dy > 0 ? h.startY : innerHeight - h.startY);
+    if (h.legacyAim || h.serveSide || h.v <= 0) return;
+    const [, type, , base] = strokes[h.zone][h.fixed];
+    if (type === "clear") h.v **= 3;
+    else if (base >= 6) h.v **= 2;
   }
   function aimClassicKey(h, direction2) {
     if (direction2 === "left" || direction2 === "right") {
@@ -17668,6 +17692,12 @@ body:has(#battleMenu.viewing)
     player.charge = 0;
   }
   function report26(p, s) {
+    if (p.classic && gameState.scenario && s.fault !== "net") {
+      const side2 = (x) => Math.abs(x) < 5e-3 ? "中" : (x < 0 ? "左" : "右") + Math.abs(x).toFixed(2);
+      const point = (x, depth) => side2(x) + " · 深" + depth.toFixed(2) + "m";
+      feedback26.textContent = p.name + "　目标 " + point(p.x, p.classic.depth) + "\n" + (s.fault === "out" ? "出界" : "界内") + "　预计 " + point(s.actualX, s.actualDepth);
+      return;
+    }
     feedback26.textContent = (s.stroke30 || "") + " · " + p.name + " · " + (s.fault === "net" ? "下网（" + s.netWhy + "）" : s.fault === "out" ? "出界" : s.actualDepth.toFixed(2) + " m 深") + "\n" + Math.round(s.speedKmh) + " km/h · " + s.dur.toFixed(2) + " s" + (s.cost26 ? "\n" + s.cost26 : "");
   }
   function slot26(h) {
@@ -17711,7 +17741,7 @@ body:has(#battleMenu.viewing)
       h.previewText = wording;
       marker26.classList.toggle("risk33", edge);
       marker26.classList.add("classic-aim");
-      marker26.dataset.tip = edge ? "边线附近" : "";
+      marker26.dataset.tip = Math.abs(x) > COURT.singlesHalf ? "超出边线" : depth > COURT.halfLen ? "超出底线" : depth > COURT.halfLen - 0.12 ? "底线附近" : edge ? "边线附近" : "";
     }
     marker26.hidden = !classicSettings.showAim;
     if (!marker26.hidden) {
@@ -17799,6 +17829,7 @@ body:has(#battleMenu.viewing)
     const ctx = ctx37();
     shotInput.held26 = {
       classic: shotInput.classic,
+      legacyAim: !!gameState.scenario && classicSettings.legacyTraining,
       zone: shotInput.classic ? guard35() ? "guard" : ctx : null,
       serveSide: serving ? gameState.serveInfo.recvSign : 0,
       u: 0,
@@ -20528,6 +20559,11 @@ body:has(#battleMenu.viewing)
     drawFxOverlay();
   }
   function initClassicOptions() {
+    const legacy = document.getElementById("legacyTraining");
+    legacy.onclick = () => {
+      classicSettings.legacyTraining = !classicSettings.legacyTraining;
+      legacy.setAttribute("aria-pressed", String(classicSettings.legacyTraining));
+    };
     const toggle = document.getElementById("showClassicAim");
     classicSettings.showAim = readPreference("classicAim", true);
     function showAim() {
@@ -20566,6 +20602,7 @@ body:has(#battleMenu.viewing)
         slider.oninput();
       }
       if (!classicSettings.showAim) toggle.click();
+      if (classicSettings.legacyTraining) legacy.click();
     };
   }
   function readPreference(name, fallback) {
@@ -20599,6 +20636,7 @@ body:has(#battleMenu.viewing)
       else primary = mode;
       document.getElementById("classicOptions").hidden = mode !== "classic";
       document.getElementById("showClassicAim").hidden = mode !== "classic";
+      document.getElementById("legacyTraining").hidden = mode !== "classic";
       document.getElementById("footBtn").hidden = mode === "classic";
       change.dataset.schemeName = mode;
       change.textContent = names2[mode] + " · 换" + names2[isSix ? primary : six];
@@ -20607,7 +20645,7 @@ body:has(#battleMenu.viewing)
         button2.setAttribute("aria-pressed", String(button2.dataset.scheme === mode));
       const touch2 = matchMedia("(pointer: coarse)").matches;
       document.getElementById("schemeGuide").textContent = {
-        classic: touch2 ? "手动跑位。拖动球键瞄准，上深下浅，松手出拍。加速中再按步法键起跳。" : "WASD 跑位，UIO / JKL 选球。按住球键点 A / D 选边、W / S 调深浅，松开球键出拍。",
+        classic: touch2 ? "手动跑位，拖动球键瞄准。高远轻点就能打深，上滑微调，下滑收短。" : "WASD 跑位，UIO / JKL 选球。按住球键点 A / D 选边、W / S 调深浅，松开球键出拍。",
         dynamic: touch2 ? "自动跑位和回中。每拍点一次击球，左右选边，上滑打深，下滑放网。" : "AI 跑位和选球，点空格击球。按住空格点 A / D 选边、W / S 调深浅。WASD 可接管跑位。",
         modern: touch2 ? "点按打中路，左滑或右滑选边，松手出拍。按住不会换球路。" : "WASD 跑位，J 后场、K 网前、L 进攻。按住球键点 A / D 选边，松开球键出拍。",
         3: "轻点打快球，长按换球路或蓄力，滑动瞄准。",
@@ -21438,6 +21476,16 @@ body:has(#battleMenu.viewing)
         opacity: 1,
         name: i === 0 ? "摇杆" : node.id === "dynamicHit" ? "击球" : i === nodes.length - 1 ? "步法" : "击球 " + i
       }));
+      if (mode === "classic" && (reset || !layouts[mode])) {
+        const right = keys[3].rect;
+        const room = innerWidth - (right.x + right.width / 2);
+        if (room < classicEdgeRoom) {
+          for (const key2 of keys.slice(1)) {
+            key2.x = room - classicEdgeRoom;
+            paint(key2);
+          }
+        }
+      }
       if (!reset)
         keys.forEach((key2, i) => {
           const saved = layouts[mode]?.[i];
@@ -21514,6 +21562,7 @@ body:has(#battleMenu.viewing)
       gameState.paused = true;
       clearMovement2();
       menu.classList.toggle("from-lobby", lobby);
+      menu.classList.toggle("training", !lobby && !!gameState.scenario);
       get2("menuTitle").textContent = lobby ? "游戏设置" : gameState.scenario ? "训练暂停" : "比赛暂停";
       get2("resumeBattle").textContent = lobby ? "完成" : "继续比赛";
       get2("pauseHome").textContent = get2("courtHome").closest(".hud").classList.contains("report-practice") ? "返回战报" : "返回大厅";

@@ -1,6 +1,11 @@
 import { classicSettings } from "../../input/classic.js";
 
 function initClassicOptions() {
+  const legacy = document.getElementById("legacyTraining");
+  legacy.onclick = () => {
+    classicSettings.legacyTraining = !classicSettings.legacyTraining;
+    legacy.setAttribute("aria-pressed", String(classicSettings.legacyTraining));
+  };
   const toggle = document.getElementById("showClassicAim");
   classicSettings.showAim = readPreference("classicAim", true);
   function showAim() {
@@ -35,6 +40,7 @@ function initClassicOptions() {
       slider.oninput();
     }
     if (!classicSettings.showAim) toggle.click();
+    if (classicSettings.legacyTraining) legacy.click();
   };
 }
 
@@ -69,6 +75,7 @@ export function initScheme(setShotScheme) {
     else primary = mode;
     document.getElementById("classicOptions").hidden = mode !== "classic";
     document.getElementById("showClassicAim").hidden = mode !== "classic";
+    document.getElementById("legacyTraining").hidden = mode !== "classic";
     document.getElementById("footBtn").hidden = mode === "classic";
     change.dataset.schemeName = mode;
     change.textContent = names[mode] + " · 换" + names[isSix ? primary : six];
@@ -77,7 +84,7 @@ export function initScheme(setShotScheme) {
       button.setAttribute("aria-pressed", String(button.dataset.scheme === mode));
     const touch = matchMedia("(pointer: coarse)").matches;
     document.getElementById("schemeGuide").textContent = {
-      classic: touch ? "手动跑位。拖动球键瞄准，上深下浅，松手出拍。加速中再按步法键起跳。" :
+      classic: touch ? "手动跑位，拖动球键瞄准。高远轻点就能打深，上滑微调，下滑收短。" :
         "WASD 跑位，UIO / JKL 选球。按住球键点 A / D 选边、W / S 调深浅，松开球键出拍。",
       dynamic: touch ? "自动跑位和回中。每拍点一次击球，左右选边，上滑打深，下滑放网。" :
         "AI 跑位和选球，点空格击球。按住空格点 A / D 选边、W / S 调深浅。WASD 可接管跑位。",

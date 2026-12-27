@@ -1,7 +1,7 @@
 import { COURT } from "../game/config/defaults.js";
-import { clamp, lerp } from "../game/math.js";
+import { clamp, lerp, sstep } from "../game/math.js";
 
-export const classicSettings = { sensitivity: 100, deadZone: 5, showAim: true };
+export const classicSettings = { sensitivity: 100, deadZone: 5, showAim: true, legacyTraining: false };
 
 // Slot order is U/J, I/K, O/L. Vertical ranges are measured from the net.
 // They express the player's intent. Reach, pressure and scatter are applied later.
@@ -40,16 +40,41 @@ export function classicLabels(zone) {
   return strokes[zone].map(([name]) => name);
 }
 
+const travelAtDefault = 52;
+const edgeGap = 4;
+export const classicEdgeRoom = travelAtDefault + classicSettings.deadZone + edgeGap;
+const fullTravel = settings => travelAtDefault * 100 / settings.sensitivity;
+const usableTravel = (room, settings) => Math.max(14, room - settings.deadZone - edgeGap);
+
 export function stickAxis(distance, room, settings = classicSettings) {
-  const travel = Math.min(52 * 100 / settings.sensitivity, Math.max(14, room - settings.deadZone - 4));
+  const travel = Math.min(fullTravel(settings), usableTravel(room, settings));
   if (Math.abs(distance) <= settings.deadZone) return 0;
   return Math.sign(distance) * Math.min(1, (Math.abs(distance) - settings.deadZone) / travel);
 }
 
+// Both directions share the shorter runway. Keep normal sensitivity for
+// small adjustments, then bring the sideline within reach near the edge.
+export function lateralAim(dx, room, settings = classicSettings) {
+  const travel = fullTravel(settings);
+  const available = Math.min(travel, usableTravel(room, settings));
+  const moved = clamp(Math.abs(dx) - settings.deadZone, 0, available);
+  const precision = Math.min(22, available * 0.78);
+  const extra = (1 - available / travel) * sstep(precision, available, moved);
+  return Math.sign(dx) * (moved / travel + extra);
+}
+
 export function aimPointer(h, e) {
   const dx = e.clientX - h.startX, dy = h.startY - e.clientY;
-  h.u = stickAxis(dx, dx < 0 ? h.startX : innerWidth - h.startX);
+  h.u = h.legacyAim
+    ? stickAxis(dx, dx < 0 ? h.startX : innerWidth - h.startX)
+    : lateralAim(dx, Math.min(h.startX, innerWidth - h.startX));
   h.v = stickAxis(dy, dy > 0 ? h.startY : innerHeight - h.startY);
+  if (h.legacyAim || h.serveSide || h.v <= 0) return;
+  // A clear starts just 15 cm from the baseline. Give small upward
+  // corrections more travel without clipping full extension or scatter.
+  const [, type, , base] = strokes[h.zone][h.fixed];
+  if (type === "clear") h.v **= 3;
+  else if (base >= 6) h.v **= 2;
 }
 
 // A single tap should reach a useful lane regardless of keyboard repeat rate.

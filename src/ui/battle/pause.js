@@ -37,6 +37,7 @@ export function initPause(clearMovement) {
     gameState.paused = true;
     clearMovement();
     menu.classList.toggle("from-lobby", lobby);
+    menu.classList.toggle("training", !lobby && !!gameState.scenario);
     get("menuTitle").textContent = lobby ? "游戏设置" : gameState.scenario ? "训练暂停" : "比赛暂停";
     get("resumeBattle").textContent = lobby ? "完成" : "继续比赛";
     get("pauseHome").textContent = get("courtHome").closest(".hud").classList.contains("report-practice") ? "返回战报" : "返回大厅";

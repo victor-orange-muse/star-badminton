@@ -76,6 +76,13 @@ function clear26() {
   player.charge = 0;
 }
 function report26(p, s) {
+  if (p.classic && gameState.scenario && s.fault !== "net") {
+    const side = x => Math.abs(x) < 0.005 ? "中" : (x < 0 ? "左" : "右") + Math.abs(x).toFixed(2);
+    const point = (x, depth) => side(x) + " · 深" + depth.toFixed(2) + "m";
+    feedback26.textContent = p.name + "　目标 " + point(p.x, p.classic.depth) +
+      "\n" + (s.fault === "out" ? "出界" : "界内") + "　预计 " + point(s.actualX, s.actualDepth);
+    return;
+  }
   feedback26.textContent =
     (s.stroke30 || "") +
     " · " +
@@ -148,7 +155,8 @@ function previewClassic(h) {
     h.previewText = wording;
     marker26.classList.toggle("risk33", edge);
     marker26.classList.add("classic-aim");
-    marker26.dataset.tip = edge ? "边线附近" : "";
+    marker26.dataset.tip = Math.abs(x) > COURT.singlesHalf ? "超出边线" :
+      depth > COURT.halfLen ? "超出底线" : depth > COURT.halfLen - 0.12 ? "底线附近" : edge ? "边线附近" : "";
   }
   marker26.hidden = !classicSettings.showAim;
   if (!marker26.hidden) {
@@ -290,6 +298,7 @@ function begin26(index, fixed, token, btn, e) {
   const ctx = ctx37();
   shotInput.held26 = {
     classic: shotInput.classic,
+    legacyAim: !!gameState.scenario && classicSettings.legacyTraining,
     zone: shotInput.classic ? (guard35() ? "guard" : ctx) : null,
     serveSide: serving ? gameState.serveInfo.recvSign : 0,
     u: 0, v: 0,

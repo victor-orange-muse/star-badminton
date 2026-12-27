@@ -211,7 +211,7 @@
     background:radial-gradient(circle,#101f38a1 33%,#c0e1ff50 35%,#10224099 37%);
     box-shadow:0 0 0 2px #c0e7ff99,inset 0 0 20px #a0eaff45;
   }
-  .wrap #feedback:not(:empty) {background:#0a1833df;border:1px solid #99d9ff38;}
+  .wrap #feedback:not(:empty) {background:#0a1833df;border:1px solid #99d9ff38;max-height:44px;}
   .wrap #battleScreen {right:calc(var(--edge) + 67px);}
 }
 #point37 #angles button.active {background:var(--aqua);color:#072c3e;}
@@ -248,6 +248,10 @@
   }
 }
 
+#battleMenu:not(.training) #legacyTraining {display:none;}
+#battleMenu.training [data-pane=controls]:has(#classicOptions:not([hidden])) .preferences {
+  grid-template-columns:repeat(3,minmax(0,1fr));
+}
 #classicOptions {
   display:grid;grid-template-columns:1fr 1fr auto;gap:14px;align-items:center;
   margin-bottom:9px;border-radius:12px;background:#091a32;padding:8px 11px;
@@ -279,6 +283,7 @@
   #battleMenu [data-pane=controls]:has(#classicOptions:not([hidden])) {
     display:grid;grid-template-columns:1fr 1fr;column-gap:7px;
   }
+  #battleMenu.training [data-pane=controls]:has(#classicOptions:not([hidden])) {grid-template-columns:1fr 2fr;}
   #battleMenu [data-pane=controls] :is(.schemes:not(.legacy),#schemeGuide,#classicOptions) {grid-column:1/-1;}
   #battleMenu [data-pane=controls] .schemes:not(.legacy) button {padding-block:5px;}
   #battleMenu [data-pane=controls] :is(.schemes.legacy,.preferences) {margin:0;}

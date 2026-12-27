@@ -1091,6 +1091,123 @@ test("经典瞄准支持连续两轴输入、边缘触控和球路锁定", async
   }
 });
 
+test("经典触屏选向左右对称，保留小幅精调与边线可达性", async () => {
+  const { lateralAim } = await import("../src/input/classic.js");
+  for (const room of [32, 37.5, 43, 53, 61, 100]) {
+    for (const sensitivity of [60, 100, 160]) {
+      const config = { sensitivity, deadZone: 5 };
+      const samples = Array.from({ length: 81 }, (_, i) => lateralAim(i, room, config));
+      assert.equal(samples[5], 0);
+      assert.ok(samples[6] > 0);
+      assert.ok(samples.every((v, i) => v <= 1 && (!i || v >= samples[i - 1])));
+      assert.equal(lateralAim(room - 4, room, config), 1);
+      assert.ok(samples.every((v, i) => v === -lateralAim(-i, room, config)));
+    }
+  }
+  for (const room of [37.5, 43, 53, 61, 100]) assert.equal(lateralAim(27, room), 22 / 52);
+});
+
+test("经典手机滑动在三种横屏下可选两侧，旧版只限训练，高远改幅不改变轻点与压线", { timeout: 70000 }, async (t) => {
+  const browser = await chromium.launch({ executablePath, args: ["--enable-unsafe-swiftshader"] });
+  t.after(() => browser.close());
+  const p = await browser.newPage({ isMobile: true, hasTouch: true, offline: true, viewport: { width: 844, height: 390 } });
+  const errors = [];
+  p.on("pageerror", e => errors.push(e.message));
+  await p.goto(new URL("../index.html", import.meta.url).href);
+  await p.tap("#lobbySound");
+  await p.tap("#openScheme");
+  await p.tap('[data-scheme="classic"]');
+  assert.equal(await p.isVisible("#legacyTraining"), false);
+  await p.tap("#resumeBattle");
+  await p.tap("#startBtn");
+  for (const [width, height] of [[667, 320], [844, 390], [1280, 576]]) {
+    await p.setViewportSize({ width, height });
+    await p.evaluate(() => new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done))));
+    const pairs = await p.evaluate(() => {
+      const g = __gameTest;
+      g.setPaused(false);
+      g.scenario("flat-clear");
+      const buttons = document.getElementById("sixpad").children;
+      const results = [2, 3, 5].map(i => {
+        const b = buttons[i], box = b.getBoundingClientRect();
+        const x = box.left + box.width / 2, y = box.top + box.height / 2;
+        const fire = (type, dx = 0) => b.dispatchEvent(new PointerEvent(type, {
+          pointerId: 1, clientX: x + dx, clientY: y,
+        }));
+        fire("pointerdown");
+        const targets = [-27, 27, -57, 57].map(dx => {
+          fire("pointermove", dx);
+          return document.getElementById("feedback").textContent.split(" · ")[1];
+        });
+        fire("pointercancel");
+        return { targets, room: innerWidth - x };
+      });
+      g.setPaused(true);
+      return results;
+    });
+    for (const { room, targets } of pairs) {
+      assert.ok(room >= 60.9, width + "px viewport, available " + room);
+      assert.deepEqual(targets, ["左 1.14 m", "右 1.14 m", "左 2.69 m", "右 2.69 m"]);
+    }
+  }
+  const result = await p.evaluate(() => {
+    const g = __gameTest;
+    const oldRandom = Math.random;
+    const toggle = document.getElementById("legacyTraining");
+    const button = document.querySelector("#sixpad").children[3];
+    const trial = (dy, i) => {
+      let seed = 150150 + i;
+      Math.random = () => ((seed = (1664525 * seed + 1013904223) >>> 0) / 4294967296);
+      g.start();
+      g.setPaused(false);
+      g.scenario("flat-clear");
+      g.step(g.getState().shot.dur * 0.42);
+      for (const type of ["pointerdown", "pointermove", "pointerup"]) {
+        const move = type !== "pointerdown";
+        button.dispatchEvent(new PointerEvent(type, { pointerId: 1,
+          clientX: 600 + (move ? (i % 3 - 1) * 41 : 0), clientY: 220 - (move ? dy : 0) }));
+      }
+      for (let k = 0; k < 250 && g.getState().shot?.hitter === "cpu"; k++) g.step(.01);
+      const s = g.getState().shot;
+      if (s?.hitter !== "you" || s.type !== "clear") throw new Error("Expected a clear");
+      return [s.actualDepth, s.fault];
+    };
+    const group = () => ({
+      control: [-41, 0, 57].map(dy => trial(dy, 5)),
+      shots: Array.from({ length: 30 }, (_, i) => trial(25, i)),
+      feedback: document.getElementById("feedback").textContent,
+    });
+    const tuned = group();
+    document.getElementById("battlePause").click();
+    document.querySelector('[data-tab="controls"]').click();
+    const visible = !!toggle.offsetWidth;
+    toggle.click();
+    document.getElementById("resumeBattle").click();
+    const original = group();
+    g.forceServe(0, 0, "cpu");
+    g.serve("flick");
+    const send = (type, dx) => button.dispatchEvent(new PointerEvent(type, {
+      pointerId: 1, clientX: innerWidth - 38 + dx, clientY: 220,
+    }));
+    send("pointerdown", 0);
+    send("pointermove", 27);
+    const match = document.getElementById("feedback").textContent;
+    send("pointercancel", 27);
+    Math.random = oldRandom;
+    g.setPaused(true);
+    return { tuned, original, visible, match };
+  });
+  const count = batch => batch.shots.filter(([, fault]) => fault === "out").length;
+  assert.ok(result.visible);
+  assert.match(result.match, /右 1\.14 m/);
+  assert.equal(count(result.original), 25);
+  assert.ok(count(result.tuned) <= 5);
+  assert.deepEqual(result.tuned.control, result.original.control);
+  assert.ok(result.tuned.shots.every(([depth]) => depth > 6.35));
+  assert.match(result.tuned.feedback, /目标.*\n.*预计/);
+  assert.deepEqual(errors, []);
+});
+
 test("双手键盘操作：WASD 跑位和选向，右手三键、六键或空格均无需方向键", { timeout: 60000 }, async (t) => {
   const browser = await chromium.launch({ executablePath, args: ["--enable-unsafe-swiftshader"] });
   t.after(() => browser.close());

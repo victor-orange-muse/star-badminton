@@ -1,3 +1,5 @@
+import { classicEdgeRoom } from "../../input/classic.js";
+
 const storageKey = "star.touch.layout.v1";
 const get = (id) => document.getElementById(id);
 const clamp = (n, low, high) => Math.max(low, Math.min(n, high));
@@ -108,6 +110,18 @@ export function initKeyLayout(menu) {
       opacity: 1,
       name: i === 0 ? "摇杆" : node.id === "dynamicHit" ? "击球" : i === nodes.length - 1 ? "步法" : "击球 " + i,
     }));
+    // Reserve a full swipe from the centre of the rightmost classic button.
+    // Keep the original coordinate system for custom and previously saved layouts.
+    if (mode === "classic" && (reset || !layouts[mode])) {
+      const right = keys[3].rect;
+      const room = innerWidth - (right.x + right.width / 2);
+      if (room < classicEdgeRoom) {
+        for (const key of keys.slice(1)) {
+          key.x = room - classicEdgeRoom;
+          paint(key);
+        }
+      }
+    }
     if (!reset)
       keys.forEach((key, i) => {
         const saved = layouts[mode]?.[i];
