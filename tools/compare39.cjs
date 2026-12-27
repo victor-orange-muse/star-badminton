@@ -10,7 +10,7 @@ async function sample(browser,file) {
   await page.goto(pathToFileURL(resolve(file)).href);
   await page.waitForFunction(()=>window.motionAudit?.view3.starYou!=null);
   await page.click("#startBtn");
-  await page.evaluate(runGroundAudit,{hz:60,capture:true});
+  await page.evaluate(runGroundAudit,{hz:60,capture:true,extended:true});
   const result=await page.evaluate(()=>{
     const {player:a,gameState:g,view3:v,ball,animateStar3}=motionAudit;
     window.__gameTest.scenario("short-high");
@@ -68,7 +68,7 @@ async function sample(browser,file) {
     const {clips,nodes}=window.groundClips;
     const order=joints.slice(1).map(n=>2+nodes.indexOf(n)*10);
     if(order.some(n=>n<2)) throw Error("Missing ground joint");
-    for(const name of ["side","reverse","tap","back","cut","diag","walk","stop"]) {
+    for(const name of ["side","reverse","tap","back","cut","diag","walk","stop","downUp","upDown","rightNet","leftNet"]) {
       const clip=clips[name];
       clip.ground=true;
       clip.frames=clip.frames.map(src=>{
@@ -97,6 +97,8 @@ async function sample(browser,file) {
       if(clip.frames.length!==ref.frames.length || clip.frames.some(([x,y],j)=>
         x!==ref.frames[j][0] || y!==ref.frames[j][1] || clip.inputs[j]!==ref.inputs[j]))
         throw Error("Gameplay movement or input changed in clip "+i);
+      if(!clip.frames.length)throw Error("Empty clip "+i);
+      console.log([...new Set(clip.motions.map(q=>q?.[0]))].join(" "));
       const peak=c=>Math.max(...c.steps.map(row=>row[0]));
       console.log(i,"peak sole displacement",peak(ref).toFixed(3),peak(clip).toFixed(3));
     }

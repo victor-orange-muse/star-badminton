@@ -1,5 +1,7 @@
 import { clamp, lerp, sstep } from "../game/math.js";
 
+import { begin393, landing393, stop393 } from "./motion393.js";
+
 // Ground locomotion lives entirely on the render model. Both feet share a
 // sequence of landings. The clock and destination of a committed stride
 // are independent of later changes in the gameplay root's speed.
@@ -31,18 +33,16 @@ function stride(g,i,first=false) {
   const interval=lerp(.282,lerp(.25,.224,lateral),pace);
   const duration=first ? lerp(.196,.164,pace) :
     Math.max(.135,g.nextLand-g.prevTime);
-  const reach=lerp(.16,lerp(.345,.28,lateral),pace);
-  // Open the leading leg, bring the trailing foot underneath the pelvis.
-  // Use different depth lanes in a retreat and keep space between knees.
-  const x=side*lerp(.18,lead?.285:.186,lateral)+g.dx*reach*(1-lateral*.34);
-  const z=g.dz*reach-side*.082*lateral;
-  const yaw=side*.19+g.dx*.26;
+  const {x,z,yaw}=landing393(g,i,lead,pace);
   const high=lerp(lead?.186:.148,lead?.133:.105,lateral);
   startSwing(g,i,duration,side*Math.max(.125,side*x),z,yaw,
     lerp(lead?.068:.052,high,pace),lead?"reach":"gather");
   g.nextLand=g.prevTime+duration+interval;
   g.next=1-i;
-  const stance=lerp(interval+.018,lerp(.157,.09,lateral),pace);
+  // At joystick speed the moving foot still has to pass the planted
+  // shoe. Free that shoe before the two swing paths crowd together.
+  const roll=sstep(.45,2.1,g.speed)*(1-sstep(2.1,4.6,g.speed));
+  const stance=lerp(interval+.018,lerp(.157,.09,lateral),pace)-.108*roll*lateral;
   g.release=first ? g.prevTime+lerp(.145,lerp(.087,.043,lateral),pace) : g.nextLand-2*interval+stance;
   g.phase++;
 }
@@ -78,6 +78,7 @@ function advanceFeet(g,dt,active) {
     g.headingZ=g.dz;
     g.facing=Math.abs(g.dx)>.50 ? Math.sign(g.dx) : -1;
     const lead=g.facing>0?1:0;
+    begin393(g,turning);
     stride(g,lead,true);
     // A trailing shoe in flight cannot turn into a stationary anchor.
     catchWeight(g,1-lead);
@@ -88,6 +89,7 @@ function advanceFeet(g,dt,active) {
     // The first foot takes the stop. Keep the other planted until there
     // is support, unless it was already in flight when the input changed.
     if(releasing) {
+      stop393(g);
       g.braking=true;
       const support=g.feet[0].height<=g.feet[1].height ? 0 : 1;
       if(g.feet.every(f=>f.swing)) catchWeight(g,support);
@@ -164,7 +166,11 @@ function advanceFeet(g,dt,active) {
     const min=.265-.105*sstep(.145,.36,Math.abs(dz));
     if(width<min) {
       const need=min-width;
-      const left=loose0?(loose1?.5:1):0;
+      // Preserve the support constraint through lift-off. Going from
+      // 100/0 to 50/50 in one sample made both feet pop at high FPS.
+      const mobility=f=>sstep(0,.068,f.swing?.t??.068);
+      const wa=loose0?mobility(a):0, wb=loose1?mobility(b):0;
+      const left=wa/(wa+wb);
       a.x-=need*left*g.sx;
       b.x+=need*(1-left)*g.sx;
     }
@@ -216,7 +222,7 @@ export function gait38(m,a,time,state,run,sign,mirror,scale,airborne,lunge,split
     const active=g.speed>(g.moving?.14:.24) && !free;
     if(active) {g.dx=g.vx/g.speed;g.dz=g.vz/g.speed}
     g.braking=false;
-    if(free) {g.moving=false;g.load=0}
+    if(free) {g.moving=false;g.load=0;g.phrase=null}
     else if(g.feet.length===2) advanceFeet(g,dt,active);
     // A single change of support drives the hips, opposite shoulder,
     // guard arm and trunk. No separate oscillator for the arms.

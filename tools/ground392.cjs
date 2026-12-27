@@ -12,7 +12,7 @@ function setupGroundAudit() {
   Math.random=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296);
 }
 
-function runGroundAudit({hz=60,capture=false,scenario="deep-clear",mirror=false}) {
+function runGroundAudit({hz=60,capture=false,scenario="deep-clear",mirror=false,extended=false}) {
   const {gameState:g,view3,player:a,input}=motionAudit;
   const api=window.__gameTest;
   const render=view3.renderer3.render;
@@ -23,6 +23,10 @@ function runGroundAudit({hz=60,capture=false,scenario="deep-clear",mirror=false}
     tap:[[.14,"d"],[.24,""],[.39,"a"],[.51,""],[.67,"d"]],
     back:[[.46,"s"]], side:[[.44,"d"]]
   };
+  if(extended) Object.assign(paths,{
+    downUp:[[.42,"s"],[.91,"w"]], upDown:[[.34,"w"],[.84,"s"]],
+    rightNet:[[.20,"w"]], leftNet:[[.20,"w"]]
+  });
   const m=view3.starYou, trace={}, clips={};
   let t=100,held="";
   function change(cmd){
@@ -39,11 +43,16 @@ function runGroundAudit({hz=60,capture=false,scenario="deep-clear",mirror=false}
   const nodes=[];
   if(capture) m.root.traverse(n=>{if(n!==m.root)nodes.push(n)});
   for(const [name,seq] of Object.entries(paths)){
-    change("");api.scenario(scenario);api.setPlayer(0,3);m.gait=null;m.rig.time=undefined;
+    change("");
+    const net=name.endsWith("Net");
+    api.scenario(net?"net-shot":scenario);
+    if(net) api.setPlayer(name==="leftNet"?1.18:-.09,2.55);
+    else api.setPlayer(0,3);
+    m.gait=null;m.rig.time=undefined;
     if(mirror) a.left372=true;
     let last,airFrames=0;
-    const stats=trace[name]={frames:0,airFrames:0,sole:0,knee:0,hip:0,width:0,clearance:Infinity};
-    const clip=clips[name]={lead:0,frames:[],inputs:[],steps:[]};
+    const stats=trace[name]={phrases:[],hand:0,frames:0,airFrames:0,sole:0,knee:0,hip:0,width:0,clearance:Infinity};
+    const clip=clips[name]={lead:0,frames:[],inputs:[],steps:[],motions:[]};
     for(let i=-5;i<Math.round(74*hz/60);i++){
       const [,cmd,joy]=(i<0?[]:seq.find(q=>i/hz<q[0]))||[];
       change(joy?"":cmd||"");input.joyX=joy||0;
@@ -51,10 +60,14 @@ function runGroundAudit({hz=60,capture=false,scenario="deep-clear",mirror=false}
       if(g.state!=="rally") break;
       const feet=m.limbs.map(l=>pos(l.sole)),knees=["bat","free"].map(s=>joint("knee."+s));
       const hip=joint("pelvis").y, width=feet[0].distanceTo(feet[1]);
-      const now={feet,knees,hip};
+      const hands=["bat","free"].map(s=>joint("palm."+s).sub(joint("upper."+s)));
+      const now={feet,knees,hip,hands};
       if(i>=0){
         const maxDiff=k=>Math.max(...now[k].map((p,j)=>p.distanceTo(last[k][j])));
         const d=maxDiff("feet");
+        const body=m.gait.body393;
+        if(body && stats.phrases.at(-1)!==body.name) stats.phrases.push(body.name);
+        stats.hand=Math.max(stats.hand,maxDiff("hands"));
         stats.frames++;
         airFrames=feet.every(p=>p.y>.06)?airFrames+1:0;
         stats.airFrames=Math.max(stats.airFrames,airFrames);
@@ -68,6 +81,7 @@ function runGroundAudit({hz=60,capture=false,scenario="deep-clear",mirror=false}
           for(const n of nodes) f.push(...n.position.toArray(),...n.quaternion.toArray(),...n.scale.toArray());
           clip.frames.push(f.map(v=>+v.toFixed(6)));
           clip.inputs.push(joy?"摇杆轻推":cmd?.toUpperCase()||"松键");
+          clip.motions.push(body?[body.name,+body.u.toFixed(3),+body.weight.toFixed(3)] : null);
           clip.steps.push([d,Math.abs(hip-last.hip)]);
         }
       }
