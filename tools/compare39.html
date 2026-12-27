@@ -1,26 +1,27 @@
 <!doctype html>
 <html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>V39.2 全身动作对照</title>
+<title>V39.3 全身动作对照</title>
 <style>
 *{box-sizing:border-box}body{margin:0 auto;max-width:1140px;padding:24px clamp(10px,3vw,34px);background:#091320;color:#eafbff;font:15px system-ui,sans-serif}
 header,.bar,.row{display:flex;align-items:center;flex-wrap:wrap;gap:7px}header{justify-content:space-between;margin-bottom:17px}
 h1{font-size:22px;margin:0}a{color:#77f5ce;text-decoration:none}button,select{cursor:pointer;background:#1c2e43;color:inherit;padding:8px 12px;font:inherit;border:1px solid transparent;border-radius:8px}
 button:hover{border-color:#80cecc}button.active,#play{background:#75edc7;color:#062a2a}
 section{position:relative;overflow:hidden;border:1px solid #31485d;border-radius:15px;margin:14px 0;background:#132338}
-canvas{display:block;width:100%;height:clamp(300px,52vh,545px);cursor:grab;touch-action:none}canvas:active{cursor:grabbing}
+canvas{display:block;width:100%;height:clamp(300px,48vh,525px);cursor:grab;touch-action:none}canvas:active{cursor:grabbing}
 .tag{position:absolute;top:12px;left:2%;color:#bdd1df;font-weight:600;pointer-events:none}.new{left:52%;color:#7ce7c8}
 section:after{content:"";position:absolute;left:50%;inset-block:0;border-left:1px solid #44607a88;pointer-events:none}
 input{accent-color:#7cedcd;flex:1;min-width:83px;cursor:pointer}.row{margin-top:12px}small,p{color:#a2bdce;line-height:1.6}output{font-variant-numeric:tabular-nums}
 aside{margin-top:14px;border-top:1px solid #263d51;padding-top:12px}
 @media(max-width:630px){body{font-size:13px}button,select{padding:7px 8px}h1{font-size:18px}canvas{height:315px}.tag{font-size:11px}}
 </style>
-<header><h1>星星羽毛球　全身动作对照</h1><a href="Star392.html">进入 V39.2 试玩 ↗</a></header>
+<header><h1>星星羽毛球　全身动作库</h1><a href="Star393.html">进入 V39.3 试玩 ↗</a></header>
 <nav class="bar" id="modes"></nav>
-<section><div class="tag">V39.1　原版</div><div class="tag new">V39.2　地面步伐</div><canvas></canvas></section>
+<section><div class="tag">V39.2　原版</div><div class="tag new">V39.3　全身动作库</div><canvas></canvas></section>
+<div id="phase" style="color:#80f4d2;margin:6px 0;font-weight:600"></div>
 <div id="delta" style="margin-bottom:12px;color:#acd7de;font-variant-numeric:tabular-nums"></div>
 <div class="bar" id="camera"></div>
 <div class="row"><button id="play">播放</button><button id="prev">− 帧</button><button id="next">＋ 帧</button><input type="range" min="0" aria-label="动作时间轴">
-<select aria-label="播放速度"><option>0.05×</option><option>0.1×</option><option selected>0.25×</option><option>0.5×</option><option>1×</option></select><output></output></div>
+<select aria-label="播放速度"><option>0.05×</option><option>0.1×</option><option>0.25×</option><option>0.5×</option><option selected>1×</option></select><output></output></div>
 <div class="row" id="marks"></div><aside><b id="hint"></b>
 <p>拖动画面旋转，滚轮缩放。空格播放或暂停，左右键逐帧。骨架叠加只显示在右侧新版。金色箭头标出球拍同一面的法线，便于看它怎么转。</p>
 <small>地面步伐用相同的按键或摇杆输入驱动两版游戏，每秒采样 60 帧。其余预设每 10 毫秒采样一次。跳杀示例提前 70 毫秒确定出手。对照页可检查姿态，实际按键时序和击球结果请进球场测试。</small></aside>
@@ -62,6 +63,12 @@ function btn(parent,name,f){
 function size(){
  ren.setSize(canvas.clientWidth,canvas.clientHeight,false);draw()
 }
+const labels={
+  ready:"准备回位",defence:"低位防守",split:"启动垫跳",rightStart:"持拍侧蹬出",leftStart:"非持拍侧蹬出",
+  right:"持拍侧并步",left:"非持拍侧并步",brakeRight:"持拍侧制动",brakeLeft:"非持拍侧制动",
+  cutRight:"折返至持拍侧",cutLeft:"折返至非持拍侧",backStart:"侧身启动",back:"侧身退步",backBrake:"后场承重",
+  frontStart:"向前蹬出",front:"前场跨步",recover:"蹬回还原",adjust:"小幅调整",foreNet:"正手上网",backNet:"反手上网"
+};
 function clip(){return packs[1].data[mode]}
 function draw(){
  const W=canvas.clientWidth,H=canvas.clientHeight,aspect=.5*W/H;
@@ -82,11 +89,15 @@ function draw(){
    ren.setScissor(k*W/2,0,W/2,H);ren.setViewport(k*W/2,0,W/2,H);ren.render(scene,cam)
  });
  slider.value=i;
- $("#delta").hidden=!clip().ground;
+ $("#phase").hidden=$("#delta").hidden=!clip().ground;
  if(clip().ground){
    $("output").textContent=(i+1)+" / "+clip().frames.length+"　"+clip().inputs[i];
+   const [name,t,w]=clip().motions[i];
+   const net=name==="foreNet"||name==="backNet";
+   const progress=net?"": " · 片段进度 "+Math.round(t*100)+"%";
+   $("#phase").textContent="新版　"+labels[name]+progress;
    const delta=packs.map(p=>p.data[mode].steps[i].map(m=>(100*m).toFixed(1)));
-   $("#delta").textContent="本帧位移（左 / 右）　鞋底最大 "+delta[0][0]+" / "+delta[1][0]+" cm　骨盆起伏 "+delta[0][1]+" / "+delta[1][1]+" cm";
+   $("#delta").textContent="本帧位移（旧 / 新）　鞋底最大 "+delta[0][0]+" / "+delta[1][0]+" cm　骨盆起伏 "+delta[0][1]+" / "+delta[1][1]+" cm";
    return;
  }
  const n=i-clip().lead;
@@ -103,11 +114,12 @@ function choose(k){
    lock.hidden=false;
    const steps=packs[0].data[k].steps;
    const peak=steps.reduce((p,row,j)=>row[0]>steps[p][0]?j:p,0);
-   const pivot=[27,17,9,28,18,23,57,18][k-8];
-   for(const [label,n] of [["起步",0],["变向或松键",pivot],["旧版最大位移",peak],["回稳",steps.length-1]])
+   const pivot=[27,17,9,28,18,23,57,18,26,21,12,12][k-8];
+   for(const [label,n] of [["起步",0],["变向或松键",pivot],["旧版最大位移",peak],["末帧",steps.length-1]])
      btn("#marks",label,()=>seek(n));
-   $("#hint").textContent="先按左右键检查旧版位移最大的前后两帧，再从起步播放。打开固定球场看支撑脚、重心和肩线。";
-   seek(peak);return;
+   $("#hint").textContent=k>=18?"观察上网时的手脚先后顺序。这里没有按击球键，完整击球请选「上网放网」。":
+     "用 1× 看连贯性。再打开固定球场，慢放看脚落地时，髋、肩和手臂是否一起制动。";
+   seek(0);return;
  }
  const pts=k===2?{蹬地:12,腾空:25,领脚落地:35,后脚垫进:48,再次蹬地:60,制动:92,还原:120}:k===7?{准备:-37,展胸:-15,空中:0,缓冲:37}:k===5||k===6?{持球:-20,触球:0,送拍:9,回位:30}:k===4?{上网:-34,伸拍:-8,触球:0,收腿:20}:{
  ...(k===1?{后退:-92}:{}),架拍:-38,展胸:-15,引肘:-5,倒拍:-4,掌心向内:-2,触球:0,内旋:3,随挥:11,缓冲:36};
@@ -115,7 +127,10 @@ function choose(k){
  $("#hint").textContent=["点正面、拍面朝向，再从倒拍逐帧看到内旋。第 41 帧关注肘和耳朵之间的空间。","看后退侧身如何延续到蹬地，再看落地缓冲。","切到背面看右移。注意左脚垫进、右脚再打开，以及换脚时肩线是否平稳。","对比击球点变化后的躯干伸展。","看手臂前伸、跨步和支撑腿屈膝的顺序。","检查持球与送拍。","观察发长后的重心回收。","保持蓄力，不触球，观察是否出现误挥。"][k];
  seek(k===0?clip().lead-5:k===2?48:k===1?0:clip().lead-12)
 }
-["跳杀","后退到落地","横向并步","站稳高远","上网放网","发短","发长","空跳蓄力","右移急停","左右折返","连续短按","后退制动","横移转后退","斜向折返","摇杆慢移","短距急停"].forEach((n,k)=>btn("#modes",n,()=>choose(k)));
+["跳杀","后退到落地","横向并步","站稳高远","上网放网","发短","发长","空跳蓄力","右移急停","左右折返","连续短按","后退制动","横移转后退","斜向折返","摇杆慢移","短距急停","后退转上网","上网转后退","正手上网","反手上网"].forEach((n,k)=>{
+ const el=btn("#modes",n,()=>choose(k));
+ if(k>=8)el.style.order=-1;
+});
 for(const [name,a] of [["正面",0],["侧面",-1.57],["背面",Math.PI],["斜前",-.73]])btn("#camera",name,()=>{yaw=a;pitch=.06;zoom=1;draw()});
 const lock=btn("#camera","固定球场",()=>{fixed=!fixed;lock.classList.toggle("active",fixed);draw()});
 const normalButton=btn("#camera","拍面朝向",()=>{normals=!normals;normalButton.classList.toggle("active",normals);draw()});
@@ -136,5 +151,5 @@ function tick(t){
  }
  requestAnimationFrame(tick)
 }
-yaw=Math.PI;onresize=size;choose(8);size();requestAnimationFrame(tick);
+yaw=2.91;onresize=size;choose(9);size();pause(true);requestAnimationFrame(tick);
 </script></html>

@@ -4,6 +4,7 @@ import { net385, service385, lowAxis384, stroke383, wrist383, chain383 } from ".
 import { ready38 } from "./ready38.js";
 import { attachStudio, dressFoot, motion38 } from "./studio38.js";
 import { gait38, placeFoot38, retreat392 } from "./footwork38.js";
+import { fullBody393 } from "./motion393.js";
 import { prepPose33 } from "../game/contact.js";
 import { clamp, lerp, sstep } from "../game/math.js";
 import { jumpHeightOf } from "../game/movement.js";
@@ -277,7 +278,8 @@ function animateStar3(m, a, me, dt) {
   const guardWeight = studio ? Math.max(threat,lowGuard)*(1-ready)*(1-follow) : 0;
   // Show the racket first, then transfer weight as the shuttle comes into
   // reach. A player who waits can follow it down without committing a shot.
-  const forecourt = studio && reading && shot.pred && !air && ball.z > .02 &&
+  // Track a missed net shot until the rally ends, including the last centimetres.
+  const forecourt = studio && reading && shot.pred && !air &&
     ["net","drop","serveShort","push"].includes(shot.type)
     ? (1-sstep(1.75,2.72,Math.abs(shot.pred.y))) * (1-ready) *
       sstep(.48,.19,left) * sstep(3.4,1.58,Math.hypot(shot.pred.x-a.x,shot.pred.y-a.y)) : 0;
@@ -396,6 +398,29 @@ function animateStar3(m, a, me, dt) {
   }
   yaw += .095*transfer;
   chestYaw -= .07*transfer;
+  // Carry the same approach into recovery after a low contact. New
+  // movement, a new feed or another committed stroke can interrupt it.
+  const recovering=studio && !receiving && a.impact37?.z<1.48 && !served && !dive &&
+    age>=0 && age<.65 && m.net393 && m.net393.time>=a.strikeTime30-.14;
+  if(studio && forecourt>.01) {
+    const dx=sign*mirror*(shot.pred.x-a.x);
+    if(m.net393?.shot!==shot) m.net393={shot,back:dx>.05};
+    m.net393.time=gameState.timeNow;
+  }
+  const returnWeight=recovering?(1-run)*(1-sstep(.32,.65,age)):0;
+  const body=studio ? fullBody393(gait,{
+    rally,service,dive:diveMix,ready,raised,guard:guardWeight,split,
+    splitPhase:receiving?.70+.3*sstep(0,.065,elapsed):clamp((.135-left)/.19,0,1),
+    lunge,follow,release:Math.max(releaseWeight,attackLoad),close,
+    takeoff:Math.max(air,sstep(0,.14,a.landSquashT||0)),
+    net:Math.max(forecourt,returnWeight),netTime:recovering ? age*1000 : -1000*Math.max(.022,left),
+    backNet:m.net393?.back
+  }) : null;
+  if(body) {
+    yaw=lerp(yaw,body.hips,body.poseWeight);
+    chestYaw=lerp(chestYaw,body.ribs,body.poseWeight);
+    if(rally && !follow) Object.assign(m.lastCoil,{yaw,chestYaw});
+  }
   const shoulderAxis = V(Math.cos(chestYaw), 0, -Math.sin(chestYaw));
   const forward = V(ux, 0, uz),
     cross = V(uz, 0, -ux);
@@ -459,6 +484,10 @@ function animateStar3(m, a, me, dt) {
     pelvis.z -= .142*service + .19*checkReach;
     pelvis.x += .032*transfer - gait.g.lagX;
     pelvis.z += .039*takeoff - gait.g.lagZ;
+    const load=body.weight*(1-lunge);
+    pelvis.x=lerp(pelvis.x,body.x,load);
+    pelvis.z=lerp(pelvis.z,body.z,load);
+    pelvis.y=lerp(pelvis.y,body.y,.84*load*(1-land));
   }
   const tilt = clamp(0.12 + 0.76 * lunge * low + 0.22 * lunge + 0.34 * diveMix, 0, 1.42)*(1-.47*checkReach);
   const shoulder = pelvis
@@ -490,6 +519,10 @@ function animateStar3(m, a, me, dt) {
     if (netRecovery) {
       const incline = pelvis.z + .095 + .10*lunge*(1-checkReach);
       shoulder.z = lerp(shoulder.z, Math.max(shoulder.z,incline),netRecovery);
+    }
+    if(body.poseWeight>0){
+      const lean=V(Math.sin(body.side),Math.cos(body.lean),Math.sin(body.lean));
+      shoulder.lerp(lean.setLength(.5).add(pelvis),body.poseWeight*(1-lunge));
     }
     shoulder.sub(pelvis).setLength(.50).add(pelvis);
     if (previous?.spine) {
@@ -600,6 +633,14 @@ function animateStar3(m, a, me, dt) {
       }
       foot.x += .10*s*Math.max(0,guardWeight-threat);
       foot.z += .052*landing*(1-lunge);
+      // Only the next rest slot may change under load. The actual
+      // support remains at its world-space anchor until liftoff.
+      if(!gait.g.moving && !gait.free && body.weight>0){
+        const offset=r?13:15;
+        const w=body.poseWeight*(1-lunge);
+        foot.x=lerp(foot.x,body.pose[offset]*.01,w);
+        foot.z=lerp(foot.z,body.pose[offset+1]*.01,w);
+      }
       // The trailing foot absorbs the first load after a scissor.
       // The racket foot is still finishing its step when the root lands.
       if (r && rally && !diveMix && a.impact37?.z > 1.95 && age >= 0 && age < .65) {
@@ -649,7 +690,16 @@ function animateStar3(m, a, me, dt) {
       const hop = studio && !diveMix ? (lead ? .052 : .023) : (lead ? .103 : .071);
       foot.y += Math.sin(off*Math.PI)*hop;
     }
-    const shoeYaw = yaw + (lead ? 0 : 0.56 * lunge);
+    let shoeYaw = yaw + (lead ? 0 : 0.56 * lunge);
+    if(body?.net && !brace && gait.free && !diveMix) {
+      const j=r?13:15;
+      // Guide the entry lane without changing the planted contact or
+      // transferring the Studio actor's court path to the gameplay root.
+      const lane=body.weight*(1-follow);
+      foot.x=lerp(foot.x,body.pose[j]*.01,.27*lane);
+      foot.z=lerp(foot.z,body.pose[j+1]*.01,.21*lane);
+      shoeYaw=lerp(shoeYaw,body.pose[r?17:18]*Math.PI/180,.45*lane);
+    }
     const ankle = studio ? placeFoot38(gait, foot, s, shoeYaw, run, threat, lead, lunge, air) : null;
     if (!studio) l.shoe.rotation.y = l.sole.rotation.y = shoeYaw;
     if (studio && !gait.free && !ankle.planted) {
@@ -679,7 +729,8 @@ function animateStar3(m, a, me, dt) {
       if (ankle.planned) {
         // During a crossover the knees follow the feet, not a rigid
         // pelvis half-plane. Keep separate lanes on the court.
-        const course=V(.19*s+.38*gait.g.leanX,0,1);
+        const outward=lerp(.19*s+.38*gait.g.leanX,.36*s+Math.sin(body.hips),body.weight);
+        const course=V(outward,0,1-.28*body.weight);
         kneePole.lerp(course,.80);
       }
     }
@@ -763,6 +814,18 @@ function animateStar3(m, a, me, dt) {
           release:releaseWeight,back:backStroke ? 1 : backPrep,follow,age,
           high:sstep(1.54,2.07,at.y),strike,axis,hit,type,lunge,lane,depth,
           attackLoad, lead:left, slice:!!a.slice38, shortLoad:close && !ready ? close*sstep(.085,.026,left) : 0});
+        const carry=body.armWeight*(1-strike);
+        if(carry>0) {
+          hand.lerp(body.arm(0).add(sh),carry);
+          pole.lerp(V(-.60,-.75,-.50),carry);
+          m.racket.position.copy(hand);
+          // Carry the racket with the torso, retaining the original
+          // grip roll. Yield to both the guard and the authored swing.
+          const turn=carry*(1-ready)*(1-forecourt);
+          const q=new THREE.Quaternion().setFromEuler(new THREE.Euler(
+            (body.pose[8]+16)*.012*turn,body.ribs*.55*turn,-body.side*.48*turn,"YXZ"));
+          m.racket.quaternion.premultiply(q);
+        }
         if (elbowGuide) pole.lerp(elbowGuide,follow ? 1-sstep(.006,.085,age) : reaching);
         if (service || touch) {
           const arm = service
@@ -827,6 +890,10 @@ function animateStar3(m, a, me, dt) {
         const fingers = feed.clone().add(V(-Math.sign(feed.x)*.084/scale,.11/scale,0));
         hand.lerp(fingers.lerp(sh.clone().add(V(.25,-.18,.18)),pull),service);
         pole.lerp(V(1,-.8,-.42),service);
+      }
+      if(body && body.armWeight>0) {
+        hand.lerp(body.arm(1).add(sh),body.armWeight);
+        pole.lerp(V(.54,-.78,-.46),body.armWeight);
       }
       if (studio && rally && !follow) {
         m.lastCoil.guide = hand.clone().sub(sh);
