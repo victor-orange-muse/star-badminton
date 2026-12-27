@@ -5,11 +5,15 @@ const {resolve}=require("node:path");
 const {pathToFileURL}=require("node:url");
 async function sample(browser,file) {
   const page=await browser.newPage();
-  await page.addInitScript(()=>window.__installMotionAudit=api=>window.motionAudit=api);
+  const {setupGroundAudit,runGroundAudit}=require("./ground392.cjs");
+  await page.addInitScript(setupGroundAudit);
   await page.goto(pathToFileURL(resolve(file)).href);
   await page.waitForFunction(()=>window.motionAudit?.view3.starYou!=null);
+  await page.click("#startBtn");
+  await page.evaluate(runGroundAudit,{hz:60,capture:true});
   const result=await page.evaluate(()=>{
     const {player:a,gameState:g,view3:v,ball,animateStar3}=motionAudit;
+    window.__gameTest.scenario("short-high");
     const m=v.starYou, data=[];
     let model, joints;
     // The identical inputs go through the actual two release builds. Only
@@ -61,6 +65,19 @@ async function sample(browser,file) {
       }
       data.push({lead,frames});
     }
+    const {clips,nodes}=window.groundClips;
+    const order=joints.slice(1).map(n=>2+nodes.indexOf(n)*10);
+    if(order.some(n=>n<2)) throw Error("Missing ground joint");
+    for(const name of ["side","reverse","tap","back","cut","diag","walk","stop"]) {
+      const clip=clips[name];
+      clip.ground=true;
+      clip.frames=clip.frames.map(src=>{
+        const f=src.slice(0,2);
+        for(const offset of order) for(let k=0;k<10;k++) f.push(src[offset+k]);
+        return f;
+      });
+      data.push(clip);
+    }
     g.paused=true;
     return {model,nodes:joints.slice(1).map(n=>n.uuid),data};
   });
@@ -74,6 +91,15 @@ async function sample(browser,file) {
     args:["--enable-unsafe-swiftshader"]});
   try {
     const [prev,current]=[await sample(browser,baseline),await sample(browser,"index.html")];
+    for(const [i,clip] of current.data.entries()) {
+      if(!clip.ground) continue;
+      const ref=prev.data[i];
+      if(clip.frames.length!==ref.frames.length || clip.frames.some(([x,y],j)=>
+        x!==ref.frames[j][0] || y!==ref.frames[j][1] || clip.inputs[j]!==ref.inputs[j]))
+        throw Error("Gameplay movement or input changed in clip "+i);
+      const peak=c=>Math.max(...c.steps.map(row=>row[0]));
+      console.log(i,"peak sole displacement",peak(ref).toFixed(3),peak(clip).toFixed(3));
+    }
     const html=readFileSync("tools/compare39.html","utf8")
       .replace("/*THREE*/",()=>readFileSync("src/vendor/three.iife.js","utf8"))
       .replace("/*DATA*/",()=>JSON.stringify([prev,current]));
