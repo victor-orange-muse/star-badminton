@@ -40,15 +40,27 @@ function initOptions() {
       button.classList.toggle("on", enabled);
       apply?.(enabled);
     }
-    state[key] = readPreference(key, state[key]);
-    sync();
+    const fallback = state[key];
+    let preference;
+    function load(name, defaultValue = fallback) {
+      preference = name;
+      state[key] = readPreference(preference, defaultValue);
+      sync();
+    }
+    load(key);
     button.addEventListener("click", () => {
       state[key] = !state[key];
       sync();
-      savePreference(key, state[key]);
+      savePreference(preference, state[key]);
     });
+    return load;
   }
-  toggle(footBtn, "辅助跑位", gameState, "footworkAssist");
+  const loadAssist = toggle(footBtn, "辅助跑位", gameState, "footworkAssist");
+  const change = document.getElementById("switch26");
+  change.addEventListener("schemechange", () => {
+    if (change.dataset.schemeName === "modern") loadAssist("modernAssist", true);
+    else loadAssist("footworkAssist");
+  });
   toggle(shadowBtn, "场地阴影", view3, "shadowOn", (enabled) => {
     if (view3.keyLight3) view3.keyLight3.castShadow = enabled;
   });

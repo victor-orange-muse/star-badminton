@@ -100,14 +100,39 @@
 }
 #battleMenu .preferences button:is(#pose38,#motion38):disabled::after {display:none;}
 #battleMenu .preferences :disabled, #battleMenu .match-options :disabled {color:#92a5c3;cursor:default;background:#152743;}
-.schemes {margin-bottom:10px;}
+.schemes {grid-template-columns:repeat(3,minmax(0,1fr));}
+.schemes.legacy {grid-template-columns:1fr 1fr;margin-bottom:8px;}
+#battleMenu .schemes.legacy button {padding-block:7px;min-height:38px;}
+#battleMenu .schemes button:disabled {background:#132440;color:#9eafc9;cursor:default;}
+#battleMenu .schemes button:disabled small {color:#93a8cc;}
+.schemes .soon {margin-left:7px;vertical-align:2px;}
+#schemeGuide {color:#bfe8ff;font-size:13px;line-height:1.5;padding:10px 2px;}
+#laneTarget {
+  position:absolute;inset:0;z-index:3;pointer-events:none;
+  background:repeating-linear-gradient(120deg,#a1fff988 0 5px,#a1fff952 5px 10px);
+}
+#laneTarget[hidden] {display:none!important;}
+.wrap #rightHand #pad3.modern .six.down {
+  color:#112847;background:#ffde73;border-color:#fff3be;
+  box-shadow:0 0 0 3px #67f9ef,inset 0 0 10px #ffd147;
+}
+.wrap #rightHand #pad3.modern .six.down small {color:inherit;font-weight:800;}
+@media (orientation:landscape) and (max-height:420px) {
+  #battleMenu .schemes:not(.legacy) button {padding:9px 10px;}
+  #schemeGuide {padding-block:6px;}
+}
+@media (max-width:500px) {
+  .schemes:not(.legacy) {gap:4px;}
+  #battleMenu .schemes:not(.legacy) button {padding:8px 4px;text-align:center;}
+  .schemes .soon {display:block;width:max-content;margin:4px auto;}
+  .schemes:not(.legacy) small {font-size:11px;text-wrap:balance;}
+  #battleMenu .schemes:not(.legacy) [aria-pressed=true]::after {right:5px;top:4px;font-size:12px;}
+}
 #battleMenu .schemes button {text-align:left;position:relative;padding-block:15px;}
 .schemes b {font-size:17px;}
 .schemes small {display:block;font-weight:500;color:#bbcee9;margin-top:5px;}
 #battleMenu .schemes [aria-pressed=true] {color:var(--aqua);border-color:#64e5d9;background:#134354;}
 .schemes [aria-pressed=true]::after {content:"✓";position:absolute;right:13px;top:13px;}
-.upcoming {margin-top:14px;color:var(--quiet);font-size:13px;display:flex;flex-wrap:wrap;align-items:center;gap:10px;justify-content:center;}
-.upcoming i {height:3px;width:3px;background:#8395b5;border-radius:50%;}
 #battleMenu [data-pane=about] {font-size:14px;line-height:1.6;color:var(--quiet);}
 #battleMenu [data-pane=about] strong {color:white;font-size:18px;}
 #battleMenu [data-pane=about] em {font-size:13px;color:var(--aqua);margin-left:8px;}
@@ -152,8 +177,7 @@
   #battleMenu .preferences {grid-template-columns:1fr;}
   #battleMenu .schemes button {padding:12px 9px;}
   .schemes b {font-size:15px;}
-  .schemes small,.upcoming {font-size:12px;}
-  .upcoming {gap:6px;}
+  .schemes small {font-size:12px;}
   #battleMenu #camToggle {font-size:12px;padding-inline:10px;}
   #battleMenu #camSummary {font-size:12px;}
   #battleMenu #pauseDifficulty {display:block;margin:0;}

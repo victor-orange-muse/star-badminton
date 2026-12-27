@@ -838,3 +838,112 @@ test("大厅设置、三六键、战绩与暂停菜单在离线重启后保持�
   assert.equal(await p.textContent("#schemeName"), "三键");
   assert.deepEqual(errors, []);
 });
+
+test("现代三区滑动有回中死区，战术选择取决于触球条件", async () => {
+  const { slideLane, modernIntent, modernStroke } = await import("../src/input/modern.js");
+  assert.equal(slideLane(14, 0), 0);
+  assert.equal(slideLane(-15, 0), -1);
+  assert.equal(slideLane(-9, -1), -1);
+  assert.equal(slideLane(-7, -1), 0);
+  assert.equal(slideLane(20, -1), 1);
+  const high = { z: 2.2, rel: 0.2, score: 0.8 };
+  const low = { ...high, z: 1.2 };
+  const incoming = { type: "clear" };
+  assert.equal(modernIntent("z", 4, high, incoming, "net").zMode, "short");
+  assert.equal(modernIntent("z", 4, low, incoming, "back").zMode, "long");
+  assert.equal(modernIntent("x", 4, high, incoming, "net").dropVariant, "fast");
+  assert.equal(modernIntent("x", 1, low, incoming, "back").dropVariant, "slow");
+  const attack = (type, canHeavy) => modernStroke("c", incoming, { type, cls: { canHeavy } });
+  assert.equal(attack("smash", true).power, 1);
+  assert.equal(attack("smash", false).power, 0);
+  assert.equal(attack("drive", false).reason, "平抽");
+  assert.equal(attack("netKill", false).reason, "扑球");
+});
+
+test("现代模式实战选边、接杀三键、低点进攻和分开保存辅助跑位", { timeout: 60000 }, async (t) => {
+  const browser = await chromium.launch({ executablePath, args: ["--enable-unsafe-swiftshader"] });
+  t.after(() => browser.close());
+  const p = await browser.newPage({ viewport: { width: 844, height: 390 }, offline: true, isMobile: true, hasTouch: true });
+  const errors = [];
+  p.on("pageerror", e => errors.push(e.message));
+  await p.goto(new URL("../index.html", import.meta.url).href);
+  assert.equal(await p.textContent("#schemeName"), "现代");
+  await p.tap("#openScheme");
+  assert.equal(await p.locator(".schemes button:disabled").count(), 2);
+  assert.equal(await p.getAttribute("#footBtn", "aria-pressed"), "true");
+  await p.tap('[data-scheme="3"]');
+  assert.equal(await p.getAttribute("#footBtn", "aria-pressed"), "false");
+  await p.tap('[data-scheme="modern"]');
+  await p.tap("#resumeBattle");
+  await p.reload();
+  await p.tap("#startBtn");
+  await p.tap("#switch26");
+  assert.equal(await p.locator("#sixpad").isVisible(), true);
+  await p.tap("#switch26");
+  assert.equal(await p.getAttribute("#switch26", "data-scheme-name"), "modern");
+  await p.tap("#pad3 button:first-child");
+  await p.waitForFunction(() => document.querySelector("#pad3").innerText.includes("后场"));
+  const results = await p.evaluate(() => {
+    const g = __gameTest;
+    const key = (type, key) => window.dispatchEvent(new KeyboardEvent(type, { key }));
+    const pointer = (i, type, dx = 0) => document.querySelector("#pad3").children[i]
+      .dispatchEvent(new PointerEvent("pointer" + type, { pointerId: 1, clientX: 600 + dx, clientY: 270 }));
+    const target = document.getElementById("laneTarget");
+    function start(id) {
+      g.scenario(id);
+      g.setPaused(false);
+    }
+    function outcome() {
+      for (let i = 0; i < 260 && g.getState().shot?.hitter === "cpu"; i++) g.step(0.008);
+      const { shot } = g.getState();
+      const x = shot?.actualX;
+      const lane = Math.abs(x) <= 2.59 / 3 ? 0 : Math.sign(x);
+      return [shot?.hitter, shot?.type, lane];
+    }
+    const defense = [];
+    for (let i = 0; i < 3; i++) {
+      start("defense-block");
+      pointer(i, "down");
+      pointer(i, "move", -24);
+      const dx = [-10, 3, 22][i];
+      pointer(i, "move", dx);
+      const hint = document.getElementById("feedback").textContent;
+      const visible = !target.hidden && !!target.style.clipPath;
+      pointer(i, "up", dx);
+      defense.push([hint, visible && target.hidden, ...outcome()]);
+    }
+    start("net-shot");
+    pointer(2, "down");
+    pointer(2, "cancel");
+    const cancel = target.hidden && !g.getState().pendingHit;
+    pointer(2, "down");
+    pointer(2, "up", 20);
+    const low = outcome();
+    start("flat-clear");
+    key("keydown", "x");
+    key("keydown", "ArrowRight");
+    const before = g.getState().player.x;
+    g.step(0.22);
+    const still = g.getState().player.x;
+    key("keydown", "a");
+    g.step(0.06);
+    const left = g.getState().player.x;
+    key("keyup", "a");
+    key("keyup", "x");
+    key("keyup", "ArrowRight");
+    const opposite = outcome();
+    g.setPaused(true);
+    return { defense, cancel, low, before, still, left, opposite };
+  });
+  assert.deepEqual(results.defense, [
+    ["后场 · 左路　松手出拍", true, "you", "lift", -1],
+    ["网前 · 中路　松手出拍", true, "you", "push", 0],
+    ["进攻 · 右路　松手出拍", true, "you", "drive", 1],
+  ]);
+  assert.ok(results.cancel);
+  assert.deepEqual(results.low, ["you", "push", 1]);
+  assert.equal(results.before, results.still);
+  assert.ok(results.left < results.still);
+  assert.deepEqual(results.opposite, ["you", "drop", 1]);
+  assert.deepEqual(errors, []);
+});

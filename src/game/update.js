@@ -188,9 +188,11 @@ function update(dt) {
       var adx = atx - player.x,
         ady = aty - player.y,
         ad = Math.sqrt(adx * adx + ady * ady) || 1;
-      if (ad > 0.3 && (kx * adx + ky * ady) / ad > 0.35) {
-        mvx = kx * 0.6 + (adx / ad) * 0.4;
-        mvy = ky * 0.6 + (ady / ad) * 0.4;
+      // Modern controls ease into alignment on the final approach only.
+      const assist = shotInput.modern ? 0.4 * sstep(1.65, 0.8, ad) : 0.4;
+      if (assist > 0 && ad > 0.3 && (kx * adx + ky * ady) / ad > 0.35) {
+        mvx = kx * (1 - assist) + (adx / ad) * assist;
+        mvy = ky * (1 - assist) + (ady / ad) * assist;
         var mm = Math.sqrt(mvx * mvx + mvy * mvy) || 1;
         mvx /= mm;
         mvy /= mm;

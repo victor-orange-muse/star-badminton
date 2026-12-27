@@ -2917,14 +2917,39 @@ body:has(#battleMenu.viewing)
 }
 #battleMenu .preferences button:is(#pose38,#motion38):disabled::after {display:none;}
 #battleMenu .preferences :disabled, #battleMenu .match-options :disabled {color:#92a5c3;cursor:default;background:#152743;}
-.schemes {margin-bottom:10px;}
+.schemes {grid-template-columns:repeat(3,minmax(0,1fr));}
+.schemes.legacy {grid-template-columns:1fr 1fr;margin-bottom:8px;}
+#battleMenu .schemes.legacy button {padding-block:7px;min-height:38px;}
+#battleMenu .schemes button:disabled {background:#132440;color:#9eafc9;cursor:default;}
+#battleMenu .schemes button:disabled small {color:#93a8cc;}
+.schemes .soon {margin-left:7px;vertical-align:2px;}
+#schemeGuide {color:#bfe8ff;font-size:13px;line-height:1.5;padding:10px 2px;}
+#laneTarget {
+  position:absolute;inset:0;z-index:3;pointer-events:none;
+  background:repeating-linear-gradient(120deg,#a1fff988 0 5px,#a1fff952 5px 10px);
+}
+#laneTarget[hidden] {display:none!important;}
+.wrap #rightHand #pad3.modern .six.down {
+  color:#112847;background:#ffde73;border-color:#fff3be;
+  box-shadow:0 0 0 3px #67f9ef,inset 0 0 10px #ffd147;
+}
+.wrap #rightHand #pad3.modern .six.down small {color:inherit;font-weight:800;}
+@media (orientation:landscape) and (max-height:420px) {
+  #battleMenu .schemes:not(.legacy) button {padding:9px 10px;}
+  #schemeGuide {padding-block:6px;}
+}
+@media (max-width:500px) {
+  .schemes:not(.legacy) {gap:4px;}
+  #battleMenu .schemes:not(.legacy) button {padding:8px 4px;text-align:center;}
+  .schemes .soon {display:block;width:max-content;margin:4px auto;}
+  .schemes:not(.legacy) small {font-size:11px;text-wrap:balance;}
+  #battleMenu .schemes:not(.legacy) [aria-pressed=true]::after {right:5px;top:4px;font-size:12px;}
+}
 #battleMenu .schemes button {text-align:left;position:relative;padding-block:15px;}
 .schemes b {font-size:17px;}
 .schemes small {display:block;font-weight:500;color:#bbcee9;margin-top:5px;}
 #battleMenu .schemes [aria-pressed=true] {color:var(--aqua);border-color:#64e5d9;background:#134354;}
 .schemes [aria-pressed=true]::after {content:"✓";position:absolute;right:13px;top:13px;}
-.upcoming {margin-top:14px;color:var(--quiet);font-size:13px;display:flex;flex-wrap:wrap;align-items:center;gap:10px;justify-content:center;}
-.upcoming i {height:3px;width:3px;background:#8395b5;border-radius:50%;}
 #battleMenu [data-pane=about] {font-size:14px;line-height:1.6;color:var(--quiet);}
 #battleMenu [data-pane=about] strong {color:white;font-size:18px;}
 #battleMenu [data-pane=about] em {font-size:13px;color:var(--aqua);margin-left:8px;}
@@ -2969,8 +2994,7 @@ body:has(#battleMenu.viewing)
   #battleMenu .preferences {grid-template-columns:1fr;}
   #battleMenu .schemes button {padding:12px 9px;}
   .schemes b {font-size:15px;}
-  .schemes small,.upcoming {font-size:12px;}
-  .upcoming {gap:6px;}
+  .schemes small {font-size:12px;}
   #battleMenu #camToggle {font-size:12px;padding-inline:10px;}
   #battleMenu #camSummary {font-size:12px;}
   #battleMenu #pauseDifficulty {display:block;margin:0;}
@@ -3142,12 +3166,15 @@ body:has(#battleMenu.viewing)
     <button data-practice="defense-block">接杀防守<small>盯住来球，轻点挡网</small></button>
   </section>
   <section id="lobbyHelp" hidden>
-    <h3>单打比赛 · V39.2 · Preview 10</h3>
+    <h3>单打比赛 · V39.2 · Preview 11</h3>
     <p>赛后点选一分看慢放。出现「同类练习」时可直接练球，点左上角「战报」返回。</p>
     <p>单打对战，先得 7 分获胜。发球时选 Z 发长球，选 X 发短球。</p>
-    <h3>手机操作</h3>
+    <h3>现代模式</h3>
+    <p>左手跑位，右手选择后场、网前或进攻。点按打中路，向左或右滑一小段选边，滑回起点恢复中路。松手出拍，系统根据触球位置选择技术。接杀时三个键分别挑深、挡网和反抽。</p>
+    <p>键盘用 WASD 跑位，Z 后场、X 网前、C 进攻，按住击球键配合 ← → 选边。辅助跑位只在主动移动时微调方向。</p>
+    <h3>原版三键与六键</h3>
     <p>左手摇杆跑位，右手按住击球键滑动瞄准，松手出拍。三键模式下轻点打快球，长按切换球路。六键模式下分别选择具体球路。原地按提速键起跳，跑动提速配合杀球可突击。</p>
-    <h3>键盘操作</h3>
+    <h3>原版键盘操作</h3>
     <p>WASD 跑位，方向键瞄准。Z 打高球，X 吊球，C 杀球。靠近球网时看按键提示。Shift 原地跳，跑动时加速。加速中按 C，够得到高点时会起跳突击。</p>
   </section>
   <section id="leaveMatch" hidden>
@@ -3237,7 +3264,8 @@ body:has(#battleMenu.viewing)
 <div class="track"><button id="play33">慢放</button><input type="range" id="time33" aria-label="回放进度" min="0" max="1000" value="1000"><span id="stamp33"></span></div>
 <p id="desc33"></p></article></dialog>
 
-<div class="stage" id="stage"><div id="aim" hidden></div>
+<div class="stage" id="stage"><div id="laneTarget" hidden aria-hidden="true"></div>
+<div id="aim" hidden></div>
 <canvas id="game" aria-label="3D 羽毛球对打游戏画面"></canvas>
 <canvas id="fx" aria-hidden="true"></canvas>
 <div hidden id="tip34"></div><div class="serve-tip" id="serveTip"></div>
@@ -3282,7 +3310,7 @@ body:has(#battleMenu.viewing)
 </div>
 
 </div>
-<footer id="hot"><button type="button" id="toggleHot" aria-expanded="true">按键提示</button><span><kbd>WASD</kbd> 移动</span><span><kbd>↑↓←→</kbd> 瞄准</span><span><kbd>Z</kbd> 拉球</span><span><kbd>X</kbd> 吊球</span><span><kbd>C</kbd> 杀球</span><span><kbd>Shift</kbd> 原地跳 / 跑动提速</span><span class="viewShortcut"><kbd>V</kbd> 切换视角</span></footer>
+<footer id="hot"><button type="button" id="toggleHot" aria-expanded="true">按键提示</button><span><kbd>WASD</kbd> 移动</span><span data-modern="← → 选边" data-original="↑↓←→ 瞄准"></span><span data-modern="Z 后场" data-original="Z 拉球"></span><span data-modern="X 网前" data-original="X 吊球"></span><span data-modern="C 进攻" data-original="C 杀球"></span><span><kbd>Shift</kbd> 原地跳 / 跑动提速</span><span class="viewShortcut"><kbd>V</kbd> 切换视角</span></footer>
 <div id="feedback">选好球路，松手锁定</div><div id="tips">WASD 跑位　↑↓←→ 瞄准<br>Shift 原地跳 · 跑动提速<br>提速中按 C 抢高点突击<br>松手出拍</div>
 
 <div class="controls">
@@ -3447,15 +3475,20 @@ body:has(#battleMenu.viewing)
   <button id="pauseHome">返回大厅</button>
 </div>
 <div data-pane="controls" hidden>
-  <div class="schemes">
-    <button data-scheme="3"><b>三键操作</b><small>轻点快球，长按切换球路</small></button>
-    <button data-scheme="6"><b>六键操作</b><small>六种球路，独立按键出拍</small></button>
+  <div class="schemes" role="group" aria-label="操作模式">
+    <button disabled><b>动感</b><span class="soon">升级中</span><small>一键击球 · 自动跑位</small></button>
+    <button data-scheme="modern"><b>现代</b><small>三键战术 · 三区选向</small></button>
+    <button disabled><b>经典</b><span class="soon">升级中</span><small>六键技巧 · 精准选向</small></button>
+  </div>
+  <div id="schemeGuide" aria-live="polite"></div>
+  <div class="schemes legacy" role="group" aria-label="原有操作">
+    <button data-scheme="3">原版三键</button>
+    <button data-scheme="6">原版六键</button>
   </div>
   <div class="preferences">
     <button id="footBtn">辅助跑位</button>
     <button id="pose38">架拍 · 自动</button>
   </div>
-  <div class="upcoming"><span class="soon">升级中</span>动感一键 <i></i> 现代三区 <i></i> 经典精准选向</div>
 </div>
 <div data-pane="visuals" hidden>
   <div class="preferences">
@@ -3474,7 +3507,7 @@ body:has(#battleMenu.viewing)
 </div>
 <div data-pane="about" hidden>
   <strong>星星羽毛球 <em>STAR OPEN</em></strong>
-  <p>V39.2　·　Preview 10</p>
+  <p>V39.2　·　Preview 11</p>
   <p>在大厅选择难度和操作方式。比赛暂停后可调整视角，手机横屏可拖动按键。</p>
   <p>战绩保存在这台设备上。回到大厅后，本局慢放将清空。</p>
 </div>
@@ -4461,6 +4494,7 @@ body:has(#battleMenu.viewing)
   const shotInput = {};
   shotInput.held26 = null;
   shotInput.six26 = false;
+  shotInput.modern = false;
   shotInput.start26 = 0;
   shotInput.strokes26 = 0;
   const arrows26 = /* @__PURE__ */ new Set();
@@ -4472,6 +4506,7 @@ body:has(#battleMenu.viewing)
     const x = Number(!!k.right) - Number(!!k.left) + input.joyX;
     const y = Number(!!k.down) - Number(!!k.up) + input.joyY;
     if (x * x + y * y > 64e-4) return i ? y : x;
+    if (shotInput.modern) return 0;
     if (shotInput.held26)
       return shotInput.held26.preMove361?.[i] === axis26(i) ? i ? -axis26(1) : axis26(0) : 0;
     return i ? -axis26(1) : axis26(0);
@@ -4697,7 +4732,7 @@ body:has(#battleMenu.viewing)
   function tryRushJump(a, x, y, held, sample) {
     const { shot, pendingHit: pending, timeNow } = gameState;
     if (!a.held361 || !(a.dash36 > 0) || gameState.state !== "rally" || gameState.paused || !shot?.path || shot.hitter !== "cpu" || shot.wait355 > 0 || a.jumpT >= 0 || a.hopCd > 0 || planted374(a) || a.recover > 0.14 || a.stunT > 0.05 || a.balance < 0.52 || a.y < 1.82 || !["clear", "flatClear", "lift", "push", "serveFlick"].includes(shot.type)) return;
-    const queued = pending?.forShot === shot && pending.key === "c" && pending.ctx !== "net" && (!pending.plan || pending.plan.type === "smash") && pending.until >= timeNow;
+    const queued = pending?.forShot === shot && pending.key === "c" && pending.ctx !== "net" && (!pending.plan || pending.plan.modern || pending.plan.type === "smash") && pending.until >= timeNow;
     if (!queued && !(held?.source === shot && held.index === 2 && held.ctx !== "net")) return;
     const mag = Math.hypot(x, y);
     if (mag < 0.22) return;
@@ -9177,12 +9212,12 @@ body:has(#battleMenu.viewing)
     var mid = { score: 0.66, rel: 0.3, z: 2.2 };
     var tasks = [];
     function aiDist(o) {
-      var cnt = {}, lanes = {}, N = 400, hist = [], counts = {};
+      var cnt = {}, lanes2 = {}, N = 400, hist = [], counts = {};
       for (var i = 0; i < N; i++) {
         var oo = Object.assign({}, o, { history: hist.slice(), typeCounts: Object.assign({}, counts) });
         var ch = chooseCpuShot(oo);
         cnt[ch.type] = (cnt[ch.type] || 0) + 1;
-        lanes[ch.lane] = (lanes[ch.lane] || 0) + 1;
+        lanes2[ch.lane] = (lanes2[ch.lane] || 0) + 1;
         hist.push(ch.kind || ch.type);
         if (hist.length > 8) hist.shift();
         counts[ch.kind || ch.type] = (counts[ch.kind || ch.type] || 0) + 1;
@@ -9192,7 +9227,7 @@ body:has(#battleMenu.viewing)
       }).map(function(k) {
         return SHOT_DEFS[k].name + Math.round(cnt[k] / N * 100) + "%";
       }).join(" ");
-      return types + "｜线路 左" + Math.round((lanes[-1] || 0) / N * 100) + "% 中" + Math.round((lanes[0] || 0) / N * 100) + "% 右" + Math.round((lanes[1] || 0) / N * 100) + "%";
+      return types + "｜线路 左" + Math.round((lanes2[-1] || 0) / N * 100) + "% 中" + Math.round((lanes2[0] || 0) / N * 100) + "% 右" + Math.round((lanes2[1] || 0) / N * 100) + "%";
     }
     tasks.push(function() {
       lines.push(
@@ -16718,6 +16753,48 @@ body:has(#battleMenu.viewing)
     }
     gameState.shot = null;
   }
+  const tactics = ["后场", "网前", "进攻"];
+  const lanes = ["左路", "中路", "右路"];
+  function slideLane(dx, previous2) {
+    if (Math.abs(dx) >= 15) return Math.sign(dx);
+    return previous2 * dx > 7 ? previous2 : 0;
+  }
+  function modernPlan(index, side2) {
+    return { modern: true, x: side2 * 1.85, deep: 0, name: tactics[index] };
+  }
+  function modernIntent(key2, depth, contact, incoming, ctx) {
+    const defense = incoming.type === "smash";
+    const near = depth <= 1.55 || depth < 2.85 && ctx === "net";
+    const high = contact.z >= 1.9 && contact.rel >= -0.12 && contact.score >= 0.5;
+    const push = contact.z >= 1.55 && contact.rel >= 0 && contact.score >= 0.52;
+    return {
+      ctx: near ? "net" : "back",
+      zMode: !defense && (near ? push : high) ? "short" : "long",
+      dropVariant: key2 === "x" && !near && high ? "fast" : "slow"
+    };
+  }
+  function modernStroke(key2, incoming, resolved) {
+    const { cls } = resolved;
+    if (incoming.type === "smash") {
+      const type2 = { z: "lift", x: "push", c: "drive" }[key2];
+      return { cls, type: type2, block: key2 === "x", reason: { z: "挑深", x: "挡网", c: "反抽" }[key2], power: 0 };
+    }
+    const { type } = resolved;
+    const heavy = type === "smash" && cls.canHeavy && !cls.canPoint;
+    const names = {
+      flatClear: "平高",
+      clear: "高远",
+      lift: "挑球",
+      net: resolved.crossNet ? "勾对角" : "放网",
+      push: resolved.block ? "挡网" : "推球",
+      drive: "平抽",
+      netKill: "扑球",
+      drop: resolved.dropVariant === "fast" ? "快吊" : "慢吊",
+      smash: heavy ? "重杀" : "点杀"
+    };
+    return { ...resolved, reason: names[type], power: heavy || type === "netKill" ? 1 : 0 };
+  }
+  const laneTarget = document.getElementById("laneTarget");
   const data26 = [], pad26 = document.querySelector("#pad3"), split26 = document.querySelector("#sixpad");
   const slots355 = [0, 2, 4, 1, 3, 5];
   const labels26 = {
@@ -16746,6 +16823,10 @@ body:has(#battleMenu.viewing)
       shotInput.held26.btn.style.removeProperty("--press36");
       shotInput.held26.btn.style.removeProperty("--power29");
     }
+    if (shotInput.held26?.modern) {
+      laneTarget.hidden = true;
+      shotInput.held26.btn.lastElementChild.textContent = "← 中 →";
+    }
     shotInput.held26 = null;
     marker26.hidden = true;
     player.charging = false;
@@ -16766,10 +16847,28 @@ body:has(#battleMenu.viewing)
     }
     return names35(h.ctx)[n];
   }
+  function previewLane(h) {
+    const width = 2 * COURT.singlesHalf / 3;
+    const x = (h.side - 0.5) * width;
+    const third = COURT.halfLen / 3;
+    const [near, far] = [[2 * third, COURT.halfLen], [0, third], [0, COURT.halfLen]][h.index];
+    const corners = [[x, near], [x, far], [x + width, far], [x + width, near]];
+    const polygon = corners.map(([u, v]) => {
+      const pt = proj(u, -v, 0);
+      return 100 * pt.x / view3.W + "% " + 100 * pt.y / view3.H + "%";
+    });
+    laneTarget.style.clipPath = "polygon(" + polygon.join(",") + ")";
+    laneTarget.hidden = false;
+    if (h.displaySide !== h.side) {
+      h.displaySide = h.side;
+      h.btn.lastElementChild.textContent = ["◀ 左", "中路", "右 ▶"][h.side + 1];
+      feedback26.textContent = tactics[h.index] + " · " + lanes[h.side + 1] + "　松手出拍";
+    }
+  }
   function refresh26() {
     const h = shotInput.held26, ctx = h ? h.ctx : ctx37(), srv = gameState.state === "serveWait" && gameState.server === "you";
     const guard = guard35();
-    const tag = ctx + srv + shotInput.six26 + guard;
+    const tag = shotInput.modern ? "modern" + srv : ctx + srv + shotInput.six26 + guard;
     if (pad26.dataset.tag !== tag) {
       pad26.dataset.tag = tag;
       for (const pad of [pad26, split26]) {
@@ -16779,13 +16878,14 @@ body:has(#battleMenu.viewing)
       }
       const labels = srv ? ["发长", "发长", "发短", "发短", "点杀", "重杀"] : names35(ctx);
       Array.from(pad26.children).forEach(
-        (b, i) => b.innerHTML = "<small>" + "ZXC"[i] + "</small>" + labels[i * 2] + "<small>" + (srv ? ["后场", "网前", "发球后用"][i] : "长按" + labels[i * 2 + 1]) + "</small>"
+        (b, i) => b.innerHTML = "<small>" + "ZXC"[i] + "</small>" + (shotInput.modern && !srv ? tactics[i] : labels[i * 2]) + "<small>" + (srv ? ["后场", "网前", "发球后用"][i] : shotInput.modern ? "← 中 →" : "长按" + labels[i * 2 + 1]) + "</small>"
       );
       Array.from(split26.children).forEach(
         (b, i) => b.innerHTML = labels[slots355[i]] + "<small>" + "UIOJKL"[i] + "</small>"
       );
     }
     if (!h) return;
+    if (h.modern) return previewLane(h);
     const idx = slot26(h), d = h.deep;
     if (h.fixed == null && h.index < 2) {
       const f = clamp$1(Math.max(gameState.timeNow - h.at, (performance.now() - h.ms) / 1e3) / LONG_PRESS, 0, 1);
@@ -16831,6 +16931,7 @@ body:has(#battleMenu.viewing)
     if (gameState.state === "rally" && (!gameState.shot || gameState.shot.hitter !== "cpu")) return;
     gameState.pendingHit = null;
     shotInput.held26 = {
+      modern: shotInput.modern && fixed == null,
       preMove361: [axis26(0), axis26(1)],
       index,
       fixed,
@@ -16844,7 +16945,7 @@ body:has(#battleMenu.viewing)
       startY: e?.clientY,
       source: gameState.shot
     };
-    if (index === 2 && fixed == null) {
+    if (!shotInput.modern && index === 2 && fixed == null) {
       player.charging = true;
       player.charge = 0;
     }
@@ -16866,13 +16967,21 @@ body:has(#battleMenu.viewing)
     const h = shotInput.held26;
     if (!h) return;
     h.side = side2;
-    h.deep = deep;
+    h.deep = h.modern ? 0 : deep;
     h.x = side2 ? side2 * 2.21 : h.base;
     refresh26();
   }
   function finish26(token) {
     const h = shotInput.held26;
     if (!h || h.token !== token) return;
+    if (h.modern) {
+      clear26();
+      if (gameState.paused || h.source && h.source !== gameState.shot) return;
+      const plan2 = modernPlan(h.index, h.side);
+      feedback26.textContent = plan2.name + " · " + lanes[h.side + 1];
+      playerHit("zxc"[h.index], 0, { ctx: h.ctx, plan: plan2, zMode: h.ctx === "net" ? "long" : "short" });
+      return;
+    }
     const n = slot26(h), ctx = h.ctx, near = ctx === "net", name = name37(h, n);
     const type = name === "反抽" ? "drive" : guard35() && n % 2 === 0 ? ["lift", "push", "drive"][n / 2] : (near ? ["push", "lift", "push", "net", "netKill", "netKill"] : ["flatClear", "clear", "drop", "drop", "smash", "smash"])[n];
     const plan = {
@@ -16919,6 +17028,18 @@ body:has(#battleMenu.viewing)
     const a = labels26[ctx];
     return guard35() ? ["挑深", a[1], "挡网", a[3], "反抽", a[5]] : a;
   }
+  function setShotScheme(mode) {
+    clear26();
+    gameState.pendingHit = null;
+    arrows26.clear();
+    shotInput.modern = mode === "modern";
+    shotInput.six26 = mode === "6";
+    pad26.hidden = shotInput.six26;
+    split26.hidden = !shotInput.six26;
+    pad26.classList.toggle("modern", shotInput.modern);
+    if (gameState.state === "rally") feedback26.textContent = "";
+    refresh26();
+  }
   function initShotPad() {
     for (const [pad, len] of [
       [pad26, 3],
@@ -16939,6 +17060,7 @@ body:has(#battleMenu.viewing)
           const h = shotInput.held26;
           if (!h || h.token !== e.pointerId) return;
           const dx = e.clientX - h.startX, dy = h.startY - e.clientY;
+          if (h.modern) return aim26(slideLane(dx, h.side), 0);
           if (Math.abs(dx) < 6 && Math.abs(dy) < 6) {
             aim26(0, 0);
             return;
@@ -16949,7 +17071,11 @@ body:has(#battleMenu.viewing)
           h.deep = Math.abs(dy) > Math.max(18, Math.abs(dx) * 0.52) ? Math.sign(dy) : 0;
           refresh26();
         };
-        b.onpointerup = (e) => finish26(e.pointerId);
+        b.onpointerup = (e) => {
+          const h = shotInput.held26;
+          if (h?.modern && h.token === e.pointerId) h.side = slideLane(e.clientX - h.startX, h.side);
+          finish26(e.pointerId);
+        };
         b.onlostpointercapture = b.onpointercancel = (e) => {
           if (shotInput.held26?.token === e.pointerId) {
             clear26();
@@ -16975,14 +17101,6 @@ body:has(#battleMenu.viewing)
       touchStep36 = null;
       resetStep36(player);
     });
-    document.querySelector("#switch26").onclick = function() {
-      clear26();
-      shotInput.six26 = !shotInput.six26;
-      pad26.hidden = shotInput.six26;
-      split26.hidden = !shotInput.six26;
-      this.textContent = shotInput.six26 ? "六键 · 换三键" : "三键 · 换六键";
-      refresh26();
-    };
     window.addEventListener("keydown", (e) => {
       if (/INPUT|TEXTAREA|SELECT/.test(e.target.tagName) || e.ctrlKey || e.metaKey || e.altKey) return;
       if (e.key.startsWith("Arrow")) {
@@ -17297,14 +17415,19 @@ body:has(#battleMenu.viewing)
     var judgeContact = contact;
     var judgeActor = player;
     var lane0 = opts.plan ? Math.sign(opts.plan.x) : currentDirLane();
+    const modern = opts.plan?.modern;
     var resolved = resolveShotIntent(key2, judgeActor, true, judgeContact, gameState.shot, {
       zMode: opts.zMode || "long",
       lane: lane0,
       ctx: opts.ctx,
       dropVariant: opts.dropVariant,
-      forceCross: opts.forceCross
+      forceCross: opts.forceCross,
+      ...modern && modernIntent(key2, Math.abs(ball.y), contact, gameState.shot, opts.ctx)
     });
-    if (opts.plan) {
+    if (modern) {
+      resolved = modernStroke(key2, gameState.shot, resolved);
+      charge = resolved.power;
+    } else if (opts.plan) {
       const p = opts.plan, cls = resolved.cls;
       p.canAttack = p.type === "netKill" ? cls.canNetKill : cls.canSmash || cls.canPoint;
       const cross = p.x * ball.x < 0 && p.ctx === "net" && key2 === "x";
@@ -17332,6 +17455,14 @@ body:has(#battleMenu.viewing)
     if (!reachable) {
       gameState.lastContact = contact;
       return false;
+    }
+    if (modern) {
+      Object.assign(opts.plan, {
+        name: resolved.reason,
+        type,
+        wind29: charge,
+        canAttack: type === "netKill" ? resolved.cls.canNetKill : resolved.cls.canSmash || resolved.cls.canPoint
+      });
     }
     gameState.pendingHit = null;
     contact = judgeContact;
@@ -18016,9 +18147,10 @@ body:has(#battleMenu.viewing)
       if (gameState.footworkAssist && gameState.state === "rally" && gameState.shot && gameState.shot.hitter === "cpu" && gameState.shot.fault !== "net") {
         var atx = clamp$1(gameState.shot.toX, -2.9, 2.9), aty = clamp$1(gameState.shot.toY + 0.3, 0.55, 6.55);
         var adx = atx - player.x, ady = aty - player.y, ad = Math.sqrt(adx * adx + ady * ady) || 1;
-        if (ad > 0.3 && (kx * adx + ky * ady) / ad > 0.35) {
-          mvx = kx * 0.6 + adx / ad * 0.4;
-          mvy = ky * 0.6 + ady / ad * 0.4;
+        const assist = shotInput.modern ? 0.4 * sstep(1.65, 0.8, ad) : 0.4;
+        if (assist > 0 && ad > 0.3 && (kx * adx + ky * ady) / ad > 0.35) {
+          mvx = kx * (1 - assist) + adx / ad * assist;
+          mvy = ky * (1 - assist) + ady / ad * assist;
           var mm = Math.sqrt(mvx * mvx + mvy * mvy) || 1;
           mvx /= mm;
           mvy /= mm;
@@ -19433,28 +19565,44 @@ body:has(#battleMenu.viewing)
     } catch {
     }
   }
-  function initScheme() {
+  function initScheme(setShotScheme2) {
     const change = document.getElementById("switch26");
     const schemes = document.querySelectorAll("[data-scheme]");
-    const six = () => document.getElementById("pad3").hidden;
-    function sync() {
-      const mode = six() ? "6" : "3";
-      document.getElementById("schemeName").textContent = six() ? "六键" : "三键";
+    const names = { modern: "现代", 3: "三键", 6: "六键" };
+    const modern = readPreference("modern", readPreference("sixKeys", null) === null);
+    let trio = modern ? "modern" : "3";
+    let selected;
+    function select(mode, save = true) {
+      if (mode === selected) return;
+      selected = mode;
+      if (mode !== "6") trio = mode;
+      setShotScheme2(mode);
+      change.dataset.schemeName = mode;
+      change.textContent = names[mode] + " · 换" + names[mode === "6" ? trio : "6"];
+      document.getElementById("schemeName").textContent = names[mode];
       for (const button of schemes)
         button.setAttribute("aria-pressed", String(button.dataset.scheme === mode));
-    }
-    for (const button of schemes) {
-      button.onclick = () => {
-        if (button.dataset.scheme === "6" !== six()) change.click();
-      };
-    }
-    change.addEventListener("click", () => {
-      sync();
-      savePreference("sixKeys", six());
+      document.getElementById("schemeGuide").textContent = {
+        modern: "点按打中路，左滑或右滑选边，松手出拍。按住不会换球路。",
+        3: "轻点打快球，长按换球路或蓄力，滑动瞄准。",
+        6: "每个键对应一种球路，按住滑动瞄准，松手出拍。"
+      }[mode];
+      for (const item of document.querySelectorAll("#hot [data-modern]")) {
+        const hint = mode === "modern" ? item.dataset.modern : item.dataset.original;
+        const split = hint.lastIndexOf(" ");
+        const key2 = document.createElement("kbd");
+        key2.textContent = hint.slice(0, split);
+        item.replaceChildren(key2, hint.slice(split));
+      }
+      if (save) {
+        savePreference("sixKeys", mode === "6");
+        savePreference("modern", trio === "modern");
+      }
       change.dispatchEvent(new Event("schemechange"));
-    });
-    if (readPreference("sixKeys", false) !== six()) change.click();
-    sync();
+    }
+    for (const button of schemes) button.onclick = () => select(button.dataset.scheme);
+    change.onclick = () => select(selected === "6" ? trio : "6");
+    select(readPreference("sixKeys", false) ? "6" : trio, false);
   }
   var footBtn = document.getElementById("footBtn");
   var soundBtn = document.getElementById("soundBtn");
@@ -19478,15 +19626,27 @@ body:has(#battleMenu.viewing)
         button.classList.toggle("on", enabled);
         apply?.(enabled);
       }
-      state[key2] = readPreference(key2, state[key2]);
-      sync();
+      const fallback = state[key2];
+      let preference;
+      function load(name, defaultValue = fallback) {
+        preference = name;
+        state[key2] = readPreference(preference, defaultValue);
+        sync();
+      }
+      load(key2);
       button.addEventListener("click", () => {
         state[key2] = !state[key2];
         sync();
-        savePreference(key2, state[key2]);
+        savePreference(preference, state[key2]);
       });
+      return load;
     }
-    toggle(footBtn, "辅助跑位", gameState, "footworkAssist");
+    const loadAssist = toggle(footBtn, "辅助跑位", gameState, "footworkAssist");
+    const change = document.getElementById("switch26");
+    change.addEventListener("schemechange", () => {
+      if (change.dataset.schemeName === "modern") loadAssist("modernAssist", true);
+      else loadAssist("footworkAssist");
+    });
     toggle(shadowBtn, "场地阴影", view3, "shadowOn", (enabled) => {
       if (view3.keyLight3) view3.keyLight3.castShadow = enabled;
     });
@@ -20777,7 +20937,7 @@ body:has(#battleMenu.viewing)
   initDifficulty();
   initTestApi();
   initShotPad();
-  initScheme();
+  initScheme(setShotScheme);
   initDrills();
   initLessons();
   initReview();

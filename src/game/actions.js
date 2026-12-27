@@ -8,6 +8,7 @@ import { clamp, dist2 } from "./math.js";
 import { effReachOf, playerReachFor, reachTolOf } from "./movement.js";
 import { computeShot, netModelOf, resolveShotIntent } from "./shots.js";
 import { LONG_PRESS, ball, cpu, gameState, input, netDuel, player, shotKeyHeld, shotPress } from "./state.js";
+import { modernIntent, modernStroke } from "../input/modern.js";
 import { report26 } from "../input/shotPad.js";
 import { addFloat, burst, chargeEffect } from "../render/effects.js";
 import { qualityColor, qualityGrade, showBanner, updateHud } from "../ui/battle/hud.js";
@@ -203,15 +204,20 @@ function tryPlayerHit(key, charge, opts) {
   var judgeContact = snap ? snap.contact : contact;
   var judgeActor = snap ? { x: snap.px, y: snap.py } : player;
   var lane0 = opts.plan ? Math.sign(opts.plan.x) : currentDirLane();
+  const modern = opts.plan?.modern;
   var resolved = resolveShotIntent(key, judgeActor, true, judgeContact, gameState.shot, {
     zMode: opts.zMode || "long",
     lane: lane0,
     ctx: opts.ctx,
     dropVariant: opts.dropVariant,
     forceCross: opts.forceCross,
+    ...(modern && modernIntent(key, Math.abs(ball.y), contact, gameState.shot, opts.ctx)),
   });
 
-  if (opts.plan) {
+  if (modern) {
+    resolved = modernStroke(key, gameState.shot, resolved);
+    charge = resolved.power;
+  } else if (opts.plan) {
     const p = opts.plan,
       cls = resolved.cls;
 
@@ -256,6 +262,13 @@ function tryPlayerHit(key, charge, opts) {
   if (!reachable) {
     gameState.lastContact = contact;
     return false;
+  }
+  if (modern) {
+    // Commit only once reachable. Earlier attempts can still fail or change technique.
+    Object.assign(opts.plan, {
+      name: resolved.reason, type, wind29: charge,
+      canAttack: type === "netKill" ? resolved.cls.canNetKill : resolved.cls.canSmash || resolved.cls.canPoint,
+    });
   }
   gameState.pendingHit = null;
   contact = judgeContact; // 质量/手位与球种判定同源（快照或接触瞬间）
