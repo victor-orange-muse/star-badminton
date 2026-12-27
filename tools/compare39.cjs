@@ -68,7 +68,7 @@ async function sample(browser,file) {
     const {clips,nodes}=window.groundClips;
     const order=joints.slice(1).map(n=>2+nodes.indexOf(n)*10);
     if(order.some(n=>n<2)) throw Error("Missing ground joint");
-    for(const name of ["side","reverse","tap","back","cut","diag","walk","stop","downUp","upDown","rightNet","leftNet"]) {
+    for(const name of ["side","reverse","tap","back","cut","diag","walk","stop","downUp","upDown","rightNet","leftNet","rearCross"]) {
       const clip=clips[name];
       clip.ground=true;
       clip.frames=clip.frames.map(src=>{
