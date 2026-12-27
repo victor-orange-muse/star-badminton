@@ -95,8 +95,10 @@ export function initKeyLayout(menu) {
     targets.replaceChildren();
     keys = [];
     if (!mobile.matches) return;
-    mode = !get("dynamicHit").hidden ? "dynamicHit" : get("pad3").hidden ? "sixpad" : "pad3";
-    const nodes = mode === "dynamicHit" ? [get("joy"), get(mode)] : [get("joy"), ...get(mode).children, get("step36")];
+    const pad = get("pad3").hidden ? get("sixpad") : get("pad3");
+    const dynamic = !get("dynamicHit").hidden;
+    mode = dynamic ? "dynamicHit" : pad.classList.contains("classic") ? "classic" : pad.id;
+    const nodes = dynamic ? [get("joy"), get("dynamicHit")] : [get("joy"), ...pad.children, get("step36")];
     keys = nodes.map((node, i) => ({
       node,
       rect: node.getBoundingClientRect(),

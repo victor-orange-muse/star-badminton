@@ -8,6 +8,7 @@ import { jumpHeightOf, release361, resetStep36, step361 } from "../game/movement
 import { isPush36 } from "../game/physics/solver.js";
 import { LONG_PRESS, ball, gameState, input, player } from "../game/state.js";
 import { arrows26, axis26, shotInput } from "./axis.js";
+import { classicSettings, classicLabels, aimPointer, aimKeyboard, classicTarget, classicPlan } from "./classic.js";
 import { initDynamicPad, aimDynamicKeys, refreshDynamic } from "./dynamicPad.js";
 import { tactics, lanes, slideLane, modernPlan } from "./modern.js";
 import { proj } from "../render/camera.js";
@@ -45,7 +46,7 @@ function updateStepButton(a) {
     stepBtn36.dataset.state = label;
     stepBtn36.textContent = label;
     const hint = document.createElement("small");
-    hint.textContent = a.dash36 > 0 ? "配合杀球突击" : "原地跳";
+    hint.textContent = a.dash36 > 0 ? (shotInput.classic ? "再按起跳" : "配合杀球突击") : "原地跳";
     stepBtn36.appendChild(hint);
     stepBtn36.classList.toggle("go361", a.dash36 > 0 || a.jumpT >= 0);
   }
@@ -64,6 +65,10 @@ function clear26() {
   if (shotInput.held26?.modern) {
     laneTarget.hidden = true;
     shotInput.held26.btn.lastElementChild.textContent = "← 中 →";
+  }
+  if (shotInput.held26?.classic) {
+    marker26.classList.remove("classic-aim");
+    marker26.dataset.tip = "";
   }
   shotInput.held26 = null;
   marker26.hidden = true;
@@ -130,13 +135,36 @@ function previewLane(h) {
   }
 }
 
+function previewClassic(h) {
+  if (typeof h.token === "string") aimKeyboard(h, axis26(0), axis26(1), performance.now());
+  const { name, x, depth } = classicTarget(h);
+  const edge = Math.abs(x) > COURT.singlesHalf - 0.15 || depth > COURT.halfLen - 0.12;
+  const side = Math.abs(x) < 0.005 ? "中路" : (x < 0 ? "左 " : "右 ") + Math.abs(x).toFixed(2) + " m";
+  const wording = name + " · " + side + " · 深 " + depth.toFixed(2) + " m";
+  if (h.previewText !== wording) {
+    feedback26.textContent = wording;
+    h.previewText = wording;
+    marker26.classList.toggle("risk33", edge);
+    marker26.classList.add("classic-aim");
+    marker26.dataset.tip = edge ? "边线附近" : "";
+  }
+  marker26.hidden = !classicSettings.showAim;
+  if (!marker26.hidden) {
+    const pt = proj(x, -depth, 0);
+    marker26.style.left = (100 * pt.x) / view3.W + "%";
+    marker26.style.top = (100 * pt.y) / view3.H + "%";
+  }
+}
+
 function refresh26() {
   if (shotInput.dynamic) return refreshDynamic();
   const h = shotInput.held26,
     ctx = h ? h.ctx : ctx37(),
     srv = gameState.state === "serveWait" && gameState.server === "you";
   const guard = guard35();
-  const tag = shotInput.modern ? "modern" + srv : ctx + srv + shotInput.six26 + guard;
+  const zone = h?.zone || (guard ? "guard" : ctx);
+  const tag = shotInput.classic ? "classic" + zone + srv :
+    shotInput.modern ? "modern" + srv : ctx + srv + shotInput.six26 + guard;
   if (pad26.dataset.tag !== tag) {
     pad26.dataset.tag = tag;
     for (const pad of [pad26, split26]) {
@@ -144,7 +172,8 @@ function refresh26() {
         button.disabled = srv && i % 3 === 2;
       });
     }
-    const labels = srv ? ["发长", "发长", "发短", "发短", "点杀", "重杀"] : names35(ctx);
+    const labels = srv ? ["发长", "发长", "发短", "发短", "点杀", "重杀"] :
+      shotInput.classic ? classicLabels(zone) : names35(ctx);
     Array.from(pad26.children).forEach(
       (b, i) =>
         (b.innerHTML =
@@ -161,6 +190,7 @@ function refresh26() {
     );
   }
   if (!h) return;
+  if (h.classic) return previewClassic(h);
   if (h.modern) return previewLane(h);
   const idx = slot26(h),
     d = h.deep;
@@ -241,19 +271,26 @@ function begin26(index, fixed, token, btn, e) {
   )
     return;
   ensureAudio();
-  if (gameState.state === "serveWait" && gameState.server === "you") {
+  const serving = gameState.state === "serveWait" && gameState.server === "you";
+  if (shotInput.classic && (fixed == null || (serving && index === 2))) return;
+  if (serving && !shotInput.classic) {
     if (index < 2) launchServe(index === 0 ? "flick" : "short");
     return;
   }
   if (gameState.state === "rally" && (!gameState.shot || gameState.shot.hitter !== "cpu")) return;
   gameState.pendingHit = null;
+  const ctx = ctx37();
   shotInput.held26 = {
+    classic: shotInput.classic,
+    zone: shotInput.classic ? (guard35() ? "guard" : ctx) : null,
+    serveSide: serving ? gameState.serveInfo.recvSign : 0,
+    u: 0, v: 0,
     modern: shotInput.modern && fixed == null,
     preMove361: [axis26(0), axis26(1)],
     index,
     fixed,
     token,
-    ctx: ctx37(),
+    ctx,
     at: gameState.timeNow,
     ms: performance.now(),
     btn,
@@ -267,6 +304,7 @@ function begin26(index, fixed, token, btn, e) {
     player.charge = 0;
   }
   btn.classList.add("down");
+  if (shotInput.classic) return refresh26();
   if (e) aim26(0, 0);
   else {
     const k = input.keys;
@@ -277,6 +315,7 @@ function begin26(index, fixed, token, btn, e) {
 function aimKeys33() {
   if (shotInput.dynamic) return aimDynamicKeys();
   if (typeof shotInput.held26?.token !== "string") return;
+  if (shotInput.classic) return refresh26();
   const dy = axis26(1);
   if (shotInput.held26.runKey !== dy) shotInput.held26.runKey = 0;
   aim26(axis26(0), shotInput.held26.runKey ? 0 : dy);
@@ -292,6 +331,23 @@ function aim26(side, deep) {
 function finish26(token) {
   const h = shotInput.held26;
   if (!h || h.token !== token) return;
+  if (h.classic) {
+    if (typeof token === "string") aimKeyboard(h, axis26(0), axis26(1), performance.now());
+    clear26();
+    if (gameState.paused || (h.source && h.source !== gameState.shot)) return;
+    if (h.serveSide) {
+      if (gameState.state === "serveWait" && gameState.server === "you")
+        launchServe(h.index === 0 ? "flick" : "short", classicTarget(h));
+      return;
+    }
+    const plan = classicPlan(h);
+    feedback26.textContent = plan.name + " · 已锁定";
+    playerHit("zxc"[h.index], plan.wind29, {
+      ctx: h.ctx, plan, zMode: h.fixed === 0 ? "short" : "long",
+      dropVariant: plan.fast ? "fast" : "slow",
+    });
+    return;
+  }
   if (h.modern) {
     clear26();
     if (gameState.paused || (h.source && h.source !== gameState.shot)) return;
@@ -364,6 +420,10 @@ function names35(ctx) {
 
 export function showServeControls() {
   const touch = matchMedia("(pointer: coarse)").matches;
+  if (shotInput.classic) {
+    feedback26.textContent = touch ? "拖动发球键瞄准 · 松手发球" : "U 长发 · I 短发 · 方向键瞄准";
+    return;
+  }
   feedback26.textContent = shotInput.dynamic
     ? (touch ? "点按发短球 · 上滑发长球" : "空格发短球 · ↑ + 空格发长球")
     : (touch ? "点击发长或发短开始" : "Z 发长球 · X 发短球");
@@ -374,7 +434,11 @@ export function setShotScheme(mode) {
   gameState.pendingHit = null;
   arrows26.clear();
   shotInput.modern = mode === "modern";
-  shotInput.six26 = mode === "6";
+  shotInput.classic = mode === "classic";
+  shotInput.six26 = mode === "6" || shotInput.classic;
+  split26.classList.toggle("classic", shotInput.classic);
+  stepBtn36.dataset.state = "";
+  updateStepButton(player);
   shotInput.dynamic = mode === "dynamic";
   document.getElementById("dynamicHit").hidden = !shotInput.dynamic;
   document.getElementById("feet36").hidden = shotInput.dynamic;
@@ -409,6 +473,10 @@ function initShotPad() {
         if (!h || h.token !== e.pointerId) return;
         const dx = e.clientX - h.startX,
           dy = h.startY - e.clientY;
+        if (h.classic) {
+          aimPointer(h, e);
+          return previewClassic(h);
+        }
         if (h.modern) return aim26(slideLane(dx, h.side), 0);
         if (Math.abs(dx) < 6 && Math.abs(dy) < 6) {
           aim26(0, 0);
@@ -422,6 +490,7 @@ function initShotPad() {
       };
       b.onpointerup = (e) => {
         const h = shotInput.held26;
+        if (h?.classic && h.token === e.pointerId) aimPointer(h, e);
         if (h?.modern && h.token === e.pointerId) h.side = slideLane(e.clientX - h.startX, h.side);
         finish26(e.pointerId);
       };
@@ -469,7 +538,7 @@ function initShotPad() {
       i = "zxc".indexOf(k),
       j = "uiojkl".indexOf(k);
 
-    if (i >= 0) begin26(i, null, k, pad26.children[i]);
+    if (i >= 0 && !shotInput.classic) begin26(i, null, k, pad26.children[i]);
     else if (j >= 0) begin26(j % 3, slots355[j], k, split26.children[j]);
   });
   window.addEventListener("keyup", (e) => {

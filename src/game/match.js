@@ -200,7 +200,7 @@ function beginServe() {
   }
   updateHud();
 }
-function launchServe(kind) {
+function launchServe(kind, aim) {
   if (gameState.state !== "serveWait") return;
   shotInput.start26 = gameState.timeNow;
   shotInput.strokes26 = 0;
@@ -219,6 +219,13 @@ function launchServe(kind) {
   var actualDepth = kind === "short" ? rand(2.12, 2.42) : rand(6.0, 6.42); // 短球刚过短发球线(1.98)，高远发球落底线0.3-0.7m内
   var targetX = recvSign * 0.95,
     targetDepth = kind === "short" ? 2.28 : 6.22;
+  if (aim && gameState.server === "you") {
+    // Keep the same diagonal service box and a small execution error.
+    targetX = aim.x;
+    targetDepth = aim.depth;
+    actualX = targetX + rand(-0.09, 0.09);
+    actualDepth = targetDepth + rand(-0.08, 0.08);
+  }
   var sign = gameState.server === "you" ? -1 : 1;
   var c = {
     type: type,

@@ -2,7 +2,7 @@ import { aiSpeedNow } from "./ai/difficulty.js";
 import { TUNING, hopMultOf, motionConfig } from "./config/defaults.js";
 import { clamp, sstep } from "./math.js";
 import { ball, gameState, player } from "./state.js";
-import { movementAxis27 } from "../input/axis.js";
+import { movementAxis27, shotInput } from "../input/axis.js";
 
 /* 两种跳，高度分开算，原地 Shift 或加速中主动选择进攻：
    hop   跑动中带方向弹跳救球：45cm（职业CMJ量级、带方向不掉太多）。常速削到5.4后弹跳作突击，弹速保持削速前：
@@ -266,7 +266,8 @@ function step361(a, src) {
     a.stunT > 0.05
   )
     return;
-  if (gameState.state === "rally" && Math.hypot(movementAxis27(0), movementAxis27(1)) < 0.22) {
+  if (gameState.state === "rally" &&
+      (Math.hypot(movementAxis27(0), movementAxis27(1)) < 0.22 || (shotInput.classic && a.dash36 > 0))) {
     playerJumpInput();
     return;
   }

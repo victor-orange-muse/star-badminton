@@ -21,14 +21,20 @@
   <div class="schemes" role="group" aria-label="操作模式">
     <button data-scheme="dynamic"><b>动感</b><small>一键击球 · 自动跑位</small></button>
     <button data-scheme="modern"><b>现代</b><small>三键战术 · 三区选向</small></button>
-    <button disabled><b>经典</b><span class="soon">升级中</span><small>六键技巧 · 精准选向</small></button>
+    <button data-scheme="classic"><b>经典</b><small>六键技巧 · 精准选向</small></button>
   </div>
   <div id="schemeGuide" aria-live="polite"></div>
+  <div id="classicOptions" hidden>
+    <label>灵敏度<input type="range" name="sensitivity" min="60" max="160" step="5" value="100"><output>100%</output></label>
+    <label>中心死区<input type="range" name="deadZone" min="0" max="12" value="5"><output>5 px</output></label>
+    <button id="resetClassic">重置瞄准</button>
+  </div>
   <div class="schemes legacy" role="group" aria-label="原有操作">
     <button data-scheme="3">原版三键</button>
     <button data-scheme="6">原版六键</button>
   </div>
   <div class="preferences">
+    <button id="showClassicAim" hidden>瞄准圈</button>
     <button id="footBtn">辅助跑位</button>
     <button id="pose38">架拍 · 自动</button>
   </div>
@@ -50,7 +56,7 @@
 </div>
 <div data-pane="about" hidden>
   <strong>星星羽毛球 <em>STAR OPEN</em></strong>
-  <p>V39.3　·　Preview 12</p>
+  <p>V39.3　·　Preview 13</p>
   <p>在大厅选择难度和操作方式。比赛暂停后可调整视角，手机横屏可拖动按键。</p>
   <p>战绩保存在这台设备上。回到大厅后，本局慢放将清空。</p>
 </div>
