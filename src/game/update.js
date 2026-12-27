@@ -172,6 +172,10 @@ function update(dt) {
     input.lastDirYAt = gameState.timeNow;
   }
   var pSpeed = motionConfig.params.playerSpeed * moveFactorOf(player);
+  // Leave short analogue inputs, assisted positioning and the dash envelope
+  // alone. Only cap unboosted manual travel, before the net approach brake.
+  const boost = hopMultOf(player);
+  const cruise = .90 + .10 * sstep(1, 1.22, boost);
   if (gameState.state === "serveWait" && gameState.server === "you") {
     player.vx = player.vy = 0;
     input.dragTarget = null; // 你发球锁定站位；接发可提前移动
@@ -227,7 +231,7 @@ function update(dt) {
       player,
       player.x + mvx * 3,
       player.y + mvy * 3,
-      pSpeed * Math.max(0.35, kmag) * brake373 * hopMultOf(player),
+      pSpeed * Math.min(cruise, Math.max(0.35, kmag)) * brake373 * boost,
       dt,
       true,
     );
@@ -236,7 +240,7 @@ function update(dt) {
     if (kmag > 0.85 && Math.random() < dt * 1.4) SFX.squeak();
   } else if (input.dragTarget) {
     if (dist2(player.x, player.y, input.dragTarget.x, input.dragTarget.y) > 0.18)
-      moveActor(player, input.dragTarget.x, input.dragTarget.y, pSpeed * hopMultOf(player), dt, true);
+      moveActor(player, input.dragTarget.x, input.dragTarget.y, pSpeed * boost * cruise, dt, true);
     else moveActor(player, player.x, player.y, 0, dt, true); // 拖到点附近死区停稳
     var ddx = input.dragTarget.x - player.x;
     if (Math.abs(ddx) > 0.35) {

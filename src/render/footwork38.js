@@ -255,10 +255,12 @@ export function retreat392(m,now,target,shot) {
   return m.retreatPose.value;
 }
 
-export function gait38(m,a,time,state,run,sign,mirror,scale,airborne,lunge,split) {
+export function gait38(m,a,time,state,run,sign,mirror,scale,airborne,lunge,split,releasing=false) {
   let g=m.gait;
   const sx=sign*mirror*scale, sz=sign*scale;
-  const free=airborne || lunge>.30 || split>.01;
+  // Finish unweighting a braced lunge before the walking planner can
+  // reclaim a shoe. Otherwise a long trailing leg snaps into the rest slot.
+  const free=airborne || releasing || lunge>.30 || split>.01;
   if(!g || time<g.time || time-g.time>.16 || state!==g.state ||
      g.sx!==sx || g.sz!==sz || Math.hypot(a.x-g.x,a.y-g.y)>1.35){
     g=m.gait={time,state,sx,sz,x:a.x,y:a.y,feet:[],phase:0,facing:1,

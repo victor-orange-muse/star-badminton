@@ -23,7 +23,7 @@ export function initMotion38() {
   function sync() {
     pose.disabled = !motion38.enabled;
     pose.textContent = "架拍 · " + choices[motion38.pose];
-    button.textContent = motion38.enabled ? "人偶 · Studio 39.4" : "人偶 · 经典";
+    button.textContent = motion38.enabled ? "人偶 · Studio 39.5" : "人偶 · 经典";
     button.setAttribute("aria-pressed", String(motion38.enabled));
   }
   button.onclick = () => {
