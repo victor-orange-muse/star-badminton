@@ -1,50 +1,53 @@
 <main id="menuOverlay" aria-label="星星羽毛球大厅">
+  <!-- include ui/lobby/arena.svg -->
   <header class="lobby-bar">
-    <span><svg width="32" height="28" viewBox="0 0 36 30" aria-hidden="true"><path fill="#ffda57" d="m24 0 2 10 10 1-10 6-3 12-6-8-12 5 8-11-5-8 11 2Z"/><path fill="#79f5ea" d="m0 11 8 1 2 3H1zm1 7h7l-4 4H0z"/></svg>STAR <em>BADMINTON</em></span>
+    <span class="brand"><svg viewBox="0 0 36 30" aria-hidden="true"><path fill="#ffda57" d="m24 0 2 10 10 1-10 6-3 12-6-8-12 5 8-11-5-8 11 2Z"/><path fill="#79f5ea" d="m0 11 8 1 2 3H1zm1 7h7l-4 4H0z"/></svg>STAR <em>BADMINTON</em></span>
     <button id="lobbySound" aria-label="音效" aria-pressed="true">
-      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-        <path d="M3 9h4l5-5v16l-5-5H3z"/><path class="sound-on" d="M16 8q4 4 0 8m3-11q7 7 0 14"/><path class="sound-off" d="m16 10 5 5m0-5-5 5"/>
-      </svg>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9h4l5-5v16l-5-5H3z"/><path class="sound-on" d="M16 8q4 4 0 8m3-11q7 7 0 14"/><path class="sound-off" d="m16 10 5 5m0-5-5 5"/></svg>
     </button>
-    <button id="openHelp">玩法说明</button>
+    <button id="openHelp" aria-label="玩法说明"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9 9c0-4 7-4 6 0 0 2-3 2-3 5m0 3v.1"/></svg></button>
+    <button id="openSettings" aria-label="游戏设置" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="m10 2-.6 2.4-2.1 1.2-2.5-.5-2.1 3.5L4.6 11v2l-1.9 2.4 2.1 3.5 2.5-.5 2.1 1.2L10 22h4l.6-2.4 2.1-1.2 2.5.5 2.1-3.5-1.9-2.4v-2l1.9-2.4-2.1-3.5-2.5.5-2.1-1.2L14 2z"/></svg><span>设置</span></button>
   </header>
   <div class="lobby-content">
     <div class="lobby-title">
+      <div class="event-label"><i></i> STAR OPEN <span>七分制单打</span></div>
       <h1><span>星星</span>羽毛球</h1>
-      <div>七分制单打<i></i><button id="openDifficulty" aria-haspopup="dialog" aria-controls="lobbyDialog">
-        AI 难度 <b id="levelName"></b><svg width="12" height="8" viewBox="0 0 12 8" aria-hidden="true"><path d="M1 1.5 6 6.5 11 1.5" fill="none" stroke="currentColor" stroke-width="2"/></svg>
-      </button></div>
+      <div class="quick-config">
+        <button id="openDifficulty" aria-haspopup="dialog" aria-controls="lobbyDialog">AI 难度 <b id="levelName"></b></button>
+        <button id="openScheme" aria-haspopup="dialog">操作 <b id="schemeName">三键</b></button>
+      </div>
+      <button id="startBtn" type="button">开始比赛<svg viewBox="0 0 28 24" aria-hidden="true"><path d="m2 3 9 9-9 9h7l9-9-9-9zm11 0 9 9-9 9h6l9-9-9-9z"/></svg></button>
     </div>
-    <!-- include ui/lobby/mascot.svg -->
-    <nav aria-label="选择模式">
-      <button id="startBtn" type="button">开始比赛 <span aria-hidden="true">❯❯</span></button>
-      <button id="openPractice" type="button">专项训练</button>
-    </nav>
+    <div class="star-figure"><div class="star-orbit"></div><!-- include ui/lobby/mascot.svg --></div>
   </div>
-  <div class="lobby-floor" aria-hidden="true">
-    <svg viewBox="0 0 600 200" preserveAspectRatio="none">
-      <path d="M0 29H600M0 86H600M0 176H600M80 0-130 200M180 0 60 200M260 0 220 200M340 0 380 200M420 0 540 200M520 0 730 200"
-            stroke="#93edff" opacity=".4" stroke-width="3" fill="none" vector-effect="non-scaling-stroke"/>
-    </svg>
-  </div>
+  <nav class="mode-dock" aria-label="更多玩法">
+    <button id="openPractice"><svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="15" cy="17" r="12"/><circle cx="15" cy="17" r="6"/><path d="M15 17 28 4m-5 5 1-6m-1 6 6-1"/></svg>专项训练</button>
+    <button id="openRecords"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M4 27h24M7 21v-5m8 5V6m8 15V11" stroke-width="3.5"/></svg>我的战绩</button>
+    <button disabled><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M9 4h14v7q0 9-7 9t-7-9zm0 3H3q0 9 7 9m13-9h6q0 9-7 9m-6 4v7m-6 0h12"/></svg>巡回赛<small>升级中</small></button>
+    <button disabled><svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="12" cy="10" r="5"/><path d="M3 26q0-8 9-8t9 8M21 5q8 4 0 10m2 3q6 2 6 8"/></svg>好友对战<small>升级中</small></button>
+  </nav>
 </main>
 <dialog id="lobbyDialog" aria-labelledby="lobbyDialogTitle">
   <header><h2 id="lobbyDialogTitle"></h2><button id="dismissLobbyDialog" aria-label="关闭">×</button></header>
   <section id="difficultyList" hidden>
     <p>各档跑速相同。难度越高，星云 AI 反应越快，选球越稳。</p>
   </section>
+  <section id="records" hidden>
+    <div id="recordStats"></div><p id="recordNote"></p><ol id="recordList"></ol>
+  </section>
   <section id="practiceList" hidden>
-    <button data-practice="deep-clear">后场高远<small>退到底线附近，长按 Z 回高远球</small></button>
-    <button data-practice="net-shot">网前小球<small>上网后长按 X，轻放到网前</small></button>
-    <button data-practice="short-high">高点击杀<small>抢到球下方，按住 C 蓄力，松手击球</small></button>
-    <button data-practice="serve-short">短发接球<small>提前点按 X，试着把球挡回去</small></button>
+    <button data-practice="deep-clear">后场高远<small>退到底线附近，回高远球</small></button>
+    <button data-practice="net-shot">网前小球<small>提前上网，轻放到网前</small></button>
+    <button data-practice="short-high">高点击杀<small>抢到球下方，在高点击球</small></button>
+    <button data-practice="serve-short">短发接球<small>提前上网，把短发挡回去</small></button>
+    <button data-practice="defense-block">接杀防守<small>盯住来球，轻点挡网</small></button>
   </section>
   <section id="lobbyHelp" hidden>
-    <h3>V38.7 · Preview 8</h3>
+    <h3>单打比赛 · V38.7 · Preview 9</h3>
     <p>赛后点选一分看慢放。出现「同类练习」时可直接练球，点左上角「战报」返回。</p>
     <p>单打对战，先得 7 分获胜。发球时选 Z 发长球，选 X 发短球。</p>
     <h3>手机操作</h3>
-    <p>左手摇杆跑位，右手按住击球键滑动瞄准，松手出拍。轻点打快球，长按切换球路。原地按提速键起跳，跑动提速配合杀球可突击。</p>
+    <p>左手摇杆跑位，右手按住击球键滑动瞄准，松手出拍。三键模式下轻点打快球，长按切换球路。六键模式下分别选择具体球路。原地按提速键起跳，跑动提速配合杀球可突击。</p>
     <h3>键盘操作</h3>
     <p>WASD 跑位，方向键瞄准。Z 打高球，X 吊球，C 杀球。靠近球网时看按键提示。Shift 原地跳，跑动时加速。加速中按 C，够得到高点时会起跳突击。</p>
   </section>

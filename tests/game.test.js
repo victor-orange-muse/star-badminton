@@ -286,12 +286,14 @@ test("离线单文件与 Vite 开发版行为一致", { timeout: 60000 }, async 
         document.dispatchEvent(new Event("visibilitychange"));
         delete document.hidden;
       });
-      for (const selector of ["#landingBtn", "#trailBtn", "#shuttleBtn"]) {
+      await p.tap('[data-tab="visuals"]');
+      for (const selector of ["#landingBtn", "#trailBtn", "#shuttleBtn", "#speedBtn"]) {
         await p.tap(selector);
         assert.equal(await p.getAttribute(selector, "aria-pressed"), "false");
         await p.tap(selector);
         assert.equal(await p.getAttribute(selector, "aria-pressed"), "true");
       }
+      await p.tap('[data-tab="match"]');
       await p.tap("#editKeys");
       await p.locator("#keyFade").fill("65");
       await p.locator("#keySize").fill("90");
@@ -773,5 +775,66 @@ test("逐分慢放、同类训练与返回战报保留所选分，重开清空�
   await p.tap("#restartBtn");
   assert.equal(await p.textContent("#courtHome"), "大厅");
   assert.equal(await p.evaluate(() => audit.gameState.state), "serveWait");
+  assert.deepEqual(errors, []);
+});
+
+test("大厅设置、三六键、战绩与暂停菜单在离线重启后保持一致", { timeout: 55000 }, async (t) => {
+  const browser = await chromium.launch({ executablePath, args: ["--enable-unsafe-swiftshader"] });
+  t.after(() => browser.close());
+  const p = await browser.newPage({ viewport: { width: 844, height: 390 }, offline: true, isMobile: true, hasTouch: true });
+  const errors = [];
+  p.on("pageerror", (e) => errors.push(e.message));
+  p.setDefaultTimeout(6000);
+  await p.goto(new URL("../index.html", import.meta.url).href);
+  for (const [width, height] of [[320, 568], [390, 844], [568, 320], [844, 390]]) {
+    await p.setViewportSize({ width, height });
+    assert.equal(await p.locator("#menuOverlay").evaluate((m) =>
+      m.scrollWidth <= m.clientWidth && m.scrollHeight <= m.clientHeight &&
+      m.querySelector("#startBtn").getBoundingClientRect().bottom < m.querySelector("nav").getBoundingClientRect().top
+    ), true);
+  }
+  assert.equal(await p.locator(".mode-dock button:disabled").count(), 2);
+  await p.tap("#openSettings");
+  await p.tap('[data-scheme="6"]');
+  await p.tap("#footBtn");
+  await p.tap('[data-tab="visuals"]');
+  for (const id of ["shadowBtn", "soundBtn", "speedBtn"]) await p.tap("#" + id);
+  await p.tap("#resumeBattle");
+  await p.reload();
+  assert.equal(await p.textContent("#schemeName"), "六键");
+  assert.equal(await p.getAttribute("#lobbySound", "aria-pressed"), "false");
+  await p.tap("#openScheme");
+  assert.equal(await p.getAttribute("#footBtn", "aria-pressed"), "true");
+  await p.tap('[data-tab="visuals"]');
+  assert.equal(await p.getAttribute("#shadowBtn", "aria-pressed"), "false");
+  await p.keyboard.press("Escape");
+  await p.tap("#openPractice");
+  await p.tap('[data-practice="defense-block"]');
+  assert.equal(await p.locator("#speedPanel").isVisible(), false);
+  assert.equal(await p.locator("#sixpad").isVisible(), true);
+  await p.tap("#battlePause");
+  await p.tap("#pauseHome");
+  await p.tap("#openRecords");
+  assert.equal(await p.locator("#recordList li").count(), 0);
+  await p.tap("#dismissLobbyDialog");
+  await p.tap("#startBtn");
+  await p.tap("#battlePause");
+  assert.equal(await p.locator("#battleMenu").evaluate((m) => m.scrollHeight <= m.clientHeight), true);
+  await p.tap('[data-tab="controls"]');
+  await p.tap('[data-scheme="3"]');
+  await p.tap("#resumeBattle");
+  assert.equal(await p.locator("#pad3 button:first-child").isVisible(), true);
+  await p.evaluate(() => {
+    const g = __gameTest;
+    g.forceServe(0, 6, "cpu");
+    g.serve("short");
+    g.step(3);
+  });
+  await p.tap("#resultHome");
+  await p.reload();
+  await p.tap("#openRecords");
+  assert.equal(await p.locator("#recordList li").count(), 1);
+  assert.match(await p.textContent("#recordList"), /负0 ∶ 7标准/);
+  assert.equal(await p.textContent("#schemeName"), "三键");
   assert.deepEqual(errors, []);
 });

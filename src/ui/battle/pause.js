@@ -1,3 +1,4 @@
+import { replay37 } from "./replay.js";
 import { initMotion38 } from "../../render/studio38.js";
 import { initKeyLayout } from "../settings/keyLayout.js";
 import { gameState } from "../../game/state.js";
@@ -21,12 +22,34 @@ export function initPause(clearMovement) {
     }
   });
 
-  document.getElementById("battlePause").onclick = () => {
+  const get = (id) => document.getElementById(id);
+  const tabs = menu.querySelectorAll("[data-tab]");
+  function select(tab) {
+    for (const button of tabs)
+      button.setAttribute("aria-pressed", String(button.dataset.tab === tab));
+    for (const panel of menu.querySelectorAll("[data-pane]")) panel.hidden = panel.dataset.pane !== tab;
+    get("camPanel").hidden = tab !== "match";
+    menu.scrollTop = 0;
+  }
+  for (const button of tabs) button.onclick = () => select(button.dataset.tab);
+  function open(lobby, tab) {
     wasPaused = gameState.paused;
     gameState.paused = true;
     clearMovement();
+    menu.classList.toggle("from-lobby", lobby);
+    get("menuTitle").textContent = lobby ? "游戏设置" : gameState.scenario ? "训练暂停" : "比赛暂停";
+    get("resumeBattle").textContent = lobby ? "完成" : "继续比赛";
+    get("pauseHome").textContent = get("courtHome").closest(".hud").classList.contains("report-practice") ? "返回战报" : "返回大厅";
+    get("pauseReplay").disabled = !replay37.hasRecent();
+    select(tab);
     menu.showModal();
     menu.scrollTop = 0;
+  }
+  get("openSettings").onclick = get("openScheme").onclick = () => open(true, "controls");
+  get("battlePause").onclick = () => open(false, "match");
+  get("pauseHome").onclick = () => {
+    resume();
+    get("courtHome").click();
   };
 
   document.getElementById("openView").onclick = () => {

@@ -1,3 +1,4 @@
+import { initRecords } from "./records.js";
 import { onMatchEvent } from "../../game/events.js";
 import { drills } from "../result/pointArchive.js";
 import { replay37 } from "../battle/replay.js";
@@ -70,7 +71,9 @@ function initStart() {
     for (const panel of dialog.querySelectorAll("section")) panel.hidden = panel.id !== id;
     get("lobbyDialogTitle").textContent = title;
     dialog.showModal();
+    dialog.scrollTop = 0;
   };
+  initRecords(open);
   get("openDifficulty").onclick = () => {
     open("difficultyList", "选择 AI 难度");
     dialog.querySelector('#difficultyList [aria-pressed="true"]').focus();

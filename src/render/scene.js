@@ -57,6 +57,7 @@ function init3D() {
   view3.scene3.fog = new THREE.Fog(0x12082e, 26, 52);
   view3.camera3 = new THREE.PerspectiveCamera(42, view3.W / view3.H, 0.1, 90);
   view3.keyLight3 = buildLighting(view3.scene3);
+  view3.keyLight3.castShadow = view3.shadowOn;
   view3.scene3.add(buildCourt3());
   view3.starYou = makeStar3(0xbd2438, 0xffc05a, 0xff3860);
   view3.scene3.add(view3.starYou.root);

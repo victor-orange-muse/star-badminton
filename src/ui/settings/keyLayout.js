@@ -153,7 +153,7 @@ export function initKeyLayout(menu) {
     }
     close();
   };
-  get("switch26").addEventListener("click", () => load());
+  get("switch26").addEventListener("schemechange", () => load());
   window.addEventListener("resize", close);
   load();
 }

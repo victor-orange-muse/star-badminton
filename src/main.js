@@ -24,6 +24,7 @@ import { initDifficulty, syncDifficulty } from "./ui/lobby/difficulty.js";
 import { initStart } from "./ui/lobby/start.js";
 import { initResult } from "./ui/result/result.js";
 import { initCamera } from "./ui/settings/camera.js";
+import { initScheme } from "./ui/settings/preferences.js";
 import { initOptions } from "./ui/settings/options.js";
 
 let infoTimer = 0;
@@ -105,9 +106,9 @@ window.addEventListener("resize", resize);
 
 initResult();
 initControls();
+initOptions();
 initStart();
 initFeedback();
-initOptions();
 initPanel();
 initCamera();
 onProfileChanged(() => {
@@ -119,6 +120,7 @@ initTrainingPanel();
 initDifficulty();
 initTestApi();
 initShotPad();
+initScheme();
 initDrills();
 initLessons();
 initReview();
