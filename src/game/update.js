@@ -159,7 +159,7 @@ function update(dt) {
         smashJumpReady(player, true)) startJump(player, "smash");
   }
   run36(player, kx, ky, dt);
-  tryRushJump(player, kx, ky, shotInput.held26, trajectoryPoint);
+  if (!shotInput.classic) tryRushJump(player, kx, ky, shotInput.held26, trajectoryPoint);
   updateStepButton(player);
   input.mx = kx;
   input.my = ky;
@@ -186,7 +186,7 @@ function update(dt) {
     // Ease only the approach component on an already queued low frontcourt stroke.
     // The player can still release, turn, or run sideways immediately.
     if (
-      gameState.pendingHit?.forShot === gameState.shot &&
+      !shotInput.classic && gameState.pendingHit?.forShot === gameState.shot &&
       gameState.shot &&
       gameState.shot.hitter === "cpu" &&
       player.jumpT < 0 &&
@@ -202,7 +202,7 @@ function update(dt) {
       }
     }
     if (
-      !shotInput.dynamic && gameState.footworkAssist &&
+      !shotInput.classic && !shotInput.dynamic && gameState.footworkAssist &&
       gameState.state === "rally" &&
       gameState.shot &&
       gameState.shot.hitter === "cpu" &&

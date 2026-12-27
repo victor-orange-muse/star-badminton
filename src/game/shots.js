@@ -1542,6 +1542,36 @@ function computeShot(hitter, type, contact, dirLane, charge, opts) {
     cost26 = low > 0.37 ? "低点推挑 · 回防时间较长" : "平推 · 留意跳截";
   }
 
+  // Classic aim changes the requested shot before the trajectory is solved.
+  // Keep the offsets from contact quality, pressure and dispersion intact.
+  const aim13 = opts.plan?.classic;
+  if (aim13 && !netRoll) {
+    let delta = type === "smash" ? 0 : aim13.offset;
+    if (aim13.zone === "guard") {
+      if (aim13.slot === 1) {
+        peak = apexTarget = (apexTarget || peak) + 0.85;
+        delta -= 0.6;
+      }
+      if (aim13.slot === 3) delta -= 0.55;
+      if (aim13.slot === 5) delta += 0.65;
+    }
+    depth = Math.max(0.18, depth + delta);
+    actualDepth = Math.max(0.12, actualDepth + delta);
+    if (flat33) {
+      flat33.depth = depth;
+      flat33.delta += delta;
+      flat33.aim = aim13.vertical;
+    }
+    if (type === "netKill") {
+      // Keep the shot-specific scatter. Low contact can still cap the range below.
+      actualDepth = Math.max(0.18, aim13.depth + (actualDepth - depth));
+      depth = aim13.depth;
+    }
+    // A shorter smash trades power for a steeper angle. A neutral stroke
+    // keeps its original speed, as with the dedicated six-key layout.
+    if (type === "smash" && aim13.vertical < 0) pace *= 1 + 0.22 * aim13.vertical;
+  }
+
   /* 初速估计（面板/统计/AI 打分用；出手时由积分轨迹回写精确值） */
   if (type === "smash" || type === "netKill" || variant === "fastDrop" || variant === "chopDrop")
     pace *= motionConfig.params.ballSpeed; // 杀速/扑速/软压公式已含质量/机会，不再叠乘节奏缩放；只有初速滑杆整体缩放
@@ -1708,6 +1738,7 @@ function computeShot(hitter, type, contact, dirLane, charge, opts) {
             : smashClass === "passive"
               ? "·被动杀"
               : ""),
+    classicSmash: type === "smash" ? aim13?.vertical : undefined,
     targetX: laneTargetX,
     targetDepth: depth,
     actualX: actualX,

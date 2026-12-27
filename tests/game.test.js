@@ -869,8 +869,8 @@ test("现代模式实战选边、接杀三键、低点进攻和分开保存辅�
   await p.goto(new URL("../index.html", import.meta.url).href);
   assert.equal(await p.textContent("#schemeName"), "现代");
   await p.tap("#openScheme");
-  assert.equal(await p.locator(".schemes button:disabled").count(), 1);
-  assert.equal(await p.locator(".schemes button:disabled b").textContent(), "经典");
+  assert.equal(await p.locator(".schemes button:disabled").count(), 0);
+  assert.equal(await p.locator('[data-scheme="classic"] b').textContent(), "经典");
   assert.equal(await p.getAttribute("#footBtn", "aria-pressed"), "true");
   await p.tap('[data-scheme="3"]');
   assert.equal(await p.getAttribute("#footBtn", "aria-pressed"), "false");
@@ -1065,5 +1065,254 @@ test("动感模式一键发接、自动步法、手动接管、回中与单拍�
   assert.ok(r.cleared);
   await p.tap("#switch26");
   assert.equal(await p.getAttribute("#switch26", "data-scheme-name"), "dynamic");
+  assert.deepEqual(errors, []);
+});
+
+test("经典瞄准支持连续两轴输入、边缘触控和球路锁定", async () => {
+  const { aimKeyboard, classicPlan, classicTarget, stickAxis } = await import("../src/input/classic.js");
+  assert.equal(stickAxis(-4, 90), 0);
+  assert.ok(stickAxis(45, 90) > stickAxis(33, 90));
+  assert.ok(stickAxis(20, 90, { sensitivity: 140, deadZone: 5 }) > stickAxis(20, 90));
+  assert.equal(stickAxis(27, 30), 1);
+  const aim = { zone: "back", ctx: "back", fixed: 2, u: 0, v: 0 };
+  aimKeyboard(aim, 1, -1, 0);
+  const first = classicTarget(aim);
+  aimKeyboard(aim, 0, 0, 155);
+  const next = classicTarget(aim);
+  assert.ok(next.x > first.x && next.depth < first.depth);
+  aimKeyboard(aim, 0, 0, 300);
+  assert.deepEqual(classicTarget(aim), next);
+  for (const zone of ["back", "net", "guard"]) {
+    for (let fixed = 0; fixed < 6; fixed++) {
+      const shots = [-1, -0.5, 0, 0.5, 1].map(v => classicPlan({ ...aim, zone, fixed, v }));
+      assert.equal(new Set(shots.map(s => s.name)).size, 1);
+      assert.ok(shots.slice(1).every((s, i) => s.classic.depth > shots[i].classic.depth));
+    }
+  }
+});
+
+test("双手键盘操作：WASD 跑位和选向，右手三键、六键或空格均无需方向键", { timeout: 60000 }, async (t) => {
+  const browser = await chromium.launch({ executablePath, args: ["--enable-unsafe-swiftshader"] });
+  t.after(() => browser.close());
+  const p = await browser.newPage({ viewport: { width: 1280, height: 720 }, offline: true });
+  const errors = [];
+  p.on("pageerror", e => errors.push(e.message));
+  await p.goto(new URL("../index.html", import.meta.url).href);
+  await p.click("#openScheme");
+  await p.click('[data-scheme="classic"]');
+  await p.click("#resumeBattle");
+  await p.click("#startBtn");
+  await p.keyboard.down("u");
+  await p.keyboard.press("d");
+  assert.match(await p.innerText("#feedback"), /发球区偏右/);
+  assert.match(await p.innerText("#hot"), /发长／发短/);
+  await p.keyboard.up("u");
+  assert.equal(await p.evaluate(() => __gameTest.getState().shot?.type), "serveFlick");
+  const results = await p.evaluate(() => {
+    const g = __gameTest;
+    const mode = m => document.querySelector('[data-scheme="' + m + '"]').click();
+    const send = (key, down, repeat = false) =>
+      window.dispatchEvent(new KeyboardEvent(down ? "keydown" : "keyup", { key, repeat }));
+    const tap = key => { send(key, true); send(key, false); };
+    const state = () => g.getState();
+    const start = () => {
+      g.scenario("flat-clear");
+      g.step(state().shot.dur * 0.42);
+    };
+    const finish = () => {
+      for (let i = 0; i < 260 && state().shot?.hitter === "cpu"; i++) g.step(0.008);
+      const s = state().shot;
+      return [s?.hitter, s?.type, Math.abs(s?.actualX) < 0.86 ? 0 : Math.sign(s?.actualX)];
+    };
+    const aim = (shot, side) => {
+      start();
+      const before = state().player;
+      send(shot, true);
+      if (side) tap(side);
+      g.step(0.06);
+      const after = state().player;
+      send(shot, false);
+      return [before.x === after.x && before.y === after.y, ...finish()];
+    };
+    const classic = [..."uiojkl"].map((k, i) => aim(k, i % 2 ? "d" : "a"));
+    g.scenario("defense-block");
+    send("o", true);
+    const guard = document.getElementById("hot").textContent;
+    send("o", false);
+    start();
+    send("i", true);
+    const depth = () => Number(document.getElementById("feedback").textContent.split("深 ")[1].split(" ")[0]);
+    const center = depth();
+    tap("w");
+    const deep = depth();
+    tap("s");
+    const short = depth();
+    send("i", false);
+    start();
+    send("s", true);
+    send("i", true);
+    const runDepth = depth();
+    send("s", false);
+    send("i", false);
+    // Keep running left while selecting the opposite lane, then let go.
+    const cross = () => {
+      start();
+      const x = state().player.x;
+      send("a", true);
+      send("k", true);
+      const same = document.getElementById("feedback").textContent.includes("左");
+      send("d", true);
+      g.step(0.065);
+      const moving = state().player.x < x;
+      send("a", false);
+      send("k", false);
+      send("d", true, true);
+      g.step(0.09);
+      const noTurn = state().player.x <= x;
+      send("d", false);
+      return [same, moving, noTurn, ...finish()];
+    };
+    const crossClassic = cross();
+    mode("modern");
+    const crossModern = cross();
+    const modern = [aim("j", "a"), aim("k", "d"), aim("l", null)];
+    const serve = (key, dir) => {
+      g.forceServe(0, 0, "you");
+      send(key, true);
+      if (dir) tap(dir);
+      send(key, false);
+      return state().shot?.type;
+    };
+    const modernServe = [serve("j"), serve("k")];
+    mode("dynamic");
+    const dynamicServe = [serve(" "), serve(" ", "w")];
+    const dynamic = aim(" ", "a");
+    g.setPaused(true);
+    return { classic, guard, modern, center, deep, short, runDepth, crossClassic, crossModern, modernServe, dynamicServe, dynamic };
+  });
+  assert.deepEqual(results.classic.map(r => r[2]), ["flatClear", "drop", "smash", "clear", "drop", "smash"]);
+  assert.match(results.guard, /挑深／挡网／反抽/);
+  assert.ok(results.classic.every(([still, hitter,, side], i) => still && hitter === "you" && side === (i % 2 ? 1 : -1)));
+  assert.ok(results.short < results.center && results.center < results.deep);
+  assert.equal(results.center, results.runDepth);
+  for (const run of [results.crossClassic, results.crossModern])
+    assert.deepEqual(run, [true, true, true, "you", "drop", 1]);
+  assert.deepEqual(results.modern, [
+    [true, "you", "flatClear", -1], [true, "you", "drop", 1], [true, "you", "smash", 0],
+  ]);
+  assert.deepEqual(results.modernServe, ["serveFlick", "serveShort"]);
+  assert.deepEqual(results.dynamicServe, ["serveShort", "serveFlick"]);
+  assert.equal(results.dynamic[1], "you");
+  assert.equal(results.dynamic[3], -1);
+  assert.deepEqual(errors, []);
+});
+
+test("经典手动六键、发球区、真实落点、手动起跳及偏好保存", { timeout: 70000 }, async (t) => {
+  const browser = await chromium.launch({ executablePath, args: ["--enable-unsafe-swiftshader"] });
+  t.after(() => browser.close());
+  const p = await browser.newPage({ viewport: { width: 844, height: 390 }, offline: true, isMobile: true, hasTouch: true });
+  const errors = [];
+  p.on("pageerror", e => errors.push(e.message));
+  p.setDefaultTimeout(8000);
+  await p.goto(new URL("../index.html", import.meta.url).href);
+  await p.tap("#openScheme");
+  await p.tap('[data-scheme="classic"]');
+  assert.equal(await p.isVisible("#footBtn"), false);
+  await p.fill('[name="sensitivity"]', "145");
+  await p.fill('[name="deadZone"]', "9");
+  await p.tap("#showClassicAim");
+  await p.tap("#resumeBattle");
+  await p.reload();
+  assert.equal(await p.textContent("#schemeName"), "经典");
+  await p.tap("#openScheme");
+  assert.equal(await p.inputValue('[name="sensitivity"]'), "145");
+  assert.equal(await p.inputValue('[name="deadZone"]'), "9");
+  assert.equal(await p.getAttribute("#showClassicAim", "aria-pressed"), "false");
+  await p.tap("#resetClassic");
+  assert.equal(await p.getAttribute("#showClassicAim", "aria-pressed"), "true");
+  assert.equal(await p.inputValue('[name="sensitivity"]'), "100");
+  assert.equal(await p.inputValue('[name="deadZone"]'), "5");
+  await p.tap("#resumeBattle");
+  await p.tap("#startBtn");
+  assert.equal(await p.locator("#sixpad button:visible").count(), 6);
+  await p.tap("#battlePause");
+  await p.tap("#editKeys");
+  assert.equal(await p.locator("#keyTargets button").count(), 8);
+  await p.fill("#keyFade", "65");
+  await p.tap("#saveKeys");
+  await p.tap('[data-tab="controls"]');
+  await p.tap('[data-scheme="6"]');
+  assert.equal(await p.locator("#sixpad button").first().evaluate(b => b.style.opacity), "");
+  await p.tap('[data-scheme="classic"]');
+  assert.equal(await p.locator("#sixpad button").first().evaluate(b => b.style.opacity), "0.65");
+  await p.tap("#resumeBattle");
+  const result = await p.evaluate(() => {
+    const g = __gameTest;
+    const send = (type, key) => window.dispatchEvent(new KeyboardEvent("key" + type, { key }));
+    const button = (i, type, dx = 0, dy = 0) => document.querySelector("#sixpad").children[i]
+      .dispatchEvent(new PointerEvent("pointer" + type, { pointerId: 1, clientX: 600 + dx, clientY: 220 - dy }));
+    const marker = document.getElementById("aim");
+    const serves = [0, 1].map(n => {
+      g.forceServe(n, 0, "you");
+      button(n, "down");
+      const start = marker.style.left;
+      button(n, "move", -23, 14);
+      const preview = !marker.hidden && marker.style.left !== start && g.getState().state === "serveWait";
+      button(n, "up", -23, 14);
+      const { shot, lastServe } = g.getState();
+      return [preview && marker.hidden, shot.type, Math.sign(shot.actualX) === lastServe.recvSign, shot.actualDepth];
+    });
+    g.scenario("deep-clear");
+    const start = g.getState().player;
+    send("down", "ArrowRight");
+    g.step(0.42);
+    send("up", "ArrowRight");
+    const stayed = g.getState().player;
+    button(0, "down");
+    button(0, "cancel");
+    const canceled = marker.hidden && !g.getState().pendingHit;
+    const play = (id, i, dx, dy) => {
+      g.scenario(id);
+      g.step(g.getState().shot.dur * 0.42);
+      button(i, "down");
+      button(i, "move", dx, dy);
+      button(i, "up", dx, dy);
+      for (let k = 0; k < 260 && g.getState().shot?.hitter === "cpu"; k++) g.step(0.008);
+      const { shot } = g.getState();
+      return [shot?.hitter, shot?.type, shot?.variant, shot?.actualX, shot?.actualDepth];
+    };
+    const back = Array.from({length: 6}, (_, i) => play("flat-clear", i, -30, 0));
+    const front = Array.from({length: 6}, (_, i) => play("net-shot", i, 25, 0));
+    const guard = Array.from({length: 6}, (_, i) => play("defense-block", i, 0, 0));
+    const depths = [-42, 0, 42].map(dy => play("flat-clear", 1, 28, dy));
+    const smashes = [-48, 48].map(dy => play("flat-clear", 5, 0, dy));
+    g.scenario("heavy-smash");
+    send("down", "a");
+    send("down", "Shift");
+    g.step(0.12);
+    send("up", "Shift");
+    const feet = g.playerState().jumpHeight;
+    send("down", "Shift");
+    g.step(0.12);
+    const jump = g.playerState().jumpHeight;
+    send("up", "Shift");
+    send("up", "a");
+    g.setPaused(true);
+    return { serves, stayed, start, canceled, back, front, guard, depths, smashes, feet, jump };
+  });
+  assert.deepEqual(result.serves.map(s => s.slice(0, 3)), [[true, "serveFlick", true], [true, "serveShort", true]]);
+  assert.ok(result.serves[0][3] > 4.6 && result.serves[1][3] < 3.6);
+  assert.deepEqual(result.start, result.stayed);
+  assert.ok(result.canceled);
+  assert.deepEqual(result.back.map(s => s[1]), ["flatClear", "drop", "smash", "clear", "drop", "smash"]);
+  assert.deepEqual(result.front.map(s => s[1]), ["push", "push", "netKill", "lift", "net", "netKill"]);
+  assert.deepEqual(result.guard.map(s => s[1]), ["lift", "push", "drive", "lift", "push", "drive"]);
+  assert.ok([...result.back, ...result.front, ...result.guard].every(s => s[0] === "you"));
+  assert.ok(result.back.every(s => s[3] < 0) && result.front.every(s => s[3] > 0));
+  assert.ok(result.depths.every(s => s[2] === "chopDrop" && s[3] > 0));
+  assert.ok(result.depths[0][4] < result.depths[1][4] && result.depths[1][4] < result.depths[2][4]);
+  assert.ok(result.smashes[0][4] < result.smashes[1][4]);
+  assert.equal(result.feet, 0);
+  assert.ok(result.jump > 0);
   assert.deepEqual(errors, []);
 });

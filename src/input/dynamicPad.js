@@ -1,7 +1,7 @@
 import { ensureAudio } from "../audio/sound.js";
 import { preparationWindow } from "../game/dynamic.js";
 import { playerHit } from "../game/actions.js";
-import { gameState } from "../game/state.js";
+import { gameState, input } from "../game/state.js";
 import { launchServe } from "../game/match.js";
 import { feedback26 } from "../ui/components/elements.js";
 import { axis26, shotInput } from "./axis.js";
@@ -23,7 +23,7 @@ export function refreshDynamic() {
   const approaching = gameState.state === "rally" && gameState.shot?.hitter === "cpu" &&
     (1 - gameState.shot.t) * gameState.shot.dur > preparationWindow + 0.34;
   const title = serving ? "发球" : ready && !held ? "已准备" : "击球";
-  const hint = serving ? (held?.direction === "deep" ? "长发球" : "上滑发长") :
+  const hint = serving ? (held?.direction === "deep" ? "长发球" : held?.token === " " ? "W 发长" : "上滑发长") :
     held ? names[held.direction] : ready ? "等待触球" : waiting ? "自动回位" : approaching ? "跑位中" : "智能选球";
   const state = held ? "held" : ready ? "ready" : waiting || approaching ? "recover" : "idle";
   if (button.dataset.state !== state) button.dataset.state = state;
@@ -101,7 +101,7 @@ export function initDynamicPad(clear) {
 export function aimDynamicKeys() {
   const h = shotInput.held26;
   if (h?.token === " ") {
-    h.direction = direction(axis26(0) * 32, axis26(1) * 32);
+    h.direction = direction(axis26(0) * 32, (axis26(1) || (h.serve && input.keys.up ? 1 : 0)) * 32);
     refreshDynamic();
   }
 }

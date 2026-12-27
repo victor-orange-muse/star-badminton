@@ -161,7 +161,13 @@ function physicsTable(s, def, range, netDist) {
           6.07,
         )
       : 6.16 + clamp((s.targetDepth - 3.8) * 0.15, -0.16, 0.26) + (s.passive ? 0.28 : 0);
-    depthLimit29 = q(Math.hypot(s.toX - s.fromX, Math.abs(s.fromY) + limit), 0.1);
+    // Steer speed-based smashes by the net clearance, not the final position.
+    // Use precisely the original solution when the vertical stick is neutral.
+    const tilt = s.classicSmash || 0;
+    if (tilt > 0) targetQ = q(targetQ + tilt * 0.18, 0.01);
+    if (tilt < 0) targetQ = q(lerp(targetQ, Math.min(1.585, targetQ), -tilt), 0.01);
+    const maxDepth = tilt > 0 ? lerp(limit, 6.85, tilt) : limit;
+    depthLimit29 = q(Math.hypot(s.toX - s.fromX, Math.abs(s.fromY) + maxDepth), 0.1);
     z0Q = q(s.fromZ, 0.025);
     netQ = q(netDist, 0.025);
   }
