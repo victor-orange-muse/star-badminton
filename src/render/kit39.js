@@ -49,15 +49,26 @@ export function kit39(rig, team, trim) {
     [.495,.068,.063,skin,k],[.535,.068,.064,skin,k,h,.36],
     [.606,.06,.062,skin,h],[.652,.062,.063,skin,h]
   ]);
-  for(const {side,clav,upper:a,fore:f,wrist:r,thigh:t,shin:s,ankle:b} of rig.sides) {
+  for(const {side,scap,upper:a,fore:f,wrist:r,thigh:t,shin:s,ankle:b} of rig.sides) {
     // Rounded sleeve cap at the clavicle and a fitted cuff. Upper/forearm
     // and thigh/shin each share an unbroken band across their hinge.
     const x=.195*side;
+    // A cap anchored to the scapula covers the arm pivot. The inner
+    // edge follows the shirt, even when the humerus rotates overhead.
+    const start=xyz.length/3;
     surface(x,[
-      [.392,.008,.008,team,clav,a,.7],[.425,.079,.083,team,clav,a,.5],
-      [.474,.094,.094,team,clav,a,.26],[.515,.081,.077,team,clav,a,.18],
-      [.55,.032,.033,team,clav],[.555,0,0,team,clav]
-    ]);
+      [.384,.025,.028,team,scap],[.405,.073,.064,team,scap],
+      [.441,.105,.089,team,scap],[.478,.103,.091,team,scap],
+      [.509,.087,.078,team,scap],[.531,.06,.051,team,scap],
+      [.54,.018,.019,team,scap],[.541,0,0,team,scap]
+    ],16);
+    for(let j=start;j<xyz.length/3;j++){
+      const inner=Math.max(0,(.195-side*xyz[j*3])/.105);
+      xyz[j*3]-=side*(.015+.044*inner);
+      joints[j*4+1]=k.index;
+      weights[j*4+1]=.85*inner;
+      weights[j*4]=1-weights[j*4+1];
+    }
     surface(x,[
       [-.169,.039,.038,skin,r],[-.11,.037,.036,skin,f,r,.55],
       [-.105,.044,.043,trim,f,r,.44],[-.056,.046,.046,trim,f,r,.15],
@@ -67,9 +78,9 @@ export function kit39(rig, team, trim) {
       [.213,.054,.053,skin,a],[.279,.064,.063,skin,a],
       [.31,.062,.065,skin,a],[.313,.076,.075,trim,a],
       [.329,.076,.076,trim,a],[.332,.077,.077,dark,a],
-      [.341,.079,.078,team,a],[.406,.087,.085,team,a],
-      [.475,.09,.089,team,a],[.50,.071,.07,team,a],
-      [.528,.034,.034,team,a],[.533,0,0,team,a]
+      [.341,.079,.078,team,a],[.406,.085,.082,team,a],
+      [.45,.083,.082,team,a],[.483,.074,.072,team,a],
+      [.515,.055,.054,team,a],[.536,.03,.031,team,a],[.54,0,0,team,a]
     ]);
     surface(side*.103,[
       [-.913,.045,.046,white,b],[-.863,.049,.05,white,s,b,.45],

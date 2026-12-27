@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>V39.0 全身动作对照</title>
+<title>V39.1 全身动作对照</title>
 <style>
 *{box-sizing:border-box}body{margin:0 auto;max-width:1140px;padding:24px clamp(10px,3vw,34px);background:#091320;color:#eafbff;font:15px system-ui,sans-serif}
 header,.bar,.row{display:flex;align-items:center;flex-wrap:wrap;gap:7px}header{justify-content:space-between;margin-bottom:17px}
@@ -14,14 +14,14 @@ input{accent-color:#7cedcd;flex:1;min-width:83px;cursor:pointer}.row{margin-top:
 aside{margin-top:14px;border-top:1px solid #263d51;padding-top:12px}
 @media(max-width:630px){body{font-size:13px}button,select{padding:7px 8px}h1{font-size:18px}canvas{height:315px}.tag{font-size:11px}}
 </style>
-<header><h1>星星羽毛球　全身动作对照</h1><a href="Star390.html">进入 V39.0 试玩 ↗</a></header>
+<header><h1>星星羽毛球　全身动作对照</h1><a href="Star391.html">进入 V39.1 试玩 ↗</a></header>
 <nav class="bar" id="modes"></nav>
-<section><div class="tag">V38.7　原版</div><div class="tag new">V39.0　骨骼蒙皮</div><canvas></canvas></section>
+<section><div class="tag">V39.0　原版</div><div class="tag new">V39.1　步伐与肩臂</div><canvas></canvas></section>
 <div class="bar" id="camera"></div>
 <div class="row"><button id="play">播放</button><button id="prev">− 帧</button><button id="next">＋ 帧</button><input type="range" min="0" aria-label="动作时间轴">
 <select aria-label="播放速度"><option>0.05×</option><option>0.1×</option><option selected>0.25×</option><option>0.5×</option><option>1×</option></select><output></output></div>
 <div class="row" id="marks"></div><aside><b id="hint"></b>
-<p>拖动画面旋转，滚轮缩放。空格播放或暂停，左右键逐帧。骨架叠加只显示在右侧新版。</p>
+<p>拖动画面旋转，滚轮缩放。空格播放或暂停，左右键逐帧。骨架叠加只显示在右侧新版。金色箭头标出球拍同一面的法线，便于看它怎么转。</p>
 <small>用同一组预设场景驱动两版游戏人偶，每 10 毫秒采样一次。跳杀示例提前 70 毫秒确定出手。对照页可检查姿态，实际按键时序和击球结果请进球场测试。</small></aside>
 <script>/*THREE*/</script>
 <script>
@@ -30,7 +30,7 @@ const $=s=>document.querySelector(s),T=THREE,canvas=$("canvas"),slider=$("input"
 const ren=new T.WebGLRenderer({canvas,antialias:true});
 ren.setPixelRatio(Math.min(2,devicePixelRatio));
 const cam=new T.OrthographicCamera(-1,1,1,-1,.05,40);
-let yaw=2.54,pitch=.08,zoom=1,mode=0,i=0,playing=false,bones=false,timer=0;
+let normals=false,fixed=false,yaw=2.54,pitch=.08,zoom=1,mode=0,i=0,playing=false,bones=false,timer=0;
 const people=packs.map((pack,k)=>{
  const root=new T.ObjectLoader().parse(pack.model), scene=new T.Scene();
  const nodes=pack.nodes.map(uuid=>root.getObjectByProperty("uuid",uuid));
@@ -48,7 +48,12 @@ const people=packs.map((pack,k)=>{
    for(let v=0;v<col.count;v++)col.setXYZ(v,.16,1,.74);
    scene.add(helper);
  }
- return {root,nodes,scene,grid,helper};
+ const face=new T.ArrowHelper(V(0,0,1),V(),.32,0xffc04d,.075,.045);
+ face.line.material.depthTest=face.cone.material.depthTest=false;
+ face.line.renderOrder=face.cone.renderOrder=12;
+ root.getObjectByName("racket").add(face);
+ face.position.y=.60;
+ return {root,nodes,scene,grid,helper,face};
 });
 function btn(parent,name,f){
  const b=document.createElement('button'); b.textContent=name;b.onclick=f;$(parent).append(b);return b;
@@ -60,14 +65,17 @@ function clip(){return packs[1].data[mode]}
 function draw(){
  const W=canvas.clientWidth,H=canvas.clientHeight,aspect=.5*W/H;
  const jump=[0,1,7].includes(mode),cy=jump?1.47:1.03;
- const dy=Math.max(jump?1.8:1.32,1.14/aspect)/zoom;
+ const locked=fixed && (mode===1 || mode===2 || mode===4);
+ const dy=Math.max(jump?1.8:1.32,(locked?3.1:1.14)/aspect)/zoom;
  cam.left=-dy*aspect;cam.right=-cam.left;cam.top=dy;cam.bottom=-dy;cam.updateProjectionMatrix();
  cam.position.set(8*Math.sin(yaw)*Math.cos(pitch),cy+8*Math.sin(pitch),8*Math.cos(yaw)*Math.cos(pitch));
  cam.lookAt(0,cy,0);
  ren.setScissorTest(true);
- people.forEach(({root,nodes,scene,grid,helper},k)=>{
+ people.forEach(({root,nodes,scene,grid,helper,face},k)=>{
+   face.visible=normals;
    const f=packs[k].data[mode].frames[i];let idx=2;
-   root.position.set(0,0,0);root.rotation.set(0,0,0);grid.position.set(f[0],0,f[1]);
+   const cx=locked?0:f[0],cz=locked?(mode===1?3.025:mode===4?2:0):f[1];
+   root.position.set(cx-f[0],0,cz-f[1]);root.rotation.set(0,0,0);grid.position.set(cx,0,cz);
    for(const n of nodes){n.position.fromArray(f,idx);n.quaternion.fromArray(f,idx+3).normalize();n.scale.fromArray(f,idx+7);idx+=10}
    if(helper)helper.visible=bones;
    ren.setScissor(k*W/2,0,W/2,H);ren.setViewport(k*W/2,0,W/2,H);ren.render(scene,cam)
@@ -82,14 +90,17 @@ function choose(k){
  mode=k;slider.max=clip().frames.length-1;
  document.querySelectorAll("nav button").forEach((el,j)=>el.classList.toggle("active",j===k));
  $("#marks").replaceChildren();
- const pts=k===2?{启动:20,腾空:44,换脚:57,制动:92,还原:120}:k===7?{准备:-37,展胸:-15,空中:0,缓冲:37}:k===5||k===6?{持球:-20,触球:0,送拍:9,回位:30}:k===4?{上网:-34,伸拍:-8,触球:0,收腿:20}:{
- ...(k===1?{后退:-92}:{}),架拍:-38,展胸:-15,引肘:-5,倒拍:-4,触球:0,内旋:3,随挥:11,缓冲:36};
+ lock.hidden=![1,2,4].includes(k);
+ const pts=k===2?{蹬地:12,腾空:25,领脚落地:35,后脚垫进:48,再次蹬地:60,制动:92,还原:120}:k===7?{准备:-37,展胸:-15,空中:0,缓冲:37}:k===5||k===6?{持球:-20,触球:0,送拍:9,回位:30}:k===4?{上网:-34,伸拍:-8,触球:0,收腿:20}:{
+ ...(k===1?{后退:-92}:{}),架拍:-38,展胸:-15,引肘:-5,倒拍:-4,掌心向内:-2,触球:0,内旋:3,随挥:11,缓冲:36};
  for(const [name,t] of Object.entries(pts))btn("#marks",name,()=>seek(clip().lead+t));
- $("#hint").textContent=["观察抬肘时的肩线、躯干和收腿，再转到侧面看倒拍。","看后退侧身如何延续到蹬地，再看落地缓冲。","看两腿交替承重时，骨盆与胸肩如何相互平衡。","对比击球点变化后的躯干伸展。","看手臂前伸、跨步和支撑腿屈膝的顺序。","检查持球与送拍。","观察发长后的重心回收。","保持蓄力，不触球，观察是否出现误挥。"][k];
- seek(k===0?clip().lead-5:k===2?44:k===1?0:clip().lead-12)
+ $("#hint").textContent=["点正面、拍面朝向，再从倒拍逐帧看到内旋。第 41 帧关注肘和耳朵之间的空间。","看后退侧身如何延续到蹬地，再看落地缓冲。","切到背面看右移。注意左脚垫进、右脚再打开，以及换脚时肩线是否平稳。","对比击球点变化后的躯干伸展。","看手臂前伸、跨步和支撑腿屈膝的顺序。","检查持球与送拍。","观察发长后的重心回收。","保持蓄力，不触球，观察是否出现误挥。"][k];
+ seek(k===0?clip().lead-5:k===2?48:k===1?0:clip().lead-12)
 }
 ["跳杀","后退到落地","横向并步","站稳高远","上网放网","发短","发长","空跳蓄力"].forEach((n,k)=>btn("#modes",n,()=>choose(k)));
 for(const [name,a] of [["正面",0],["侧面",-1.57],["背面",Math.PI],["斜前",-.73]])btn("#camera",name,()=>{yaw=a;pitch=.06;zoom=1;draw()});
+const lock=btn("#camera","固定球场",()=>{fixed=!fixed;lock.classList.toggle("active",fixed);draw()});
+const normalButton=btn("#camera","拍面朝向",()=>{normals=!normals;normalButton.classList.toggle("active",normals);draw()});
 const toggle=btn("#camera","骨架叠加",()=>{bones=!bones;toggle.classList.toggle("active",bones);draw()});
 btn("#camera","放大",()=>{zoom=Math.min(2.1,zoom*1.14);draw()});
 btn("#camera","缩小",()=>{zoom=Math.max(.68,zoom/1.14);draw()});
@@ -107,5 +118,5 @@ function tick(t){
  }
  requestAnimationFrame(tick)
 }
-yaw=-1.15;onresize=size;choose(0);size();requestAnimationFrame(tick);
+yaw=Math.PI;onresize=size;choose(2);size();requestAnimationFrame(tick);
 </script></html>

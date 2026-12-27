@@ -30,13 +30,15 @@ export function gait38(m, a, time, state, run, sign, mirror, scale, airborne, lu
       g.dz = dzn;
       g.speed = travel/dt;
       g.distance += travel;
-      const long = sstep(1.1,4.8,g.speed);
+      const long = sstep(.55,4.65,g.speed);
       const across = sstep(.48,.9,Math.abs(dxn));
       // On a deep retreat the non-racket foot passes behind once. The
       // final chasse keeps the racket leg to the rear for the scissor.
-      g.stride = lerp(.45,lerp(1.245,.88,across),long);
+      // Cover distance during flight. Don't increase the distance a
+      // planted shoe must reach behind the hip to lengthen a stride.
+      g.stride = lerp(.68,lerp(1.40,1.21,across),long);
       // The initial support starts under the hip, not a full stride ahead.
-      if (g.phase === 0) g.phase = Math.min(.56,lerp(.51,.21,across)/g.stride);
+      if (g.phase === 0) g.phase = Math.min(.53,lerp(.43,.145,across)/g.stride);
       // A foot already swinging carries through a small speed change.
       // Bound the phase correction on sharp accelerations and decelerations.
       const rate = g.speed/g.stride;
@@ -45,7 +47,7 @@ export function gait38(m, a, time, state, run, sign, mirror, scale, airborne, lu
       g.interrupted = false;
     } else g.interrupted = true;
     // Only the trunk eases in and out. Keep the simulation root untouched.
-    const trail = running ? Math.min(.082,travel/dt*.016) : 0;
+    const trail = running ? Math.min(.055,travel/dt*.011) : 0;
     const ease = 1-Math.exp(-dt/.061);
     g.lagX = lerp(g.lagX,(g.dx || 0)*trail,ease);
     g.lagZ = lerp(g.lagZ,(g.dz || 0)*trail,ease);
@@ -59,15 +61,19 @@ export function gait38(m, a, time, state, run, sign, mirror, scale, airborne, lu
   // The knees absorb each weight transfer without bouncing the whole torso.
   const pace = sstep(1.9,4.8,g.speed || 0);
   const lateral = sstep(.48,.90,Math.abs(g.dx || 0));
-  const stance = Math.min(1,lerp(.82,.43,lateral)/(g.stride || .45));
+  const stance = lerp(1,lerp(.78,.445,lateral)/(g.stride || .68),sstep(.45,3.6,g.speed || 0));
   // A passing step has a brief unsupported interval. Sink as the
   // leading knee accepts weight, then unload just before toe-off.
   const flight = Math.sin(Math.PI*clamp((u-stance)/Math.max(.001,1-stance),0,1));
   const load = Math.sin(Math.PI*clamp(u/stance,0,1));
-  const target = weight * (.045 + .022*load - .014*flight*pace);
+  const target = weight * (.043 + .012*load - .018*flight*pace);
   g.flex ??= 0;
-  if (dt > 0) g.flex += (target-g.flex)*(1-Math.exp(-dt/.064));
-  const transfer = weight*pace*Math.cos(Math.PI*g.phase)*g.facing;
+  if (dt > 0) {
+    g.flex += (target-g.flex)*(1-Math.exp(-dt/.085));
+    const shift=weight*pace*Math.cos(Math.PI*(g.phase-.12))*g.facing;
+    g.shift=lerp(g.shift || 0,shift,1-Math.exp(-dt/.08));
+  }
+  const transfer = (g.shift || 0)*(1-lunge)*(airborne ? 0 : 1);
   return { g, weight, pace, stance, transfer, lift: 0, dip: g.flex,
     free: airborne || lunge > 0.3 || split > 0.01, scale, sign, mirror };
 }
@@ -95,6 +101,7 @@ export function placeFoot38(ctx, foot, side, yaw, speed, threat, lead, lunge, ai
     pitch += .38*weight*ctx.pace*Math.sin(Math.PI*swing)**2;
   pitch = lerp(pitch, lead ? -0.065 : 0.47, lunge);
   pitch = lerp(pitch, 0.34, air);
+  if(ctx.service) pitch=lerp(pitch,.035,ctx.service);
   const id = side < 0 ? 0 : 1;
   const toe = .166;
   const planned = !free && g.moving;
@@ -112,7 +119,7 @@ export function placeFoot38(ctx, foot, side, yaw, speed, threat, lead, lunge, ai
       f.settle = null;
       const cycle = Math.floor(period/2);
       const travel = stance*stride;
-      const sideLane = side*lerp(.165,.356,lateral);
+      const sideLane = side*lerp(.162,gather ? .29 : .316,lateral);
       const behind = g.dz < -.48 && gather && cycle === 0;
       // Separate the crossing leg in depth as well as width. The toe target
       // is recorded in court coordinates and remains fixed through stance.
@@ -141,20 +148,26 @@ export function placeFoot38(ctx, foot, side, yaw, speed, threat, lead, lunge, ai
         if (!f.start) f.start = { x:f.x, z:f.z, yaw:f.yaw, u:Math.max(0,swing-dt*g.speed/((2-stance)*stride)) };
         const k = f.start;
         const u = clamp((swing-k.u)/Math.max(.01,1-k.u),0,1);
-        const blend = u*u*u*(10-15*u+6*u*u);
+        // Let the rear foot push through before gathering. The lead shoe
+        // opens before the other foot lands. Ease into the floor at both ends.
+        const arc = Math.sin(Math.PI*u);
+        const p = u + lateral*ctx.pace*(gather ? -.055 : .080)*arc*arc;
+        const blend = lerp(p*p*(3-2*p),p*p*p*(10-15*p+6*p*p),.36);
         f.x = lerp(k.x,x0+g.dx*remain*sx,blend);
         f.z = lerp(k.z,z0+g.dz*remain*sz,blend);
         f.yaw = lerp(k.yaw,toeYaw,blend);
-        const arc = Math.sin(Math.PI*u);
         if (behind) f.x += .095*arc*arc*sx;
         // Start opening the lead leg before the gathering foot closes
         // the gap. Endpoints and velocities stay unchanged at toe-off.
         const open = gather ? u : 1-u;
-        f.x += side*.35*lateral*arc*arc*open*sx;
+        f.x += side*.73*lateral*arc*arc*open**1.62*sx;
         // Fold the trailing shin as it passes the support foot. A lateral
         // chasse stays lower than a deep approach or crossover.
-        const clearance = lerp(gather ? .147 : .187,gather ? .098 : .129,lateral);
-        f.height = lerp(gather ? .048 : .076,clearance,ctx.pace)*arc;
+        const clearance = lerp(gather ? .15 : .189,gather ? .113 : .138,lateral);
+        // The rear shoe clears early after push-off and settles softly.
+        const lift = Math.sin(Math.PI*(u+.07*arc*arc*(gather ? 1 : -.35)));
+        const rise = lift*(1-.66*lift*(1-lift));
+        f.height = lerp(gather ? .048 : .076,clearance,ctx.pace)*rise;
         f.contact = false;
       }
     } else {

@@ -54,5 +54,7 @@ export function flightLeg386(foot, hip, axis, side, motion, phase) {
 // recovery; do not impose the old seven-centimetre step at either end.
 export function landing386(remaining) {
   const elapsed = .24 - (remaining || 0);
-  return sstep(0,.065,elapsed)*(1-sstep(.073,.24,elapsed));
+  // Carry downward speed into knee flexion, ease out more slowly.
+  const t=clamp(elapsed/.24,0,1);
+  return 6.75*t*(1-t)**2;
 }

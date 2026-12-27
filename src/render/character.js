@@ -176,8 +176,11 @@ function animateStar3(m, a, me, dt) {
   const shot = gameState.shot;
   const elapsed = shot ? shot.t * shot.dur : 0;
   const rally = gameState.state === "rally";
-  const before = rally && !receiving && elapsed > .16 && left > 0 && left < .135
-    ? Math.sin(Math.PI * (.135-left) / .19) * (1-run) * (1-air) : 0;
+  // Never start a second split in mid-landing. If the predicted reply
+  // does not arrive, let the preparatory hop finish its arc anyway.
+  const grounded = a.jumpT>=0 ? 0 : 1-sstep(0,.155,a.landSquashT || 0);
+  const before = rally && !receiving && left > -.055 && left < .135
+    ? Math.sin(Math.PI * (.135-left) / .19) * (1-run) * grounded * sstep(.16,.22,elapsed) : 0;
   if (studio && (m.splitShot !== shot || !rally)) {
     m.landFrom = rally && receiving && gameState.timeNow - m.splitAt < .09 ? m.splitLift : 0;
     m.splitShot = shot;
@@ -309,7 +312,13 @@ function animateStar3(m, a, me, dt) {
     uz = at.z / (span || 1);
   const extend = (1 - air) * mix * sstep(0.43, 1.44, span) * (1 - sstep(1.66, 2.36, at.y));
   const step = Math.max(extend, low * sstep(0.26, 1.04, span) * (1 - air), follow * (pose?.pose || 0));
-  const lunge = clamp(step, 0, 1),
+  // The incoming net read and the confirmed lunge need not have
+  // identical depth. Absorb the difference after planting, never delay
+  // the actual stroke or the racket target.
+  const lastApproach = studio && follow && touch && !dive &&
+    m.lastCoil?.forecourt && m.lastCoil.mirror===mirror &&
+    Math.abs(a.strikeTime30-m.lastCoil.time)<.085 ? m.lastCoil : null;
+  const lunge = lastApproach ? lerp(lastApproach.lunge,clamp(step,0,1),sstep(0,.083,age)) : clamp(step, 0, 1),
     side = ux,
     front = uz;
   const netRecovery = frontCourt * (1-ready) * (1-high);
@@ -348,7 +357,7 @@ function animateStar3(m, a, me, dt) {
   // Keep the previously planted hip angle across the change of shot. A late
   // press may accelerate the arm immediately but cannot teleport the feet.
   if (studio && rally && !follow) {
-    m.lastCoil = { yaw, chestYaw, time:gameState.timeNow, mirror, attackLoad, drive,
+    m.lastCoil = { yaw, chestYaw, time:gameState.timeNow, mirror, attackLoad, drive, forecourt, lunge,
       tuck:action.tuck, exchange:action.exchange };
   } else if (previous) {
     yaw = lerp(previous.yaw, yaw, sstep(0,.093,age+gap));
@@ -400,24 +409,25 @@ function animateStar3(m, a, me, dt) {
   const stride = clamp(0.28 + 0.35 * span, 0.25, 0.98) * lunge;
   if (studio && follow) at.y -= (gait.lift + .048*split)/scale;
   if (studio) {
+    gait.service = service;
     gait.dirX = facing.x;
     gait.dirZ = facing.z;
   }
   // Preload before the opponent strikes. The bounce never changes physical jump height.
-  const preload = studio && !receiving && gameState.state === "rally" && left > 0.13 && left < 0.25
-    ? Math.sin(Math.PI * (left - 0.13) / 0.12) * (1 - run) : 0;
+  const preload = studio && !receiving && rally && left > 0.13 && left < 0.25
+    ? Math.sin(Math.PI * (left - 0.13) / 0.12) * (1 - run) * grounded : 0;
   const pushOff = studio && ready && Number.isFinite(left)
     ? ready*(1-air)*sstep(.68,.53,left)*(1-sstep(.51,.34,left)) : 0;
   const landing = studio && rally ? landing386(a.landSquashT) : 0;
-  const sink = .064*pushOff + .034*service + .022*forecourt +
-    0.105 * (studio ? guardWeight : threat) + 0.09 * (a.crouch || 0) + 0.06 * land + (studio ? .103*landing : a.landSquashT > 0 ? .07 : 0) + (receive ? 0.085 : 0);
+  const sink = .064*pushOff - .051*service + .022*touch +
+    0.105 * (studio ? guardWeight : threat) + 0.09 * (a.crouch || 0) + 0.06 * land + (studio ? .087*landing : a.landSquashT > 0 ? .07 : 0) + (receive ? 0.085 : 0);
   m.bodyG.position.y = jump + (studio ? 0.048 * split + gait.lift : 0.044 * split);
   m.bodyG.scale.set(mirror * scale, scale, scale);
   m.blob.position.x = serveShift*mirror*scale;
   m.blob.material.opacity = 0.34 - 0.16 * air;
   let h =
-    0.87 - (studio ? 0.037 * run + gait.dip + 0.056 * preload + 0.031 * guardWeight : 0) +
-    0.012 * Math.cos(gameState.timeNow * 3) -
+    0.87 - (studio ? 0.022 * run + gait.dip + 0.056 * preload + 0.031 * guardWeight : 0) +
+    0.012 * Math.cos(gameState.timeNow * 3) * (studio ? 1-Math.max(run,service) : 1) -
     0.22 * lunge -
     0.19 * lunge * low -
     sink -
@@ -426,7 +436,7 @@ function animateStar3(m, a, me, dt) {
   if (studio && !diveMix) {
     // During a lunge the reaching shoe plants before the deepest knee bend.
     // Let the centre of mass travel over that foot, then push off to recover.
-    const absorb = follow ? sstep(0,.067,age)*(1-sstep(.085,.24,age)) : 0;
+    const absorb = follow ? sstep(0,.091,age)*(1-sstep(.10,.255,age)) : 0;
     h += .045*lunge*(1-1.75*absorb);
     h -= .035*ready*sstep(.014,.075,jumpPhase)*(1-sstep(.075,.22,jumpPhase));
     h += .044*air*(1-sstep(.49,.82,jumpPhase));
@@ -530,7 +540,7 @@ function animateStar3(m, a, me, dt) {
   for (const l of m.limbs) {
     const s = l.side,
       r = s < 0,
-      step = s * Math.sin(studio ? Math.PI * gait.g.phase : phase) * run;
+      step = s * Math.sin(studio ? Math.PI * gait.g.phase : phase) * run * (studio ? .45 : 1);
     const hip = pelvis.clone().addScaledVector(hipAxis, 0.103 * s);
     const foot = V(
       s * (0.245 + 0.14 * threat + 0.09 * split + 0.052 * land),
@@ -571,7 +581,7 @@ function animateStar3(m, a, me, dt) {
       foot.lerp(stance,turnWeight);
       if (action.jump > 0) flightGuide = flightLeg386(foot,hip,hipAxis,s,action,jumpPhase);
       if (service) {
-        foot.lerp(V(.215*s,.078,-.185*s).applyAxisAngle(up,yaw),service);
+        foot.lerp(V(.189*s,.078,-.155*s).applyAxisAngle(up,yaw),service);
         foot.x += serveShift;
       }
       foot.x += .10*s*Math.max(0,guardWeight-threat);
@@ -678,7 +688,7 @@ function animateStar3(m, a, me, dt) {
     if (studio) {
       l.knee.position.copy(knee);
       l.ankleGoal = foot;
-      l.bearing = !air && !diveMix && (ankle.planted || foot.y < .15);
+      l.bearing = !air && !diveMix && (ankle.planted || (!ankle.planned && foot.y < .15));
       dressFoot(l, foot, ankle.angle, ankle.pitch);
     } else {
       l.shoe.position.copy(foot);
@@ -826,7 +836,7 @@ function animateStar3(m, a, me, dt) {
     windUp:action.windUp, guide:action.guide, across:action.across, reach:reachOut,
     lunge:lunge*(1-air)*(1-diveMix), direction:forward,
     travel:facing.clone().multiplyScalar(gait.weight*run*(1-service)*(1-follow)*(1-ready)),
-    guard:guardWeight, opening:1-Math.max(follow,releaseWeight,forecourt)
+    guard:guardWeight, opening:1-Math.max(follow,releaseWeight,forecourt), net:touch
   });
 }
 

@@ -57,6 +57,27 @@ test("V39 蒙皮权重归一，抬臂时骨长、脚底支撑与拍柄位置稳�
     length(m.racket,mesh.skeleton.bones.at(-1),.6);
   }
 });
+test("V39.1 肩胛随上臂抬起，锁骨和肩窝间距保持，单转拍柄不会耸肩",()=>{
+  const m=model();
+  const {clav,scap,upper}=m.rig.sides[0];
+  pose(m,0);
+  const low=scap.node.quaternion.clone();
+  const solve=()=>{
+    m.limbs[0].elbow.position.set(-.46,1.53,.13);
+    m.limbs[0].hand.position.set(-.415,1.75,.12);
+    solveRig39(m,{time:.4,state:"rally",mirror:1,air:0,transfer:0,service:0,windUp:0,
+      guide:0,across:0,reach:0,drive:0,lunge:0,direction:V(0,0,1),travel:V(),guard:0,opening:0});
+  };
+  solve();
+  length(clav.node,scap.node,.145);
+  length(scap.node,upper.node,.05);
+  const raised=scap.node.quaternion.clone();
+  assert.ok(low.angleTo(raised)>.20);
+  pose(m,0);
+  m.racket.rotation.z=1;
+  solve();
+  assert.ok(raised.angleTo(scap.node.quaternion)<1e-6);
+});
 test("V39 慢放独立骨架，双向拖动不拉长手臂或令球拍脱手",()=>{
   const m=model();
   pose(m,0);const a=savePose39([m]);
