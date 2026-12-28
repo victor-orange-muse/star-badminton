@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { existsSync } from "node:fs";
 import { chromium } from "playwright";
-import { landingView, replayAngle, replayCuts } from "../src/render/replayDirector.js";
+import { landingView, matchReplayWindow, replayAngle, replayCuts } from "../src/render/replayDirector.js";
 
 test("导播按击球、网前和压线事件选镜，快挡保留杀球全过程", () => {
   const stroke = (start, end, x, z) => ({
@@ -13,8 +13,8 @@ test("导播按击球、网前和压线事件选镜，快挡保留杀球全过�
   const plan = replayCuts(clip(deep));
   assert.deepEqual(replayCuts({ ...clip(deep), flightEnd: 3.3, duration: 4.1 }), plan);
   assert.deepEqual([3.3, 1.8, 0, 3.3].map(t => replayAngle(plan, t)), ["line", "right", "rear", "line"]);
-  assert.equal(replayAngle(replayCuts(clip({ ...deep, hitter: "cpu" })), 1.8), "reverse");
-  assert.equal(replayAngle(replayCuts(clip(stroke(0, 1, 0.2, -5))), 0), "left");
+  assert.equal(replayAngle(replayCuts(clip({ ...deep, hitter: "cpu" })), 1.8), "follow");
+  assert.equal(replayAngle(replayCuts(clip(stroke(0, 1, 0.2, -5))), 0), "follow");
   assert.equal(replayAngle(replayCuts(clip(stroke(0, 1, 1, -0.5))), 0.6), "net");
   assert.equal(replayAngle(replayCuts(clip({ ...deep, netFault: true, smash: true })), 3.3), "net");
   assert.ok(landingView(clip(deep)).position[0] < -6);
@@ -24,6 +24,13 @@ test("导播按击球、网前和压线事件选镜，快挡保留杀球全过�
   for (const cuts of [replayCuts(clip(smash)), replayCuts(clip(smash, block)), replayCuts(clip(smash, block), smash)]) {
     for (const t of [0.82, 1, 1.2]) assert.equal(replayAngle(cuts, t), "court");
   }
+});
+
+test("赛点回放保留最后一拍和落地，独立于手动慢放倍速", () => {
+  const window = matchReplayWindow({ list: [{ start: 13 }], duration: 15 });
+  assert.equal(window.start, 11.75);
+  assert.ok(Math.abs((15 - window.start) / window.speed - 4.8) < 0.001);
+  assert.deepEqual(matchReplayWindow({ list: [{ start: 0 }], duration: 0.8 }), { start: 0, speed: 0.25 });
 });
 
 test("杀球回放保留击球人、真实比例和稳定的逐帧定位", { timeout: 45000 }, async (t) => {
@@ -74,6 +81,8 @@ test("杀球回放保留击球人、真实比例和稳定的逐帧定位", { tim
     const marker = $("#contacts37 .smash");
     const time = () => Number($("#point37 input").value);
     const atHit = time();
+    const defaultLens = $("#onAir37").dataset.lens;
+    $('[data-angle="auto"]').click();
     const autoLens = $("#onAir37").dataset.lens;
     const shuttle = scene.children.find((node) => node.visible && node.children.length === 3 &&
       node.children[0].geometry?.type === "SphereGeometry" && node.children[1].geometry?.type === "CylinderGeometry");
@@ -135,7 +144,7 @@ test("杀球回放保留击球人、真实比例和稳定的逐帧定位", { tim
     window.audit.draw();
     const livePose = view.shuttle3.position.toArray();
     const sameMark = [ball.x, ball.y, ball.z].every((n, i) => n === mark[i]);
-    return { autoLens, failures, positions, before, after: live(), first, back, projected, sizes, stationary,
+    return { defaultLens, autoLens, failures, positions, before, after: live(), first, back, projected, sizes, stationary,
       lead, bounce, repeat, rest, livePose, firstContact, sameMark, elapsed,
       contact: local.toArray(), smash: !!marker, step: next - atHit, paused: $("#toggle37").textContent };
   });
@@ -160,6 +169,7 @@ test("杀球回放保留击球人、真实比例和稳定的逐帧定位", { tim
     return window.audit.gameState.ground;
   }), null);
   assert.deepEqual(errors, []);
+  assert.equal(result.defaultLens, "follow");
   assert.equal(result.autoLens, "court");
   assert.equal(new Set(result.positions).size, 10);
   assert.deepEqual(result.failures, []);
@@ -180,4 +190,75 @@ test("杀球回放保留击球人、真实比例和稳定的逐帧定位", { tim
   const [x, y, z] = result.contact;
   assert.ok(Math.hypot(x, y) < 0.15 && Math.abs(z) < 0.03);
   for (const [x, y] of result.projected) assert.ok(Math.abs(x) < 1 && Math.abs(y) < 1);
+});
+
+test("赛点才自动回放，播完、跳过和重开都保留正确战报，手动回放恢复近景", { timeout: 45000 }, async t => {
+  const browser = await chromium.launch({
+    executablePath: process.env.EDGE_PATH || [
+      "C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe",
+      "C:/Program Files/Google/Chrome/Application/chrome.exe",
+    ].find(existsSync),
+    args: ["--enable-unsafe-swiftshader", "--mute-audio"],
+  });
+  t.after(() => browser.close());
+  const p = await browser.newPage({
+    viewport: { width: 844, height: 390 }, isMobile: true, hasTouch: true, offline: true,
+  });
+  const errors = [];
+  p.on("pageerror", e => errors.push(e.message));
+  await p.addInitScript(() => {
+    window.__installMotionAudit = a => window.audit = a;
+    const raf = window.requestAnimationFrame.bind(window);
+    window.requestAnimationFrame = fn => fn.name === "frame" ? (window.advance = fn, 0) : raf(fn);
+  });
+  await p.goto(new URL("../index.html", import.meta.url).href);
+  await p.tap("#startBtn");
+  await p.evaluate(() => {
+    const game = __gameTest;
+    game.start();
+    window.advance(100);
+    game.scenario("deep-clear");
+    game.step(3);
+    if (document.querySelector("#point37").open) throw Error("训练不应自动回放");
+    game.start();
+    game.forceServe(0, 0, "cpu");
+    game.serve("short");
+    game.step(1.6);
+  });
+  const dialog = p.locator("#point37");
+  assert.equal(await dialog.isVisible(), false);
+  const finish = win => p.evaluate(win => {
+    const g = __gameTest;
+    g.start();
+    g.forceServe(win ? 6 : 3, win ? 4 : 6, "cpu");
+    g.serve("short");
+    if (win) audit.gameState.shot.fault = "out";
+    g.step(3.1);
+  }, win);
+  await finish(false);
+  assert.equal(await p.textContent("#close37"), "跳过");
+  assert.equal(await p.getAttribute("#onAir37", "data-lens"), "follow");
+  assert.equal(await p.isVisible("#angles"), false);
+  await dialog.waitFor({ state: "hidden", timeout: 10000 });
+  assert.equal(await p.textContent("#awayScore"), "7");
+  assert.equal(await p.locator("#pointStrip button").count(), 1);
+  await p.tap("#lastReplay");
+  assert.equal(await p.textContent("#close37"), "返回");
+  await p.tap("#more37");
+  await p.tap('[data-angle="reverse"]');
+  assert.equal(await p.getAttribute("#onAir37", "data-lens"), "reverse");
+  await p.tap("#close37");
+  await p.tap("#lastReplay");
+  assert.equal(await p.getAttribute("#onAir37", "data-lens"), "follow");
+  await p.tap("#close37");
+  await finish(true);
+  assert.equal(await dialog.isVisible(), true);
+  await p.keyboard.press("Space");
+  assert.equal(await dialog.isVisible(), false);
+  assert.equal(await p.textContent("#homeScore"), "7");
+  assert.equal(await p.textContent("#awayScore"), "4");
+  await p.evaluate(() => __gameTest.step(3));
+  assert.equal(await dialog.isVisible(), false);
+  assert.equal(await p.locator("#pointStrip button").count(), 1);
+  assert.deepEqual(errors, []);
 });

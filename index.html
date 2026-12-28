@@ -464,9 +464,6 @@ canvas { display: block; width: 100%; aspect-ratio: 4 / 5.15; touch-action: none
   min-width: 95px;
   min-height: 36px;
 }
-#point37 #lenses37 [data-angle="ground"] {
-  grid-column: 1 / -1;
-}
 @media (max-height: 400px) {
   #point37 #angles #lenses37 button {
     min-height: 28px;
@@ -754,6 +751,68 @@ canvas { display: block; width: 100%; aspect-ratio: 4 / 5.15; touch-action: none
   #point37.cinema #angles {
     top: 42px;
   }
+}
+
+@media (max-width: 650px) {
+  #point37 #onAir37:not([hidden]) {display:none;}
+  #point37.cinema #angles button {padding-inline:6px;}
+}
+
+/* The short match-point replay is a presentation, with one exit to the report. */
+#point37.match-recap :is(footer, .timeline, output) {display:none;}
+#point37.cinema.match-recap header {
+  flex-wrap:nowrap;
+  padding:max(12px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) 22px max(16px, env(safe-area-inset-left));
+}
+#point37.cinema.match-recap header strong {
+  display:flex;
+  align-items:center;
+  visibility:visible;
+  width:auto;
+  padding:6px 12px;
+  border-radius:8px;
+  color:#fff;
+  font-size:clamp(13px, 2.3vh, 18px);
+  font-variant-numeric:tabular-nums;
+  background:#0c1a32e8;
+  border-left:4px solid #70edd3;
+}
+#point37.cinema.match-recap #close37 {
+  min-width:88px;
+  min-height:44px;
+  font-size:15px;
+  font-weight:700;
+  background:#0c1a32e8;
+  color:#fff;
+  border:1px solid #ffffff70;
+  border-radius:24px;
+}
+#point37.match-recap #close37::after {
+  content:"";
+  display:inline-block;
+  width:12px;
+  height:10px;
+  margin-left:8px;
+  background:#88f5da;
+  clip-path:polygon(0 0,50% 50%,50% 0,100% 50%,50% 100%,50% 50%,0 100%);
+}
+#point37.cinema.match-recap summary {
+  display:block;
+  left:max(16px, env(safe-area-inset-left));
+  right:auto;
+  bottom:max(16px, env(safe-area-inset-bottom));
+  font-size:clamp(12px, 2.2vh, 16px);
+  color:white;
+}
+#point37.match-recap #recapProgress {
+  position:absolute;
+  z-index:1;
+  bottom:0;
+  left:0;
+  width:100%;
+  height:4px;
+  background:#78f5d9;
+  transform-origin:left;
 }
 
 #overOverlay {
@@ -3331,19 +3390,20 @@ body:has(#battleMenu.viewing)
 <dialog id="point37" aria-label="上一分慢放"><header><strong>开发模式　/　上一分慢放</strong><button id="assist37" aria-pressed="true" title="显示或隐藏飞行拖尾">球迹开</button><button id="close37">返回</button></header>
 <button id="practice37" type="button" hidden></button>
 <div id="angles" role="group" aria-label="回放机位">
+  <button data-angle="follow">近景跟拍</button>
+  <button data-angle="rear">全场</button>
+  <button data-angle="side">侧面</button>
+  <button data-angle="top">俯视</button>
   <button data-angle="auto">导播<small id="onAir37"></small></button>
-  <button data-angle="court">场边</button>
-  <button data-angle="net">网前</button>
-  <button data-angle="line">落点</button>
   <button id="more37" aria-controls="lenses37" aria-expanded="false">更多机位</button>
   <div id="lenses37" hidden>
     <button data-angle="left">左底线</button><button data-angle="right">右底线</button>
-    <button data-angle="rear">正后全场</button><button data-angle="reverse">反向高位</button>
-    <button data-angle="follow">近景跟拍</button><button data-angle="side">侧面全场</button>
-    <button data-angle="top">垂直俯视</button><button data-angle="chart">数据图</button>
-    <button data-angle="ground">落地特写</button>
+    <button data-angle="court">场边</button><button data-angle="net">网前</button>
+    <button data-angle="line">落点</button><button data-angle="reverse">反向高位</button>
+    <button data-angle="chart">数据图</button><button data-angle="ground">落地特写</button>
   </div>
 </div>
+<div id="recapProgress" aria-hidden="true"></div>
 <output></output><section><canvas width="1440" height="540"></canvas>
 <summary></summary><div class="timeline"><div id="contacts37" aria-hidden="true"></div><input type="range" min="0" step=".001" aria-label="回放进度"></div>
 <footer><button id="prevFrame37" aria-label="上一帧" title="上一帧（←）">‹</button><button id="toggle37">播放</button><button id="nextFrame37" aria-label="下一帧" title="下一帧（→）">›</button><button id="start37">从头播放</button><select aria-label="倍速"><option value=".125">0.125 ×</option><option value=".25" selected>0.25 ×</option><option value=".5">0.5 ×</option><option value="1">1 ×</option></select><span></span><select id="jumpShot" aria-label="选择击球"></select></footer><nav></nav></section></dialog>
@@ -12963,7 +13023,7 @@ body:has(#battleMenu.viewing)
     const hit = focus.frames[0], end = focus.frames.at(-1);
     const nearNet = Math.abs(end[1]) < 1.65 || Math.abs(hit[1]) < 1.85 && hit[2] < 1.8 && Math.abs(end[1]) < 3;
     const corner = hit[6] < 0 ? "right" : "left";
-    let angle = focus.hitter === "cpu" ? "reverse" : corner;
+    let angle = focus.hitter === "you" && Math.abs(hit[6]) > 1.2 ? corner : "follow";
     if (focus.netFault || nearNet && !focus.smash) angle = "net";
     else if (focus.smash) angle = "court";
     const start = Math.max(0, focus.start - 0.65);
@@ -12978,6 +13038,11 @@ body:has(#battleMenu.viewing)
       if (at - cuts.at(-1).at >= 0.4) cuts.push({ at, angle: "line" });
     }
     return cuts;
+  }
+  function matchReplayWindow(clip) {
+    const start = Math.max(0, clip.list.at(-1).start - 1.25);
+    const speed = Math.min(1, Math.max(0.25, (clip.duration - start) / 4.8));
+    return { start, speed };
   }
   function replayAngle(cuts, time) {
     let i = cuts.length - 1;
@@ -16197,6 +16262,7 @@ body:has(#battleMenu.viewing)
       bindDrill(document.getElementById("practicePoint"), point?.drill);
     }
     function clearMatch() {
+      if (d.open) closeReplay();
       archive.reset();
       selectedPoint = null;
       replayButton.disabled = false;
@@ -16265,7 +16331,8 @@ body:has(#battleMenu.viewing)
       if (!gameState.scenario) archive.add(live.length ? last : null, best?.clip);
       reset();
     }
-    const d = document.getElementById("point37"), get2 = (s) => d.querySelector(s), bar = get2("input"), toggle = get2("#toggle37"), assist = get2("#assist37"), nav = get2("nav"), lenses = get2("#lenses37"), more = get2("#more37"), onAir = get2("#onAir37"), buttons = [...d.querySelectorAll("[data-angle]")], labels = Object.fromEntries(buttons.map((button2) => [button2.dataset.angle, button2.textContent])), ctx = get2("canvas").getContext("2d");
+    const d = document.getElementById("point37"), get2 = (s) => d.querySelector(s), bar = get2("input"), close = get2("#close37"), progress = get2("#recapProgress"), toggle = get2("#toggle37"), assist = get2("#assist37"), nav = get2("nav"), lenses = get2("#lenses37"), more = get2("#more37"), onAir = get2("#onAir37"), buttons = [...d.querySelectorAll("[data-angle]")], labels = Object.fromEntries(buttons.map((button2) => [button2.dataset.angle, button2.textContent])), ctx = get2("canvas").getContext("2d");
+    let recap = null;
     let raf = 0, stamp, pos, index, top;
     function stop() {
       cancelAnimationFrame(raf);
@@ -16274,6 +16341,10 @@ body:has(#battleMenu.viewing)
     }
     function paint(t) {
       pos = clamp$1(t, 0, last.duration);
+      if (recap) {
+        const fraction = (pos - recap.start) / (last.duration - recap.start);
+        progress.style.transform = "scaleX(" + fraction + ")";
+      }
       bar.value = pos;
       let i = 0;
       while (i + 1 < last.list.length && last.list[i + 1].start <= pos) i++;
@@ -16292,7 +16363,8 @@ body:has(#battleMenu.viewing)
       get2("span").textContent = pos.toFixed(2) + " / " + last.duration.toFixed(2) + " s";
       const ground = last.ground && pos >= last.flightEnd ? groundPose(last.ground, pos - last.flightEnd) : null;
       if (angle !== "chart") {
-        get2("summary").textContent = ground ? s.name + "　触地 " + Math.round(v(3)) + " km/h　位移 " + Math.round(Math.hypot(ground.x - v(6), ground.y - v(1)) * 100) + " cm" : s.name + "　初速 " + Math.round(s.speed) + " km/h";
+        const label = recap && s.type.startsWith("serve") ? (s.hitter === "you" ? "我方" : "对手") + (s.type === "serveShort" ? "短发球" : "长发球") : s.name;
+        get2("summary").textContent = ground ? label + "　触地 " + Math.round(v(3)) + " km/h　位移 " + Math.round(Math.hypot(ground.x - v(6), ground.y - v(1)) * 100) + " cm" : label + "　初速 " + Math.round(s.speed) + " km/h";
         const lens = angle === "auto" ? replayAngle(cuts, pos) : angle;
         if (onAir.dataset.lens !== lens) {
           onAir.dataset.lens = lens;
@@ -16353,11 +16425,19 @@ body:has(#battleMenu.viewing)
         c.fill();
       }
     }
+    function closeReplay() {
+      stop();
+      d.close();
+    }
     function tick(now) {
-      paint(pos + Math.max(0, now - stamp) * 1e-3 * Number(get2("select").value));
+      if (!d.open) return stop();
+      const speed = recap?.speed ?? Number(get2("select").value);
+      paint(pos + Math.max(0, now - stamp) * 1e-3 * speed);
       stamp = now;
-      if (pos >= last.duration) stop();
-      else raf = requestAnimationFrame(tick);
+      if (pos >= last.duration) {
+        if (recap) closeReplay();
+        else stop();
+      } else raf = requestAnimationFrame(tick);
     }
     function play() {
       stop();
@@ -16374,6 +16454,14 @@ body:has(#battleMenu.viewing)
     get2("#prevFrame37").onclick = () => step(-1);
     get2("#nextFrame37").onclick = () => step(1);
     d.onkeydown = (e) => {
+      if (recap) {
+        if (["Escape", "Enter", " "].includes(e.key)) {
+          e.preventDefault();
+          e.stopPropagation();
+          closeReplay();
+        }
+        return;
+      }
       if (!last || e.target.tagName === "SELECT" || e.altKey || e.ctrlKey || e.metaKey) return;
       if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
       e.preventDefault();
@@ -16394,7 +16482,7 @@ body:has(#battleMenu.viewing)
       paint(0);
       play();
     };
-    get2("#close37").onclick = () => d.close();
+    close.onclick = closeReplay;
     d.onclose = () => {
       if (!d.open) stop();
     };
@@ -16418,7 +16506,7 @@ body:has(#battleMenu.viewing)
       angle = value;
       const chart = value === "chart";
       d.classList.toggle("cinema", !chart);
-      assist.hidden = chart || !last;
+      assist.hidden = !!recap || chart || !last;
       get2("canvas").height = chart ? 540 : 810;
       get2("canvas").width = chart ? 1440 : Math.min(1920, Math.round(810 * innerWidth / innerHeight));
       const extra = lenses.querySelector('[data-angle="' + value + '"]');
@@ -16448,14 +16536,23 @@ body:has(#battleMenu.viewing)
         paint(pos);
       }
     });
-    function openClip(clip, title, view, focus = clip?.list.at(-1), drill = null) {
+    function openClip(clip, title, {
+      view = reducedMotion ? "rear" : "follow",
+      focus = clip?.list.at(-1),
+      drill = null,
+      matchPoint = false
+    } = {}) {
+      stop();
       last = clip;
+      recap = matchPoint ? matchReplayWindow(clip) : null;
+      d.classList.toggle("match-recap", !!recap);
+      close.textContent = recap ? "跳过" : "返回";
       bindDrill(get2("#practice37"), drill);
       cuts = reducedMotion ? [{ at: 0, angle: "rear" }] : clip ? replayCuts(clip, focus) : [];
-      const start = view === "auto" ? Math.max(0, (focus?.start || 0) - 0.65) : 0;
+      const start = recap?.start ?? (view === "chart" ? 0 : Math.max(0, (focus?.start || 0) - 0.65));
       get2("strong").textContent = title;
       d.setAttribute("aria-label", title);
-      get2("#angles").hidden = !last;
+      get2("#angles").hidden = !!recap || !last;
       setAngle(view);
       stop33();
       d.showModal();
@@ -16495,22 +16592,25 @@ body:has(#battleMenu.viewing)
       paint(start);
       play();
     }
-    document.getElementById("pauseReplay").onclick = () => openClip(recent, "上一分慢放", "auto");
-    document.getElementById("dev37").onclick = () => openClip(recent, "上一分复盘", "chart");
+    function playMatchPoint({ you, cpu: cpu2 }) {
+      const clip = archive.get(selectedPoint)?.clip;
+      if (!clip?.duration || d.open || gameState.scenario) return;
+      openClip(clip, "赛点回放　" + you + " ∶ " + cpu2, { view: "auto", matchPoint: true });
+    }
+    document.getElementById("pauseReplay").onclick = () => openClip(recent, "上一分慢放");
+    document.getElementById("dev37").onclick = () => openClip(recent, "上一分复盘", { view: "chart" });
     replayButton.onclick = () => {
-      if (selectedPoint === null) return openClip(recent, "末分慢放", "auto");
+      if (selectedPoint === null) return openClip(recent, "末分慢放");
       const point = archive.get(selectedPoint);
       if (point?.clip)
-        openClip(point.clip, "第 " + (selectedPoint + 1) + " 分慢放", "auto", void 0, point.drill);
+        openClip(point.clip, "第 " + (selectedPoint + 1) + " 分慢放", { drill: point.drill });
     };
     highlight.onclick = () => {
       if (best)
         openClip(
           best.clip,
           "精彩杀球 · " + Math.round(best.speed) + " km/h",
-          "auto",
-          best.shot,
-          relatedDrill([best.shot])
+          { focus: best.shot, drill: relatedDrill([best.shot]) }
         );
     };
     function watch(s, p) {
@@ -16531,6 +16631,7 @@ body:has(#battleMenu.viewing)
       finish,
       watch,
       selectPoint,
+      playMatchPoint,
       hasRecent: () => !!recent,
       clearMatch,
       showing: () => d.open,
@@ -22460,6 +22561,7 @@ body:has(#battleMenu.viewing)
     onMatchEvent("match:end", (score) => {
       renderReport(score);
       showGameOver();
+      replay37.playMatchPoint(score);
     });
     document.getElementById("adBtn").addEventListener("click", function() {
       if (adBusy) return;

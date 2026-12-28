@@ -1,4 +1,5 @@
 import { onMatchEvent } from "../../game/events.js";
+import { replay37 } from "../battle/replay.js";
 import { initReport } from "./report.js";
 import { WIN_SCORE } from "../../game/config/defaults.js";
 import { beginServe } from "../../game/match.js";
@@ -35,6 +36,8 @@ function initResult() {
   onMatchEvent("match:end", (score) => {
     renderReport(score);
     showGameOver();
+    // The report is ready underneath the modal, including for immediate skips.
+    replay37.playMatchPoint(score);
   });
   document.getElementById("adBtn").addEventListener("click", function () {
     if (adBusy) return;

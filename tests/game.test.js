@@ -403,6 +403,9 @@ test("离线单文件与 Vite 开发版行为一致", { timeout: 60000 }, async 
             g.step(2.2);
           }
           g.step(2);
+          const recap = document.querySelector("#point37");
+          if (!recap.open || !recap.classList.contains("match-recap")) throw Error("缺少赛点回放");
+          document.querySelector("#close37").click();
           const panel = document.querySelector("#overOverlay");
           const points = panel.querySelectorAll("#pointStrip button");
           points[0].click();
@@ -422,13 +425,13 @@ test("离线单文件与 Vite 开发版行为一致", { timeout: 60000 }, async 
       assert.equal(await p.textContent("#resultDifficulty"), "标准");
       await p.locator("#lastReplay").tap({ timeout: 3000 });
       assert.equal(await p.locator("#point37").isVisible(), true);
-      assert.equal(await p.locator("#point37 .active[data-angle]").getAttribute("data-angle"), "auto");
+      assert.equal(await p.locator("#point37 .active[data-angle]").getAttribute("data-angle"), "follow");
       const screen = await p.locator("#point37 canvas").boundingBox();
       assert.ok(screen.width >= 350 && screen.height >= 630);
       await p.locator("#point37 input").fill("0");
       assert.equal(await p.locator("#toggle37").textContent(), "播放");
       for (const angle of ["side", "top", "chart", "rear", "follow"]) {
-        await p.tap("#more37");
+        if (angle === "chart") await p.tap("#more37");
         await p.tap('[data-angle="' + angle + '"]');
         assert.equal(
           await p.locator("#point37 canvas").getAttribute("height"),
@@ -727,6 +730,8 @@ test("逐分慢放、同类训练与返回战报保留所选分，重开清空�
   });
   const points = p.locator("#pointStrip button");
   assert.equal(await points.count(), 13);
+  assert.equal(await p.textContent("#close37"), "跳过");
+  await p.tap("#close37");
   const snapshot = () => p.evaluate(() => {
     const s = window.audit.gameState;
     return [s.state, s.scoreYou, s.scoreCpu, s.bestRally, s.lastVerdict,
@@ -768,6 +773,7 @@ test("逐分慢放、同类训练与返回战报保留所选分，重开清空�
     __gameTest.step(3);
   });
   assert.equal(await points.count(), 1);
+  await p.keyboard.press("Escape");
   await p.tap("#lastReplay");
   assert.match(await p.textContent("#jumpShot"), /短球/);
   await p.tap("#practice37");
@@ -830,6 +836,7 @@ test("大厅设置、三六键、战绩与暂停菜单在离线重启后保持�
     g.serve("short");
     g.step(3);
   });
+  await p.tap("#close37");
   await p.tap("#resultHome");
   await p.reload();
   await p.tap("#openRecords");

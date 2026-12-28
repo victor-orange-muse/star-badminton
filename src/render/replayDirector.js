@@ -30,7 +30,8 @@ export function replayCuts(clip, focus = clip.list.at(-1)) {
   const nearNet = Math.abs(end[1]) < 1.65 ||
     (Math.abs(hit[1]) < 1.85 && hit[2] < 1.8 && Math.abs(end[1]) < 3);
   const corner = hit[6] < 0 ? "right" : "left";
-  let angle = focus.hitter === "cpu" ? "reverse" : corner;
+  // Stay on the spectator side of the court. Reverse is a manual lens only.
+  let angle = focus.hitter === "you" && Math.abs(hit[6]) > 1.2 ? corner : "follow";
   if (focus.netFault || (nearNet && !focus.smash)) angle = "net";
   else if (focus.smash) angle = "court";
   const start = Math.max(0, focus.start - 0.65);
@@ -46,6 +47,14 @@ export function replayCuts(clip, focus = clip.list.at(-1)) {
     if (at - cuts.at(-1).at >= 0.4) cuts.push({ at, angle: "line" });
   }
   return cuts;
+}
+
+// Leave time to see the approach, even for a fast block. The final exchange
+// has its own pace so changing manual slow motion cannot delay the report.
+export function matchReplayWindow(clip) {
+  const start = Math.max(0, clip.list.at(-1).start - 1.25);
+  const speed = Math.min(1, Math.max(0.25, (clip.duration - start) / 4.8));
+  return { start, speed };
 }
 
 export function replayAngle(cuts, time) {
