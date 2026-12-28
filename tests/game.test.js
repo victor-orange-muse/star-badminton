@@ -860,6 +860,21 @@ test("现代三区滑动有回中死区，战术选择取决于触球条件", as
   assert.equal(attack("netKill", false).reason, "扑球");
 });
 
+test("现代长短按独立于深浅，回中抗抖，动感依旧自动选球", async () => {
+  const { slideDepth, modernIntent, modernStroke } = await import("../src/input/modern.js");
+  assert.deepEqual([slideDepth(15), slideDepth(20), slideDepth(13, 1),
+    slideDepth(9, 1), slideDepth(-21, 1)], [0, 1, 1, 0, -1]);
+  const high = { z: 2.3, rel: 0.2, score: 0.8 };
+  const incoming = { type: "clear" };
+  const stroke = (key, held, depth = 4) => modernIntent(key, depth, high, incoming, "back", held);
+  assert.equal(stroke("z", true).zMode, "long");
+  assert.equal(stroke("x", false, 1).dropVariant, "fast");
+  assert.equal(stroke("x", true, 1).dropVariant, "slow");
+  assert.equal(stroke("x", undefined, 1).dropVariant, "slow");
+  const power = held => modernStroke("c", incoming, { type: "smash", cls: { canHeavy: true } }, held).power;
+  assert.deepEqual([power(false), power(true), power(undefined)], [0, 1, 1]);
+});
+
 test("现代模式实战选边、接杀三键、低点进攻和分开保存辅助跑位", { timeout: 60000 }, async (t) => {
   const browser = await chromium.launch({ executablePath, args: ["--enable-unsafe-swiftshader"] });
   t.after(() => browser.close());
@@ -887,8 +902,8 @@ test("现代模式实战选边、接杀三键、低点进攻和分开保存辅�
   const results = await p.evaluate(() => {
     const g = __gameTest;
     const key = (type, key) => window.dispatchEvent(new KeyboardEvent(type, { key }));
-    const pointer = (i, type, dx = 0) => document.querySelector("#pad3").children[i]
-      .dispatchEvent(new PointerEvent("pointer" + type, { pointerId: 1, clientX: 600 + dx, clientY: 270 }));
+    const pointer = (i, type, dx = 0, dy = 0) => document.querySelector("#pad3").children[i]
+      .dispatchEvent(new PointerEvent("pointer" + type, { pointerId: 1, clientX: 600 + dx, clientY: 270 - dy }));
     const target = document.getElementById("laneTarget");
     function start(id) {
       g.scenario(id);
@@ -934,12 +949,50 @@ test("现代模式实战选边、接杀三键、低点进攻和分开保存辅�
     key("keyup", "ArrowRight");
     const opposite = outcome();
     g.setPaused(true);
-    return { defense, cancel, low, before, still, left, opposite };
+    const original = Math.random;
+    const shots = [];
+    // Release at the same instant for every stroke. Only the hold and aim vary.
+    function probe(i, hold, depth, keyboard = false) {
+      let seed = 777;
+      Math.random = () => ((seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296);
+      start("flat-clear");
+      const delay = hold ? 0.21 : 0.03;
+      g.step(g.getState().shot.dur * 0.52 - delay);
+      if (keyboard) {
+        key("keydown", "j");
+        const dir = depth > 0 ? "w" : "s";
+        key("keydown", dir);
+        key("keyup", dir);
+        g.step(delay);
+        key("keyup", "j");
+      } else {
+        pointer(i, "down");
+        g.step(delay);
+        pointer(i, "up", 0, depth * 26);
+      }
+      const [, type] = outcome();
+      const { actualDepth, speedKmh } = g.getState().shot;
+      return { type, actualDepth, speedKmh };
+    }
+    for (const i of [0, 1, 2]) for (const held of [false, true])
+      shots.push([-1, 0, 1].map(depth => probe(i, held, depth)));
+    const keyboard = [-1, 1].map(depth => probe(0, true, depth, true));
+    Math.random = original;
+    g.setPaused(true);
+    return { defense, cancel, low, before, still, left, opposite, shots, keyboard };
   });
+  const { shots, keyboard } = results;
+  assert.deepEqual(shots.map(row => row[1].type), ["flatClear", "clear", "drop", "drop", "smash", "smash"]);
+  for (const [short, neutral, deep] of shots)
+    assert.ok(short.actualDepth < neutral.actualDepth && neutral.actualDepth < deep.actualDepth,
+      JSON.stringify([short, neutral, deep]));
+  assert.ok(shots[2][1].actualDepth > shots[3][1].actualDepth);
+  assert.ok(shots[4][1].speedKmh < shots[5][1].speedKmh);
+  assert.deepEqual(keyboard, [shots[1][0], shots[1][2]]);
   assert.deepEqual(results.defense, [
-    ["后场 · 左路　松手出拍", true, "you", "lift", -1],
-    ["网前 · 中路　松手出拍", true, "you", "push", 0],
-    ["进攻 · 右路　松手出拍", true, "you", "drive", 1],
+    ["挑深 · 左路　松手出拍", true, "you", "lift", -1],
+    ["挡网 · 中路　松手出拍", true, "you", "push", 0],
+    ["反抽 · 右路　松手出拍", true, "you", "drive", 1],
   ]);
   assert.ok(results.cancel);
   assert.deepEqual(results.low, ["you", "push", 1]);

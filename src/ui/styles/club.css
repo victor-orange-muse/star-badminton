@@ -116,6 +116,10 @@
   color:#112847;background:#ffde73;border-color:#fff3be;
   box-shadow:0 0 0 3px #67f9ef,inset 0 0 10px #ffd147;
 }
+.wrap #rightHand #pad3.modern .six.down.long36 {
+  background:#84f5d2;border-color:#d6fff0;
+  box-shadow:0 0 0 3px #47dab4,inset 0 0 10px #cbfff3;
+}
 .wrap #rightHand #pad3.modern .six.down small {color:inherit;font-weight:800;}
 @media (orientation:landscape) and (max-height:420px) {
   #battleMenu .schemes:not(.legacy) button {padding:9px 10px;}
