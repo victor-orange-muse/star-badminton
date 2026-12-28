@@ -1,5 +1,6 @@
 import {clamp,lerp,sstep} from "../game/math.js";
 import {frame383} from "./swing383.js";
+import {whipArc} from "./support397.js";
 
 const V=(...p)=>new THREE.Vector3(...p);
 
@@ -67,7 +68,9 @@ export function grip396(c,sh,limb,racket,pole) {
   if(d<.12)return;
   const extension=lerp(.465,.657,p.wide);
   const arm=clamp(extension+.009*send-.055*wind-.09*sstep(1.03,.62,d),.29,.666);
-  const pitch=net ? -.055-.14*p.low : p.deep?.81: .09-.42*p.low+.22*send*power;
+  const pitch=net ? -.055-.14*p.low : p.deep ?
+    lerp(.81,.10-.24*p.low,(c.base397?.w||0)*(1-sstep(1.15,1.80,c.at.y))):
+    .09-.42*p.low+.22*send*power;
   const rod=shaft396(delta,arm,pitch,side);
   const grip=tip.addScaledVector(rod,-.6).sub(sh).clampLength(.13,.669).add(sh);
   // Turn about the shaft independently of pitch. Projecting the upward
@@ -76,18 +79,37 @@ export function grip396(c,sh,limb,racket,pole) {
   const across=rod.clone().cross(normal);
   if(across.lengthSq()<.0001)across.set(1,0,0);
   const frame=frame383(rod,across,side*(send*power*.55-wind*.32));
+  const contact=c.base397?frame.clone():null;
   if(p.deep && !c.follow) {
     // Backhand: elbow leads, forearm coils, racket falls behind the hand.
     // Rotate through an arc so the shaft never lerps through zero.
     const load=sh.clone().add(V(.38,.06,-.30));
-    const trail=V(.22,-.49,.84).normalize();
+    // The old wind-up pointed toward the net while the new swing
+    // trailed behind. Blending both crossed the long arc at -65 ms.
+    const trail=c.base397 ? V(.30,-.55,-.78).normalize():V(.22,-.49,.84).normalize();
     const drop=frame383(trail,V(-1,0,0),.25);
     const prep=frame383(V(.20,.88,.37),V(-1,0,0),.34);
     grip.lerp(load,hold);
-    frame.slerp(prep,hold).slerp(drop,wind);
+    frame.slerp(prep,hold).slerp(drop,c.base397?.43*wind:wind);
   } else if(!net && !c.follow) {
     grip.addScaledVector(V(-.08*side,-.038,-.055),wind);
     frame.premultiply(new THREE.Quaternion().setFromAxisAngle(V(1,0,0),.40*wind));
+  }
+  // Keep the measured shaft orientation at impact. Do not turn a held
+  // button, an AI read, or a late missed shuttle into a practice swing.
+  let axial=0;
+  if(c.base397 && (c.follow || (c.commit>0 && c.leadTime>0))){
+    const b=c.base397,dt=100*(c.follow?c.age:-c.leadTime);
+    const drive=b.w*power*(c.follow?1-sstep(4,14,dt):c.commit);
+    const tangent=V(b.high?-.57:0,b.high?.45:.56,1);
+    const axis=rod.clone().cross(tangent);
+    if(axis.lengthSq()>.01 && drive){
+      const a=whipArc(dt,b.high,!p.back);
+      contact.premultiply(new THREE.Quaternion().setFromAxisAngle(axis.normalize(),a.angle));
+      contact.multiply(new THREE.Quaternion().setFromAxisAngle(V(0,1,0),a.twist));
+      frame.slerp(contact,drive);
+      axial=a.twist*drive*.8;
+    }
   }
   const prev=racket.quaternion.clone();
   goal.lerp(grip,w);
@@ -96,5 +118,5 @@ export function grip396(c,sh,limb,racket,pole) {
   const guide=p.deep?V(.20,.22+.42*wind,-.82):
     V(-.21,-.58,-.29).addScaledVector(rod,-.84);
   pole.lerp(guide,w);
-  limb.roll39=lerp(limb.roll39,side*power*(.93*send-.66*wind),w);
+  limb.roll39=lerp(limb.roll39,side*power*(.93*send-.66*wind)+axial,w);
 }

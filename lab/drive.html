@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="zh-CN">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>蹬伸与制动 · Human Motion Lab 0.5.1</title>
+<style>/*CSS*/
+a{color:var(--mint);text-decoration:none}
+.headline p{margin-top:4px}.panel h2{margin-bottom:12px}
+.readout strong{font-size:20px}.readout{display:flex;gap:9px;align-items:center}
+#steps .bar{padding:7px 0;border-top:1px solid var(--edge)}
+#steps span{color:var(--faint)}.control{display:block;margin:14px 0}
+output{color:var(--mint)}#helpBox{width:min(540px,92vw);padding:23px;color:white}
+#helpBox p{margin-top:14px;line-height:1.85}::backdrop{background:#02060b99}
+#info{font-size:13px;line-height:1.8;color:#c9dae9;margin:10px 0}
+#current{font-size:17px;font-weight:600;color:var(--mint)}
+#marks button.hot, .warn{color:#ffba83}.tag{color:#9eb3c7;font-size:12px;letter-spacing:.07em}
+#seek:focus-visible{outline:1px solid #55e3bf}.views{height:clamp(340px,48vh,650px)}
+#play{min-width:64px}#steps b{font-weight:500}#export{width:100%}
+@media(max-width:585px){.views{height:265px}.brand svg,.tag,.readout span,.keys{display:none}.brand{font-size:13px}.readout strong{font-size:13px}.readout{bottom:6px}.actions{font-size:11px}.panel{padding:12px}.timebox{margin-bottom:10px}aside{display:flex}.headline p{font-size:12px}#reset{padding:4px 8px}}
+#modes button{font-weight:600}#modes button[aria-pressed=true]{background:#67edd0;color:#032c30} .headline{flex-wrap:wrap}.headline h1{font-size:23px}.keys{font-size:12px}.control{margin:9px 0}.views{height:clamp(320px,47vh,610px)}.panel{padding:14px}#steps .bar{padding:5px 0}#marks button{font-size:12px;padding:6px 10px}@media(max-width:600px){.views{height:255px}#modes button{padding:7px 10px}}</style></head><body>
+<header><div class="wrap top"><div class="brand"><svg viewBox="0 0 36 36" width="33" height="33" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><circle cx="22" cy="6" r="3"/><path d="M6 16l9-6 6 4 10-4m-11 4-5 8 10 2-3 8m-7-10-6 8H3"/></svg>Human Motion Lab <small>0.5.1</small></div>
+<div class="actions"><a href="HumanMotionLab04.html">0.4 转身 ↗</a><button id="help">怎么看</button></div></div></header>
+<main class="wrap">
+<div class="headline"><div><h1>蹬地、挥拍与卸力</h1><p>右手持拍　/　先选动作，再对比不同冲入速度下的最后一步</p></div><div id="modes" class="group"></div><div class="keys"><kbd>空格</kbd> 播放　<kbd>←</kbd><kbd>→</kbd> 逐帧</div></div>
+<div class="layout"><div class="work">
+<nav id="tabs" aria-label="观察动作"></nav>
+<section class="stage">
+<div class="views" id="views"><canvas id="court" aria-label="后场动作对照"></canvas><canvas id="overlay"></canvas>
+ <div class="title a"><b>A</b><span id="left">R3 原动作</span></div><div class="title b"><b>B</b>0.5.1 蹬伸</div>
+ <div class="readout a" id="old"></div><div class="readout b" id="next"></div><div id="divider"></div></div>
+<div class="bar camera"><div id="camera" class="group"></div><div class="group" id="layers"></div></div>
+</section>
+<section class="timebox">
+<div class="bar"><div class="group"><button class="primary" id="play">播放</button><button id="prev" aria-label="上一帧">− 帧</button><button id="forward" aria-label="下一帧">＋ 帧</button><button id="restart">完整重播</button></div>
+ <div class="group"><span id="frame"></span><select id="speed" aria-label="速度"><option>0.1×</option><option selected>0.25×</option><option>0.5×</option><option>1×</option></select><button id="loop" aria-pressed="true">循环</button></div></div>
+<div class="track"><canvas id="plot"></canvas><input id="seek" type="range" min="1" max="145" value="29" aria-label="定位帧"></div>
+<div class="bar legend"><span><i></i>R3　<i></i>0.5.1　拍心速度 · 黄线为触球帧</span><span id="range"></span></div>
+<div id="marks" class="group"></div>
+</section></div>
+<aside>
+<section class="panel"><div class="bar"><span id="current"></span><span class="tag" id="status"></span></div><div id="info"></div>
+ <div id="steps"></div></section>
+<section class="panel"><div class="bar"><h2>调整动作</h2><button id="reset">复位</button></div>
+<div id="presets" class="group"></div>
+<div id="sliders"></div>
+<p>黄点是目标。脚下色块是估算支撑区，白点为重心按当前速度前推 60 毫秒的位置。</p></section>
+<section class="panel"><button id="export">导出本组数据 CSV</button></section>
+</aside></div></main>
+<dialog id="helpBox"><div class="bar"><h2>如何判断动作是否自然</h2><button id="close">关闭</button></div>
+<p>开启「重心」看脚下。支撑区按接地鞋底估算，脚跟抬起只计前掌。重心到边界为负表示投影越界。双脚着地且白点越界时色块变橙，需要结合下一步判断。单脚换重时允许重心越出鞋底。这是动画诊断，不能证明实际受力平衡。</p><p>先点「全程」看原速。「启动」看支撑腿压低再伸开，「落地制动」看前脚落地后骨盆能否继续移动。橙线表示右膝弯曲的方向，蓝线表示右脚朝向。角度在垂直于髋踝连线的平面测量，是动画诊断值，不代表膝关节扭转角。</p>
+<p>拖动画面转机位，滚轮缩放。打开「双角度」时两个窗口同时播放新版。按「全程」看原速，按「挥拍」慢放，观察肘先抬、拍头后到。黄色圆点是触球目标，F72 比较拍心距离。</p>
+<p>冲入强度会改变落脚距离、骨盆惯性和回蹬时机。制动距离取右脚落地到计划卸力结束的水平骨盆位移，非实测受力。拍速是世界坐标差分，不能当作球速。左侧 R3 采用相同时间重采样，调节来球仅影响新版。</p><p>独立试验，未接入对局。切换动作会恢复该动作的初始参数。</p></dialog>
+<div id="error" hidden></div>
+<script>/*THREE*/</script><script>/*APP*/</script></body></html>

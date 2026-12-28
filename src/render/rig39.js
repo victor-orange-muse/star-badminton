@@ -1,6 +1,7 @@
 import { kit39 } from "./kit39.js";
 import { grip396 } from "./release396.js";
 import { recover395 } from "./transition395.js";
+import { settleBase } from "./support397.js";
 import { clamp, lerp, sstep } from "../game/math.js";
 
 // Body coordinates only. No gameplay state, time integration or contact decisions here.
@@ -207,6 +208,10 @@ export function solveRig39(m,{time,state,mirror,air,transfer,service,windUp,guid
   // Shift over the outside foot during the last approach, keeping the
   // collision root and both planted toes at their original coordinates.
   const weight=m.shorts.position.clone().addScaledVector(direction,.058*lunge*(1-stretch));
+  const base397=releasePose?.base397;
+  if(base397 && m.limbs.every(l=>l.bearing)){
+    settleBase(weight,m.limbs[0].ankleGoal,m.limbs[1].ankleGoal,base397.w);
+  }
   const root=support(m,r,weight,hips);
   r.pelvis.node.position.copy(root);
   turn(r.pelvis,hips);
@@ -242,6 +247,16 @@ export function solveRig39(m,{time,state,mirror,air,transfer,service,windUp,guid
     const knee=l.knee.position.clone().sub(hip);
     const heading=V(.28*s,0,1).applyQuaternion(hips);
     knee.addScaledVector(heading,.035*(1-air));
+    if(base397) {
+      const axis=l.ankleGoal.clone().sub(hip).normalize();
+      const toe=perpendicular(V(0,0,1).applyQuaternion(l.shoe.quaternion),axis);
+      const thigh=perpendicular(heading,axis);
+      if(toe.lengthSq()>.005 && thigh.lengthSq()>.005){
+        const angle=Math.atan2(axis.dot(toe.clone().cross(thigh)),toe.dot(thigh));
+        toe.normalize().applyAxisAngle(axis,clamp(.39*angle,-.29,.29));
+        knee.lerp(toe,base397.w);
+      }
+    }
     hinge(chain.thigh,chain.shin,hip,l.ankleGoal,knee,LEG,dt);
     turn(chain.ankle,l.shoe.quaternion);
     turn(chain.toe,l.shoe.quaternion);
