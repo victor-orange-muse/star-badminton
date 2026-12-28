@@ -1,4 +1,6 @@
 import { kit39 } from "./kit39.js";
+import { grip396 } from "./release396.js";
+import { recover395 } from "./transition395.js";
 import { clamp, lerp, sstep } from "../game/math.js";
 
 // Body coordinates only. No gameplay state, time integration or contact decisions here.
@@ -191,7 +193,7 @@ function support(m,r,base,q) {
 }
 
 export function solveRig39(m,{time,state,mirror,air,transfer,service,windUp,guide,across,reach,drive,
-  lunge, direction, travel, guard, opening, net=0}) {
+  lunge, direction, travel, guard, opening, net=0, stretch=0, releasePose,impact,age,backStroke}) {
   const r=m.rig;
   const elapsed=time-r.time;
   const dt=elapsed>=0 && elapsed<.13 && r.state===state && r.mirror===mirror &&
@@ -204,7 +206,7 @@ export function solveRig39(m,{time,state,mirror,air,transfer,service,windUp,guid
   hips.multiply(Q().setFromAxisAngle(V(0,0,1),roll));
   // Shift over the outside foot during the last approach, keeping the
   // collision root and both planted toes at their original coordinates.
-  const weight=m.shorts.position.clone().addScaledVector(direction,.058*lunge);
+  const weight=m.shorts.position.clone().addScaledVector(direction,.058*lunge*(1-stretch));
   const root=support(m,r,weight,hips);
   r.pelvis.node.position.copy(root);
   turn(r.pelvis,hips);
@@ -260,7 +262,14 @@ export function solveRig39(m,{time,state,mirror,air,transfer,service,windUp,guid
       // Spread the balance arm behind an approaching net stroke.
       const wing=base.clone().add(V(.67,-.31,-.27).applyQuaternion(hips))
         .addScaledVector(direction,-.14);
-      goal.lerp(wing,Math.max(lunge,net)*(1-service));
+      if(stretch) wing.lerp(base.clone().add(V(.33,-.13,-.07).applyQuaternion(hips))
+        .addScaledVector(direction,-.65),stretch);
+      const counter=releasePose?.reach || 0;
+      if(counter) {
+        wing.addScaledVector(direction,-counter*.055*(1-releasePose.send));
+        wing.y+=.085*counter*(1-releasePose.send);
+      }
+      goal.lerp(wing,Math.max(lunge,net,stretch,counter)*(1-service));
       goal.lerp(base.clone().add(V(.38,-.07,.46).applyQuaternion(rib)),guard*.46);
       goal.addScaledVector(V(.04,.035,.078).applyQuaternion(hips),windUp*guide);
       goal.addScaledVector(travel,-.082);
@@ -284,13 +293,21 @@ export function solveRig39(m,{time,state,mirror,air,transfer,service,windUp,guid
     }
     const upperDir=l.elbow.position.clone().sub(sockets[i]);
     const sh=shoulderGirdle(chain,rib,socketDir,upperDir,aim,base,goal);
-    if (s<0 && net) extendNet(sh,l.hand,m.racket,net);
+    if (s<0 && net && !releasePose) extendNet(sh,l.hand,m.racket,net);
     if (s>0 && (net || lunge)) {
       const length=goal.distanceTo(sh);
       const span=lerp(length,.645,Math.max(net,lunge)*(1-service));
       goal.sub(sh).setLength(span).add(sh);
     }
     const pole=l.elbow.position.clone().sub(sh);
+    if(s<0 && releasePose) grip396(releasePose,sh,l,m.racket,pole);
+    // Bound the final return arc after all grip blends, keeping palm
+    // and handle together when two recovery poses oppose each other.
+    if(s<0 && (backStroke || releasePose?.follow || m.return395)) {
+      const before=m.racket.quaternion.clone();
+      recover395(m,impact,time,age,backStroke || (releasePose?.follow && releasePose.p.back));
+      l.hand.quaternion.premultiply(m.racket.quaternion.clone().multiply(before.invert()));
+    }
     if(s>0 && !service)
       pole.addScaledVector(V(.22,-.75,.12).applyQuaternion(rib),.09+.075*across+.12*lunge);
     chain.upper.fast = s<0 && (drive>0 || reach>0);

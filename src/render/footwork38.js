@@ -31,10 +31,17 @@ function stride(g,i,first=false) {
   const side=sideOf(i), lead=side===g.facing;
   const lateral=sstep(.42,.95,Math.abs(g.dx));
   const pace=sstep(.8,4.7,first ? Math.min(5.4,g.speed*1.8) : g.speed);
-  const interval=lerp(.282,lerp(.25,lead?.189:.25,lateral),pace);
+  // Carry ordinary travel through the push instead of restarting a
+  // running cycle. Keep the original quick exchange at dash speed.
+  const carry=sstep(.65,2.9,g.speed)*(1-sstep(4.93,5.4,g.speed));
+  const interval=lerp(.315,lerp(.25,lead?.189:.25,lateral),pace)+.030*carry;
   const duration=first ? lerp(.196,.164,pace) :
     Math.max(.135,g.nextLand-g.prevTime);
   let {x,z,yaw}=landing393(g,i,lead,pace);
+  if(lead) {
+    x+=.055*g.dx*carry;
+    z+=.060*g.dz*carry;
+  }
   if(lead && g.feet[1-i].swing?.kind==="cross"){
     x=-.36;z=-.22;yaw=-.88;
   }
@@ -50,7 +57,7 @@ function stride(g,i,first=false) {
   // At joystick speed the moving foot still has to pass the planted
   // shoe. Free that shoe before the two swing paths crowd together.
   const roll=sstep(.45,2.1,g.speed)*(1-sstep(2.1,4.6,g.speed));
-  const stance=lerp(interval+.018,lerp(.157,lead?.072:.101,lateral),pace)-.108*roll*lateral;
+  const stance=lerp(interval+.018,lerp(.157,lead?.072:.101,lateral),pace)-.108*roll*lateral+.021*carry;
   const partner=g.feet[1-i];
   // An interrupted rear crossover can leave the newly leading leg on a
   // long arc when support runs out. Keep its pose and shorten the descent.
@@ -78,7 +85,10 @@ function brake(g,i) {
   const dx=(f.x-g.prevX)/g.sx-rest.tx, dz=(f.z-g.prevZ)/g.sz-rest.tz;
   if(!f.swing){
     if(g.time-f.landed<.075 && Math.hypot(dx,dz)<.35) return;
-    if(Math.hypot(dx,dz)<.155 && Math.abs(f.yaw-rest.angle)<.44) return;
+    // A stable, open stop is a valid ready stance. Do not take another
+    // corrective step solely to match the idle animation's shoe angle.
+    const open=g.phrase?.stop!=null && !g.moving && !g.crossPlant;
+    if(Math.hypot(dx,dz)<(open?.285:.155) && Math.abs(f.yaw-rest.angle)<(open?.82:.44)) return;
   }
   const sec=clamp(.102+.12*Math.hypot(dx,dz),.12,.245);
   startSwing(g,i,sec,rest.x,rest.z,rest.angle,f.height>.065?.018:.048,"settle");
@@ -172,9 +182,10 @@ function advanceFeet(g,dt,active) {
       const lateral=k.kind==="cross"?0:sstep(.48,.95,k.lateral);
       if(k.opening && u<.55){
         const fast=lateral*sstep(1.6,4.8,g.speed);
-        k.x=lerp(k.x,sideOf(i)*.536,fast*ease(dt,.019));
+        const carry=1-sstep(4.93,5.4,g.speed);
+        k.x=lerp(k.x,sideOf(i)*(.536+.05*carry),fast*ease(dt,.019));
         k.height=lerp(k.height,.129,fast*ease(dt,.028));
-        if(g.next===1-i)g.nextLand=Math.min(g.nextLand,g.time+k.duration-k.t+lerp(.28,.189,fast));
+        if(g.next===1-i)g.nextLand=Math.min(g.nextLand,g.time+k.duration-k.t+lerp(.31,.189+.03*carry,fast));
       }
       const clearance=(k.kind==="gather"?.25:.53)*sideOf(i)*lateral*arc*arc*open**2;
       // At 30 Hz the remaining fraction of a frame after touchdown can
@@ -255,10 +266,12 @@ export function retreat392(m,now,target,shot) {
   return m.retreatPose.value;
 }
 
-export function gait38(m,a,time,state,run,sign,mirror,scale,airborne,lunge,split) {
+export function gait38(m,a,time,state,run,sign,mirror,scale,airborne,lunge,split,releasing=false) {
   let g=m.gait;
   const sx=sign*mirror*scale, sz=sign*scale;
-  const free=airborne || lunge>.30 || split>.01;
+  // Finish unweighting a braced lunge before the walking planner can
+  // reclaim a shoe. Otherwise a long trailing leg snaps into the rest slot.
+  const free=airborne || releasing || lunge>.30 || split>.01;
   if(!g || time<g.time || time-g.time>.16 || state!==g.state ||
      g.sx!==sx || g.sz!==sz || Math.hypot(a.x-g.x,a.y-g.y)>1.35){
     g=m.gait={time,state,sx,sz,x:a.x,y:a.y,feet:[],phase:0,facing:1,
