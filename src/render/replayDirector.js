@@ -16,37 +16,88 @@ export function landingView(clip) {
   };
 }
 
-// Build the edit from recorded time, never playback speed or previous frames.
-// A highlight may be a defended smash several strokes before the point ends.
-export function replayCuts(clip, focus = clip.list.at(-1)) {
-  const last = clip.list.at(-1);
+function actionAngle(shot) {
+  const hit = shot.frames[0], end = shot.frames.at(-1);
+  if (shot.netFault) return "net";
+  if (shot.smash) return "court";
+  if (Math.abs(end[1]) < 1.65 ||
+      (Math.abs(hit[1]) < 1.85 && hit[2] < 1.8 && Math.abs(end[1]) < 3)) return "net";
+  if (shot.hitter === "you" && Math.abs(hit[6]) > 1.2) return hit[6] < 0 ? "right" : "left";
+  return "follow";
+}
+
+// Move the cut into open flight. Never cut through the wind-up, contact or
+// first part of a response, even if several exchanges are very close together.
+function leadIn(list, index, latest = Infinity) {
+  let at = Math.min(list[index].start - 0.65, latest);
+  for (let i = index - 1; i >= 0 && list[i].start >= at - 0.32; i--) {
+    if (list[i].start < at + 0.32) at = list[i].start - 0.34;
+  }
+  return Math.max(0, at);
+}
+
+export function replayCuts(clip, focus = clip.list.at(-1), window = null) {
+  const { list } = clip;
+  const last = list.at(-1);
   const flightEnd = clip.flightEnd ?? clip.duration;
-  const previous = clip.list.at(-2);
-  // A fast block is part of the attack. Don't start the replay looking at
-  // the defender when the smash is still inside the lead-in.
-  if (focus === last && !last.netFault && !last.smash && previous?.smash && last.start - previous.start < 0.55)
-    focus = previous;
-  const hit = focus.frames[0], end = focus.frames.at(-1);
-  const nearNet = Math.abs(end[1]) < 1.65 ||
-    (Math.abs(hit[1]) < 1.85 && hit[2] < 1.8 && Math.abs(end[1]) < 3);
-  const corner = hit[6] < 0 ? "right" : "left";
-  // Stay on the spectator side of the court. Reverse is a manual lens only.
-  let angle = focus.hitter === "you" && Math.abs(hit[6]) > 1.2 ? corner : "follow";
-  if (focus.netFault || (nearNet && !focus.smash)) angle = "net";
-  else if (focus.smash) angle = "court";
-  const start = Math.max(0, focus.start - 0.65);
-  const cuts = start > 0.35 ? [{ at: 0, angle: "rear" }] : [];
-  cuts.push({ at: cuts.length ? start : 0, angle });
-  if (focus !== last && flightEnd - end[0] > 0.65) {
-    const at = end[0] + 0.16;
-    if (at - cuts.at(-1).at >= 0.4) cuts.push({ at, angle: "rear" });
+  const start = window?.start ?? 0, end = window?.end ?? clip.duration;
+  const speed = window?.speed ?? 1;
+  const hold = Math.max(0.65, 1.15 * speed);
+  let key = Math.max(0, list.indexOf(focus));
+  const previous = list[key - 1];
+  if (previous?.smash && !focus.netFault && !focus.smash && focus.start - previous.start < 0.55) key--;
+
+  // Build a continuous wide opening, then hold the key exchange through the
+  // reply. A short recap starts on the action lens rather than a flash of rear.
+  const at = leadIn(list, key, end - hold);
+  const cuts = [];
+  if (at - start >= hold && end - at >= hold) cuts.push({ at: start, angle: "rear" });
+  cuts.push({ at: cuts.length ? at : start, angle: actionAngle(list[key]) });
+
+  // When watching a full rally from the start, show earlier attacks too.
+  // Leave a full wide shot between separate attacks.
+  if (cuts.length > 1) {
+    const main = cuts.pop();
+    for (let i = 0; i < key; i++) {
+      if (!list[i].smash) continue;
+      const hit = leadIn(list, i);
+      const out = list[i + 2]?.start;
+      if (hit - cuts.at(-1).at < hold || !out || main.at - out < hold) continue;
+      if (out - list[i + 1].start < 0.85) continue;
+      const back = out - 0.4;
+      if (back - hit < hold) continue;
+      cuts.push({ at: hit, angle: "court" }, { at: back, angle: "rear" });
+    }
+    cuts.push(main);
   }
-  // Do not interrupt a short smash, a net incident, or another contact.
-  if (!last.netFault && last.frames.at(-1)[0] - last.start >= 0.62 && landingView(clip).close) {
-    const at = flightEnd - 0.32;
-    if (at - cuts.at(-1).at >= 0.4) cuts.push({ at, angle: "line" });
+
+  // Give an extended rally back to the main camera only after the reply.
+  for (let i = key + 2; i < list.length; i++) {
+    const back = list[i].start - 0.4;
+    if (back > end - hold) break;
+    if (list[i].start - list[i - 1].start >= 0.85 && back - cuts.at(-1).at >= hold) {
+      cuts.push({ at: back, angle: "rear" });
+      break;
+    }
   }
+
+  // Only show the line when the selected passage actually includes landing.
+  const line = flightEnd - 0.32;
+  if (end >= flightEnd && !last.netFault && flightEnd - last.start >= 0.72 &&
+      line - cuts.at(-1).at >= hold && end - line >= 0.3 && landingView(clip).close)
+    cuts.push({ at: line, angle: "line" });
   return cuts;
+}
+
+// Keep the exact boundaries with the lens. A camera can then frame a complete
+// shot once, without chasing the shuttle or depending on the last viewed frame.
+export function directReplay(clip, focus, window, reducedMotion) {
+  const cuts = reducedMotion ? [{ at: window?.start ?? 0, angle: "rear" }] : replayCuts(clip, focus, window);
+  return cuts.map((cut, i) => ({
+    ...cut,
+    end: cuts[i + 1]?.at ?? window?.end ?? clip.duration,
+    recap: !!window,
+  }));
 }
 
 // Include the approach and the response, then stop before unrelated play.
@@ -59,8 +110,12 @@ export function matchReplayWindow(clip, moment) {
   return { start, end, speed };
 }
 
-export function replayAngle(cuts, time) {
+export function replayShot(cuts, time) {
   let i = cuts.length - 1;
   while (i > 0 && time < cuts[i].at) i--;
-  return cuts[i].angle;
+  return cuts[i];
+}
+
+export function replayAngle(cuts, time) {
+  return replayShot(cuts, time).angle;
 }

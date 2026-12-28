@@ -5700,8 +5700,8 @@ body:has(#battleMenu.viewing)
     if (push36) netMargin = 0.056;
     if (s.type === "lift" && netDist !== null) netMargin = lerp(0.046, netMargin, sstep(0.32, 1.1, netDist));
     if (s.quality === "weak" || s.passive) netMargin *= 0.8;
-    var q = function(v, step) {
-      return Math.round(v / step) * step;
+    var q = function(v, step2) {
+      return Math.round(v / step2) * step2;
     };
     var coarse = mode === "apex";
     var z0Q = q(s.fromZ, coarse ? 0.25 : 0.1), rangeQ = q(range, coarse ? 0.25 : 0.1);
@@ -6017,17 +6017,17 @@ body:has(#battleMenu.viewing)
       push: 1.21,
       drive: 1.12
     }[type] || 1.05);
-    const speed = aiSpeedNow(), standing = reachOf(cpu), step = 0.012;
+    const speed = aiSpeedNow(), standing = reachOf(cpu), step2 = 0.012;
     let best = null, rank = -1e6;
     const bias = v.noise * (0.42 + 0.9 * Math.max(0, 0.5 - v.clock));
     for (let i = 1; i <= 200 && z > 0.035; i++) {
-      const t = i * step, drag = 1 / (1 + k * Math.hypot(vx, vy, vz) * step);
-      x += vx * step * (1 + drag) * 0.5;
-      y += vy * step * (1 + drag) * 0.5;
-      z += (vz * (1 + drag) - g * step) * step * 0.5;
+      const t = i * step2, drag = 1 / (1 + k * Math.hypot(vx, vy, vz) * step2);
+      x += vx * step2 * (1 + drag) * 0.5;
+      y += vy * step2 * (1 + drag) * 0.5;
+      z += (vz * (1 + drag) - g * step2) * step2 * 0.5;
       vx *= drag;
       vy *= drag;
-      vz = vz * drag - g * step;
+      vz = vz * drag - g * step2;
       if (y > -0.12 || z < 0.065 || z > standing + 0.54 || !fast && vz > 1.2 && z > 2) continue;
       if (short && (y > -1.46 || z > 1.62)) continue;
       const sy = clamp$1(
@@ -6672,7 +6672,7 @@ body:has(#battleMenu.viewing)
         paceVh: 40
       });
     var idx = 0;
-    function step() {
+    function step2() {
       var t0 = performance.now();
       while (idx < cases.length && performance.now() - t0 < 12) {
         try {
@@ -6682,9 +6682,9 @@ body:has(#battleMenu.viewing)
         }
         idx++;
       }
-      if (idx < cases.length) setTimeout(step, 30);
+      if (idx < cases.length) setTimeout(step2, 30);
     }
-    setTimeout(step, 60);
+    setTimeout(step2, 60);
   }
   function trajectoryPoint(s, t) {
     if (!s.path) buildTrajectory(s);
@@ -10696,7 +10696,7 @@ body:has(#battleMenu.viewing)
     statsRunning = true;
     var lines = [], tasks = buildStatsTasks(lines), idx = 0;
     var status = document.getElementById("reportStatus");
-    function step() {
+    function step2() {
       var t0 = performance.now();
       try {
         while (idx < tasks.length && performance.now() - t0 < 24) {
@@ -10710,13 +10710,13 @@ body:has(#battleMenu.viewing)
       }
       status.textContent = "统计中… " + idx + "/" + tasks.length;
       el.reportText.value = lines.join("\n");
-      if (idx < tasks.length) setTimeout(step, 0);
+      if (idx < tasks.length) setTimeout(step2, 0);
       else {
         statsRunning = false;
         finalizeStats(lines);
       }
     }
-    step();
+    step2();
   }
   function paramString() {
     return "玩家常速=" + motionConfig.params.playerSpeed.toFixed(1) + "m/s(Shift跳×" + TUNING.hopMult.toFixed(2) + ")，AI移速=" + motionConfig.params.aiSpeed.toFixed(1) + "m/s，AI反应=" + Math.round(motionConfig.params.aiReact) + "ms，AI失误率=" + motionConfig.params.aiError + "%，身前判定=" + motionConfig.params.hitRadius.toFixed(2) + "m/两侧" + (motionConfig.params.hitRadius * TUNING.sideReachMul).toFixed(2) + "m/身后" + (motionConfig.params.hitRadius * TUNING.behindReachMul).toFixed(2) + "m，挥拍窗口=" + motionConfig.params.swingWindow.toFixed(2) + "s，网前推球节奏=" + motionConfig.params.pushDur.toFixed(2) + "s，吊球节奏=" + motionConfig.params.dropDur.toFixed(2) + "s，高远节奏=" + motionConfig.params.clearDur.toFixed(2) + "s，平高节奏=" + motionConfig.params.flatDur.toFixed(2) + "s，小球节奏=" + motionConfig.params.netDur.toFixed(2) + "s，挑球节奏=" + motionConfig.params.liftDur.toFixed(2) + "s，抽球节奏=" + motionConfig.params.driveDur.toFixed(2) + "s，初速=" + motionConfig.params.ballSpeed.toFixed(2) + "x，阻力=" + motionConfig.params.dragScale.toFixed(2) + "x，下压阻力=" + motionConfig.params.downDragScale.toFixed(2) + "x，身高你/AI=" + motionConfig.params.playerHeight.toFixed(2) + "/" + motionConfig.params.aiHeight.toFixed(2) + "m，落点随机=" + motionConfig.params.scatter.toFixed(1) + "x，视角[" + camString() + "]";
@@ -11093,10 +11093,10 @@ body:has(#battleMenu.viewing)
     var cpuX = o.cpuX, cpuDepth = Math.abs(o.cpuY);
     var tFollow = Math.max(0, meta.flight - (SHOT_DEFS[K.type].recover || 0.35) * 0.55);
     var dFollow = dist2(cpuX, cpuDepth, meta.followX, meta.followDepth);
-    var step = Math.min(dFollow, strength.cpuSpeed * tFollow * 0.92);
+    var step2 = Math.min(dFollow, strength.cpuSpeed * tFollow * 0.92);
     if (dFollow > 0.01) {
-      cpuX += (meta.followX - cpuX) / dFollow * step;
-      cpuDepth += (meta.followDepth - cpuDepth) / dFollow * step;
+      cpuX += (meta.followX - cpuX) / dFollow * step2;
+      cpuDepth += (meta.followDepth - cpuDepth) / dFollow * step2;
     }
     var ix = rlx, idepth = clamp$1(rland - 0.28, 0.4, 6.55);
     var distC = dist2(cpuX, cpuDepth, ix, idepth);
@@ -11195,7 +11195,7 @@ body:has(#battleMenu.viewing)
   function trainRally(rng, arch, T, temp, lrA, lrV) {
     var o = trainSampleInitial(rng, arch), eA = new Array(TRAIN_NP).fill(0), eV = new Array(TRAIN_NV).fill(0);
     var gamma = 0.98, lam = 0.8, shots = 0;
-    for (var step = 0; step < 40; step++) {
+    for (var step2 = 0; step2 < 40; step2++) {
       var kinds = aiCandidateKinds(o), scored = [];
       kinds.forEach(function(k) {
         for (var lane = -1; lane <= 1; lane++) {
@@ -11277,7 +11277,7 @@ body:has(#battleMenu.viewing)
   }
   function trainEvalRally(rng, arch, params, station, strengthDef) {
     var o = trainSampleInitial(rng, arch);
-    for (var step = 0; step < 40; step++) {
+    for (var step2 = 0; step2 < 40; step2++) {
       var kinds = aiCandidateKinds(o), best = null, bs = -1e18;
       kinds.forEach(function(k) {
         for (var lane = -1; lane <= 1; lane++) {
@@ -13239,30 +13239,69 @@ body:has(#battleMenu.viewing)
       position: back < side2 ? [7.2 * x, 1.1, z * (COURT.halfLen + 0.65)] : [x * (COURT.singlesHalf + 0.62), 1.05, z * 10.4]
     };
   }
-  function replayCuts(clip, focus = clip.list.at(-1)) {
-    const last = clip.list.at(-1);
+  function actionAngle(shot) {
+    const hit = shot.frames[0], end = shot.frames.at(-1);
+    if (shot.netFault) return "net";
+    if (shot.smash) return "court";
+    if (Math.abs(end[1]) < 1.65 || Math.abs(hit[1]) < 1.85 && hit[2] < 1.8 && Math.abs(end[1]) < 3) return "net";
+    if (shot.hitter === "you" && Math.abs(hit[6]) > 1.2) return hit[6] < 0 ? "right" : "left";
+    return "follow";
+  }
+  function leadIn(list, index, latest = Infinity) {
+    let at = Math.min(list[index].start - 0.65, latest);
+    for (let i = index - 1; i >= 0 && list[i].start >= at - 0.32; i--) {
+      if (list[i].start < at + 0.32) at = list[i].start - 0.34;
+    }
+    return Math.max(0, at);
+  }
+  function replayCuts(clip, focus = clip.list.at(-1), window2 = null) {
+    const { list } = clip;
+    const last = list.at(-1);
     const flightEnd = clip.flightEnd ?? clip.duration;
-    const previous2 = clip.list.at(-2);
-    if (focus === last && !last.netFault && !last.smash && previous2?.smash && last.start - previous2.start < 0.55)
-      focus = previous2;
-    const hit = focus.frames[0], end = focus.frames.at(-1);
-    const nearNet = Math.abs(end[1]) < 1.65 || Math.abs(hit[1]) < 1.85 && hit[2] < 1.8 && Math.abs(end[1]) < 3;
-    const corner = hit[6] < 0 ? "right" : "left";
-    let angle = focus.hitter === "you" && Math.abs(hit[6]) > 1.2 ? corner : "follow";
-    if (focus.netFault || nearNet && !focus.smash) angle = "net";
-    else if (focus.smash) angle = "court";
-    const start = Math.max(0, focus.start - 0.65);
-    const cuts = start > 0.35 ? [{ at: 0, angle: "rear" }] : [];
-    cuts.push({ at: cuts.length ? start : 0, angle });
-    if (focus !== last && flightEnd - end[0] > 0.65) {
-      const at = end[0] + 0.16;
-      if (at - cuts.at(-1).at >= 0.4) cuts.push({ at, angle: "rear" });
+    const start = window2?.start ?? 0, end = window2?.end ?? clip.duration;
+    const speed = window2?.speed ?? 1;
+    const hold = Math.max(0.65, 1.15 * speed);
+    let key2 = Math.max(0, list.indexOf(focus));
+    const previous2 = list[key2 - 1];
+    if (previous2?.smash && !focus.netFault && !focus.smash && focus.start - previous2.start < 0.55) key2--;
+    const at = leadIn(list, key2, end - hold);
+    const cuts = [];
+    if (at - start >= hold && end - at >= hold) cuts.push({ at: start, angle: "rear" });
+    cuts.push({ at: cuts.length ? at : start, angle: actionAngle(list[key2]) });
+    if (cuts.length > 1) {
+      const main = cuts.pop();
+      for (let i = 0; i < key2; i++) {
+        if (!list[i].smash) continue;
+        const hit = leadIn(list, i);
+        const out = list[i + 2]?.start;
+        if (hit - cuts.at(-1).at < hold || !out || main.at - out < hold) continue;
+        if (out - list[i + 1].start < 0.85) continue;
+        const back = out - 0.4;
+        if (back - hit < hold) continue;
+        cuts.push({ at: hit, angle: "court" }, { at: back, angle: "rear" });
+      }
+      cuts.push(main);
     }
-    if (!last.netFault && last.frames.at(-1)[0] - last.start >= 0.62 && landingView(clip).close) {
-      const at = flightEnd - 0.32;
-      if (at - cuts.at(-1).at >= 0.4) cuts.push({ at, angle: "line" });
+    for (let i = key2 + 2; i < list.length; i++) {
+      const back = list[i].start - 0.4;
+      if (back > end - hold) break;
+      if (list[i].start - list[i - 1].start >= 0.85 && back - cuts.at(-1).at >= hold) {
+        cuts.push({ at: back, angle: "rear" });
+        break;
+      }
     }
+    const line = flightEnd - 0.32;
+    if (end >= flightEnd && !last.netFault && flightEnd - last.start >= 0.72 && line - cuts.at(-1).at >= hold && end - line >= 0.3 && landingView(clip).close)
+      cuts.push({ at: line, angle: "line" });
     return cuts;
+  }
+  function directReplay(clip, focus, window2, reducedMotion2) {
+    const cuts = reducedMotion2 ? [{ at: window2?.start ?? 0, angle: "rear" }] : replayCuts(clip, focus, window2);
+    return cuts.map((cut, i) => ({
+      ...cut,
+      end: cuts[i + 1]?.at ?? window2?.end ?? clip.duration,
+      recap: !!window2
+    }));
   }
   function matchReplayWindow(clip, moment) {
     const focus = moment ? clip.list[moment.focus] : clip.list.at(-1);
@@ -13272,10 +13311,10 @@ body:has(#battleMenu.viewing)
     const speed = Math.min(1, Math.max(0.25, (end - start) / 4.8));
     return { start, end, speed };
   }
-  function replayAngle(cuts, time) {
+  function replayShot(cuts, time) {
     let i = cuts.length - 1;
     while (i > 0 && time < cuts[i].at) i--;
-    return cuts[i].angle;
+    return cuts[i];
   }
   function overhead386(phase, air, movingJump, setup2, hit, age, drive, drop, release) {
     const lift = sstep(0.025, 0.32, phase);
@@ -13855,7 +13894,7 @@ body:has(#battleMenu.viewing)
     const late = sstep(0.07, 0.98, -at.z);
     const high = deep ? 0 : sstep(1.53, 2.05, at.y);
     const load = amount * (1 - high);
-    const step = load * wide * clamp$1(0.69 + 0.32 * low + 0.18 * net + 0.1 * speed, 0.6, 1);
+    const step2 = load * wide * clamp$1(0.69 + 0.32 * low + 0.18 * net + 0.1 * speed, 0.6, 1);
     const turn2 = deep ? amount * (follow2 ? 1 - sstep(0.045 + 0.03 * wide, 0.235 + 0.05 * wide, age) : 1) : 0;
     const front = net * sstep(0.02, 0.54, at.z);
     const angle = Math.atan2(at.x, at.z);
@@ -13868,7 +13907,7 @@ body:has(#battleMenu.viewing)
       turn: turn2,
       aim,
       load,
-      step,
+      step: step2,
       low,
       late,
       reach: load * (0.37 + 0.63 * wide),
@@ -15360,7 +15399,7 @@ body:has(#battleMenu.viewing)
     );
     const stretch = reachPose?.reach || 0;
     const rearTurn = reachPose?.turn || 0;
-    const step = Math.max(
+    const step2 = Math.max(
       extend,
       low * sstep(0.26, 1.04, span) * (1 - air),
       follow2 * (pose?.pose || 0),
@@ -15368,7 +15407,7 @@ body:has(#battleMenu.viewing)
       0.56 * rearTurn
     );
     const lastApproach = studio && follow2 && releasePose && !dive && (m.lastCoil?.forecourt || m.lastCoil?.lunge > 0.28) && m.lastCoil.mirror === mirror && Math.abs(a.strikeTime30 - m.lastCoil.time) < 0.085 ? m.lastCoil : null;
-    const lunge = lastApproach ? lerp(lastApproach.lunge, clamp$1(step, 0, 1), sstep(0, 0.083, age)) : clamp$1(step, 0, 1), side2 = ux;
+    const lunge = lastApproach ? lerp(lastApproach.lunge, clamp$1(step2, 0, 1), sstep(0, 0.083, age)) : clamp$1(step2, 0, 1), side2 = ux;
     const netRecovery = frontCourt * (1 - ready2) * (1 - high);
     const checkReach = touch2 * (1 - sstep(0.84, 1.48, span)) * sstep(0.22, 0.66, at.y);
     const back = sstep(0.08, -0.93, at.z) * mix;
@@ -15639,13 +15678,13 @@ body:has(#battleMenu.viewing)
       m.head.rotation.x += 0.16 * service;
     }
     for (const l of m.limbs) {
-      const s = l.side, r = s < 0, step2 = studio ? s * 0.52 * transfer : s * Math.sin(phase) * run;
+      const s = l.side, r = s < 0, step3 = studio ? s * 0.52 * transfer : s * Math.sin(phase) * run;
       const hip = pelvis.clone().addScaledVector(hipAxis, 0.103 * s);
       const foot = V2(
         s * (0.245 + 0.14 * threat + 0.09 * split + 0.052 * land2),
         0.078 + (studio ? 0 : 0.145) * run * Math.max(0, s * Math.cos(phase)) + (r ? 0.04 : 0.2) * air,
         -s * (0.078 + 0.19 * air)
-      ).addScaledVector(facing, studio ? 0 : 0.32 * step2);
+      ).addScaledVector(facing, studio ? 0 : 0.32 * step3);
       let racketLead = !(Math.abs(ux) > 0.69 && ux > 0 && uz > -0.35);
       if (reachPose && (reachPose.front > 0.2 || reachPose.deep)) racketLead = true;
       if (studio && gait.g.lungeStart != null && !diveMix) {
@@ -15809,7 +15848,7 @@ body:has(#battleMenu.viewing)
       }
       const sh = shoulder.clone().add(shoulderOffset(s));
       const arm = !r && stored?.arm(s);
-      const hand = sh.clone().add(V2(s * 0.235, -0.29 + 0.12 * high, 0.34 - 0.16 * step2));
+      const hand = sh.clone().add(V2(s * 0.235, -0.29 + 0.12 * high, 0.34 - 0.16 * step3));
       if (studio) {
         hand.z += s * 0.158 * transfer;
         hand.x -= 0.067 * travel.x * (1 - ready2);
@@ -16096,7 +16135,7 @@ body:has(#battleMenu.viewing)
     projection.elements[9] = (zoom * (bottom + top) + padding.top - padding.bottom) / 2;
     camera.projectionMatrixInverse.copy(projection).invert();
   }
-  function setup(camera, angle, clip) {
+  function setup(camera, angle, clip, directed = false) {
     const across = camera.aspect >= 1;
     camera.near = tracked.has(angle) ? 0.8 : 0.1;
     camera.up.set(0, 1, 0);
@@ -16108,9 +16147,9 @@ body:has(#battleMenu.viewing)
     else if (angle === "reverse") camera.position.set(0, 7.4, -15.8);
     else if (angle === "left" || angle === "right") camera.position.set(angle === "left" ? -4.5 : 4.5, 1.65, 10.8);
     else if (angle === "court") {
-      camera.position.set(9.4, 1.5, 3.4);
+      camera.position.set(9.4, directed ? 2.45 : 1.5, directed ? 2.55 : 3.4);
       camera.near = 3.2;
-    } else if (angle === "net") camera.position.set(7.25, 2.18, 0.38);
+    } else if (angle === "net") camera.position.set(7.25, directed ? 3.1 : 2.18, directed ? 1.55 : 0.38);
     else if (angle === "line") camera.position.set(...landingView(clip).position);
     else camera.position.set(7.1, 2.9, 3.8);
     camera.lookAt(0, angle === "top" ? 0 : 1.4, 0);
@@ -16158,6 +16197,10 @@ body:has(#battleMenu.viewing)
         }
       }
     }
+    if (clip.ground) {
+      const { frames, duration } = clip.ground;
+      frames.forEach((f, i) => include(clip.flightEnd + duration * i / (frames.length - 1 || 1), f.x, f.h, f.y));
+    }
     if (tracking) samples.sort((a, b) => a.t - b.t);
     return samples;
   }
@@ -16179,68 +16222,123 @@ body:has(#battleMenu.viewing)
     camera.updateProjectionMatrix();
     camera.updateMatrixWorld();
   }
-  function positionReplayCamera(r, clip, angle, t, canvas2) {
+  function composeShot(camera, clip, cut, height) {
+    const { angle, at, end } = cut;
+    setup(camera, angle, clip, true);
+    let left = Infinity, right = -Infinity, bottom = Infinity, top = -Infinity;
+    const point = new THREE.Vector3();
+    const halfFov = Math.tan(camera.fov * Math.PI / 360);
+    function include(x, y, z, radius) {
+      point.set(x, y, z).applyMatrix4(camera.matrixWorldInverse);
+      const scale2 = -1 / (point.z * halfFov);
+      left = Math.min(left, (point.x - radius) * scale2 / camera.aspect);
+      right = Math.max(right, (point.x + radius) * scale2 / camera.aspect);
+      bottom = Math.min(bottom, (point.y - radius) * scale2);
+      top = Math.max(top, (point.y + radius) * scale2);
+    }
+    const detail = angle === "line";
+    if (angle === "rear") {
+      for (const x of [-3.1, 3.1]) for (const z of [-6.7, 6.7]) include(x, 0, z, 0.12);
+    }
+    for (const { frames } of clip.list) {
+      if (frames.at(-1)[0] < at || frames[0][0] > end) continue;
+      for (let i = 0; i < frames.length; i++) {
+        if (frames[i + 1]?.[0] < at || frames[i - 1]?.[0] > end) continue;
+        const f = frames[i];
+        include(f[6], f[2], f[1], detail ? 0.11 : 0.24);
+        if (detail) continue;
+        for (const side2 of [0, 1]) {
+          const x = f[7 + side2], z = f[4 + side2];
+          include(x, 0.22, z, 0.45);
+          include(x, 1.76, z, 0.52);
+        }
+      }
+    }
+    if (clip.ground && end >= clip.flightEnd) {
+      for (const f of clip.ground.frames) include(f.x, f.h, f.y, detail ? 0.16 : 0.24);
+    }
+    if (detail) {
+      const f = clip.list.at(-1).frames.at(-1);
+      include(f[6], 0, f[1], 0.38);
+    }
+    const compact = height <= 480;
+    const padding = {
+      top: Math.min(0.36, (cut.recap ? 118 : compact ? 96 : camera.aspect < 1 ? 190 : 146) / height),
+      bottom: Math.min(0.42, (cut.recap ? 94 : compact ? 122 : 202) / height)
+    };
+    frame$1(camera, left, right, bottom, top, padding);
+  }
+  const step = 0.16;
+  function trackingPlan(points, duration, angle, aspect) {
+    const plan = [];
+    const radius = angle === "line" ? 0.18 : angle === "net" ? 0.3 : 0.43;
+    let lo = 0;
+    for (let k = -1; k <= Math.ceil(duration / step) + 2; k++) {
+      const time = Math.max(0, Math.min(duration, k * step));
+      let left = Infinity, right = -Infinity, bottom = Infinity, top = -Infinity;
+      while (lo < points.length && points[lo].t < time - 0.9) lo++;
+      for (let i = lo; i < points.length && points[i].t <= time + 0.9; i++) {
+        const p = points[i];
+        const penalty = 10 * Math.max(0, Math.abs(p.t - time) - 2 * step - 0.04) ** 2;
+        const dx = (0.1 - penalty) / aspect, dy = 0.12 - penalty;
+        left = Math.min(left, p.x - dx);
+        right = Math.max(right, p.x + dx);
+        bottom = Math.min(bottom, p.y - dy);
+        top = Math.max(top, p.y + dy);
+      }
+      const center = (top + bottom) / 2;
+      plan.push([left, right, Math.min(bottom, center - radius), Math.max(top, center + radius)]);
+    }
+    return plan;
+  }
+  function trackAt(camera, plan, t, padding) {
+    const i = Math.floor(t / step), u = t / step - i;
+    const a = (1 - u) ** 3 / 6, d = u ** 3 / 6;
+    const b = (4 - 6 * u * u + 3 * u ** 3) / 6;
+    const c = 1 - a - b - d;
+    const bound = (j) => a * plan[i][j] + b * plan[i + 1][j] + c * plan[i + 2][j] + d * plan[i + 3][j];
+    frame$1(camera, bound(0), bound(1), bound(2), bound(3), padding);
+  }
+  function positionReplayCamera(r, clip, angle, t, canvas2, cut = null) {
     const { camera } = r;
     const height = Math.max(1, canvas2.clientHeight);
     const aspect = canvas2.clientWidth / height || 1;
+    const changed = camera.aspect !== aspect || r.height !== height || r.angle !== angle || r.clip !== clip || r.cut !== cut;
     if (angle === "ground" && clip.ground) {
       camera.aspect = aspect;
       r.angle = angle;
+      r.cut = null;
       groundCamera(camera, r.shuttle, clip.ground);
       return;
     }
-    const changed = camera.aspect !== aspect || r.height !== height || r.angle !== angle || r.clip !== clip;
     if (changed) {
       camera.aspect = aspect;
-      r.samples = prepare(camera, clip, angle);
       r.angle = angle;
       r.clip = clip;
       r.height = height;
-    }
-    const tracking = tracked.has(angle);
-    if (!tracking && !changed) return;
-    const compact = height <= 480;
-    const padding = {
-      top: Math.min(0.34, (compact ? 92 : canvas2.clientWidth <= 650 ? 186 : 142) / height),
-      bottom: Math.min(0.42, (compact ? 128 : 202) / height)
-    };
-    const points = r.samples;
-    let lo = 0, hi = points.length;
-    if (tracking) {
-      while (lo < hi) {
-        const mid = lo + hi >> 1;
-        if (points[mid].t < t - 0.5) lo = mid + 1;
-        else hi = mid;
+      r.cut = cut;
+      r.tracking = null;
+      if (cut) return composeShot(camera, clip, cut, height);
+      const compact = height <= 480;
+      r.padding = {
+        top: Math.min(0.34, (compact ? 92 : canvas2.clientWidth <= 650 ? 186 : 142) / height),
+        bottom: Math.min(0.42, (compact ? 128 : 202) / height)
+      };
+      const points = prepare(camera, clip, angle);
+      if (tracked.has(angle)) {
+        r.tracking = trackingPlan(points, clip.duration, angle, aspect);
+      } else {
+        let left = Infinity, right = -Infinity, bottom = Infinity, top = -Infinity;
+        for (const p of points) {
+          left = Math.min(left, p.x);
+          right = Math.max(right, p.x);
+          bottom = Math.min(bottom, p.y);
+          top = Math.max(top, p.y);
+        }
+        frame$1(camera, left - 0.035 / aspect, right + 0.035 / aspect, bottom - 0.045, top + 0.045, r.padding);
       }
     }
-    let left = Infinity, right = -Infinity, bottom = Infinity, top = -Infinity;
-    if (tracking) {
-      const ball2 = r.shuttle.position.clone().applyMatrix4(camera.matrixWorldInverse);
-      const factor = -1 / (ball2.z * Math.tan(camera.fov * Math.PI / 360));
-      left = (ball2.x * factor - 0.11) / aspect;
-      right = (ball2.x * factor + 0.11) / aspect;
-      bottom = ball2.y * factor - 0.13;
-      top = ball2.y * factor + 0.13;
-    }
-    const falloff = angle === "court" ? 42 : angle === "net" ? 54 : 12;
-    for (let i = lo; i < points.length; i++) {
-      const p = points[i];
-      if (tracking && p.t > t + 0.5) break;
-      const penalty = tracking ? falloff * (p.t - t) ** 2 : 0;
-      const dx = (tracking ? 0.11 - penalty : 0.035) / aspect;
-      const dy = tracking ? 0.13 - penalty : 0.045;
-      left = Math.min(left, p.x - dx);
-      right = Math.max(right, p.x + dx);
-      bottom = Math.min(bottom, p.y - dy);
-      top = Math.max(top, p.y + dy);
-    }
-    if (tracking) {
-      const center = (top + bottom) / 2;
-      const radius = angle === "line" ? 0.18 : angle === "net" ? 0.26 : 0.41;
-      top = Math.max(top, center + radius);
-      bottom = Math.min(bottom, center - radius);
-    }
-    frame$1(camera, left, right, bottom, top, padding);
+    if (r.tracking) trackAt(camera, r.tracking, t, r.padding);
   }
   let actors, replay;
   function collect(roots) {
@@ -16417,7 +16515,7 @@ body:has(#battleMenu.viewing)
     ctx.fill();
     ctx.restore();
   }
-  function renderReplay(ctx, clip, t, v, a, b, angle, assist, shot) {
+  function renderReplay(ctx, clip, t, v, a, b, angle, assist, shot, cut) {
     const poses2 = clip.poses;
     const r = replay ?? (replay = makeReplay());
     const { scene, camera, roots, shuttle, shadow } = r;
@@ -16453,7 +16551,7 @@ body:has(#battleMenu.viewing)
       else shuttle.quaternion.identity();
       approachFloor(shuttle, shadow);
     }
-    positionReplayCamera(r, clip, angle, t, ctx.canvas);
+    positionReplayCamera(r, clip, angle, t, ctx.canvas, cut);
     r.crowd.rotation.y = r.stands.rotation.y = camera.position.z < 0 ? Math.PI : 0;
     const renderer = view3.renderer3;
     renderer.render(scene, camera);
@@ -16600,12 +16698,13 @@ body:has(#battleMenu.viewing)
       if (angle !== "chart") {
         const label = recap && s.type.startsWith("serve") ? (s.hitter === "you" ? "我方" : "对手") + (s.type === "serveShort" ? "短发球" : "长发球") : s.name;
         get2("summary").textContent = ground ? label + "　触地 " + Math.round(v(3)) + " km/h　位移 " + Math.round(Math.hypot(ground.x - v(6), ground.y - v(1)) * 100) + " cm" : label + "　初速 " + Math.round(s.speed) + " km/h";
-        const lens = angle === "auto" ? replayAngle(cuts, pos) : angle;
+        const shot = angle === "auto" ? replayShot(cuts, pos) : null;
+        const lens = shot?.angle ?? angle;
         if (onAir.dataset.lens !== lens) {
           onAir.dataset.lens = lens;
           onAir.textContent = labels[lens];
         }
-        renderReplay(ctx, last, pos, v, a, b, lens, assist.getAttribute("aria-pressed") === "true", s);
+        renderReplay(ctx, last, pos, v, a, b, lens, assist.getAttribute("aria-pressed") === "true", s, shot);
         return;
       }
       const side2 = s.rel == null ? "无站位数据" : Math.abs(s.rel) < 5e-3 ? "身侧" : (s.rel > 0 ? "身前 " : "身后 ") + Math.abs(s.rel).toFixed(2) + " m";
@@ -16664,8 +16763,15 @@ body:has(#battleMenu.viewing)
       stop();
       d.close();
     }
+    document.addEventListener("visibilitychange", () => {
+      if (d.open) stamp = performance.now();
+    });
     function tick(now) {
       if (!d.open) return stop();
+      if (document.hidden) {
+        raf = requestAnimationFrame(tick);
+        return;
+      }
       const speed = recap?.speed ?? Number(get2("select").value);
       const end = recap?.end ?? last.duration;
       paint(Math.min(end, pos + Math.max(0, now - stamp) * 1e-3 * speed));
@@ -16684,12 +16790,12 @@ body:has(#battleMenu.viewing)
       raf = requestAnimationFrame(tick);
     }
     toggle.onclick = () => raf ? stop() : play();
-    function step(direction2) {
+    function step2(direction2) {
       stop();
       paint(pos + direction2 / 60);
     }
-    get2("#prevFrame37").onclick = () => step(-1);
-    get2("#nextFrame37").onclick = () => step(1);
+    get2("#prevFrame37").onclick = () => step2(-1);
+    get2("#nextFrame37").onclick = () => step2(1);
     d.onkeydown = (e) => {
       if (recap) {
         if (["Escape", "Enter", " "].includes(e.key)) {
@@ -16703,7 +16809,7 @@ body:has(#battleMenu.viewing)
       if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
       e.preventDefault();
       e.stopPropagation();
-      step(e.key === "ArrowLeft" ? -1 : 1);
+      step2(e.key === "ArrowLeft" ? -1 : 1);
     };
     assist.onclick = () => {
       const enabled = assist.getAttribute("aria-pressed") !== "true";
@@ -16788,7 +16894,7 @@ body:has(#battleMenu.viewing)
       d.classList.toggle("match-recap", !!recap);
       close.textContent = recap ? "跳过" : "返回";
       bindDrill(get2("#practice37"), drill);
-      cuts = reducedMotion ? [{ at: 0, angle: "rear" }] : clip ? replayCuts(clip, focus) : [];
+      cuts = clip ? directReplay(clip, focus, recap, reducedMotion) : [];
       const start = recap?.start ?? (view === "chart" ? 0 : Math.max(0, (focus?.start || 0) - 0.65));
       get2("strong").textContent = title;
       d.setAttribute("aria-label", title);
@@ -18477,7 +18583,7 @@ body:has(#battleMenu.viewing)
     return { modern: true, held, depthStep, x: side2 * 1.85, deep: 0, name: tactics[index] };
   }
   function modernAim(plan, type, defense) {
-    const step = plan.depthStep;
+    const step2 = plan.depthStep;
     const offset = {
       clear: [-0.95, 0.12],
       flatClear: [-0.9, 0.14],
@@ -18489,9 +18595,9 @@ body:has(#battleMenu.viewing)
       netKill: [-0.55, 0.68]
     };
     return {
-      offset: step ? offset[type]?.[step > 0 ? 1 : 0] ?? 0 : 0,
-      vertical: step * 0.65,
-      ceiling: step > 0 ? 6.5 : 6.34,
+      offset: step2 ? offset[type]?.[step2 > 0 ? 1 : 0] ?? 0 : 0,
+      vertical: step2 * 0.65,
+      ceiling: step2 > 0 ? 6.5 : 6.34,
       zone: defense ? "guard" : null,
       slot: plan.held ? { lift: 1, push: 3, drive: 5 }[type] : null
     };

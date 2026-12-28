@@ -200,7 +200,7 @@ function drawTrail(ctx, r, shot, t, diameterPx) {
   ctx.restore();
 }
 
-export function renderReplay(ctx, clip, t, v, a, b, angle, assist, shot) {
+export function renderReplay(ctx, clip, t, v, a, b, angle, assist, shot, cut) {
   const poses = clip.poses;
   const r = (replay ??= makeReplay());
   const { scene, camera, roots, shuttle, shadow } = r;
@@ -237,7 +237,7 @@ export function renderReplay(ctx, clip, t, v, a, b, angle, assist, shot) {
     else shuttle.quaternion.identity();
     approachFloor(shuttle, shadow);
   }
-  positionReplayCamera(r, clip, angle, t, ctx.canvas);
+  positionReplayCamera(r, clip, angle, t, ctx.canvas, cut);
   // Turn the three-sided seating bowl only in the replay clone for reverse angles.
   r.crowd.rotation.y = r.stands.rotation.y = camera.position.z < 0 ? Math.PI : 0;
   const renderer = view3.renderer3;

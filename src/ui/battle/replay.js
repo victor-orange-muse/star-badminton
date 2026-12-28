@@ -1,6 +1,6 @@
 import { createPointArchive, drills, relatedDrill } from "../result/pointArchive.js";
 import { reducedMotion } from "../../render/state.js";
-import { matchReplayWindow, replayAngle, replayCuts } from "../../render/replayDirector.js";
+import { directReplay, matchReplayWindow, replayShot } from "../../render/replayDirector.js";
 import { recordContact, recordPose, renderReplay } from "../../render/replay.js";
 import { onMatchEvent } from "../../game/events.js";
 import { COURT, speedKmhOf } from "../../game/config/defaults.js";
@@ -201,12 +201,13 @@ const replay37 = (() => {
         ? label + "　触地 " + Math.round(v(3)) + " km/h　位移 " +
           Math.round(Math.hypot(ground.x - v(6), ground.y - v(1)) * 100) + " cm"
         : label + "　初速 " + Math.round(s.speed) + " km/h";
-      const lens = angle === "auto" ? replayAngle(cuts, pos) : angle;
+      const shot = angle === "auto" ? replayShot(cuts, pos) : null;
+      const lens = shot?.angle ?? angle;
       if (onAir.dataset.lens !== lens) {
         onAir.dataset.lens = lens;
         onAir.textContent = labels[lens];
       }
-      renderReplay(ctx, last, pos, v, a, b, lens, assist.getAttribute("aria-pressed") === "true", s);
+      renderReplay(ctx, last, pos, v, a, b, lens, assist.getAttribute("aria-pressed") === "true", s, shot);
       return;
     }
     const side =
@@ -306,8 +307,16 @@ const replay37 = (() => {
     stop();
     d.close();
   }
+  // Time spent in the background must not skip the rally or consume a reel.
+  document.addEventListener("visibilitychange", () => {
+    if (d.open) stamp = performance.now();
+  });
   function tick(now) {
     if (!d.open) return stop();
+    if (document.hidden) {
+      raf = requestAnimationFrame(tick);
+      return;
+    }
     const speed = recap?.speed ?? Number(get("select").value);
     const end = recap?.end ?? last.duration;
     paint(Math.min(end, pos + Math.max(0, now - stamp) * 0.001 * speed));
@@ -430,7 +439,7 @@ const replay37 = (() => {
     d.classList.toggle("match-recap", !!recap);
     close.textContent = recap ? "跳过" : "返回";
     bindDrill(get("#practice37"), drill);
-    cuts = reducedMotion ? [{ at: 0, angle: "rear" }] : clip ? replayCuts(clip, focus) : [];
+    cuts = clip ? directReplay(clip, focus, recap, reducedMotion) : [];
     const start = recap?.start ?? (view === "chart" ? 0 : Math.max(0, (focus?.start || 0) - 0.65));
     get("strong").textContent = title;
     d.setAttribute("aria-label", title);

@@ -13,7 +13,7 @@ function frame(camera, left, right, bottom, top, padding) {
   camera.projectionMatrixInverse.copy(projection).invert();
 }
 
-function setup(camera, angle, clip) {
+function setup(camera, angle, clip, directed = false) {
   const across = camera.aspect >= 1;
   camera.near = tracked.has(angle) ? 0.8 : 0.1;
   camera.up.set(0, 1, 0);
@@ -25,9 +25,9 @@ function setup(camera, angle, clip) {
   else if (angle === "reverse") camera.position.set(0, 7.4, -15.8);
   else if (angle === "left" || angle === "right") camera.position.set(angle === "left" ? -4.5 : 4.5, 1.65, 10.8);
   else if (angle === "court") {
-    camera.position.set(9.4, 1.5, 3.4);
+    camera.position.set(9.4, directed ? 2.45 : 1.5, directed ? 2.55 : 3.4);
     camera.near = 3.2; // Shoot over the front rows without clipping the near sideline.
-  } else if (angle === "net") camera.position.set(7.25, 2.18, 0.38);
+  } else if (angle === "net") camera.position.set(7.25, directed ? 3.1 : 2.18, directed ? 1.55 : 0.38);
   else if (angle === "line") camera.position.set(...landingView(clip).position);
   else camera.position.set(7.1, 2.9, 3.8);
   camera.lookAt(0, angle === "top" ? 0 : 1.4, 0);
@@ -80,6 +80,10 @@ function prepare(camera, clip, angle) {
       }
     }
   }
+  if (clip.ground) {
+    const { frames, duration } = clip.ground;
+    frames.forEach((f, i) => include(clip.flightEnd + duration * i / (frames.length - 1 || 1), f.x, f.h, f.y));
+  }
   if (tracking) samples.sort((a, b) => a.t - b.t);
   return samples;
 }
@@ -105,69 +109,132 @@ function groundCamera(camera, shuttle, track) {
   camera.updateMatrixWorld();
 }
 
-export function positionReplayCamera(r, clip, angle, t, canvas) {
+// Compose an entire broadcast shot in one pass. Project both athletes and
+// the real flight, including the two samples bracketing each edit boundary.
+// Unlike the manual tracking lens, the camera stays locked until the next cut.
+function composeShot(camera, clip, cut, height) {
+  const { angle, at, end } = cut;
+  setup(camera, angle, clip, true);
+  let left = Infinity, right = -Infinity, bottom = Infinity, top = -Infinity;
+  const point = new THREE.Vector3();
+  const halfFov = Math.tan(camera.fov * Math.PI / 360);
+  function include(x, y, z, radius) {
+    point.set(x, y, z).applyMatrix4(camera.matrixWorldInverse);
+    const scale = -1 / (point.z * halfFov);
+    left = Math.min(left, (point.x - radius) * scale / camera.aspect);
+    right = Math.max(right, (point.x + radius) * scale / camera.aspect);
+    bottom = Math.min(bottom, (point.y - radius) * scale);
+    top = Math.max(top, (point.y + radius) * scale);
+  }
+  const detail = angle === "line";
+  if (angle === "rear") {
+    for (const x of [-3.1, 3.1]) for (const z of [-6.7, 6.7]) include(x, 0, z, 0.12);
+  }
+  for (const { frames } of clip.list) {
+    if (frames.at(-1)[0] < at || frames[0][0] > end) continue;
+    for (let i = 0; i < frames.length; i++) {
+      if (frames[i + 1]?.[0] < at || frames[i - 1]?.[0] > end) continue;
+      const f = frames[i];
+      include(f[6], f[2], f[1], detail ? 0.11 : 0.24);
+      if (detail) continue;
+      for (const side of [0, 1]) {
+        const x = f[7 + side], z = f[4 + side];
+        include(x, 0.22, z, 0.45);
+        include(x, 1.76, z, 0.52);
+      }
+    }
+  }
+  if (clip.ground && end >= clip.flightEnd) {
+    for (const f of clip.ground.frames) include(f.x, f.h, f.y, detail ? 0.16 : 0.24);
+  }
+  if (detail) {
+    const f = clip.list.at(-1).frames.at(-1);
+    include(f[6], 0, f[1], 0.38);
+  }
+  // Safe areas for the real controls, expressed in normalized screen units.
+  const compact = height <= 480;
+  const padding = {
+    top: Math.min(0.36, (cut.recap ? 118 : compact ? 96 : camera.aspect < 1 ? 190 : 146) / height),
+    bottom: Math.min(0.42, (cut.recap ? 94 : compact ? 122 : 202) / height),
+  };
+  frame(camera, left, right, bottom, top, padding);
+}
+
+// Manual tracking keeps its closer framing. Each spline control contains
+// all flight samples it can influence. Blending the bounds, rather than
+// the camera's last position, gives the same smooth pan in either direction.
+const step = 0.16;
+function trackingPlan(points, duration, angle, aspect) {
+  const plan = [];
+  const radius = angle === "line" ? 0.18 : angle === "net" ? 0.30 : 0.43;
+  let lo = 0;
+  for (let k = -1; k <= Math.ceil(duration / step) + 2; k++) {
+    const time = Math.max(0, Math.min(duration, k * step));
+    let left = Infinity, right = -Infinity, bottom = Infinity, top = -Infinity;
+    while (lo < points.length && points[lo].t < time - 0.9) lo++;
+    for (let i = lo; i < points.length && points[i].t <= time + 0.9; i++) {
+      const p = points[i];
+      const penalty = 10 * Math.max(0, Math.abs(p.t - time) - 2 * step - 0.04) ** 2;
+      const dx = (0.10 - penalty) / aspect, dy = 0.12 - penalty;
+      left = Math.min(left, p.x - dx);
+      right = Math.max(right, p.x + dx);
+      bottom = Math.min(bottom, p.y - dy);
+      top = Math.max(top, p.y + dy);
+    }
+    const center = (top + bottom) / 2;
+    plan.push([left, right, Math.min(bottom, center - radius), Math.max(top, center + radius)]);
+  }
+  return plan;
+}
+
+function trackAt(camera, plan, t, padding) {
+  const i = Math.floor(t / step), u = t / step - i;
+  const a = (1 - u) ** 3 / 6, d = u ** 3 / 6;
+  const b = (4 - 6 * u * u + 3 * u ** 3) / 6;
+  const c = 1 - a - b - d;
+  const bound = j => a * plan[i][j] + b * plan[i + 1][j] + c * plan[i + 2][j] + d * plan[i + 3][j];
+  frame(camera, bound(0), bound(1), bound(2), bound(3), padding);
+}
+
+export function positionReplayCamera(r, clip, angle, t, canvas, cut = null) {
   const { camera } = r;
   const height = Math.max(1, canvas.clientHeight);
   const aspect = canvas.clientWidth / height || 1;
+  const changed = camera.aspect !== aspect || r.height !== height || r.angle !== angle ||
+    r.clip !== clip || r.cut !== cut;
   if (angle === "ground" && clip.ground) {
     camera.aspect = aspect;
     r.angle = angle;
+    r.cut = null;
     groundCamera(camera, r.shuttle, clip.ground);
     return;
   }
-  const changed = camera.aspect !== aspect || r.height !== height || r.angle !== angle || r.clip !== clip;
   if (changed) {
     camera.aspect = aspect;
-    r.samples = prepare(camera, clip, angle);
     r.angle = angle;
     r.clip = clip;
     r.height = height;
-  }
-  const tracking = tracked.has(angle);
-  if (!tracking && !changed) return;
-  const compact = height <= 480;
-  const padding = {
-    top: Math.min(0.34, (compact ? 92 : canvas.clientWidth <= 650 ? 186 : 142) / height),
-    bottom: Math.min(0.42, (compact ? 128 : 202) / height),
-  };
-  const points = r.samples;
-  let lo = 0, hi = points.length;
-  if (tracking) {
-    while (lo < hi) {
-      const mid = (lo + hi) >> 1;
-      if (points[mid].t < t - 0.5) lo = mid + 1;
-      else hi = mid;
+    r.cut = cut;
+    r.tracking = null;
+    if (cut) return composeShot(camera, clip, cut, height);
+    const compact = height <= 480;
+    r.padding = {
+      top: Math.min(0.34, (compact ? 92 : canvas.clientWidth <= 650 ? 186 : 142) / height),
+      bottom: Math.min(0.42, (compact ? 128 : 202) / height),
+    };
+    const points = prepare(camera, clip, angle);
+    if (tracked.has(angle)) {
+      r.tracking = trackingPlan(points, clip.duration, angle, aspect);
+    } else {
+      let left = Infinity, right = -Infinity, bottom = Infinity, top = -Infinity;
+      for (const p of points) {
+        left = Math.min(left, p.x);
+        right = Math.max(right, p.x);
+        bottom = Math.min(bottom, p.y);
+        top = Math.max(top, p.y);
+      }
+      frame(camera, left - 0.035 / aspect, right + 0.035 / aspect, bottom - 0.045, top + 0.045, r.padding);
     }
   }
-  let left = Infinity, right = -Infinity, bottom = Infinity, top = -Infinity;
-  if (tracking) {
-    // Keep the interpolated position inside the crop even after a long frame.
-    const ball = r.shuttle.position.clone().applyMatrix4(camera.matrixWorldInverse);
-    const factor = -1 / (ball.z * Math.tan(camera.fov * Math.PI / 360));
-    left = (ball.x * factor - 0.11) / aspect;
-    right = (ball.x * factor + 0.11) / aspect;
-    bottom = ball.y * factor - 0.13;
-    top = ball.y * factor + 0.13;
-  }
-  // Nearby moments widen the frame in advance of a smash. The quadratic
-  // penalty eases the outgoing player out of the shot without a camera cut.
-  const falloff = angle === "court" ? 42 : angle === "net" ? 54 : 12;
-  for (let i = lo; i < points.length; i++) {
-    const p = points[i];
-    if (tracking && p.t > t + 0.5) break;
-    const penalty = tracking ? falloff * (p.t - t) ** 2 : 0;
-    const dx = (tracking ? 0.11 - penalty : 0.035) / aspect;
-    const dy = tracking ? 0.13 - penalty : 0.045;
-    left = Math.min(left, p.x - dx);
-    right = Math.max(right, p.x + dx);
-    bottom = Math.min(bottom, p.y - dy);
-    top = Math.max(top, p.y + dy);
-  }
-  if (tracking) {
-    const center = (top + bottom) / 2;
-    const radius = angle === "line" ? 0.18 : angle === "net" ? 0.26 : 0.41;
-    top = Math.max(top, center + radius);
-    bottom = Math.min(bottom, center - radius);
-  }
-  frame(camera, left, right, bottom, top, padding);
+  if (r.tracking) trackAt(camera, r.tracking, t, r.padding);
 }
