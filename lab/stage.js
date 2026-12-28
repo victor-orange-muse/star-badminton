@@ -79,14 +79,15 @@ export function stage(models){
   }
   function draw(f){
     g.clearRect(0,0,w,h);
-    const aspect=.5*w/h, half=Math.max(opt.lock?1.5+Math.abs(Math.sin(opt.pitch))*3.5:1.32,(opt.lock?4.52:1.29)/aspect)/opt.zoom;
+    const aspect=.5*w/h, half=Math.max(opt.lock?1.5+Math.abs(Math.sin(opt.pitch))*3.5:1.32,(opt.lock?4.52:opt.span||1.29)/aspect)/opt.zoom;
     cam.top=half;cam.bottom=-half;cam.left=-half*aspect;cam.right=-cam.left;cam.updateProjectionMatrix();
-    const focus=V(opt.lock?0:f.x,.94,opt.lock?3.53:f.z);
-    cam.position.set(Math.sin(opt.yaw)*Math.cos(opt.pitch),Math.sin(opt.pitch),Math.cos(opt.yaw)*Math.cos(opt.pitch))
-      .multiplyScalar(9).add(focus);
-    cam.lookAt(focus);cam.updateMatrixWorld(true);
+    const focus=opt.focus||V(opt.lock?0:f.x,.94,opt.lock?3.53:f.z);
     renderer.setScissorTest(true);
     views.forEach(({m,scene,shadows},idx)=>{
+      const yaw=opt.yaw+(opt.dual&&!idx?Math.PI/2:0);
+      cam.position.set(Math.sin(yaw)*Math.cos(opt.pitch),Math.sin(opt.pitch),Math.cos(yaw)*Math.cos(opt.pitch))
+        .multiplyScalar(9).add(focus);
+      cam.lookAt(focus);cam.updateMatrixWorld(true);
       const sample=f.pair[idx],base=idx*w/2;
       const proj=v=>{
         const n=v.clone().applyMatrix4(m.root.matrixWorld).project(cam);
@@ -95,12 +96,14 @@ export function stage(models){
       const tint=colors[idx];
       m.bodyG.visible=opt.bones!==2;
       sample.feet.forEach(({pos,on},i)=>{
-        shadows[i].position.set(f.x-pos.x,.009,f.z-pos.z);
+        if(opt.focus)shadows[i].position.copy(pos).applyMatrix4(m.root.matrixWorld).setY(.009);
+        else shadows[i].position.set(f.x-pos.x,.009,f.z-pos.z);
         shadows[i].material.opacity=on ? .74 : .22;
       });
       renderer.setScissor(base,0,w/2,h);renderer.setViewport(base,0,w/2,h);
       renderer.render(scene,cam);
       g.save();g.beginPath();g.rect(base,0,w/2,h);g.clip();
+      if(opt.annotate)opt.annotate({g,proj,sample,idx,dot,line,tint});
       if(opt.bones){
         const inv=m.root.matrixWorld.clone().invert();
         for(const b of m.rig.mesh.skeleton.bones){

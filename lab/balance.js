@@ -2,7 +2,7 @@ import {clamp,lerp} from "../src/game/math.js";
 
 // Critically damped response to a constant target over one simulation step.
 // A changing goal preserves the previous velocity. No future input needed.
-function follow(state,key,target,rate,dt){
+export function follow(state,key,target,rate,dt){
   const channel=state[key]??={value:target,speed:0};
   const error=channel.value-target;
   const slope=channel.speed+rate*error;
