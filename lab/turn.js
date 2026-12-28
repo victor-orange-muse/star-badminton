@@ -16,7 +16,7 @@ const sides=["bat","free"];
 export const count=reference.frames.length;
 export const defaults={distance:1.93,height:1.34,timing:0};
 
-function skeleton(bones){
+function skeleton(bones,source=reference.frames){
   const links={},names=reference.bones;
   for(const n of bones){
     const l=links[n.name]={offset:n.position.clone(),parent:links[n.parent.name],index:names.indexOf(n.name)};
@@ -34,7 +34,7 @@ function skeleton(bones){
     l.local=l.parent?l.parent.q.clone().invert().multiply(q):q.clone();
   }
   function read(f){
-    const row=reference.frames[f-1];
+    const row=source[f-1];
     links.pelvis.offset.fromArray(row).multiplyScalar(1e-5);
     for(const l of Object.values(links))l.local=Q().fromArray(row,3+l.index*4).normalize();
     fk();
@@ -145,12 +145,12 @@ function upper(sk,s,p,f,target,correction){
   const d=clamp(reach.length(),.45,1.263),axis=reach.normalize();
   const length=clamp(.617+.11*(d-1),Math.max(.34,d-.598),.665);
   const along=(length**2+d*d-.36)/2/d;
-  const radial=V(0,-1,.52);
+  const radial=s.radial||V(0,-1,.52);
   const goal=flat(radial,axis).multiplyScalar(Math.sqrt(Math.max(0,length**2-along**2))).addScaledVector(axis,along);
   const rod=axis.clone().multiplyScalar(d).sub(goal).normalize();
   const grip=b.racket.q.clone();
   if(!correction){
-    const face=flat(V(0,.26,1),rod);
+    const face=flat(V(0,s.faceUp??.26,1),rod);
     if(face.dot(forward(grip))<0)face.negate();
     return Q().setFromRotationMatrix(new THREE.Matrix4().makeBasis(rod.clone().cross(face),rod,face)).multiply(grip.invert());
   }
@@ -159,6 +159,7 @@ function upper(sk,s,p,f,target,correction){
   const hint=flat(oldElbow,arm.clone().normalize()).applyQuaternion(Q().setFromUnitVectors(arm.clone().normalize(),offset.clone().normalize()));
   // Rotate the existing arm onto the new ray, retaining its authored axial roll.
   const ray=offset.clone().normalize(),half=Math.min(.334,offset.length()/2);
+  if(s.elbowBias)hint.lerp(flat(V(0,0,-1),ray),w*s.elbowBias).normalize();
   const first=hint.multiplyScalar(Math.sqrt(.335**2-half**2)).addScaledVector(ray,half);
   const adjust=(n,a,v)=>rotate(n,Q().setFromUnitVectors(a.clone().normalize(),v.normalize()).multiply(b[n].q));
   adjust("upper.bat",oldElbow,first.clone());
@@ -190,6 +191,8 @@ function measure(sk,plan,target){
   });
   return {feet,hip,com,tip:b.sweetSpot.p.clone(),gap:b.sweetSpot.p.distanceTo(target),yaw:Math.atan2(forward(b.pelvis.q).x,forward(b.pelvis.q).z)*rad};
 }
+
+export {skeleton,support,upper,measure,V,Q,orient,raised,pulse,mix};
 
 export function simulate(bones,params={}){
   const p={...defaults,...params},channels={},sk=skeleton(bones);
