@@ -23,10 +23,11 @@
   <nav class="mode-dock" aria-label="更多玩法">
     <button id="openPractice"><svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="15" cy="17" r="12"/><circle cx="15" cy="17" r="6"/><path d="M15 17 28 4m-5 5 1-6m-1 6 6-1"/></svg>专项训练</button>
     <button id="openRecords"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M4 27h24M7 21v-5m8 5V6m8 15V11" stroke-width="3.5"/></svg>我的战绩</button>
-    <button disabled><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M9 4h14v7q0 9-7 9t-7-9zm0 3H3q0 9 7 9m13-9h6q0 9-7 9m-6 4v7m-6 0h12"/></svg>巡回赛<small>升级中</small></button>
+    <button id="openTour" aria-haspopup="dialog"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M9 4h14v7q0 9-7 9t-7-9zm0 3H3q0 9 7 9m13-9h6q0 9-7 9m-6 4v7m-6 0h12"/></svg>巡回赛<small id="tourBadge">新赛季</small></button>
     <button disabled><svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="12" cy="10" r="5"/><path d="M3 26q0-8 9-8t9 8M21 5q8 4 0 10m2 3q6 2 6 8"/></svg>好友对战<small>升级中</small></button>
   </nav>
 </main>
+<!-- include ui/lobby/tour.html -->
 <dialog id="lobbyDialog" aria-labelledby="lobbyDialogTitle">
   <header><h2 id="lobbyDialogTitle"></h2><button id="dismissLobbyDialog" aria-label="关闭">×</button></header>
   <section id="difficultyList" hidden>
@@ -43,7 +44,8 @@
     <button data-practice="defense-block">接杀防守<small>盯住来球，轻点挡网</small></button>
   </section>
   <section id="lobbyHelp" hidden>
-    <h3>单打比赛 · V39.6 · Preview 14</h3>
+    <h3>单打比赛 · V39.6 · Preview 15</h3>
+    <p>巡回赛共三轮，报名时锁定大厅难度。每分结束自动保存，退出后可从下一分继续。以往的比分和统计会保留，慢放仅保留本次进场后的片段。</p>
     <p>赛后点选一分看慢放。出现「同类练习」时可直接练球，点左上角「战报」返回。</p>
     <p>单打对战，先得 7 分获胜。可在大厅或暂停菜单切换操作模式。</p>
     <h3>动感模式</h3>

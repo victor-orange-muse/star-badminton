@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 <meta name="color-scheme" content="dark" />
 <link rel="icon" href="data:," />
-<title>星星羽毛球 · STAR OPEN · V39.6 · Preview 14</title>
+<title>星星羽毛球 · STAR OPEN · V39.6 · Preview 15</title>
 <!-- Generated offline release. Edit src/ and run npm run build. -->
 <style>
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent;}
@@ -3196,6 +3196,126 @@ body:has(#battleMenu.viewing)
   #classicOptions #resetClassic {grid-column:auto;grid-row:auto;}
 }
 
+#menuOverlay .mode-dock #openTour {
+  background: linear-gradient(120deg,#49334c,#242342);
+  border-color: #ffd67780;
+}
+#openTour svg, #openTour #tourBadge {color: var(--sun);}
+#tour::backdrop {background:#030b21db;backdrop-filter:blur(7px);}
+#tour {
+  --gap:clamp(12px,2.4vw,36px);
+  --pad:clamp(12px,2.5vmin,28px);
+  width:min(96vw,1080px);
+  max-width:calc(100vw - 14px);
+  max-height:96dvh;
+  padding:var(--pad);
+  border:1px solid #87beef50;
+  border-radius:20px;
+  background:radial-gradient(ellipse at 5% 5%, #21466c, transparent 63%),#0d1932;
+  box-shadow:0 28px 90px #0007, inset 0 1px #ffffff15;
+  color:white;
+  font-size:clamp(12px,1.7vw,18px);
+  font-variant-numeric:tabular-nums;
+  scrollbar-width:thin;
+}
+#tour [hidden] {display:none;}
+#tour button {
+  border-radius:12px;
+  border:1px solid #bad7ff50;
+  background:#ffffff09;
+  line-height:1.25;
+  font-family:inherit;
+  font-weight:700;
+  font-size:inherit;
+  color:inherit;
+  padding:.6em 1em;
+  cursor:pointer;
+  touch-action:manipulation;
+}
+#tour button:active {transform:translateY(1px);}
+#tour button:focus-visible {outline:2px solid var(--aqua);outline-offset:2px;}
+#tour :is(h2,h3,h4,p) {margin:0;}
+#tour header, #tour footer {display:flex;align-items:center;gap:1em;}
+#tour header {margin-bottom:var(--pad);}
+#tour header small {font-size:.75em;letter-spacing:.14em;color:var(--aqua);font-weight:800;}
+#tour h2 {font-size:1.48em;line-height:1.3;}
+#tourTitles {margin-left:auto;color:#ffdf83;font-size:.92em;font-weight:750;}
+#tour #tourClose {font-size:1.6em;border-radius:50%;padding:0;width:1.85em;height:1.85em;}
+.tour-body {display:grid;grid-template-columns:31% 1fr;gap:var(--gap);}
+.tour-card {
+  position:relative;isolation:isolate;overflow:hidden;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  background:radial-gradient(ellipse at 50% 24%,#31678b,#162d55 56%,#132542);
+  border:1px solid #70c7f953;border-radius:16px;text-align:center;
+  gap:.5em;padding:1em .6em;
+}
+.tour-card::before {
+  content:"";position:absolute;inset:0;z-index:-1;
+  background:repeating-conic-gradient(from 3deg at 50% 30%,#94dcff0e 0 11deg,transparent 12deg 30deg);
+  mask-image:linear-gradient(#000,transparent 75%);
+}
+#tour.champion .tour-card {background:radial-gradient(ellipse at 50% 23%,#905a33,#453048 56%,#212142);border-color:#ffd67b99;}
+.tour-card svg {width:80%;height:clamp(54px,20dvh,168px);filter:drop-shadow(0 6px 12px #061b3955);}
+#tourStage {color:var(--aqua);font-weight:800;font-size:.94em;}
+#tour h3 {font-size:1.32em;line-height:1.3;}
+#tourInfo {color:#cedff9;font-size:.9em;}
+#tour #tourPlay {
+  margin-top:.55em;width:92%;padding:.72em 0;
+  background:linear-gradient(115deg,#ffe694,#ffca43);
+  border-color:#fff1a4;color:#382316;font-size:1.08em;font-weight:900;
+  box-shadow:0 3px 0 #a66522,0 5px 18px #e5ad371b;
+}
+.tour-bracket {display:grid;grid-template-columns:repeat(3,1fr);gap:var(--gap);}
+.tour-bracket section {display:grid;grid-template-rows:auto;grid-auto-rows:1fr;}
+.tour-bracket h4 {text-align:center;color:#a8c9e9;font-size:.92em;padding-bottom:.32em;}
+.tour-bracket section>div {position:relative;display:flex;align-items:center;padding:.22em 0;}
+.tour-bracket section:not(:last-child)>div::after,
+.tour-bracket section:not(:first-child)>div::before {
+  content:"";position:absolute;
+  width:calc(var(--gap) / 2);
+  border:solid #4d739d;border-width:1.5px 0 0;
+}
+.tour-bracket section:not(:last-child)>div::after {left:100%;height:50%;top:50%;border-right-width:1.5px;}
+.tour-bracket section:not(:last-child)>div:nth-of-type(even)::after {top:0;border-width:0 1.5px 1.5px 0;}
+.tour-bracket section:not(:first-child)>div::before {right:100%;}
+.tour-match {width:100%;padding:.1em .7em;border:1px solid #6288b458;border-radius:.65em;background:#1b3153;color:#dce8fa;}
+.tour-match.current {border-color:var(--sun);background:#3c3644;}
+.tour-match>div {display:flex;align-items:center;justify-content:space-between;height:1.65em;font-weight:650;}
+.tour-match>div + div {border-top:1px solid #aacfff26;}
+.tour-match .unknown {color:#94a8c7;}
+.tour-match .won {color:var(--aqua);}
+.tour-match .me {color:var(--sun);}
+#tour footer {margin-top:calc(var(--pad) * .7);font-size:.87em;color:#b8cce3;min-height:2.2em;}
+#tourNote {margin-right:auto;}
+#tour #tourReel {color:var(--aqua);white-space:nowrap;border-color:#59e4ca75;}
+#tour #tourRetire {color:#ffbfb6;white-space:nowrap;}
+#tourConfirm {
+  position:absolute;inset:0;display:flex;flex-wrap:wrap;align-content:center;justify-content:center;gap:1em;
+  padding:1em;color:white;text-align:center;background:#0b162ff7;
+}
+#tourConfirm p {width:100%;font-size:1.1em;}
+#tour #tourReset {color:#ffb3a6;}
+#tour #tourKeep {background:var(--aqua);color:#143442;}
+@media (max-height:430px) and (orientation:landscape) {
+  #tour {--pad:clamp(6px,2.2dvh,10px);font-size:clamp(11px,3.5dvh,15px);}
+  #tour header {padding-inline:.5em;}
+  #tour header>div {display:flex;align-items:center;flex-direction:row-reverse;gap:1em;}
+  #tour h2 {font-size:1.24em;}
+  .tour-card {padding:.55em;gap:.3em;}
+  .tour-card svg {height:19dvh;}
+  #tour footer {padding-left:.5em;}
+}
+@media (orientation:portrait) {
+  #tour {font-size:clamp(12px,3.4vw,17px);}
+  .tour-body {grid-template-columns:1fr;}
+  .tour-card {padding-left:36%;gap:.28em;}
+  .tour-card svg {position:absolute;left:2%;width:34%;}
+  #tour #tourPlay {width:88%;}
+  .tour-match>div {height:1.95em;}
+  #tour header small {font-size:.7em;}
+  #tour h2 {font-size:1.32em;}
+}
+
 </style>
 </head>
 <body>
@@ -3302,10 +3422,49 @@ body:has(#battleMenu.viewing)
   <nav class="mode-dock" aria-label="更多玩法">
     <button id="openPractice"><svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="15" cy="17" r="12"/><circle cx="15" cy="17" r="6"/><path d="M15 17 28 4m-5 5 1-6m-1 6 6-1"/></svg>专项训练</button>
     <button id="openRecords"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M4 27h24M7 21v-5m8 5V6m8 15V11" stroke-width="3.5"/></svg>我的战绩</button>
-    <button disabled><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M9 4h14v7q0 9-7 9t-7-9zm0 3H3q0 9 7 9m13-9h6q0 9-7 9m-6 4v7m-6 0h12"/></svg>巡回赛<small>升级中</small></button>
+    <button id="openTour" aria-haspopup="dialog"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M9 4h14v7q0 9-7 9t-7-9zm0 3H3q0 9 7 9m13-9h6q0 9-7 9m-6 4v7m-6 0h12"/></svg>巡回赛<small id="tourBadge">新赛季</small></button>
     <button disabled><svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="12" cy="10" r="5"/><path d="M3 26q0-8 9-8t9 8M21 5q8 4 0 10m2 3q6 2 6 8"/></svg>好友对战<small>升级中</small></button>
   </nav>
 </main>
+<dialog id="tour" aria-labelledby="tourTitle">
+  <header>
+    <div><small>STAR OPEN　/　巡回赛</small><h2 id="tourTitle">星星国际公开赛</h2></div>
+    <span id="tourTitles"></span>
+    <button id="tourClose" aria-label="返回大厅">×</button>
+  </header>
+  <div class="tour-body">
+    <section class="tour-card">
+      <svg viewBox="0 0 160 122" aria-hidden="true">
+        <defs>
+          <linearGradient id="cupGold">
+            <stop stop-color="#d28227"/><stop offset=".25" stop-color="#ffe183"/><stop offset=".42" stop-color="#fff7bd"/>
+            <stop offset=".68" stop-color="#f5ad32"/><stop offset="1" stop-color="#ae591a"/>
+          </linearGradient>
+        </defs>
+        <g fill="#fff5b1">
+          <path d="m22 50 2 8 6 2-6 2-2 8-2-8-6-2 6-2zm108-46 2 7 6 2-6 2-2 7-2-7-6-2 6-2zM35 7l1 4 4 1-4 1-1 5-1-5-4-1 4-1z"/>
+        </g>
+        <path d="M49 24H29q1 33 33 34m49-34h20q-1 33-33 34" stroke="url(#cupGold)" stroke-width="7" fill="none"/>
+        <path d="M46 14h68q-1 48-27 58l-1 13q1 8 14 9v7H60v-7q13-1 14-9l-1-13Q47 62 46 14" fill="url(#cupGold)"/>
+        <path fill="#92551e" d="m80 24 5 11 12 1-9 9 2 12-10-6-11 6 2-12-8-9 12-1z"/>
+        <rect x="43" y="11" width="74" height="6" rx="3" fill="#ffeab0"/>
+        <path fill="#101932" stroke="#efa74b" d="M55 99h50l5 15H50z"/>
+        <path stroke="#ffe897" stroke-width="4" d="M66 106h28"/>
+      </svg>
+      <small id="tourStage"></small>
+      <h3 id="tourRival"></h3>
+      <p id="tourInfo"></p>
+      <button id="tourPlay"></button>
+    </section>
+    <div class="tour-bracket" aria-label="淘汰赛对阵表" id="tourDraw"></div>
+  </div>
+  <footer><span id="tourNote"></span><button id="tourReel" hidden>▷ 本届集锦</button><button id="tourRetire">退出赛事</button></footer>
+  <div id="tourConfirm" hidden>
+    <p>退出本届巡回赛？本届进度将清除，已获得的冠军保留。</p>
+    <button id="tourKeep">保留进度</button><button id="tourReset">确认退出</button>
+  </div>
+</dialog>
+
 <dialog id="lobbyDialog" aria-labelledby="lobbyDialogTitle">
   <header><h2 id="lobbyDialogTitle"></h2><button id="dismissLobbyDialog" aria-label="关闭">×</button></header>
   <section id="difficultyList" hidden>
@@ -3322,7 +3481,8 @@ body:has(#battleMenu.viewing)
     <button data-practice="defense-block">接杀防守<small>盯住来球，轻点挡网</small></button>
   </section>
   <section id="lobbyHelp" hidden>
-    <h3>单打比赛 · V39.6 · Preview 14</h3>
+    <h3>单打比赛 · V39.6 · Preview 15</h3>
+    <p>巡回赛共三轮，报名时锁定大厅难度。每分结束自动保存，退出后可从下一分继续。以往的比分和统计会保留，慢放仅保留本次进场后的片段。</p>
     <p>赛后点选一分看慢放。出现「同类练习」时可直接练球，点左上角「战报」返回。</p>
     <p>单打对战，先得 7 分获胜。可在大厅或暂停菜单切换操作模式。</p>
     <h3>动感模式</h3>
@@ -3364,7 +3524,7 @@ body:has(#battleMenu.viewing)
 <span class="chip" id="chipRally">0 拍</span>
 </div>
 </div>
-<div class="side cpu"><div class="name">星云 AI</div><div class="pts" id="scoreCpu">0</div></div>
+<div class="side cpu"><div class="name" id="courtOpponent">星云 AI</div><div class="pts" id="scoreCpu">0</div></div>
 <button id="battlePause" aria-haspopup="dialog">暂停</button>
 </div>
 
@@ -3458,7 +3618,7 @@ body:has(#battleMenu.viewing)
       <button id="toggleReport" type="button" aria-expanded="true">收起战报</button>
     </header>
     <h1 id="overTitle"></h1>
-    <div id="overScore"><span>你</span><strong id="homeScore"></strong><i>:</i><strong id="awayScore"></strong><span>星云 AI<small id="resultDifficulty"></small></span></div>
+    <div id="overScore"><span>你</span><strong id="homeScore"></strong><i>:</i><strong id="awayScore"></strong><span><b id="resultOpponent">星云 AI</b><small id="resultDifficulty"></small></span></div>
     <div class="report-details">
       <div class="stat-lines" id="statLines"></div>
       <section class="point-review" aria-label="逐分回顾">
@@ -3691,7 +3851,7 @@ body:has(#battleMenu.viewing)
 </div>
 <div data-pane="about" hidden>
   <strong>星星羽毛球 <em>STAR OPEN</em></strong>
-  <p>V39.6　·　Preview 14</p>
+  <p>V39.6　·　Preview 15</p>
   <p>在大厅选择难度和操作方式。比赛暂停后可调整视角，手机横屏可拖动按键。</p>
   <p>战绩保存在这台设备上。回到大厅后，本局慢放将清空。</p>
 </div>
@@ -5880,9 +6040,9 @@ body:has(#battleMenu.viewing)
       const slack = t - travelTime(Math.max(0, dist - (fast ? 0.95 : 0.48)), speed, motionConfig.MOVE_ACCEL);
       const jump = z > standing + 0.05;
       if (jump && !(v.jumped || !short && sy > -5.7 && t > 0.23 && slack > 0.105 && vz < 0)) continue;
-      const score = (fast ? -Math.abs(z - 1.02) * 0.65 : z * 0.9) - t * 0.45 - dist * 0.09 + Math.min(0.09, slack) * 2.6 + Math.min(0, slack) * 12 - (short ? Math.abs(z - 1.12) : 0);
-      if (score > rank) {
-        rank = score;
+      const score2 = (fast ? -Math.abs(z - 1.02) * 0.65 : z * 0.9) - t * 0.45 - dist * 0.09 + Math.min(0.09, slack) * 2.6 + Math.min(0, slack) * 12 - (short ? Math.abs(z - 1.12) : 0);
+      if (score2 > rank) {
+        rank = score2;
         best = { at: v.clock + t, x: sx, y: sy, z, jump };
       }
     }
@@ -6153,63 +6313,63 @@ body:has(#battleMenu.viewing)
       var kind = kinds[ki], K = AI_KINDS[kind];
       for (var lane = -1; lane <= 1; lane++) {
         var got = aiCandidateFeatures(o, kind, lane, profile.aiStation);
-        var score = got.hard + K.bias;
-        for (var i = 0; i < AI_FEATURES.length; i++) score += AI_POLICY_W[AI_FEATURES[i]] * got.f[i];
+        var score2 = got.hard + K.bias;
+        for (var i = 0; i < AI_FEATURES.length; i++) score2 += AI_POLICY_W[AI_FEATURES[i]] * got.f[i];
         if (o.cpuY !== void 0 && o.playerY !== void 0) {
           const run = Math.hypot(o.playerVx || 0, o.playerVy || 0);
           const open = sstep(0.9, 4.6, run), deep = sstep(4.75, 6.04, Math.abs(o.cpuY));
           const early = sstep(2.4, 3.04, o.z || 0) * (1 - deep);
-          if (kind === "smash") score += 0.68 * open + 0.64 * early - 0.92 * deep * (1 - 0.63 * open);
-          if (kind === "dropSlow") score += 0.38 * deep * sstep(3.8, 5.6, o.playerY);
-          if (kind === "flatClear") score += 0.52 * deep * (1 - sstep(2.9, 4.6, o.playerY));
+          if (kind === "smash") score2 += 0.68 * open + 0.64 * early - 0.92 * deep * (1 - 0.63 * open);
+          if (kind === "dropSlow") score2 += 0.38 * deep * sstep(3.8, 5.6, o.playerY);
+          if (kind === "flatClear") score2 += 0.52 * deep * (1 - sstep(2.9, 4.6, o.playerY));
         }
         if (kind === "pushDeep") {
           const cover = sstep(2.2, 4.1, o.playerY) * (1 - sstep(0.4, 1.55, Math.abs(got.meta.landX - o.playerX)));
-          score += 0.45 * sstep(1.32, 1.76, o.z) - 1.28 * cover - 1.05 * sstep(1.28, 0.68, o.z);
+          score2 += 0.45 * sstep(1.32, 1.76, o.z) - 1.28 * cover - 1.05 * sstep(1.28, 0.68, o.z);
         }
         if (o.ctx === "net") {
           const low = sstep(1.51, 0.79, o.z), crowd = sstep(4.38, 2.2, o.playerY), tight = o.incomingType === "net";
-          if (kind === "lift") score += 0.06 + low * 0.85 + crowd * 0.38 + (tight ? 0.37 : 0);
+          if (kind === "lift") score2 += 0.06 + low * 0.85 + crowd * 0.38 + (tight ? 0.37 : 0);
           if (kind === "pushDeep")
-            score -= 2.3 * sstep(0.68, 1.28, (1.57 - o.z) / Math.max(0.05, Math.abs(o.cpuY) - o.rel)) + low * 0.59 + (tight ? 0.32 : 0);
-          if (kind === "pushFar") score -= 0.24 + 0.53 * low + (tight ? 0.91 : 0);
-          if (kind === "net") score += o.incomingType === "drop" ? 0.68 + 0.42 * (1 - crowd) : 0.26;
+            score2 -= 2.3 * sstep(0.68, 1.28, (1.57 - o.z) / Math.max(0.05, Math.abs(o.cpuY) - o.rel)) + low * 0.59 + (tight ? 0.32 : 0);
+          if (kind === "pushFar") score2 -= 0.24 + 0.53 * low + (tight ? 0.91 : 0);
+          if (kind === "net") score2 += o.incomingType === "drop" ? 0.68 + 0.42 * (1 - crowd) : 0.26;
         }
         if (o.ctx === "back" && o.z > 1.8) {
           const defended = o.playerY > 2.8 && Math.hypot(o.playerVx || 0, o.playerVy || 0) < 2.65;
           const last = (o.history || []).slice(-4);
           const loop = last.filter((h) => h === kind).length;
           if (kind === "smash" && o.incomingType === "lift" && Math.abs(o.cpuY) > 5.1) {
-            score -= 0.09 + 0.08 * Number(defended) + 0.13 * loop;
+            score2 -= 0.09 + 0.08 * Number(defended) + 0.13 * loop;
           }
-          if (kind === "clear" && o.incomingType === "lift" && o.playerY < 4.25) score += 0.23;
-          if (kind === "dropSlow" && defended) score += 0.02;
-          if (kind === "flatClear" && o.playerY > 3.25) score -= 0.24;
-          if (loop > 1 && kind !== "smash") score -= 0.29 * loop;
-          if (kind === "dropSlow") score -= 0.15 + 0.36 * sstep(4, 2.6, o.playerY);
-          if (kind === "clear") score += 0.69 + 0.36 * sstep(4.6, 2.7, o.playerY);
-          if (kind === "flatClear") score += 0.28 + 0.34 * sstep(4, 2.6, o.playerY);
+          if (kind === "clear" && o.incomingType === "lift" && o.playerY < 4.25) score2 += 0.23;
+          if (kind === "dropSlow" && defended) score2 += 0.02;
+          if (kind === "flatClear" && o.playerY > 3.25) score2 -= 0.24;
+          if (loop > 1 && kind !== "smash") score2 -= 0.29 * loop;
+          if (kind === "dropSlow") score2 -= 0.15 + 0.36 * sstep(4, 2.6, o.playerY);
+          if (kind === "clear") score2 += 0.69 + 0.36 * sstep(4.6, 2.7, o.playerY);
+          if (kind === "flatClear") score2 += 0.28 + 0.34 * sstep(4, 2.6, o.playerY);
         }
         const recent36 = (o.history || []).slice(-4);
-        if (o.canNetKill && kind === "netKill" && o.incomingType === "drop") score += 0.62;
-        if (kind === "dropFast" && o.incomingType === "lift" && recent36.includes("dropFast")) score -= 0.38;
+        if (o.canNetKill && kind === "netKill" && o.incomingType === "drop") score2 += 0.62;
+        if (kind === "dropFast" && o.incomingType === "lift" && recent36.includes("dropFast")) score2 -= 0.38;
         if (o.ctx === "back" && o.incomingType === "lift" && recent36.filter((x) => x === "dropFast" || x === "dropSlow").length >= 2) {
           const moving = Math.hypot(o.playerVx || 0, o.playerVy || 0);
-          if (kind === "smash") score += 0.29 + 0.21 * sstep(0.7, 3.4, moving);
-          if (kind === "flatClear" && o.playerY < 3.35) score += 0.42;
+          if (kind === "smash") score2 += 0.29 + 0.21 * sstep(0.7, 3.4, moving);
+          if (kind === "flatClear" && o.playerY < 3.35) score2 += 0.42;
         }
         if (recent36.length >= 2 && recent36[recent36.length - 2] === kind && recent36.at(-1) !== kind) {
-          score -= 0.38 + (recent36[0] === kind ? 0.32 : 0);
+          score2 -= 0.38 + (recent36[0] === kind ? 0.32 : 0);
         }
-        score += randn() * profile.aiNoise;
-        if (score > bestScore) {
-          bestScore = score;
+        score2 += randn() * profile.aiNoise;
+        if (score2 > bestScore) {
+          bestScore = score2;
           best = {
             type: K.type,
             kind,
             variant: K.variant || null,
             lane,
-            score,
+            score: score2,
             slack: got.meta.slack,
             flight: got.meta.flight,
             intent: intentKind
@@ -6740,9 +6900,9 @@ body:has(#battleMenu.viewing)
     for (var i = 0; i < s.path.length; i++) {
       var q = s.path[i];
       if (q.y * recvSign < 0.05) continue;
-      var score = Math.abs(q.z - targetZ) * 1.6 + Math.abs(Math.abs(q.y) - depth) * 0.12;
-      if (score < bestScore) {
-        bestScore = score;
+      var score2 = Math.abs(q.z - targetZ) * 1.6 + Math.abs(Math.abs(q.y) - depth) * 0.12;
+      if (score2 < bestScore) {
+        bestScore = score2;
         best = q;
       }
     }
@@ -6781,16 +6941,16 @@ body:has(#battleMenu.viewing)
     var relScore = rel >= 0.05 && rel <= 0.9 ? 1 : rel > 0.9 ? clamp$1(1 - (rel - 0.9) / 1.1, 0.3, 1) : clamp$1(1 + rel / 1.35, 0.08, 1);
     var distScore = clamp$1(1 - dxy / (1.35 * reachMulOf(dx, rel)), 0, 1);
     var balScore = clamp$1(1 - speed / 13, 0.35, 1) * (actor.recover > 0.12 ? 0.72 : 1) * ((actor.stunT || 0) > 0 ? 0.62 : 1) * (0.4 + 0.6 * clamp$1(actor.balance === void 0 ? 1 : actor.balance, 0, 1));
-    var score = clamp$1(zScore * 0.32 + relScore * 0.27 + distScore * 0.19 + balScore * 0.22, 0, 1);
-    score = clamp$1(score - posture.sideAmt * 0.09 - posture.behindAmt * 0.12, 0, 1);
+    var score2 = clamp$1(zScore * 0.32 + relScore * 0.27 + distScore * 0.19 + balScore * 0.22, 0, 1);
+    score2 = clamp$1(score2 - posture.sideAmt * 0.09 - posture.behindAmt * 0.12, 0, 1);
     const round30 = handDetail === "头顶正手";
     const sweet30 = round30 && rel >= 0.03 && rel <= 0.78 && Math.abs(dx) <= 0.91 && point33.z >= idealZ - 0.39 && balScore >= 0.66;
     if (sweet30) {
-      score = clamp$1(score + 0.055 + posture.sideAmt * 0.05, 0, 1);
+      score2 = clamp$1(score2 + 0.055 + posture.sideAmt * 0.05, 0, 1);
       posture.power = Math.max(posture.power, 0.98);
     }
     if (wing.deep) {
-      score = clamp$1(0.25 * score + 0.75 * wing.prep, 0, 1);
+      score2 = clamp$1(0.25 * score2 + 0.75 * wing.prep, 0, 1);
       posture.power = 0.65 + 0.32 * wing.prep;
       posture.label = wing.prep >= 0.72 ? "转肩到位" : "转身追球";
     }
@@ -6798,16 +6958,16 @@ body:has(#battleMenu.viewing)
     let save35 = null;
     if (!sample33 && gameState.shot?.attack35 && gameState.shot.hitter !== (isPlayer ? "you" : "cpu")) {
       save35 = defend35(gameState.shot, actor, point33.x, point33.y, point33.z);
-      score = clamp$1(score - 0.39 * save35.stress, 0, 1);
+      score2 = clamp$1(score2 - 0.39 * save35.stress, 0, 1);
       posture.power *= 1 - 0.23 * save35.stress;
     }
     const ext372 = !sample33 && gameState.shot?.hitter === (isPlayer ? "cpu" : "you") ? step372(actor, isPlayer, dx, rel, point33.z, gameState.shot.type) : null;
     if (ext372 && ext372.effort > 0.02) {
       const e = ext372.effort;
-      score *= 1 - 0.3 * e;
+      score2 *= 1 - 0.3 * e;
       posture.power *= 1 - 0.23 * e;
     }
-    var quality = score >= 0.7 ? "perfect" : score >= 0.36 ? "good" : "weak";
+    var quality = score2 >= 0.7 ? "perfect" : score2 >= 0.36 ? "good" : "weak";
     var posLabel = posture.label !== "正位" ? posture.label : rel <= 0.18 ? "头顶" : "身前";
     var hLabel = point33.z >= 2.15 ? "高点" : point33.z >= 1.25 ? "中点" : "低点";
     var timing = point33.z > idealZ + 0.42 && rel > 0.5 ? "早抢" : point33.z < idealZ - 0.75 || rel < -0.55 ? "晚" : "完美时机";
@@ -6818,7 +6978,7 @@ body:has(#battleMenu.viewing)
       save35,
       wing34: wing,
       sweet30,
-      score,
+      score: score2,
       quality,
       dxy,
       rel,
@@ -12274,8 +12434,8 @@ body:has(#battleMenu.viewing)
     }
     onMatchEvent("point", ({ winner }) => {
       if (reducedMotion) return;
-      const score = winner === "you" ? el.scoreYou : el.scoreCpu;
-      score.animate?.(
+      const score2 = winner === "you" ? el.scoreYou : el.scoreCpu;
+      score2.animate?.(
         [{ transform: "scale(1)" }, { transform: "scale(1.45)", color: "#fff" }, { transform: "scale(1)" }],
         { duration: 440 }
       );
@@ -12285,7 +12445,7 @@ body:has(#battleMenu.viewing)
     const { scoreYou, scoreCpu, server, scenario } = gameState;
     const high = Math.max(scoreYou, scoreCpu);
     const matchPoint = !scenario && high === WIN_SCORE - 1;
-    const label = scenario ? "练习模式" : matchPoint ? scoreYou === scoreCpu ? "双赛点" : scoreYou > scoreCpu ? "我方赛点" : "AI 赛点" : "抢 " + WIN_SCORE + " 分";
+    const label = scenario ? "练习模式" : matchPoint ? scoreYou === scoreCpu ? "双赛点" : scoreYou > scoreCpu ? "我方赛点" : "AI 赛点" : hud.dataset.round || "抢 " + WIN_SCORE + " 分";
     if (el.matchGoal.textContent !== label) el.matchGoal.textContent = label;
     el.matchGoal.classList.toggle("match-point", matchPoint);
     const serving = !scenario && high < WIN_SCORE ? server : "";
@@ -12910,8 +13070,8 @@ body:has(#battleMenu.viewing)
   }
   function performance32() {
     const rows = data26.slice(-30), times = rows.map((s) => s.ms).sort((a, b) => a - b), n = rows.length;
-    const report = document.querySelector("#perf32");
-    report.innerHTML = n ? "<p>轨迹计算中位数 " + times[Math.ceil(n * 0.5) - 1].toFixed(2) + " ms　峰值 " + times.at(-1).toFixed(2) + " ms　" + ["烘焙", "缓存", "实时"].map((k) => k + " " + rows.filter((r) => r.calc === k).length).join("　") + '</p><div class="scroll32"><table><tr><th>击球</th><th>初速</th><th>弧顶 m</th><th>AI 预判</th><th>AI 接球</th><th>轨迹 / ms</th></tr>' + rows.reverse().map(
+    const report2 = document.querySelector("#perf32");
+    report2.innerHTML = n ? "<p>轨迹计算中位数 " + times[Math.ceil(n * 0.5) - 1].toFixed(2) + " ms　峰值 " + times.at(-1).toFixed(2) + " ms　" + ["烘焙", "缓存", "实时"].map((k) => k + " " + rows.filter((r) => r.calc === k).length).join("　") + '</p><div class="scroll32"><table><tr><th>击球</th><th>初速</th><th>弧顶 m</th><th>AI 预判</th><th>AI 接球</th><th>轨迹 / ms</th></tr>' + rows.reverse().map(
       (r) => "<tr><td>" + (r.side === "cpu" ? "AI " : "我 ") + SHOT_DEFS[r.type].name + "</td><td>" + Math.round(r.kmh) + "</td><td>" + r.top.toFixed(2) + "</td><td>" + (r.side === "cpu" ? "—" : names32[r.bet || 0]) + "</td><td>" + (r.reply || r.why || "—") + "</td><td>" + (r.calc || "—") + " " + r.ms.toFixed(2) + "</td></tr>"
     ).join("") + "</table></div>" : "<p>还没有击球记录，试打几拍再来看。</p>";
   }
@@ -12967,9 +13127,9 @@ body:has(#battleMenu.viewing)
     const last = list.length - 1;
     const valid2 = list[last].hitter === winner ? last : last - 1;
     let pick = null;
-    function offer(score, label, focus, through = focus) {
-      score += Math.min(8, valid2) + (through === last ? 4 : 0);
-      if (!pick || score > pick.score) pick = { score, label, focus, through };
+    function offer(score2, label, focus, through = focus) {
+      score2 += Math.min(8, valid2) + (through === last ? 4 : 0);
+      if (!pick || score2 > pick.score) pick = { score: score2, label, focus, through };
     }
     for (let i = 0; i <= valid2; i++) {
       const s = list[i];
@@ -14133,17 +14293,17 @@ body:has(#battleMenu.viewing)
     };
   }
   const motion38 = { enabled: true, pose: "auto" };
-  const key$1 = "star.motion38";
+  const key$2 = "star.motion38";
   function initMotion38() {
     const button2 = document.getElementById("motion38");
     try {
-      motion38.enabled = localStorage.getItem(key$1) !== "classic";
+      motion38.enabled = localStorage.getItem(key$2) !== "classic";
     } catch {
     }
     const pose = document.getElementById("pose38");
     const choices = { auto: "自动", low: "林丹式低架拍", side: "剪刀步侧身" };
     try {
-      const saved = localStorage.getItem(key$1 + ".pose");
+      const saved = localStorage.getItem(key$2 + ".pose");
       if (Object.hasOwn(choices, saved)) motion38.pose = saved;
     } catch {
     }
@@ -14151,7 +14311,7 @@ body:has(#battleMenu.viewing)
       const modes = Object.keys(choices);
       motion38.pose = modes[(modes.indexOf(motion38.pose) + 1) % modes.length];
       try {
-        localStorage.setItem(key$1 + ".pose", motion38.pose);
+        localStorage.setItem(key$2 + ".pose", motion38.pose);
       } catch {
       }
       sync();
@@ -14165,7 +14325,7 @@ body:has(#battleMenu.viewing)
     button2.onclick = () => {
       motion38.enabled = !motion38.enabled;
       try {
-        localStorage.setItem(key$1, motion38.enabled ? "studio" : "classic");
+        localStorage.setItem(key$2, motion38.enabled ? "studio" : "classic");
       } catch {
       }
       sync();
@@ -16329,9 +16489,10 @@ body:has(#battleMenu.viewing)
       replayButton.setAttribute("aria-label", "第 " + (index2 + 1) + " 分" + (point?.clip ? "慢放" : "慢放未保留"));
       bindDrill(document.getElementById("practicePoint"), point?.drill);
     }
-    function clearMatch() {
+    function clearMatch({ previousPoints = 0 } = {}) {
       if (d.open) closeReplay();
       archive.reset();
+      for (let i = 0; i < previousPoints; i++) archive.add(null);
       selectedPoint = null;
       replayButton.disabled = false;
       best = recent = last = null;
@@ -16510,7 +16671,8 @@ body:has(#battleMenu.viewing)
       paint(Math.min(end, pos + Math.max(0, now - stamp) * 1e-3 * speed));
       stamp = now;
       if (pos >= end) {
-        if (recap) closeReplay();
+        if (recap?.next) recap.next();
+        else if (recap) closeReplay();
         else stop();
       } else raf = requestAnimationFrame(tick);
     }
@@ -16559,7 +16721,10 @@ body:has(#battleMenu.viewing)
     };
     close.onclick = closeReplay;
     d.onclose = () => {
-      if (!d.open) stop();
+      if (!d.open) {
+        stop();
+        recap = null;
+      }
     };
     function showLenses(show) {
       lenses.hidden = !show;
@@ -16630,7 +16795,7 @@ body:has(#battleMenu.viewing)
       get2("#angles").hidden = !!recap || !last;
       setAngle(view);
       stop33();
-      d.showModal();
+      if (!d.open) d.showModal();
       d.scrollTop = 0;
       get2("section").hidden = !last;
       get2("output").textContent = last?.result || "还没有结束的分。请先完成一分，再来查看。";
@@ -16673,11 +16838,22 @@ body:has(#battleMenu.viewing)
       if (!clip?.duration || d.open || gameState.scenario) return;
       const moment = featured?.moment;
       const title = moment ? "第 " + (featured.index + 1) + " 分　" + moment.label : "赛点回放　" + you + " ∶ " + cpu2;
+      playMoment(clip, title, moment);
+    }
+    function playMoment(clip, title, moment, next) {
       openClip(clip, title, {
         view: "auto",
         focus: moment ? clip.list[moment.focus] : clip.list.at(-1),
-        recapWindow: matchReplayWindow(clip, moment)
+        recapWindow: { ...matchReplayWindow(clip, moment), next }
       });
+    }
+    function playReel(clips) {
+      if (!clips.length || d.open) return;
+      function show(i) {
+        const { stage, clip, moment } = clips[i];
+        playMoment(clip, stage + "　" + moment.label, moment, i + 1 < clips.length ? () => show(i + 1) : null);
+      }
+      show(0);
     }
     document.getElementById("pauseReplay").onclick = () => openClip(recent, "上一分慢放");
     document.getElementById("dev37").onclick = () => openClip(recent, "上一分复盘", { view: "chart" });
@@ -16716,6 +16892,7 @@ body:has(#battleMenu.viewing)
       watch,
       selectPoint,
       playMatchHighlight,
+      playReel,
       featured: archive.featured,
       hasRecent: () => !!recent,
       clearMatch,
@@ -17430,7 +17607,7 @@ body:has(#battleMenu.viewing)
       document.getElementById("copyStatus").textContent = "已恢复默认参数";
     });
   }
-  const get$2 = (id) => document.getElementById(id);
+  const get$3 = (id) => document.getElementById(id);
   const views = ["match", "low", "overhead", "side", "shoulder", "corner", "first", "classic"];
   const storageKey$2 = "star.match.camera.v1";
   let custom, previous, editingCustom = false;
@@ -17563,18 +17740,18 @@ body:has(#battleMenu.viewing)
     var active = activeCamPreset();
     view3.frameClears = ["match", "low", "overhead", "corner"].includes(active);
     view3.followMode = CAM_PRESETS[active]?.follow ? active : null;
-    get$2("camPanel").classList.toggle("tracking", !!view3.followMode);
-    get$2("camHint").textContent = view3.followMode === "first" ? "从球员眼前看球，随跑位和来球调整视线。" : "镜头跟随你的跑位。";
+    get$3("camPanel").classList.toggle("tracking", !!view3.followMode);
+    get$3("camHint").textContent = view3.followMode === "first" ? "从球员眼前看球，随跑位和来球调整视线。" : "镜头跟随你的跑位。";
     const name = active ? CAM_PRESETS[active].label : "自定义";
     const sameCustom = custom && CAM_SLIDERS.every(({ key: key2 }) => custom[key2] === motionConfig.params[key2]);
-    for (const button2 of get$2("camPresets").children) {
+    for (const button2 of get$3("camPresets").children) {
       button2.setAttribute("aria-pressed", String(button2.dataset.camPreset === (active || "custom")));
     }
     camSummaryEl.textContent = name;
-    get$2("openView").dataset.mode = active || "custom";
-    get$2("openView").querySelector("span").textContent = name;
-    get$2("camName").textContent = name;
-    get$2("applyView").textContent = active || sameCustom ? "使用视角" : custom ? "更新自定义" : "保存为自定义";
+    get$3("openView").dataset.mode = active || "custom";
+    get$3("openView").querySelector("span").textContent = name;
+    get$3("camName").textContent = name;
+    get$3("applyView").textContent = active || sameCustom ? "使用视角" : custom ? "更新自定义" : "保存为自定义";
     camTextEl.value = "星星对打视角：" + camString();
     if (typeof refreshParamText === "function" && document.getElementById("paramText")) refreshParamText();
   }
@@ -17633,17 +17810,17 @@ body:has(#battleMenu.viewing)
   function setCamOpen(open) {
     if (open) {
       previous = { params: snapshot(), editingCustom };
-      get$2("camTransfer").open = false;
-      get$2("battleMenu").scrollTop = 0;
+      get$3("camTransfer").open = false;
+      get$3("battleMenu").scrollTop = 0;
       camStatus("");
       syncCamUI();
     }
-    get$2("camBody").hidden = !open;
-    get$2("battleMenu").classList.toggle("viewing", open);
-    get$2("camToggle").setAttribute("aria-expanded", String(open));
+    get$3("camBody").hidden = !open;
+    get$3("battleMenu").classList.toggle("viewing", open);
+    get$3("camToggle").setAttribute("aria-expanded", String(open));
     if (open) {
       document.querySelector(".lensEditor").scrollTop = 0;
-      get$2("applyView").focus({ preventScroll: true });
+      get$3("applyView").focus({ preventScroll: true });
     }
   }
   function initCamera() {
@@ -17679,24 +17856,24 @@ body:has(#battleMenu.viewing)
       button2.dataset.camPreset = id;
       button2.textContent = id === "custom" ? "自定义" : CAM_PRESETS[id].label;
       button2.onclick = () => choose(id);
-      get$2("camPresets").append(button2);
+      get$3("camPresets").append(button2);
     }
-    get$2("camToggle").onclick = () => setCamOpen(true);
-    get$2("camCopyBtn").onclick = () => {
+    get$3("camToggle").onclick = () => setCamOpen(true);
+    get$3("camCopyBtn").onclick = () => {
       camTextEl.select();
       copyText(camTextEl.value, camStatusEl, "已复制视角参数");
     };
-    get$2("camImportBtn").onclick = () => importCamText(camTextEl.value);
-    get$2("camResetBtn").onclick = () => choose("match");
-    get$2("cancelView").onclick = () => {
+    get$3("camImportBtn").onclick = () => importCamText(camTextEl.value);
+    get$3("camResetBtn").onclick = () => choose("match");
+    get$3("cancelView").onclick = () => {
       editingCustom = previous.editingCustom;
       restore(previous.params);
-      get$2("resumeBattle").click();
+      get$3("resumeBattle").click();
     };
-    get$2("applyView").onclick = () => {
+    get$3("applyView").onclick = () => {
       persist();
       syncCamUI();
-      get$2("resumeBattle").click();
+      get$3("resumeBattle").click();
     };
     let active = "match";
     try {
@@ -17707,7 +17884,7 @@ body:has(#battleMenu.viewing)
     }
     choose(active);
     window.addEventListener("keydown", (event) => {
-      if (event.code !== "KeyV" || event.repeat || event.altKey || event.ctrlKey || event.metaKey || !get$2("menuOverlay").hidden || !get$2("overOverlay").hidden || document.querySelector("dialog[open]"))
+      if (event.code !== "KeyV" || event.repeat || event.altKey || event.ctrlKey || event.metaKey || !get$3("menuOverlay").hidden || !get$3("overOverlay").hidden || document.querySelector("dialog[open]"))
         return;
       const ids = custom ? [...views, "custom"] : views;
       const current = activeCamPreset() || "custom";
@@ -17754,7 +17931,8 @@ body:has(#battleMenu.viewing)
     cpu.tried = false;
     trail.length = 0;
   }
-  function startMatch() {
+  function startMatch(checkpoint = null) {
+    const lastPoint = checkpoint?.points?.at(-1);
     focus34(null);
     by33("focus").classList.remove("active");
     memory32.length = 0;
@@ -17762,12 +17940,12 @@ body:has(#battleMenu.viewing)
     document.getElementById("me27").textContent = "我　—";
     document.getElementById("ai27").textContent = "AI　—";
     clear26();
-    gameState.scoreYou = 0;
-    gameState.scoreCpu = 0;
+    gameState.scoreYou = lastPoint?.you ?? 0;
+    gameState.scoreCpu = lastPoint?.cpu ?? 0;
     gameState.rally = 0;
     gameState.revived = false;
     gameState.bonusStars = 0;
-    gameState.server = "you";
+    gameState.server = lastPoint?.winner ?? "you";
     gameState.scenario = null;
     gameState.lastPointReason = "无";
     numbers26.textContent = "";
@@ -17787,7 +17965,7 @@ body:has(#battleMenu.viewing)
     gameState.prevShot = null;
     gameState.lastVerdict = "";
     gameState.lastReason = "";
-    gameState.bestRally = 0;
+    gameState.bestRally = checkpoint?.longest ?? 0;
     aiTactic.playerWeak = {};
     aiTactic.playerZoneN = {};
     aiTactic.playerLaneBias = 0;
@@ -17804,12 +17982,12 @@ body:has(#battleMenu.viewing)
     document.querySelectorAll(".scen-btn.on").forEach(function(b) {
       if (b.dataset.scenario) b.classList.remove("on");
     });
-    emitMatchEvent("match:start");
+    emitMatchEvent("match:start", { previousPoints: checkpoint?.points?.length ?? 0 });
     beginServe();
     updateHud();
   }
-  function serveSideSign(who, score) {
-    var right = score % 2 === 0;
+  function serveSideSign(who, score2) {
+    var right = score2 % 2 === 0;
     if (who === "you") return right ? 1 : -1;
     return right ? -1 : 1;
   }
@@ -20835,7 +21013,7 @@ body:has(#battleMenu.viewing)
     c.fillRect(0, 0, w, h);
     c.font = "bold 80px Arial";
     const rows = [["YOU", gameState.scoreYou, "#f65a6c"], ["CPU", gameState.scoreCpu, "#51c8df"]];
-    rows.forEach(([name, score, color], i) => {
+    rows.forEach(([name, score2, color], i) => {
       const y = i * h / 2;
       c.fillStyle = "#112d44";
       c.fillRect(0, y, w - 138, 108);
@@ -20846,7 +21024,7 @@ body:has(#battleMenu.viewing)
       c.fillText(name, 43, y + 82);
       c.textAlign = "center";
       c.fillStyle = "#ffc85c";
-      c.fillText(score, w - 69, y + 82);
+      c.fillText(score2, w - 69, y + 82);
     });
     view3.scoreTex.needsUpdate = true;
   }
@@ -22047,6 +22225,306 @@ body:has(#battleMenu.viewing)
     if (saved && Object.hasOwn(AI_STRENGTHS, saved)) applyAiProfile(profile.aiStyleId, saved);
     else applyAiProfile(profile.aiStyleId, "standard");
   }
+  function side() {
+    return { shots: 0, fastest: 0, smashes: 0, faults: 0 };
+  }
+  function createMatchReport() {
+    const report2 = {};
+    let strokes2, lastShot;
+    function reset() {
+      Object.assign(report2, { you: side(), cpu: side(), points: [], longest: 0 });
+      strokes2 = 0;
+      lastShot = null;
+    }
+    reset();
+    const subscriptions = [
+      onMatchEvent("match:start", reset),
+      onMatchEvent("shot", ({ hitter: hitter2, type, name, kmh }) => {
+        const player2 = report2[hitter2];
+        strokes2++;
+        lastShot = name;
+        player2.shots++;
+        player2.fastest = Math.max(player2.fastest, Math.round(kmh));
+        if (type === "smash") player2.smashes++;
+      }),
+      onMatchEvent("point", ({ winner, reason, fault, you, cpu: cpu2 }) => {
+        if (fault) report2[winner === "you" ? "cpu" : "you"].faults++;
+        report2.points.push({ winner, reason, you, cpu: cpu2, strokes: strokes2, lastShot });
+        report2.longest = Math.max(report2.longest, strokes2);
+        strokes2 = 0;
+        lastShot = null;
+      })
+    ];
+    return { report: report2, dispose: () => subscriptions.forEach((unsubscribe) => unsubscribe()) };
+  }
+  const stages = ["八强赛", "半决赛", "决赛"];
+  const entrants = [
+    { name: "你" },
+    { name: "林澈", style: "pureRally" },
+    { name: "江越", style: "netAttack" },
+    { name: "陆遥", style: "counter" },
+    { name: "周骁", style: "speedPress" },
+    { name: "许星河", style: "rallyAttack" },
+    { name: "陈放", style: "netAttack" },
+    { name: "苏沐", style: "counter" }
+  ];
+  function newTour(level, titles = 0, random = Math.random) {
+    const draw2 = entrants.map((_, i) => i);
+    for (let i = draw2.length - 1; i > 1; i--) {
+      const j = 1 + Math.floor(random() * i);
+      [draw2[i], draw2[j]] = [draw2[j], draw2[i]];
+    }
+    return { level, titles, draw: draw2, rounds: [], checkpoint: null };
+  }
+  function field(tour, round = tour.rounds.length) {
+    if (!round) return tour.draw;
+    const scores = tour.rounds[round - 1];
+    if (!scores) return [];
+    const previous2 = field(tour, round - 1);
+    return scores.map(([a, b], i) => previous2[2 * i + Number(b > a)]);
+  }
+  function placement(tour) {
+    const loss = tour.rounds.findIndex((scores) => scores[0][0] < scores[0][1]);
+    return loss >= 0 ? ["八强", "四强", "亚军"][loss] : "冠军";
+  }
+  const score = (n) => Number.isInteger(n) && n >= 0 && n <= WIN_SCORE;
+  const complete = (pair) => Array.isArray(pair) && pair.length === 2 && pair.every(score) && pair[0] !== pair[1] && Math.max(...pair) === WIN_SCORE;
+  function finishRound(tour, you, cpu2, random = Math.random) {
+    if (tour.rounds.length === stages.length || !complete([you, cpu2])) return;
+    do {
+      const players = field(tour);
+      const scores = [];
+      for (let i = 0; i < players.length; i += 2) {
+        if (players[i] === 0) scores.push([you, cpu2]);
+        else {
+          const loser = Math.floor(random() * WIN_SCORE);
+          scores.push(random() < 0.5 ? [WIN_SCORE, loser] : [loser, WIN_SCORE]);
+        }
+      }
+      tour.rounds.push(scores);
+    } while (you < cpu2 && tour.rounds.length < stages.length);
+    if (tour.rounds.length === stages.length && you > cpu2) tour.titles++;
+    tour.checkpoint = null;
+  }
+  function validReport(report2) {
+    if (!report2 || !Array.isArray(report2.points) || !report2.points.length || !Number.isInteger(report2.longest) || report2.longest < 0) return false;
+    for (const side2 of [report2.you, report2.cpu]) {
+      if (!side2 || !["shots", "fastest", "smashes", "faults"].every((k) => Number.isInteger(side2[k]) && side2[k] >= 0))
+        return false;
+    }
+    let you = 0, cpu2 = 0;
+    for (const p of report2.points) {
+      if (p?.winner === "you") you++;
+      else if (p?.winner === "cpu") cpu2++;
+      else return false;
+      if (p.you !== you || p.cpu !== cpu2 || !Number.isInteger(p.strokes) || typeof p.reason !== "string" || p.lastShot != null && typeof p.lastShot !== "string") return false;
+    }
+    return Math.max(you, cpu2) < WIN_SCORE;
+  }
+  function validTour(t) {
+    if (!t || !Object.hasOwn(AI_STRENGTHS, t.level) || !Number.isSafeInteger(t.titles) || t.titles < 0 || !Array.isArray(t.draw) || t.draw.length !== entrants.length || t.draw[0] !== 0 || new Set(t.draw).size !== entrants.length || !t.draw.every((i) => Number.isInteger(i) && entrants[i]) || !Array.isArray(t.rounds) || t.rounds.length > stages.length) return false;
+    for (const [i, scores] of t.rounds.entries()) {
+      if (!Array.isArray(scores) || scores.length !== entrants.length / 2 ** (i + 1) || !scores.every(complete)) return false;
+    }
+    const finished = t.rounds.length === stages.length;
+    if (!finished && field(t)[0] !== 0) return false;
+    return t.checkpoint === null || !finished && validReport(t.checkpoint);
+  }
+  const key$1 = "star.open.v1";
+  const get$2 = (id) => document.getElementById(id);
+  function renderDraw(tour) {
+    const draw2 = get$2("tourDraw");
+    draw2.replaceChildren();
+    stages.forEach((stage, round) => {
+      const lane = document.createElement("section");
+      const heading = document.createElement("h4");
+      heading.textContent = stage;
+      lane.append(heading);
+      const players = field(tour, round);
+      const scores = tour.rounds[round];
+      for (let i = 0; i < entrants.length / 2 ** round; i += 2) {
+        const slot = document.createElement("div");
+        const match = document.createElement("div");
+        match.className = "tour-match";
+        const pair = scores?.[i / 2];
+        if (players[i] === 0 && !pair) {
+          match.classList.add("current");
+          match.setAttribute("aria-current", "step");
+        }
+        for (const side2 of [0, 1]) {
+          const id = players[i + side2];
+          const row = document.createElement("div");
+          row.textContent = entrants[id]?.name ?? "待定";
+          if (id === 0) row.classList.add("me");
+          if (id == null) row.classList.add("unknown");
+          if (pair || tour.checkpoint && !scores && players[i] === 0) {
+            const n = document.createElement("b");
+            const point = tour.checkpoint?.points.at(-1);
+            n.textContent = pair ? pair[side2] : side2 ? point.cpu : point.you;
+            row.append(n);
+            if (pair?.[side2] === WIN_SCORE) row.classList.add("won");
+          }
+          match.append(row);
+        }
+        slot.append(match);
+        lane.append(slot);
+      }
+      draw2.append(lane);
+    });
+  }
+  function initTour(report2, play, home) {
+    const dialog = get$2("tour");
+    const confirm = get$2("tourConfirm");
+    const hud2 = get$2("courtOpponent").closest(".hud");
+    const leaveText = get$2("leaveMatch").querySelector("p");
+    const originalText = leaveText.textContent;
+    const reel = [];
+    get$2("tourReel").onclick = () => replay37.playReel(reel);
+    let tour = null, draft = null, active = null, stored = true, titles = 0;
+    try {
+      const saved = JSON.parse(localStorage.getItem(key$1));
+      if (validTour(saved)) tour = saved;
+      if (Number.isSafeInteger(saved?.titles) && saved.titles >= 0) titles = saved.titles;
+    } catch {
+      stored = false;
+    }
+    function badge() {
+      get$2("tourBadge").textContent = !tour ? "报名" : tour.rounds.length === stages.length ? placement(tour) : tour.checkpoint || tour.rounds.length ? "继续" : "已报名";
+    }
+    badge();
+    function save() {
+      badge();
+      try {
+        localStorage.setItem(key$1, JSON.stringify(tour || { titles }));
+        stored = true;
+      } catch {
+        stored = false;
+      }
+    }
+    function render() {
+      const t = draft || tour;
+      const round = t.rounds.length;
+      const done = round === stages.length;
+      const opponent = entrants[field(t)[done ? 0 : 1]];
+      const point = t.checkpoint?.points.at(-1);
+      const difficulty = AI_STRENGTHS[t.level].name;
+      dialog.classList.toggle("champion", done && placement(t) === "冠军");
+      get$2("tourTitles").textContent = "夺冠 " + t.titles + " 次";
+      get$2("tourStage").textContent = done ? "本届" + placement(t) : stages[round] + "　·　" + difficulty;
+      get$2("tourRival").textContent = done ? opponent === entrants[0] ? "恭喜夺冠！" : "冠军　" + opponent.name : "你　VS　" + opponent.name;
+      get$2("tourInfo").textContent = done ? difficulty + "组　·　" + tourWins(t) + " 胜" : AI_STYLES[opponent.style].name + "　·　" + (point ? point.you + " ∶ " + point.cpu : "抢 " + WIN_SCORE + " 分");
+      get$2("tourPlay").textContent = done ? "下一届" : point ? "继续比赛" : draft ? "报名参赛" : "开始" + stages[round];
+      get$2("tourReel").hidden = !!draft || !reel.length;
+      get$2("tourReel").textContent = "▷ 本届集锦 · " + reel.length;
+      get$2("tourRetire").hidden = done || !!draft;
+      get$2("tourNote").textContent = !stored ? "本机存储不可用，进度仅在本次游戏内保留。" : draft ? "8 人单败淘汰 · 连胜 3 场夺冠 · 报名后锁定大厅难度" : done ? "本届赛事已结束 · 其他场次由系统模拟" : "每分自动保存 · 退出后从下一分继续";
+      renderDraw(t);
+    }
+    function tourWins(t) {
+      return t.rounds.filter((_, i) => field(t, i + 1)[0] === 0).length;
+    }
+    function open() {
+      draft = tour ? null : newTour(profile.aiStrengthId, titles);
+      confirm.hidden = true;
+      render();
+      dialog.showModal();
+      dialog.scrollTop = 0;
+    }
+    get$2("openTour").onclick = open;
+    get$2("tourClose").onclick = () => dialog.close();
+    get$2("tourRetire").onclick = () => {
+      confirm.hidden = false;
+      get$2("tourKeep").focus();
+    };
+    dialog.oncancel = (event) => {
+      if (!confirm.hidden) {
+        event.preventDefault();
+        confirm.hidden = true;
+      }
+    };
+    get$2("tourKeep").onclick = () => {
+      confirm.hidden = true;
+    };
+    get$2("tourReset").onclick = () => {
+      titles = tour.titles;
+      tour = null;
+      reel.length = 0;
+      draft = newTour(profile.aiStrengthId, titles);
+      save();
+      confirm.hidden = true;
+      render();
+    };
+    get$2("tourPlay").onclick = () => {
+      if (!confirm.hidden) return;
+      if (draft) {
+        reel.length = 0;
+        tour = draft;
+        draft = null;
+        save();
+      } else if (tour.rounds.length === stages.length) {
+        draft = newTour(profile.aiStrengthId, tour.titles);
+        render();
+        return;
+      }
+      const opponent = entrants[field(tour)[1]];
+      active = { style: profile.aiStyleId, level: profile.aiStrengthId, round: tour.rounds.length };
+      applyAiProfile(opponent.style, tour.level);
+      hud2.dataset.round = stages[active.round];
+      get$2("courtOpponent").textContent = get$2("resultOpponent").textContent = opponent.name;
+      get$2("restartBtn").disabled = true;
+      document.querySelector('#battleMenu [data-tab="lab"]').hidden = true;
+      dialog.close();
+      play(tour.checkpoint);
+      if (tour.checkpoint) Object.assign(report2, structuredClone(tour.checkpoint));
+      updateLeave();
+    };
+    function updateLeave() {
+      leaveText.textContent = stored ? "已打完的分数会保留，回来后从下一分继续。" : "存储不可用，关闭游戏后进度会丢失。";
+    }
+    onMatchEvent("point", ({ you, cpu: cpu2 }) => {
+      if (!active || active.round !== tour.rounds.length) return;
+      if (Math.max(you, cpu2) === WIN_SCORE) {
+        const best = replay37.featured();
+        if (best) {
+          reel.push({ ...best, stage: stages[active.round] });
+          while (reel.reduce((sum, item) => sum + item.size, 0) > 12 * 1024 * 1024) {
+            const weakest = reel.reduce((a, b) => a.moment.score <= b.moment.score ? a : b);
+            reel.splice(reel.indexOf(weakest), 1);
+          }
+        }
+        finishRound(tour, you, cpu2);
+      } else tour.checkpoint = structuredClone(report2);
+      save();
+      updateLeave();
+    });
+    onMatchEvent("match:end", () => {
+      if (!active) return;
+      const done = tour.rounds.length === stages.length;
+      get$2("overTitle").textContent = done ? "本届" + placement(tour) : "晋级" + stages[tour.rounds.length];
+      get$2("againBtn").textContent = done ? "赛事结算" : "查看签表";
+      get$2("adBtn").hidden = true;
+    });
+    function leave() {
+      if (!active) return;
+      applyAiProfile(active.style, active.level);
+      active = null;
+      delete hud2.dataset.round;
+      get$2("courtOpponent").textContent = get$2("resultOpponent").textContent = "星云 AI";
+      get$2("againBtn").textContent = "再来一局";
+      get$2("restartBtn").disabled = false;
+      document.querySelector('#battleMenu [data-tab="lab"]').hidden = false;
+      leaveText.textContent = originalText;
+    }
+    return {
+      leave,
+      afterMatch() {
+        if (!active) return false;
+        home();
+        open();
+        return true;
+      }
+    };
+  }
   const key = "star.matches.v1";
   const byId$1 = (id) => document.getElementById(id);
   const valid = (entry) => entry && Number.isInteger(entry.you) && Number.isInteger(entry.cpu) && Number.isFinite(entry.time) && Math.abs(entry.time) <= 864e13 && Object.hasOwn(AI_STRENGTHS, entry.level);
@@ -22384,7 +22862,7 @@ body:has(#battleMenu.viewing)
     syncSound();
     window.scrollTo(0, 0);
   }
-  function initStart() {
+  function initStart(matchReport) {
     initPause(clearMovement);
     initBattleScreen();
     const dialog = get("lobbyDialog");
@@ -22407,13 +22885,22 @@ body:has(#battleMenu.viewing)
       get("soundBtn").click();
       syncSound();
     };
+    function play(checkpoint, enter) {
+      ensureAudio();
+      clearMovement();
+      startMatch(checkpoint);
+      if (enter) enterBattleScreen();
+      window.scrollTo(0, 0);
+    }
+    const tour = initTour(matchReport, (checkpoint) => play(checkpoint, true), home);
+    function home() {
+      tour.leave();
+      returnHome();
+    }
     for (const id of ["startBtn", "againBtn", "restartBtn"]) {
       get(id).onclick = () => {
-        ensureAudio();
-        clearMovement();
-        startMatch();
-        if (id === "startBtn") enterBattleScreen();
-        window.scrollTo(0, 0);
+        if (id === "againBtn" && tour.afterMatch()) return;
+        play(null, id === "startBtn");
       };
     }
     function practice(id, hint) {
@@ -22435,7 +22922,7 @@ body:has(#battleMenu.viewing)
       };
     }
     const back = get("courtHome");
-    const report = get("overOverlay");
+    const report2 = get("overOverlay");
     let completed = null;
     function clearReturn() {
       completed = null;
@@ -22447,7 +22934,7 @@ body:has(#battleMenu.viewing)
     for (const button2 of [get("practicePoint"), get("practice37")]) {
       button2.onclick = () => {
         const id = button2.dataset.drillTarget;
-        if (!drills[id] || report.hidden || gameState.state !== "over") return;
+        if (!drills[id] || report2.hidden || gameState.state !== "over") return;
         if (get("point37").open) get("point37").close();
         const keys = [
           "scoreYou",
@@ -22466,7 +22953,7 @@ body:has(#battleMenu.viewing)
         ];
         completed = {
           state: Object.fromEntries(keys.map((key2) => [key2, gameState[key2]])),
-          scroll: report.scrollTop
+          scroll: report2.scrollTop
         };
         back.closest(".hud").classList.add("report-practice");
         back.textContent = "战报";
@@ -22493,25 +22980,25 @@ body:has(#battleMenu.viewing)
       get("feedback").textContent = get("serveTip").textContent = "";
       document.querySelectorAll("[data-drill].active").forEach((b) => b.classList.remove("active"));
       updateHud();
-      report.hidden = false;
-      report.scrollTop = completed.scroll;
+      report2.hidden = false;
+      report2.scrollTop = completed.scroll;
       get("pointStrip").querySelector('[aria-pressed="true"]')?.focus({ preventScroll: true });
       clearReturn();
     }
     let resume = false;
     back.onclick = () => {
       if (completed) return returnToReport();
-      if (gameState.scenario || gameState.state === "over") return returnHome();
+      if (gameState.scenario || gameState.state === "over") return home();
       clearMovement();
       resume = !gameState.paused;
       gameState.paused = true;
       open("leaveMatch", "返回大厅？");
     };
-    get("resultHome").onclick = returnHome;
+    get("resultHome").onclick = home;
     get("confirmLeave").onclick = () => {
       resume = false;
       dialog.close();
-      returnHome();
+      home();
     };
     dialog.onclose = () => {
       if (resume) gameState.paused = false;
@@ -22521,45 +23008,14 @@ body:has(#battleMenu.viewing)
       window.addEventListener(
         type,
         (event) => {
-          if (dialog.open || get("battleMenu").open || !get("menuOverlay").hidden && (event.key !== " " || get("menuOverlay").contains(event.target))) {
+          if (get("point37").open) return;
+          if (dialog.open || get("battleMenu").open || get("tour").open || !get("menuOverlay").hidden && (event.key !== " " || get("menuOverlay").contains(event.target))) {
             event.stopImmediatePropagation();
           }
         },
         true
       );
     }
-  }
-  function side() {
-    return { shots: 0, fastest: 0, smashes: 0, faults: 0 };
-  }
-  function createMatchReport() {
-    const report = {};
-    let strokes2, lastShot;
-    function reset() {
-      Object.assign(report, { you: side(), cpu: side(), points: [], longest: 0 });
-      strokes2 = 0;
-      lastShot = null;
-    }
-    reset();
-    const subscriptions = [
-      onMatchEvent("match:start", reset),
-      onMatchEvent("shot", ({ hitter: hitter2, type, name, kmh }) => {
-        const player2 = report[hitter2];
-        strokes2++;
-        lastShot = name;
-        player2.shots++;
-        player2.fastest = Math.max(player2.fastest, Math.round(kmh));
-        if (type === "smash") player2.smashes++;
-      }),
-      onMatchEvent("point", ({ winner, reason, fault, you, cpu: cpu2 }) => {
-        if (fault) report[winner === "you" ? "cpu" : "you"].faults++;
-        report.points.push({ winner, reason, you, cpu: cpu2, strokes: strokes2, lastShot });
-        report.longest = Math.max(report.longest, strokes2);
-        strokes2 = 0;
-        lastShot = null;
-      })
-    ];
-    return { report, dispose: () => subscriptions.forEach((unsubscribe) => unsubscribe()) };
   }
   const byId = (id) => document.getElementById(id);
   const metrics = [
@@ -22605,8 +23061,7 @@ body:has(#battleMenu.viewing)
     byId("toggleReport").textContent = expanded ? "收起战报" : "展开战报";
     byId("toggleReport").setAttribute("aria-expanded", String(expanded));
   }
-  function initReport() {
-    const { report } = createMatchReport();
+  function initReport(report2) {
     byId("toggleReport").onclick = () => expandReport(byId("overOverlay").classList.contains("folded"));
     return ({ you, cpu: cpu2 }) => {
       expandReport(true);
@@ -22617,7 +23072,7 @@ body:has(#battleMenu.viewing)
       rows.replaceChildren();
       for (const [key2, label, unit] of metrics) {
         const row = document.createElement("div");
-        const left = report.you[key2], right = report.cpu[key2];
+        const left = report2.you[key2], right = report2.cpu[key2];
         const max = Math.max(left, right, 1);
         row.style.setProperty("--left", left / max * 100 + "%");
         row.style.setProperty("--right", right / max * 100 + "%");
@@ -22627,7 +23082,7 @@ body:has(#battleMenu.viewing)
         row.children[1].textContent = label + (unit ? " · " + unit : "");
         rows.append(row);
       }
-      renderPoints(report);
+      renderPoints(report2);
     };
   }
   function showGameOver() {
@@ -22648,12 +23103,12 @@ body:has(#battleMenu.viewing)
     el.overOverlay.hidden = false;
   }
   var adBusy = false;
-  function initResult() {
-    const renderReport = initReport();
-    onMatchEvent("match:end", (score) => {
-      renderReport(score);
+  function initResult(report2) {
+    const renderReport = initReport(report2);
+    onMatchEvent("match:end", (score2) => {
+      renderReport(score2);
       showGameOver();
-      replay37.playMatchHighlight(score);
+      replay37.playMatchHighlight(score2);
     });
     document.getElementById("adBtn").addEventListener("click", function() {
       if (adBusy) return;
@@ -22754,10 +23209,11 @@ body:has(#battleMenu.viewing)
     requestAnimationFrame(frame);
   }
   window.addEventListener("resize", resize);
-  initResult();
+  const { report } = createMatchReport();
+  initResult(report);
   initControls();
   initOptions();
-  initStart();
+  initStart(report);
   initFeedback();
   initPanel();
   initCamera();

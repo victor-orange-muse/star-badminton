@@ -1,3 +1,4 @@
+import { initTour } from "./tour.js";
 import { initRecords } from "./records.js";
 import { onMatchEvent } from "../../game/events.js";
 import { drills } from "../result/pointArchive.js";
@@ -63,7 +64,7 @@ function returnHome() {
   window.scrollTo(0, 0);
 }
 
-function initStart() {
+function initStart(matchReport) {
   initPause(clearMovement);
   initBattleScreen();
   const dialog = get("lobbyDialog");
@@ -86,13 +87,22 @@ function initStart() {
     get("soundBtn").click();
     syncSound();
   };
+  function play(checkpoint, enter) {
+    ensureAudio();
+    clearMovement();
+    startMatch(checkpoint);
+    if (enter) enterBattleScreen();
+    window.scrollTo(0, 0);
+  }
+  const tour = initTour(matchReport, checkpoint => play(checkpoint, true), home);
+  function home() {
+    tour.leave();
+    returnHome();
+  }
   for (const id of ["startBtn", "againBtn", "restartBtn"]) {
     get(id).onclick = () => {
-      ensureAudio();
-      clearMovement();
-      startMatch();
-      if (id === "startBtn") enterBattleScreen();
-      window.scrollTo(0, 0);
+      if (id === "againBtn" && tour.afterMatch()) return;
+      play(null, id === "startBtn");
     };
   }
   function practice(id, hint) {
@@ -165,17 +175,17 @@ function initStart() {
   let resume = false;
   back.onclick = () => {
     if (completed) return returnToReport();
-    if (gameState.scenario || gameState.state === "over") return returnHome();
+    if (gameState.scenario || gameState.state === "over") return home();
     clearMovement();
     resume = !gameState.paused;
     gameState.paused = true;
     open("leaveMatch", "返回大厅？");
   };
-  get("resultHome").onclick = returnHome;
+  get("resultHome").onclick = home;
   get("confirmLeave").onclick = () => {
     resume = false;
     dialog.close();
-    returnHome();
+    home();
   };
   dialog.onclose = () => {
     if (resume) gameState.paused = false;
@@ -186,8 +196,9 @@ function initStart() {
     window.addEventListener(
       type,
       (event) => {
+        if (get("point37").open) return;
         if (
-          dialog.open || get("battleMenu").open ||
+          dialog.open || get("battleMenu").open || get("tour").open ||
           (!get("menuOverlay").hidden && (event.key !== " " || get("menuOverlay").contains(event.target)))
         ) {
           event.stopImmediatePropagation();

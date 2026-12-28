@@ -799,7 +799,7 @@ test("大厅设置、三六键、战绩与暂停菜单在离线重启后保持�
       m.querySelector("#startBtn").getBoundingClientRect().bottom < m.querySelector("nav").getBoundingClientRect().top
     ), true);
   }
-  assert.equal(await p.locator(".mode-dock button:disabled").count(), 2);
+  assert.equal(await p.locator(".mode-dock button:disabled").count(), 1);
   await p.tap("#openSettings");
   await p.tap('[data-scheme="6"]');
   await p.tap("#footBtn");

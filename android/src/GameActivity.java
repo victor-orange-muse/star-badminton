@@ -66,7 +66,8 @@ public final class GameActivity extends Activity {
     private void handleBack() {
         game.evaluateJavascript(
             "(() => {" +
-            "const d = document.querySelector('dialog[open]');" +
+            "const d = document.querySelector('#point37[open]') || " +
+            "document.querySelector('dialog[open]:focus-within') || document.querySelector('dialog[open]');" +
             "if (d) {" +
             "  if (d.dispatchEvent(new Event('cancel',{cancelable:true}))) d.close();" +
             "  return true;" +

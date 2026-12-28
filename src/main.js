@@ -21,6 +21,7 @@ import { initReview } from "./ui/battle/review.js";
 import { initTheme } from "./ui/settings/theme.js";
 import { initFeedback } from "./ui/battle/feedback.js";
 import { initDifficulty, syncDifficulty } from "./ui/lobby/difficulty.js";
+import { createMatchReport } from "./game/report.js";
 import { initStart } from "./ui/lobby/start.js";
 import { initResult } from "./ui/result/result.js";
 import { initCamera } from "./ui/settings/camera.js";
@@ -104,10 +105,11 @@ function frame(ts) {
 
 window.addEventListener("resize", resize);
 
-initResult();
+const { report } = createMatchReport();
+initResult(report);
 initControls();
 initOptions();
-initStart();
+initStart(report);
 initFeedback();
 initPanel();
 initCamera();

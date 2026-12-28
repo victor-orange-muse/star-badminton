@@ -58,7 +58,8 @@ function resetPositions() {
   cpu.tried = false;
   trail.length = 0;
 }
-function startMatch() {
+function startMatch(checkpoint = null) {
+  const lastPoint = checkpoint?.points?.at(-1);
   focus34(null);
   by33("focus").classList.remove("active");
   memory32.length = 0;
@@ -66,12 +67,12 @@ function startMatch() {
   document.getElementById("me27").textContent = "我　—";
   document.getElementById("ai27").textContent = "AI　—";
   clear26();
-  gameState.scoreYou = 0;
-  gameState.scoreCpu = 0;
+  gameState.scoreYou = lastPoint?.you ?? 0;
+  gameState.scoreCpu = lastPoint?.cpu ?? 0;
   gameState.rally = 0;
   gameState.revived = false;
   gameState.bonusStars = 0;
-  gameState.server = "you";
+  gameState.server = lastPoint?.winner ?? "you";
   gameState.scenario = null;
   gameState.lastPointReason = "无";
   numbers26.textContent = "";
@@ -92,7 +93,7 @@ function startMatch() {
   gameState.prevShot = null;
   gameState.lastVerdict = "";
   gameState.lastReason = "";
-  gameState.bestRally = 0;
+  gameState.bestRally = checkpoint?.longest ?? 0;
   aiTactic.playerWeak = {};
   aiTactic.playerZoneN = {};
   aiTactic.playerLaneBias = 0;
@@ -109,7 +110,7 @@ function startMatch() {
   document.querySelectorAll(".scen-btn.on").forEach(function (b) {
     if (b.dataset.scenario) b.classList.remove("on");
   });
-  emitMatchEvent("match:start");
+  emitMatchEvent("match:start", { previousPoints: checkpoint?.points?.length ?? 0 });
   beginServe();
   updateHud();
 }

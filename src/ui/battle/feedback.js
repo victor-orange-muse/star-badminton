@@ -61,7 +61,7 @@ export function updateFeedback() {
         : scoreYou > scoreCpu
           ? "我方赛点"
           : "AI 赛点"
-      : "抢 " + WIN_SCORE + " 分";
+      : hud.dataset.round || "抢 " + WIN_SCORE + " 分";
   if (el.matchGoal.textContent !== label) el.matchGoal.textContent = label;
   el.matchGoal.classList.toggle("match-point", matchPoint);
   const serving = !scenario && high < WIN_SCORE ? server : "";
