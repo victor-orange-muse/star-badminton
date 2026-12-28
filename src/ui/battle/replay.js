@@ -7,6 +7,7 @@ import { COURT, speedKmhOf } from "../../game/config/defaults.js";
 import { clamp, lerp } from "../../game/math.js";
 import { aiReachEllipse, effReachOf, reachTolOf, step372 } from "../../game/movement.js";
 import { isPush36 } from "../../game/physics/solver.js";
+import { groundPose } from "../../game/physics/shuttleGround.js";
 import { trajectoryPoint } from "../../game/physics/trajectory.js";
 import { cpu, gameState, player } from "../../game/state.js";
 import { stop33 } from "./review.js";
@@ -108,7 +109,9 @@ const replay37 = (() => {
       last = {
         list: live,
         poses,
-        duration: elapsed,
+        flightEnd: elapsed,
+        ground: gameState.ground?.track,
+        duration: elapsed + (gameState.ground?.track.duration ?? 0),
         result:
           (gameState.scenario ? "练习 · " : gameState.scoreYou + " ∶ " + gameState.scoreCpu + "　") +
           (w === "you" ? "我方得分" : "对手得分") +
@@ -173,8 +176,12 @@ const replay37 = (() => {
       u = clamp((pos - a[0]) / (b[0] - a[0] || 1), 0, 1),
       v = (k) => lerp(a[k], b[k], u);
     get("span").textContent = pos.toFixed(2) + " / " + last.duration.toFixed(2) + " s";
+    const ground = last.ground && pos >= last.flightEnd ? groundPose(last.ground, pos - last.flightEnd) : null;
     if (angle !== "chart") {
-      get("summary").textContent = s.name + "　初速 " + Math.round(s.speed) + " km/h";
+      get("summary").textContent = ground
+        ? s.name + "　触地 " + Math.round(v(3)) + " km/h　位移 " +
+          Math.round(Math.hypot(ground.x - v(6), ground.y - v(1)) * 100) + " cm"
+        : s.name + "　初速 " + Math.round(s.speed) + " km/h";
       const lens = angle === "auto" ? replayAngle(cuts, pos) : angle;
       if (onAir.dataset.lens !== lens) {
         onAir.dataset.lens = lens;
@@ -203,7 +210,7 @@ const replay37 = (() => {
       "\n初速 " +
       f[0][3].toFixed(1) +
       " km/h　当前 " +
-      v(3).toFixed(1) +
+      (ground ? speedKmhOf(ground.speed) : v(3)).toFixed(1) +
       " km/h";
     if (s.detail372)
       get("summary").textContent +=
@@ -269,6 +276,12 @@ const replay37 = (() => {
     c.arc(X(v(1)), Y(v(2)), 6, 0, 7);
     c.fillStyle = "white";
     c.fill();
+    if (ground) {
+      c.beginPath();
+      c.arc(X(ground.y), Y(ground.z), 4, 0, 7);
+      c.fillStyle = "#ffd575";
+      c.fill();
+    }
   }
   function tick(now) {
     paint(pos + Math.max(0, now - stamp) * 0.001 * Number(get("select").value));
@@ -352,6 +365,11 @@ const replay37 = (() => {
     button.onclick = () => {
       setAngle(button.dataset.angle);
       if (lenses.contains(button)) more.focus({ preventScroll: true });
+      if (angle === "ground" && last.ground) {
+        paint(Math.max(0, last.flightEnd - 0.08));
+        play();
+        return;
+      }
       paint(pos);
     };
   window.addEventListener("resize", () => {

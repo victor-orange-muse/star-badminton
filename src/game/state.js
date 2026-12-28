@@ -13,6 +13,7 @@ gameState.revived = false;
 gameState.bonusStars = 0;
 gameState.shake = 0;
 gameState.timeNow = 0;
+gameState.ground = null;
 gameState.scenario = null;
 gameState.scenarioCount = 0;
 gameState.lastPointReason = "无";

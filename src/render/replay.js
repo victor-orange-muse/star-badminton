@@ -1,7 +1,7 @@
 import { animateStar3 } from "./character.js";
 import { savePose39, replayRig39, seekPose39 } from "./pose39.js";
 import { positionReplayCamera } from "./replayCamera.js";
-import { makeShuttle3, MESH_DIAMETER, pixelsPerMeter, SKIRT_DIAMETER } from "./shuttle.js";
+import { approachFloor, makeShuttle3, MESH_DIAMETER, pixelsPerMeter, placeGroundShuttle, SKIRT_DIAMETER } from "./shuttle.js";
 import { view3, trailSprites } from "./state.js";
 
 let actors, replay;
@@ -64,6 +64,8 @@ function makeReplay() {
   }
   const roots = [view3.starYou.root, view3.starCpu.root].map((o) => mapping.get(o));
   const shuttle = makeShuttle3(16);
+  const shadow = mapping.get(view3.shuttleShadow);
+  shadow.material = shadow.material.clone();
   shuttle.scale.setScalar(SKIRT_DIAMETER / MESH_DIAMETER);
   scene.add(shuttle);
   const arms = [view3.starYou, view3.starCpu].map((actor) => {
@@ -85,7 +87,7 @@ function makeReplay() {
     nodes: collect(roots),
     camera: new THREE.PerspectiveCamera(40, 16 / 9, 0.1, 90),
     shuttle,
-    shadow: mapping.get(view3.shuttleShadow),
+    shadow,
     crowd: mapping.get(view3.arena.crowdMesh),
     stands: mapping.get(view3.arena.standMesh),
     q: new THREE.Quaternion(),
@@ -221,20 +223,28 @@ export function renderReplay(ctx, clip, t, v, a, b, angle, assist, shot) {
   roots[0].position.set(v(7), 0, v(4));
   roots[1].position.set(v(8), 0, v(5));
   shuttle.visible = shadow.visible = true;
-  shuttle.position.set(v(6), v(2), v(1));
-  shadow.position.set(v(6), 0.025, v(1));
-  const dir = r.v.set(b[6] - a[6], b[2] - a[2], b[1] - a[1]);
-  if (dir.lengthSq() > 0) shuttle.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), dir.normalize());
-  else shuttle.quaternion.identity();
+  const grounded = clip.ground && t >= clip.flightEnd;
+  if (grounded) {
+    placeGroundShuttle(shuttle, shadow, clip.ground, t - clip.flightEnd);
+  } else {
+    shuttle.position.set(v(6), v(2), v(1));
+    shadow.position.set(v(6), 0.025, v(1));
+    shadow.rotation.z = 0;
+    shadow.material.opacity = 0.4;
+    shadow.scale.setScalar((SKIRT_DIAMETER + 0.025) / 0.28);
+    const dir = r.v.set(b[6] - a[6], b[2] - a[2], b[1] - a[1]);
+    if (dir.lengthSq() > 0) shuttle.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), dir.normalize());
+    else shuttle.quaternion.identity();
+    approachFloor(shuttle, shadow);
+  }
   positionReplayCamera(r, clip, angle, t, ctx.canvas);
   // Turn the three-sided seating bowl only in the replay clone for reverse angles.
   r.crowd.rotation.y = r.stands.rotation.y = camera.position.z < 0 ? Math.PI : 0;
-  shadow.scale.setScalar((SKIRT_DIAMETER + 0.025) / 0.28);
   const renderer = view3.renderer3;
   renderer.render(scene, camera);
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   ctx.drawImage(renderer.domElement, 0, 0, ctx.canvas.width, ctx.canvas.height);
-  if (assist) {
+  if (assist && !grounded) {
     const scale = pixelsPerMeter(camera, shuttle.position, ctx.canvas.clientHeight);
     drawTrail(ctx, r, shot, t, SKIRT_DIAMETER * scale);
   }

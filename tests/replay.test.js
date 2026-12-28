@@ -11,6 +11,7 @@ test("导播按击球、网前和压线事件选镜，快挡保留杀球全过�
   const clip = (...list) => ({ list, duration: list.at(-1).frames.at(-1)[0] });
   const deep = stroke(1.8, 3.3, -1.6, -6.64);
   const plan = replayCuts(clip(deep));
+  assert.deepEqual(replayCuts({ ...clip(deep), flightEnd: 3.3, duration: 4.1 }), plan);
   assert.deepEqual([3.3, 1.8, 0, 3.3].map(t => replayAngle(plan, t)), ["line", "right", "rear", "line"]);
   assert.equal(replayAngle(replayCuts(clip({ ...deep, hitter: "cpu" })), 1.8), "reverse");
   assert.equal(replayAngle(replayCuts(clip(stroke(0, 1, 0.2, -5))), 0), "left");
@@ -117,7 +118,25 @@ test("杀球回放保留击球人、真实比例和稳定的逐帧定位", { tim
     const fixed = camera.projectionMatrix.toArray();
     $("#nextFrame37").click();
     const stationary = camera.projectionMatrix.equals(new THREE.Matrix4().fromArray(fixed));
+    const flightEnd = Number(bar.max) - gameState.ground.track.duration;
+    $('[data-angle="ground"]').click();
+    const lead = flightEnd - time();
+    seek(flightEnd + 0.12);
+    const bounce = frame();
+    seek(Number(bar.max));
+    const rest = shuttle.position.clone().project(camera).toArray();
+    seek(flightEnd + 0.12);
+    const repeat = frame();
+    const mark = [ball.x, ball.y, ball.z];
+    window.audit.draw();
+    const firstContact = view.shuttle3.position.toArray();
+    const elapsed = gameState.timeNow - gameState.ground.start;
+    game.step(0.12 - elapsed);
+    window.audit.draw();
+    const livePose = view.shuttle3.position.toArray();
+    const sameMark = [ball.x, ball.y, ball.z].every((n, i) => n === mark[i]);
     return { autoLens, failures, positions, before, after: live(), first, back, projected, sizes, stationary,
+      lead, bounce, repeat, rest, livePose, firstContact, sameMark, elapsed,
       contact: local.toArray(), smash: !!marker, step: next - atHit, paused: $("#toggle37").textContent };
   });
   for (const [width, height] of [[568, 320], [844, 390], [390, 844], [1280, 720]]) {
@@ -135,6 +154,11 @@ test("杀球回放保留击球人、真实比例和稳定的逐帧定位", { tim
     await page.click("#lenses37 [data-angle=right]");
     assert.equal(await page.getAttribute("#more37", "aria-expanded"), "false");
   }
+  assert.equal(await page.evaluate(() => {
+    document.querySelector("#point37").close();
+    window.__gameTest.start();
+    return window.audit.gameState.ground;
+  }), null);
   assert.deepEqual(errors, []);
   assert.equal(result.autoLens, "court");
   assert.equal(new Set(result.positions).size, 10);
@@ -142,6 +166,14 @@ test("杀球回放保留击球人、真实比例和稳定的逐帧定位", { tim
   assert.ok(result.smash && result.stationary);
   assert.deepEqual(result.before, result.after);
   assert.deepEqual(result.first, result.back);
+  assert.ok(Math.abs(result.lead - 0.08) < 0.002);
+  assert.deepEqual(result.bounce, result.repeat);
+  assert.ok(result.rest.every(v => Math.abs(v) < 1));
+  assert.ok(result.sameMark);
+  assert.notDeepEqual(result.livePose, result.firstContact);
+  const replayPose = result.bounce.slice(-3);
+  assert.ok(result.livePose.every((v, i) => Math.abs(v - replayPose[i]) < 0.007),
+    JSON.stringify({ live: result.livePose, replay: replayPose, elapsed: result.elapsed }));
   assert.equal(result.paused, "播放");
   assert.ok(Math.abs(result.step - 1 / 60) < 0.001);
   for (const diameter of result.sizes) assert.ok(Math.abs(diameter - 0.063) < 1e-6);

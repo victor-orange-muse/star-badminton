@@ -132,6 +132,15 @@
   min-width: 95px;
   min-height: 36px;
 }
+#point37 #lenses37 [data-angle="ground"] {
+  grid-column: 1 / -1;
+}
+@media (max-height: 400px) {
+  #point37 #angles #lenses37 button {
+    min-height: 28px;
+    padding-block: 3px;
+  }
+}
 #point37 #angles #lenses37 button:not(.active) {
   background: #223853;
 }

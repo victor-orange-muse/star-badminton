@@ -27,6 +27,7 @@ import {
   tryRushJump,
 } from "./movement.js";
 import { isPush36 } from "./physics/solver.js";
+import { groundTrack } from "./physics/shuttleGround.js";
 import { trajectoryPoint } from "./physics/trajectory.js";
 import {
   LONG_PRESS,
@@ -55,6 +56,11 @@ function update(dt) {
     cue34(gameState.shot.start37 || "接杀　U 挑深 · I 挡网 · O 反抽");
   }
   gameState.timeNow += dt;
+  const ground = gameState.ground;
+  if (ground?.tap && gameState.timeNow - ground.start >= ground.tap.time) {
+    if (gameState.state === "pointEnd" || gameState.state === "over") SFX.groundTap(ground.tap);
+    ground.tap = null;
+  }
   gameState.shake = Math.max(0, gameState.shake - dt * 30);
   player.height = motionConfig.params.playerHeight;
   cpu.height = motionConfig.params.aiHeight;
@@ -560,6 +566,10 @@ function update(dt) {
     }
     if (gameState.shot && gameState.shot.t >= 1) {
       var s = gameState.shot;
+      // Keep ball, verdict and shot data at first contact. Only the mesh moves on.
+      const track = groundTrack(p);
+      gameState.ground = { track, start: gameState.timeNow, tap: track.tap };
+      SFX.land(track);
       /* 落在击球方自己半场=没过网，绝不判击球方得分（勾对角 bug 守卫） */
       if (!s.fault && ((s.hitter === "you" && ball.y > 0.02) || (s.hitter === "cpu" && ball.y < -0.02)))
         s.fault = "net";

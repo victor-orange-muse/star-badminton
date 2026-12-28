@@ -49,6 +49,28 @@ function drawSmallShuttle(c, head) {
 // Sample only the current shot, so a return never connects to the previous flight.
 export function drawFlight(c) {
   const shot = gameState.shot;
+  if (ball.visible && gameState.ground && (gameState.state === "pointEnd" || gameState.state === "over")) {
+    const { track, start } = gameState.ground;
+    const age = (gameState.timeNow - start) / 0.16;
+    if (!reducedMotion && gameState.landingOn && age < 1) {
+      // Fade at the original mark even when the shuttle slides across a line.
+      const mark = proj(ball.x, ball.y, 0.018);
+      const r = (4 + age * 11) * (0.66 + 0.62 * track.strength);
+      c.save();
+      c.globalAlpha = 0.85 * (1 - age);
+      c.strokeStyle = "#fff5c2";
+      c.lineWidth = 1.6;
+      c.beginPath();
+      c.ellipse(mark.x, mark.y, r, r * 0.45, 0, 0, 2 * Math.PI);
+      c.stroke();
+      c.restore();
+    }
+    if (gameState.shuttleAssist && view3.followMode !== "first") {
+      const p = view3.shuttle3.position;
+      drawSmallShuttle(c, proj(p.x, p.z, p.y));
+    }
+    return;
+  }
   if (!ball.visible || gameState.state !== "rally" || !shot?.path) return;
   if (view3.shuttleCue) {
     drawDirection(c, view3.shuttleCue);
@@ -56,7 +78,7 @@ export function drawFlight(c) {
   }
   const smash = shot.type === "smash";
   const color = smash ? "#ff823d" : "#71faff";
-  const head = proj(ball.x, ball.y, ball.z);
+  const head = proj(ball.x, ball.y, view3.shuttle3.position.y);
   c.save();
   c.lineCap = "round";
   if (view3.theme !== "A" && gameState.trailOn && !reducedMotion && shot.dur > 0) {

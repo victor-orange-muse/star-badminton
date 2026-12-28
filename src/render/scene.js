@@ -1,4 +1,4 @@
-import { makeShuttle3, MESH_DIAMETER, SKIRT_DIAMETER } from "./shuttle.js";
+import { approachFloor, makeShuttle3, MESH_DIAMETER, placeGroundShuttle, SKIRT_DIAMETER } from "./shuttle.js";
 import { createHands } from "./hands.js";
 import { COURT, TUNING, motionConfig } from "../game/config/defaults.js";
 import { evaluateContact } from "../game/contact.js";
@@ -118,7 +118,11 @@ function draw() {
   // 羽毛球 + 朝向飞行方向 + 地面影子
   view3.shuttle3.visible = ball.visible;
   view3.shuttleShadow.visible = ball.visible;
-  if (ball.visible) {
+  const ground = gameState.ground;
+  view3.shuttle3.scale.setScalar(SKIRT_DIAMETER / MESH_DIAMETER);
+  if (ball.visible && ground && (gameState.state === "pointEnd" || gameState.state === "over")) {
+    placeGroundShuttle(view3.shuttle3, view3.shuttleShadow, ground.track, gameState.timeNow - ground.start);
+  } else if (ball.visible) {
     const position = view3.shuttle3.position;
     const waiting = gameState.state === "serveWait" && gameState.serveInfo;
     if (waiting) {
@@ -133,7 +137,6 @@ function draw() {
       view3.shuttle3.rotation.set(Math.PI / 2, 0, side * 0.46, "ZXY");
     } else position.set(ball.x, ball.z, ball.y);
     const diameter = SKIRT_DIAMETER;
-    view3.shuttle3.scale.setScalar(diameter / MESH_DIAMETER);
     var dir = null;
     if (gameState.state === "rally" && gameState.shot) {
       var ahead = trajectoryPoint(gameState.shot, clamp(gameState.shot.t + 0.03, 0, 1));
@@ -152,8 +155,10 @@ function draw() {
     } else if (!waiting) view3.shuttle3.rotation.set(0.4, 0, 0);
     const shS = (diameter + 0.015 * clamp(position.y, 0, 4)) / 0.28;
     view3.shuttleShadow.position.set(position.x, 0.02, position.z);
+    view3.shuttleShadow.rotation.z = 0;
     view3.shuttleShadow.scale.set(shS, shS, 1);
     view3.shuttleShadow.material.opacity = clamp(0.46 - ball.z * 0.07, 0.16, 0.46);
+    if (dir) approachFloor(view3.shuttle3, view3.shuttleShadow);
   }
   // 出界与界内落点使用同一方的颜色，保留触网提示。
   var showLand = gameState.landingOn && gameState.state === "rally" && gameState.shot; // 下网也显示落点(网根红圈)：旧版 fault=net 直接藏圈，AI吊球像没落点
