@@ -1,6 +1,6 @@
 // Fixed body-relative feeds isolate animation from input timing. The two
 // builds receive the same impact coordinate, incoming path and support time.
-function sampleTransition({mirror=false,hz=100,capture=false,extra=false}={}) {
+function sampleTransition({mirror=false,hz=100,capture=false,extra=false,stance=false}={}) {
   const {player:a,gameState:g,view3:v,ball,animateStar3}=motionAudit;
   const m=v.starYou, clips=[], sign=mirror?-1:1;
   const pos=n=>n.getWorldPosition(new THREE.Vector3());
@@ -22,6 +22,13 @@ function sampleTransition({mirror=false,hz=100,capture=false,extra=false}={}) {
     ["反手挑球",-.65,.94,1.42,1.99,"反手挡接","lift"]
   );
   const nodes=[];
+  if(stance)cases.push(
+    ["反手过渡",-1.13,-.67,1.02,4.7,"反手","lift"],
+    ["反手高远",-.74,-1.14,2.04,4.8,"反手","clear"],
+    ["正手低点",1.21,-.28,.82,4.6,"正手","lift"],
+    ["临时变反手",-1.05,-.56,1.02,4.7,"反手","lift"],
+    ["头顶临时变反手",-1.05,-.64,2.04,4.8,"反手","clear"]
+  );
   if(capture)m.root.traverse(n=>{if(n!==m.root && n.visible && n.scale.x!==0 && !n.isSkinnedMesh)nodes.push(n)});
   for(const [name,x,front,z,y,hand,type] of cases) {
     const target={x:x*sign,y:y-front,z};
@@ -60,6 +67,13 @@ function sampleTransition({mirror=false,hz=100,capture=false,extra=false}={}) {
       metrics.push({face,rod,feet,elbow:Math.asin(Math.min(1,d/.67))*2*deg,
         yaw:Math.abs(Math.atan2(seam.z,seam.x*sign)*deg),hip:Math.hypot(hips.x,hips.z-y),
         miss:tip.distanceTo(new THREE.Vector3(target.x,z,target.y)),tip:tip.toArray()});
+      if(stance){
+        const p=m.rig.pelvis;
+        const lateral=new THREE.Vector3(1,0,0).applyQuaternion(p.q).setY(0).normalize();
+        const width=other.ankle.p.clone().sub(arm.ankle.p).dot(lateral);
+        Object.assign(metrics.at(-1),{width,feetLocal:m.rig.sides.map(l=>l.ankle.p.toArray()),
+          pelvis:p.p.toArray(),shoulder:arm.upper.p.toArray(),grip:arm.palm.p.toArray()});
+      }
       if(capture){
         const f=[0,y];
         for(const n of nodes)f.push(...n.position.toArray(),...n.quaternion.toArray(),...n.scale.toArray());
