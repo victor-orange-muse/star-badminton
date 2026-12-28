@@ -49,12 +49,14 @@ export function replayCuts(clip, focus = clip.list.at(-1)) {
   return cuts;
 }
 
-// Leave time to see the approach, even for a fast block. The final exchange
-// has its own pace so changing manual slow motion cannot delay the report.
-export function matchReplayWindow(clip) {
-  const start = Math.max(0, clip.list.at(-1).start - 1.25);
-  const speed = Math.min(1, Math.max(0.25, (clip.duration - start) / 4.8));
-  return { start, speed };
+// Include the approach and the response, then stop before unrelated play.
+export function matchReplayWindow(clip, moment) {
+  const focus = moment ? clip.list[moment.focus] : clip.list.at(-1);
+  const next = moment && clip.list[moment.through + 1];
+  const start = Math.max(0, focus.start - (moment ? 0.65 : 1.25));
+  const end = next ? next.start : clip.duration;
+  const speed = Math.min(1, Math.max(0.25, (end - start) / 4.8));
+  return { start, end, speed };
 }
 
 export function replayAngle(cuts, time) {

@@ -30,7 +30,7 @@ test("赛点回放保留最后一拍和落地，独立于手动慢放倍速", ()
   const window = matchReplayWindow({ list: [{ start: 13 }], duration: 15 });
   assert.equal(window.start, 11.75);
   assert.ok(Math.abs((15 - window.start) / window.speed - 4.8) < 0.001);
-  assert.deepEqual(matchReplayWindow({ list: [{ start: 0 }], duration: 0.8 }), { start: 0, speed: 0.25 });
+  assert.deepEqual(matchReplayWindow({ list: [{ start: 0 }], duration: 0.8 }), { start: 0, end: 0.8, speed: 0.25 });
 });
 
 test("杀球回放保留击球人、真实比例和稳定的逐帧定位", { timeout: 45000 }, async (t) => {
@@ -235,7 +235,37 @@ test("赛点才自动回放，播完、跳过和重开都保留正确战报，�
     if (win) audit.gameState.shot.fault = "out";
     g.step(3.1);
   }, win);
+  // A smash in an earlier point should beat the ordinary unreturned final serve.
+  await p.evaluate(() => {
+    const game = __gameTest;
+    let seed = 20261224;
+    Math.random = () => ((seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296);
+    const { ball, gameState: state, cpu } = audit;
+    game.start();
+    game.scenario("short-high");
+    state.scenario = null;
+    const feed = state.shot;
+    for (let i = 0; i < 480 && state.state === "rally"; i++) {
+      if (state.shot === feed && feed.t > 0.44 && ball.z < 2.54 && ball.y > 1.7) game.hit("c", 1);
+      if (state.shot !== feed) cpu.tried = true;
+      game.step(1 / 60);
+    }
+    game.forceServe(1, 6, "cpu");
+    game.serve("short");
+    game.step(3.1);
+  });
+  assert.match(await p.textContent("#point37 strong"), /第 1 分.*杀球/);
+  assert.equal(await p.getAttribute("#onAir37", "data-lens"), "court");
+  await p.tap("#close37");
+  assert.equal(await p.textContent("#pointStrip .featured"), "1");
+  assert.equal(await p.textContent('#pointStrip [aria-pressed=true]'), "2");
+  await p.tap("#pointStrip .featured");
+  await p.tap("#lastReplay");
+  assert.equal(await p.getAttribute("#onAir37", "data-lens"), "follow");
+  await p.tap("#close37");
   await finish(false);
+  assert.equal(await p.locator("#pointStrip .featured").count(), 0);
+  assert.match(await p.textContent("#point37 strong"), /赛点回放/);
   assert.equal(await p.textContent("#close37"), "跳过");
   assert.equal(await p.getAttribute("#onAir37", "data-lens"), "follow");
   assert.equal(await p.isVisible("#angles"), false);

@@ -37,7 +37,7 @@ function initResult() {
     renderReport(score);
     showGameOver();
     // The report is ready underneath the modal, including for immediate skips.
-    replay37.playMatchPoint(score);
+    replay37.playMatchHighlight(score);
   });
   document.getElementById("adBtn").addEventListener("click", function () {
     if (adBusy) return;

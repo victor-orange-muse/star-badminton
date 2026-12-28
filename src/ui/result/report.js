@@ -18,19 +18,26 @@ function renderPoints({ points, longest }) {
   strip.style.setProperty("--columns", columns);
   const detail = byId("overText");
   detail.textContent = "本局暂无逐分记录";
+  const featured = replay37.featured();
   points.forEach(({ winner, you, cpu, strokes, reason, lastShot }, i) => {
     const button = document.createElement("button");
     button.type = "button";
     button.className = winner;
     button.textContent = i + 1;
     button.setAttribute("aria-label", "第 " + (i + 1) + " 分，" + (winner === "you" ? "你" : "AI") + "得分");
+    const tag = i === featured?.index ? featured.moment.label : "";
+    if (tag) {
+      button.classList.add("featured");
+      button.title = "本局精彩 · " + tag;
+      button.setAttribute("aria-label", button.getAttribute("aria-label") + "，本局精彩，" + tag);
+    }
     button.setAttribute("aria-pressed", "false");
     button.onclick = () => {
       strip.querySelector('[aria-pressed="true"]')?.setAttribute("aria-pressed", "false");
       button.setAttribute("aria-pressed", "true");
       replay37.selectPoint(i);
       detail.textContent =
-        "第 " +
+        (tag ? "★ " + tag + " · " : "") + "第 " +
         (i + 1) +
         " 分　" +
         you +

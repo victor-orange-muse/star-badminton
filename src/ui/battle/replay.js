@@ -70,6 +70,11 @@ const replay37 = (() => {
       hitter: feed ? null : s.hitter,
       type: s.type,
       smash: s.type === "smash",
+      jumping: (c?.jumpH ?? 0) >= 0.2,
+      diving: !!c?.ext372?.diving,
+      stretch: c?.ext372?.effort ?? 0,
+      crossNet: !!s.crossNet,
+      netRoll: !!s.netRoll,
       netFault: s.fault === "net",
       speed: s.speedKmh,
       brace: a.brace374?.hold,
@@ -109,6 +114,7 @@ const replay37 = (() => {
     if (live.length)
       last = {
         list: live,
+        winner: w,
         poses,
         flightEnd: elapsed,
         ground: gameState.ground?.track,
@@ -161,7 +167,7 @@ const replay37 = (() => {
   function paint(t) {
     pos = clamp(t, 0, last.duration);
     if (recap) {
-      const fraction = (pos - recap.start) / (last.duration - recap.start);
+      const fraction = (pos - recap.start) / (recap.end - recap.start);
       progress.style.transform = "scaleX(" + fraction + ")";
     }
     bar.value = pos;
@@ -301,9 +307,10 @@ const replay37 = (() => {
   function tick(now) {
     if (!d.open) return stop();
     const speed = recap?.speed ?? Number(get("select").value);
-    paint(pos + Math.max(0, now - stamp) * 0.001 * speed);
+    const end = recap?.end ?? last.duration;
+    paint(Math.min(end, pos + Math.max(0, now - stamp) * 0.001 * speed));
     stamp = now;
-    if (pos >= last.duration) {
+    if (pos >= end) {
       if (recap) closeReplay();
       else stop();
     } else raf = requestAnimationFrame(tick);
@@ -409,11 +416,11 @@ const replay37 = (() => {
     view = reducedMotion ? "rear" : "follow",
     focus = clip?.list.at(-1),
     drill = null,
-    matchPoint = false,
+    recapWindow = null,
   } = {}) {
     stop();
     last = clip;
-    recap = matchPoint ? matchReplayWindow(clip) : null;
+    recap = recapWindow;
     d.classList.toggle("match-recap", !!recap);
     close.textContent = recap ? "跳过" : "返回";
     bindDrill(get("#practice37"), drill);
@@ -461,19 +468,29 @@ const replay37 = (() => {
     paint(start);
     play();
   }
-  function playMatchPoint({ you, cpu }) {
-    // Use only the point selected by the new report. Never fall back to an old drill.
-    const clip = archive.get(selectedPoint)?.clip;
+  function playMatchHighlight({ you, cpu }) {
+    const featured = archive.featured();
+    const clip = featured?.clip ?? archive.get(selectedPoint)?.clip;
     if (!clip?.duration || d.open || gameState.scenario) return;
-    openClip(clip, "赛点回放　" + you + " ∶ " + cpu, { view: "auto", matchPoint: true });
+    const moment = featured?.moment;
+    const title = moment
+      ? "第 " + (featured.index + 1) + " 分　" + moment.label
+      : "赛点回放　" + you + " ∶ " + cpu;
+    openClip(clip, title, {
+      view: "auto",
+      focus: moment ? clip.list[moment.focus] : clip.list.at(-1),
+      recapWindow: matchReplayWindow(clip, moment),
+    });
   }
   document.getElementById("pauseReplay").onclick = () => openClip(recent, "上一分慢放");
   document.getElementById("dev37").onclick = () => openClip(recent, "上一分复盘", { view: "chart" });
   replayButton.onclick = () => {
     if (selectedPoint === null) return openClip(recent, "末分慢放");
     const point = archive.get(selectedPoint);
-    if (point?.clip)
-      openClip(point.clip, "第 " + (selectedPoint + 1) + " 分慢放", { drill: point.drill });
+    if (point?.clip) {
+      const focus = point === archive.featured() ? point.clip.list[point.moment.focus] : undefined;
+      openClip(point.clip, "第 " + (selectedPoint + 1) + " 分慢放", { focus, drill: point.drill });
+    }
   };
   highlight.onclick = () => {
     if (best)
@@ -504,7 +521,8 @@ const replay37 = (() => {
     finish,
     watch,
     selectPoint,
-    playMatchPoint,
+    playMatchHighlight,
+    featured: archive.featured,
     hasRecent: () => !!recent,
     clearMatch,
     showing: () => d.open,
