@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { existsSync } from "node:fs";
 import { chromium } from "playwright";
+import { awards } from "../src/ui/lobby/ceremony.js";
 import { field, finishRound, newTour, placement, validTour } from "../src/game/tour.js";
 
 test("八人签表逐轮晋级，败者止步，冠军不会重复结算", () => {
@@ -22,6 +23,13 @@ test("八人签表逐轮晋级，败者止步，冠军不会重复结算", () =>
     assert.equal(opponents.size, Math.min(wins + 1, 3));
     assert.equal(placement(t), ["八强", "四强", "亚军", "冠军"][wins]);
     assert.equal(field(t).length, 1);
+    const { champion, silver, semis, winningScore, losingScore } = awards(t);
+    assert.equal(champion, field(t)[0]);
+    assert.deepEqual(new Set([champion, silver, ...semis]), new Set(field(t, 1)));
+    assert.equal(silver === 0, wins === 2);
+    assert.equal(semis.includes(0), wins === 1);
+    assert.equal(winningScore, 7);
+    assert.ok(losingScore < winningScore);
     assert.equal(field(t)[0] === 0, wins === 3);
     finishRound(t, 7, 0);
     assert.equal(t.titles, wins === 3 ? 3 : 2);
@@ -81,7 +89,16 @@ test("离线巡回赛逐分续赛、晋级夺冠、淘汰与普通单打隔离",
     assert.ok(await p.locator("#tour").evaluate(d => d.scrollHeight <= d.clientHeight && d.scrollWidth <= d.clientWidth));
   }
   assert.equal(await p.locator(".tour-match").count(), 7);
+  await p.tap("#tourPlayers");
+  assert.equal(await p.locator("#showRoster article").count(), 8);
+  const featured = await p.textContent("#showRoster .upcoming h3");
+  await p.keyboard.press("Escape");
   await play();
+  assert.equal(await p.getAttribute("#tourShow", "data-mode"), "intro");
+  assert.ok(await p.evaluate(() => audit.gameState.paused));
+  assert.equal(await p.textContent("#showRival"), featured.split(" · ")[0]);
+  await p.keyboard.press("Space");
+  assert.deepEqual(await p.evaluate(() => [audit.gameState.paused, audit.gameState.state]), [false, "serveWait"]);
   const rival = await p.textContent("#courtOpponent");
   assert.notEqual(rival, "星云 AI");
   await p.evaluate(() => {
@@ -100,6 +117,7 @@ test("离线巡回赛逐分续赛、晋级夺冠、淘汰与普通单打隔离",
   await p.tap("#openDifficulty");
   await p.tap('[data-level="rookie"]');
   await enter();
+  assert.equal(await p.isVisible("#tourShow"), false);
   await p.evaluate(() => window.advance(100));
   assert.equal(await p.textContent("#courtOpponent"), rival);
   assert.equal(await p.textContent("#resultDifficulty"), "标准");
@@ -108,6 +126,11 @@ test("离线巡回赛逐分续赛、晋级夺冠、淘汰与普通单打隔离",
   for (const [i, title] of ["晋级半决赛","晋级决赛","本届冠军"].entries()) {
     if (i) {
       await play();
+      assert.ok(await p.isVisible("#tourShow"));
+      assert.match(await p.textContent("#showHeading"), i === 1 ? /半决赛/ : /决赛/);
+      if (i === 1) await p.tap("#skipShow");
+      else await p.locator("#tourShow").waitFor({ state: "hidden" });
+      assert.equal(await p.evaluate(() => audit.gameState.paused), false);
       await p.evaluate(() => {
         // A reproducible attacking return gives the semifinal and final distinct clips.
         let seed = 20261224;
@@ -144,6 +167,19 @@ test("离线巡回赛逐分续赛、晋级夺冠、淘汰与普通单打隔离",
     assert.equal(await p.textContent("#levelName"), "新手");
   }
   assert.equal(await p.textContent("#tourTitles"), "夺冠 1 次");
+  assert.equal(await p.getAttribute("#tourShow", "data-mode"), "awards");
+  assert.equal(await p.textContent("#showChampion"), "你夺冠了！");
+  assert.match(await p.textContent("#showScore"), /7 ∶ 0/);
+  await p.tap("#skipShow");
+  await p.tap("#tourMedals");
+  await p.keyboard.press("Enter");
+  assert.equal((await saved()).titles, 1);
+  await p.tap("#tourPlayers");
+  const places = await p.locator("#showRoster h3").allTextContents();
+  assert.equal(places[0], "你 · 冠军");
+  assert.equal(places.filter(name => name.endsWith("四强")).length, 2);
+  assert.equal(places.filter(name => name.endsWith("八强")).length, 4);
+  await p.tap("#skipShow");
   assert.match(await p.textContent("#tourReel"), /2/);
   await p.tap("#tourReel");
   assert.match(await p.textContent("#point37 strong"), /半决赛/);
@@ -153,8 +189,11 @@ test("离线巡回赛逐分续赛、晋级夺冠、淘汰与普通单打隔离",
   assert.ok(await p.isVisible("#tour"));
   await play();
   await play();
+  await p.tap("#skipShow");
   await finish(false);
   await p.tap("#againBtn");
+  assert.match(await p.textContent("#showHint"), /八强/);
+  await p.tap("#skipShow");
   assert.equal(await p.textContent("#tourStage"), "本届八强");
   const ended = await saved();
   assert.equal(ended.titles, 1);
@@ -168,6 +207,7 @@ test("离线巡回赛逐分续赛、晋级夺冠、淘汰与普通单打隔离",
   await p.tap("#resultHome");
   await enter();
   await play();
+  await p.tap("#skipShow");
   await p.tap("#courtHome");
   await p.tap("#confirmLeave");
   await p.tap("#openTour");

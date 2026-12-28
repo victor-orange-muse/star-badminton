@@ -196,7 +196,7 @@ function initStart(matchReport) {
     window.addEventListener(
       type,
       (event) => {
-        if (get("point37").open) return;
+        if (get("point37").open || get("tourShow").open) return;
         if (
           dialog.open || get("battleMenu").open || get("tour").open ||
           (!get("menuOverlay").hidden && (event.key !== " " || get("menuOverlay").contains(event.target)))

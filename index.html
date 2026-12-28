@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 <meta name="color-scheme" content="dark" />
 <link rel="icon" href="data:," />
-<title>星星羽毛球 · STAR OPEN · V39.6 · Preview 15</title>
+<title>星星羽毛球 · STAR OPEN · V39.7 · Preview 15</title>
 <!-- Generated offline release. Edit src/ and run npm run build. -->
 <style>
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent;}
@@ -3296,7 +3296,7 @@ body:has(#battleMenu.viewing)
 #tourConfirm p {width:100%;font-size:1.1em;}
 #tour #tourReset {color:#ffb3a6;}
 #tour #tourKeep {background:var(--aqua);color:#143442;}
-@media (max-height:430px) and (orientation:landscape) {
+@media (max-height:480px) and (orientation:landscape) {
   #tour {--pad:clamp(6px,2.2dvh,10px);font-size:clamp(11px,3.5dvh,15px);}
   #tour header {padding-inline:.5em;}
   #tour header>div {display:flex;align-items:center;flex-direction:row-reverse;gap:1em;}
@@ -3314,6 +3314,126 @@ body:has(#battleMenu.viewing)
   .tour-match>div {height:1.95em;}
   #tour header small {font-size:.7em;}
   #tour h2 {font-size:1.32em;}
+}
+
+#tour #tourPlayers, #tour #tourMedals {color:#ffe497;white-space:nowrap;padding:.5em .8em;}
+#tour #tourPlayers {font-size:.88em;}
+#tourShow {
+  width:min(96vw,1000px); max-width:97vw; max-height:96dvh;
+  padding:0; border:1px solid #a2c9fc45; border-radius:20px;
+  color:#fff; background:#0a1834; box-shadow:0 24px 80px #030817bc;
+  font-size:clamp(12px,min(2vw,3.7dvh),19px);
+  scrollbar-width:thin;
+}
+#tourShow::backdrop {background:#020b21bd;backdrop-filter:blur(6px);}
+#tourShow :is(h2,h3,p) {margin:0;}
+.show-stage {
+  position:relative;isolation:isolate;overflow:hidden;text-align:center;
+  padding:1.2em 1.6em .85em;
+  background:radial-gradient(ellipse at top,#1c4068,transparent 75%),#0b1935;
+}
+#tourShow header small {color:var(--aqua);letter-spacing:.24em;font-size:.8em;font-weight:900;}
+#showHeading {font-size:1.52em;line-height:1.7;letter-spacing:.06em;}
+#tourShow footer {
+  display:flex;align-items:center;justify-content:space-between;gap:.6em;
+  padding-top:.75em;border-top:1px solid #accafa30;color:#dfeaff;text-align:left;
+}
+#tourShow #skipShow {
+  border:1px solid #93f8ea75;color:#a1f5e6;background:#163b51;border-radius:24px;
+  font:inherit;font-weight:800;white-space:nowrap;cursor:pointer;min-height:40px;padding:.55em 1.6em;
+}
+#tourShow #skipShow:focus-visible {outline:2px solid var(--aqua);outline-offset:2px;}
+#showTimer {position:absolute;bottom:0;left:0;right:0;height:3px;transform-origin:left;background:var(--aqua);}
+#showMatch,#showAwards,#showRoster,#showTimer {display:none;}
+#tourShow:is([data-mode=intro],[data-mode=awards]) #showTimer {display:block;animation:showTime linear forwards;}
+#tourShow[data-mode=intro] .show-stage {
+  background:radial-gradient(ellipse at 20% 45%,#75254199,transparent 47%),
+    radial-gradient(ellipse at 80% 47%,#1b6e9b99,transparent 48%),#0a1732;
+}
+#tourShow[data-mode=intro] #showMatch {
+  display:grid;grid-template-columns:1fr 24% 1fr;align-items:center;
+  padding:.6em 0 1em;
+}
+#showMatch:before {
+  content:"";position:absolute;inset:0;z-index:-1;
+  background:repeating-linear-gradient(-62deg,#fff0 0 18px,#c2daff12 18px 20px);
+  mask-image:linear-gradient(90deg,#000,transparent 35% 65%,#000);
+}
+#showMatch article {animation:showIn .52s cubic-bezier(.2,.85,.3,1) both;}
+#showMatch .home-shirt {--enter:-24%;color:#ec3153;}
+#showMatch .away-shirt {--enter:24%;color:#ecf3ff;}
+#showMatch svg {display:block;margin:auto;width:86%;height:clamp(68px,31dvh,218px);filter:drop-shadow(0 10px 13px #00152f8a);}
+#showMatch h3 {font-size:1.72em;color:white;line-height:1.42;}
+#showMatch article p {display:inline-block;color:#abf9f1;font-weight:750;letter-spacing:.04em;}
+#showMatch .home-shirt p {color:#ffdb90;}
+.show-versus {display:grid;gap:.52em;justify-items:center;}
+.show-versus span {
+  font:italic 1000 3.9em/1 system-ui;letter-spacing:-.08em;
+  color:#ffde83;text-shadow:0 4px #af5929,0 5px 24px #e8903844;
+}
+.show-versus b {font-size:.95em;white-space:nowrap;color:#bfd5f1;}
+#tourShow[data-mode=awards] #showAwards {display:block;position:relative;padding:.35em 0 1.2em;}
+#tourShow[data-mode=awards] .show-stage {background:radial-gradient(ellipse at 50% 42%,#7b502e,#272444 54%,#091934 88%);}
+#tourShow[data-mode=awards] :is(header small,#showHint) {color:#ffe79b;}
+#tourShow[data-mode=awards] #showTimer {background:#ffe79b;}
+.award-light {
+  position:absolute;z-index:-1;left:50%;top:34%;width:120%;aspect-ratio:1;
+  transform:translate(-50%,-50%);mask-image:radial-gradient(#000 0,transparent 56%);
+  background:repeating-conic-gradient(#ffde811c 0deg 6deg,transparent 7deg 15deg);
+  animation:awardGlow 45s linear infinite;
+}
+#showAwards svg {height:clamp(80px,32dvh,225px);width:68%;filter:drop-shadow(0 5px 16px #ffdb6b58);animation:awardCup .66s ease-out both;}
+#showChampion {font-size:1.95em;letter-spacing:.06em;line-height:1.32;color:#fff0b0;text-shadow:0 2px #854220;}
+.award-final {display:flex;justify-content:center;align-items:center;gap:1.2em;margin-top:.8em;color:#d3e6ff;font-weight:700;}
+.award-final b {font-variant-numeric:tabular-nums;color:#ffe6a5;order:-1;}
+#tourShow[data-mode=roster] #showRoster {
+  display:grid;grid-template-columns:repeat(2,1fr);gap:.45em .7em;
+  padding:.7em 0;text-align:left;
+}
+#showRoster article {display:grid;grid-template-columns:1fr auto;align-items:center;gap:.12em;padding:.6em .85em;border:1px solid #ffffff17;border-radius:11px;background:#5596d81b;}
+#showRoster .upcoming {background:#84663244;border-color:#ffd97e9e;}
+#showRoster h3 {font-size:1em;color:white;}
+#showRoster .upcoming h3 {color:#ffe38e;}
+#showRoster span {color:var(--aqua);font-size:.88em;font-weight:700;}
+#showRoster p {color:#bfcee5;font-size:.9em;grid-column:1/-1;}
+@keyframes showTime {from {transform:scaleX(0)} to {transform:scaleX(1)}}
+@keyframes showIn {from {opacity:0;transform:translateX(var(--enter))}}
+@keyframes awardGlow {to {transform:translate(-50%,-50%) rotate(360deg)}}
+@keyframes awardCup {from {opacity:0;transform:translateY(14%) scale(.82)}}
+@media (max-height:440px) {
+  .show-stage {padding:.6em 1.2em .65em;}
+  #tourShow :is(header,footer) {gap:.4em;}
+  #tourShow footer {padding-top:.5em;}
+  #tourShow[data-mode=roster] #showRoster {padding:.4em 0;gap:.3em .55em;}
+  #showRoster article {padding:.23em .62em;}
+  #tourShow[data-mode=intro] #showMatch {padding:.2em 0 .6em;}
+}
+@media (max-width:530px) {
+  #tour header {gap:.5em;}
+  #tour #tourPlayers {padding:.5em;}
+  #tour footer {flex-wrap:wrap;gap:.4em;}
+  #tourNote {flex:1 1 100%;}
+  .show-stage {padding:1.1em 1em;}
+  #tourShow {font-size:13px;}
+  #tourShow[data-mode=roster] #showRoster {grid-template-columns:1fr;}
+  #showRoster article {padding:.45em .7em;}
+  #showMatch svg {height:28vw;}
+  .show-versus span {font-size:2.6em;}
+  .show-versus b {font-size:.8em;}
+  #showAwards svg {height:36vw;}
+  .award-final {flex-wrap:wrap;gap:.4em .8em;}
+  .award-final b {width:100%;}
+  #showHeading {font-size:1.32em;}
+  #tourShow #skipShow {padding:.55em 1em;}
+}
+@media (max-width:360px) {
+  #showRoster article {padding:.27em .63em;}
+  #tourShow #skipShow {padding:.5em .7em;}
+  #tourShow[data-mode=awards] #showHint {font-size:.88em;}
+}
+@media (prefers-reduced-motion:reduce) {
+  #tourShow[open] * {animation:none!important;}
+  #tourShow[open] #showTimer {display:none;}
 }
 
 </style>
@@ -3430,6 +3550,7 @@ body:has(#battleMenu.viewing)
   <header>
     <div><small>STAR OPEN　/　巡回赛</small><h2 id="tourTitle">星星国际公开赛</h2></div>
     <span id="tourTitles"></span>
+    <button id="tourPlayers">选手</button>
     <button id="tourClose" aria-label="返回大厅">×</button>
   </header>
   <div class="tour-body">
@@ -3441,6 +3562,7 @@ body:has(#battleMenu.viewing)
             <stop offset=".68" stop-color="#f5ad32"/><stop offset="1" stop-color="#ae591a"/>
           </linearGradient>
         </defs>
+        <g id="openCup">
         <g fill="#fff5b1">
           <path d="m22 50 2 8 6 2-6 2-2 8-2-8-6-2 6-2zm108-46 2 7 6 2-6 2-2 7-2-7-6-2 6-2zM35 7l1 4 4 1-4 1-1 5-1-5-4-1 4-1z"/>
         </g>
@@ -3450,6 +3572,7 @@ body:has(#battleMenu.viewing)
         <rect x="43" y="11" width="74" height="6" rx="3" fill="#ffeab0"/>
         <path fill="#101932" stroke="#efa74b" d="M55 99h50l5 15H50z"/>
         <path stroke="#ffe897" stroke-width="4" d="M66 106h28"/>
+        </g>
       </svg>
       <small id="tourStage"></small>
       <h3 id="tourRival"></h3>
@@ -3458,12 +3581,64 @@ body:has(#battleMenu.viewing)
     </section>
     <div class="tour-bracket" aria-label="淘汰赛对阵表" id="tourDraw"></div>
   </div>
-  <footer><span id="tourNote"></span><button id="tourReel" hidden>▷ 本届集锦</button><button id="tourRetire">退出赛事</button></footer>
+  <footer><span id="tourNote"></span><button id="tourMedals" hidden>颁奖</button><button id="tourReel" hidden>▷ 本届集锦</button><button id="tourRetire">退出赛事</button></footer>
   <div id="tourConfirm" hidden>
     <p>退出本届巡回赛？本届进度将清除，已获得的冠军保留。</p>
     <button id="tourKeep">保留进度</button><button id="tourReset">确认退出</button>
   </div>
 </dialog>
+<dialog id="tourShow" aria-labelledby="showHeading">
+  <div class="show-stage">
+    <header>
+      <small>★　STAR OPEN　★</small>
+      <h2 id="showHeading"></h2>
+    </header>
+    <div id="showMatch">
+      <article class="home-shirt">
+        <svg viewBox="0 0 160 150" aria-hidden="true"><use href="#openShirt"/></svg>
+        <h3>你</h3><p id="showScheme"></p>
+      </article>
+      <div class="show-versus"><span>VS</span><b id="showLevel"></b></div>
+      <article class="away-shirt">
+        <svg viewBox="0 0 160 150" aria-hidden="true"><use href="#openShirt"/></svg>
+        <h3 id="showRival"></h3><p id="showStyle"></p>
+      </article>
+    </div>
+    <div id="showAwards">
+      <div class="award-light"></div>
+      <svg viewBox="0 0 160 122" aria-hidden="true"><use href="#openCup"/></svg>
+      <h3 id="showChampion"></h3>
+      <div class="award-final"><span id="showSilver"></span><b id="showScore"></b><span id="showSemi"></span></div>
+    </div>
+    <div id="showRoster"></div>
+    <footer><p id="showHint"></p><button id="skipShow" autofocus>跳过</button></footer>
+    <div id="showTimer"></div>
+  </div>
+  <svg width="0" height="0" aria-hidden="true" style="position:absolute">
+    <defs>
+      <linearGradient id="shirtLight" x2=".96" y2=".32">
+        <stop stop-color="#040c25" stop-opacity=".55"/><stop offset=".27" stop-color="white" stop-opacity=".15"/>
+        <stop offset=".61" stop-color="white" stop-opacity=".03"/><stop offset="1" stop-color="#020619" stop-opacity=".42"/>
+      </linearGradient>
+      <pattern id="shirtFabric" width="6" height="6" patternUnits="userSpaceOnUse">
+        <path d="m0 3 3-2 3 2" fill="none" stroke="#0b1b3f" opacity=".12"/>
+      </pattern>
+      <path id="shirtCut" d="M57 9Q80 16 103 9L136 23Q144 35 154 58L126 73L115 56L119 138Q80 148 41 138L45 56L34 73L6 58Q16 35 24 23Z"/>
+      <g id="openShirt">
+        <use href="#shirtCut" fill="currentColor"/>
+        <use href="#shirtCut" fill="url(#shirtFabric)"/>
+        <path fill="#132040" d="M57 9Q80 16 103 9Q99 27 80 32Q61 27 57 9M41 138L45 56L50 97L47 139M119 138L115 56L110 97L113 139"/>
+        <path fill="none" stroke="#122850" stroke-width="6" d="m8 55 27 14m117-14-27 14M26 25l31-13m77 13-31-13"/>
+        <path fill="none" stroke="#f1bf57" stroke-width="2.5" d="M54 11Q62 30 80 35Q98 30 106 11M7 59l26 13m120-13-26 13"/>
+        <path fill="#101938" opacity=".20" d="m44 119 72-42v10l-73 43zm0-15 72-35v4l-72 38zM28 28l17 28-10 14zm104 0-17 28 10 14z"/>
+        <path fill="#f8c24b" stroke="#8e561e" stroke-width=".8" d="m98 40 2 6 7 1-5 4 2 7-6-4-6 4 2-7-5-4 7-1Z"/>
+        <path fill="#152447" d="m55 50 8-5h6l-8 5zm1 4 9-5h5l-9 5z"/>
+        <use href="#shirtCut" fill="url(#shirtLight)"/>
+      </g>
+    </defs>
+  </svg>
+</dialog>
+
 
 <dialog id="lobbyDialog" aria-labelledby="lobbyDialogTitle">
   <header><h2 id="lobbyDialogTitle"></h2><button id="dismissLobbyDialog" aria-label="关闭">×</button></header>
@@ -3481,8 +3656,8 @@ body:has(#battleMenu.viewing)
     <button data-practice="defense-block">接杀防守<small>盯住来球，轻点挡网</small></button>
   </section>
   <section id="lobbyHelp" hidden>
-    <h3>单打比赛 · V39.6 · Preview 15</h3>
-    <p>巡回赛共三轮，报名时锁定大厅难度。每分结束自动保存，退出后可从下一分继续。以往的比分和统计会保留，慢放仅保留本次进场后的片段。</p>
+    <h3>单打比赛 · V39.7 · Preview 15</h3>
+    <p>巡回赛共三轮，报名时锁定大厅难度。点「选手」查看打法，开场介绍可跳过，赛事结算后可重看颁奖。每分结束自动保存，退出后可从下一分继续。以往的比分和统计会保留，慢放仅保留本次进场后的片段。</p>
     <p>赛后点选一分看慢放。出现「同类练习」时可直接练球，点左上角「战报」返回。</p>
     <p>单打对战，先得 7 分获胜。可在大厅或暂停菜单切换操作模式。</p>
     <h3>动感模式</h3>
@@ -3851,7 +4026,7 @@ body:has(#battleMenu.viewing)
 </div>
 <div data-pane="about" hidden>
   <strong>星星羽毛球 <em>STAR OPEN</em></strong>
-  <p>V39.6　·　Preview 15</p>
+  <p>V39.7　·　Preview 15</p>
   <p>在大厅选择难度和操作方式。比赛暂停后可调整视角，手机横屏可拖动按键。</p>
   <p>战绩保存在这台设备上。回到大厅后，本局慢放将清空。</p>
 </div>
@@ -17858,7 +18033,7 @@ body:has(#battleMenu.viewing)
       document.getElementById("copyStatus").textContent = "已恢复默认参数";
     });
   }
-  const get$3 = (id) => document.getElementById(id);
+  const get$4 = (id) => document.getElementById(id);
   const views = ["match", "low", "overhead", "side", "shoulder", "corner", "first", "classic"];
   const storageKey$2 = "star.match.camera.v1";
   let custom, previous, editingCustom = false;
@@ -17991,18 +18166,18 @@ body:has(#battleMenu.viewing)
     var active = activeCamPreset();
     view3.frameClears = ["match", "low", "overhead", "corner"].includes(active);
     view3.followMode = CAM_PRESETS[active]?.follow ? active : null;
-    get$3("camPanel").classList.toggle("tracking", !!view3.followMode);
-    get$3("camHint").textContent = view3.followMode === "first" ? "从球员眼前看球，随跑位和来球调整视线。" : "镜头跟随你的跑位。";
+    get$4("camPanel").classList.toggle("tracking", !!view3.followMode);
+    get$4("camHint").textContent = view3.followMode === "first" ? "从球员眼前看球，随跑位和来球调整视线。" : "镜头跟随你的跑位。";
     const name = active ? CAM_PRESETS[active].label : "自定义";
     const sameCustom = custom && CAM_SLIDERS.every(({ key: key2 }) => custom[key2] === motionConfig.params[key2]);
-    for (const button2 of get$3("camPresets").children) {
+    for (const button2 of get$4("camPresets").children) {
       button2.setAttribute("aria-pressed", String(button2.dataset.camPreset === (active || "custom")));
     }
     camSummaryEl.textContent = name;
-    get$3("openView").dataset.mode = active || "custom";
-    get$3("openView").querySelector("span").textContent = name;
-    get$3("camName").textContent = name;
-    get$3("applyView").textContent = active || sameCustom ? "使用视角" : custom ? "更新自定义" : "保存为自定义";
+    get$4("openView").dataset.mode = active || "custom";
+    get$4("openView").querySelector("span").textContent = name;
+    get$4("camName").textContent = name;
+    get$4("applyView").textContent = active || sameCustom ? "使用视角" : custom ? "更新自定义" : "保存为自定义";
     camTextEl.value = "星星对打视角：" + camString();
     if (typeof refreshParamText === "function" && document.getElementById("paramText")) refreshParamText();
   }
@@ -18061,17 +18236,17 @@ body:has(#battleMenu.viewing)
   function setCamOpen(open) {
     if (open) {
       previous = { params: snapshot(), editingCustom };
-      get$3("camTransfer").open = false;
-      get$3("battleMenu").scrollTop = 0;
+      get$4("camTransfer").open = false;
+      get$4("battleMenu").scrollTop = 0;
       camStatus("");
       syncCamUI();
     }
-    get$3("camBody").hidden = !open;
-    get$3("battleMenu").classList.toggle("viewing", open);
-    get$3("camToggle").setAttribute("aria-expanded", String(open));
+    get$4("camBody").hidden = !open;
+    get$4("battleMenu").classList.toggle("viewing", open);
+    get$4("camToggle").setAttribute("aria-expanded", String(open));
     if (open) {
       document.querySelector(".lensEditor").scrollTop = 0;
-      get$3("applyView").focus({ preventScroll: true });
+      get$4("applyView").focus({ preventScroll: true });
     }
   }
   function initCamera() {
@@ -18107,24 +18282,24 @@ body:has(#battleMenu.viewing)
       button2.dataset.camPreset = id;
       button2.textContent = id === "custom" ? "自定义" : CAM_PRESETS[id].label;
       button2.onclick = () => choose(id);
-      get$3("camPresets").append(button2);
+      get$4("camPresets").append(button2);
     }
-    get$3("camToggle").onclick = () => setCamOpen(true);
-    get$3("camCopyBtn").onclick = () => {
+    get$4("camToggle").onclick = () => setCamOpen(true);
+    get$4("camCopyBtn").onclick = () => {
       camTextEl.select();
       copyText(camTextEl.value, camStatusEl, "已复制视角参数");
     };
-    get$3("camImportBtn").onclick = () => importCamText(camTextEl.value);
-    get$3("camResetBtn").onclick = () => choose("match");
-    get$3("cancelView").onclick = () => {
+    get$4("camImportBtn").onclick = () => importCamText(camTextEl.value);
+    get$4("camResetBtn").onclick = () => choose("match");
+    get$4("cancelView").onclick = () => {
       editingCustom = previous.editingCustom;
       restore(previous.params);
-      get$3("resumeBattle").click();
+      get$4("resumeBattle").click();
     };
-    get$3("applyView").onclick = () => {
+    get$4("applyView").onclick = () => {
       persist();
       syncCamUI();
-      get$3("resumeBattle").click();
+      get$4("resumeBattle").click();
     };
     let active = "match";
     try {
@@ -18135,7 +18310,7 @@ body:has(#battleMenu.viewing)
     }
     choose(active);
     window.addEventListener("keydown", (event) => {
-      if (event.code !== "KeyV" || event.repeat || event.altKey || event.ctrlKey || event.metaKey || !get$3("menuOverlay").hidden || !get$3("overOverlay").hidden || document.querySelector("dialog[open]"))
+      if (event.code !== "KeyV" || event.repeat || event.altKey || event.ctrlKey || event.metaKey || !get$4("menuOverlay").hidden || !get$4("overOverlay").hidden || document.querySelector("dialog[open]"))
         return;
       const ids = custom ? [...views, "custom"] : views;
       const current = activeCamPreset() || "custom";
@@ -22581,6 +22756,113 @@ body:has(#battleMenu.viewing)
     if (!finished && field(t)[0] !== 0) return false;
     return t.checkpoint === null || !finished && validReport(t.checkpoint);
   }
+  const get$3 = (id) => document.getElementById(id);
+  const tips = {
+    pureRally: "前后场交替调动，等对方回球变浅再进攻",
+    netAttack: "挑球尽量送到底线，减少对方网前扑杀的机会",
+    counter: "先用吊球拉开空当，杀球后注意跟进",
+    speedPress: "来不及回位时，用高远球争取时间",
+    rallyAttack: "留意后场突击，回中后准备接杀"
+  };
+  function awards(tour) {
+    const finalists = field(tour, 2);
+    const champion = field(tour, 3)[0];
+    const silver = finalists.find((id) => id !== champion);
+    const semis = field(tour, 1).filter((id) => !finalists.includes(id));
+    const [a, b] = tour.rounds[2][0];
+    return { champion, silver, semis, winningScore: Math.max(a, b), losingScore: Math.min(a, b) };
+  }
+  function initCeremony() {
+    const dialog = get$3("tourShow");
+    const skip = get$3("skipShow");
+    const progress = get$3("showTimer");
+    let timer, restorePause;
+    function dismiss() {
+      clearTimeout(timer);
+      if (restorePause !== void 0) {
+        gameState.paused = restorePause;
+        restorePause = void 0;
+      }
+      dialog.close();
+    }
+    skip.onclick = dismiss;
+    dialog.oncancel = (event) => {
+      event.preventDefault();
+      dismiss();
+    };
+    dialog.onkeyup = (event) => event.stopPropagation();
+    dialog.onkeydown = (event) => {
+      event.stopPropagation();
+      if (event.key === " " || event.key === "Enter") {
+        event.preventDefault();
+        if (!event.repeat) dismiss();
+      }
+    };
+    function show(mode, heading, hint, duration = 0) {
+      dialog.dataset.mode = mode;
+      get$3("showHeading").textContent = heading;
+      get$3("showHint").textContent = hint;
+      skip.textContent = mode === "intro" ? "跳过" : "返回签表";
+      dialog.showModal();
+      dialog.scrollTop = 0;
+      if (duration) {
+        progress.style.animationDuration = duration + "ms";
+        timer = setTimeout(dismiss, duration);
+      }
+    }
+    function intro(tour) {
+      if (tour.checkpoint) return;
+      const stage = stages[tour.rounds.length];
+      const rival = entrants[field(tour)[1]];
+      get$3("showRival").textContent = rival.name;
+      get$3("showStyle").textContent = AI_STYLES[rival.style].name;
+      get$3("showScheme").textContent = get$3("schemeName").textContent + "模式";
+      get$3("showLevel").textContent = AI_STRENGTHS[tour.level].name + "组  ·  抢 " + WIN_SCORE + " 分";
+      restorePause = gameState.paused;
+      gameState.paused = true;
+      show("intro", "星星国际公开赛　" + stage, tips[rival.style], 3800);
+    }
+    function ceremony(tour) {
+      const { champion, silver, semis, winningScore, losingScore } = awards(tour);
+      get$3("showChampion").textContent = champion === 0 ? "你夺冠了！" : "冠军　" + entrants[champion].name;
+      get$3("showSilver").textContent = "亚军　" + entrants[silver].name;
+      get$3("showScore").textContent = "决赛　" + winningScore + " ∶ " + losingScore;
+      get$3("showSemi").textContent = "四强　" + semis.map((id) => entrants[id].name).join("、");
+      show(
+        "awards",
+        "星星国际公开赛　颁奖典礼",
+        "你的成绩　" + placement(tour) + "　·　累计夺冠 " + tour.titles + " 次",
+        6e3
+      );
+    }
+    function roster(tour) {
+      const grid = get$3("showRoster");
+      grid.replaceChildren();
+      const upcoming = tour.rounds.length < stages.length ? field(tour)[1] : null;
+      const winners = tour.rounds.map((_, i) => field(tour, i + 1));
+      for (const id of tour.draw) {
+        const { name, style } = entrants[id];
+        const row = document.createElement("article");
+        const title = document.createElement("h3");
+        const tag = document.createElement("span");
+        const desc = document.createElement("p");
+        if (id === upcoming) {
+          row.className = "upcoming";
+          title.textContent = name + " · 本轮对手";
+        } else {
+          const out = winners.findIndex((players) => !players.includes(id));
+          const status = out >= 0 ? ["八强", "四强", "亚军"][out] : winners.length === stages.length ? "冠军" : winners.length ? "晋级" + stages[winners.length] : "";
+          title.textContent = status ? name + " · " + status : name;
+        }
+        tag.textContent = id === 0 ? get$3("schemeName").textContent : AI_STYLES[style].name;
+        desc.textContent = id === 0 ? "先得 " + WIN_SCORE + " 分获胜，连胜三场夺冠" : tips[style];
+        row.append(title, tag, desc);
+        grid.append(row);
+      }
+      show("roster", "参赛选手", AI_STRENGTHS[tour.level].name + "组　·　应对建议");
+    }
+    return { intro, ceremony, roster };
+  }
   const key$1 = "star.open.v1";
   const get$2 = (id) => document.getElementById(id);
   function renderDraw(tour) {
@@ -22625,6 +22907,7 @@ body:has(#battleMenu.viewing)
   }
   function initTour(report2, play, home) {
     const dialog = get$2("tour");
+    const show = initCeremony();
     const confirm = get$2("tourConfirm");
     const hud2 = get$2("courtOpponent").closest(".hud");
     const leaveText = get$2("leaveMatch").querySelector("p");
@@ -22665,6 +22948,7 @@ body:has(#battleMenu.viewing)
       get$2("tourRival").textContent = done ? opponent === entrants[0] ? "恭喜夺冠！" : "冠军　" + opponent.name : "你　VS　" + opponent.name;
       get$2("tourInfo").textContent = done ? difficulty + "组　·　" + tourWins(t) + " 胜" : AI_STYLES[opponent.style].name + "　·　" + (point ? point.you + " ∶ " + point.cpu : "抢 " + WIN_SCORE + " 分");
       get$2("tourPlay").textContent = done ? "下一届" : point ? "继续比赛" : draft ? "报名参赛" : "开始" + stages[round];
+      get$2("tourMedals").hidden = !done;
       get$2("tourReel").hidden = !!draft || !reel.length;
       get$2("tourReel").textContent = "▷ 本届集锦 · " + reel.length;
       get$2("tourRetire").hidden = done || !!draft;
@@ -22682,6 +22966,8 @@ body:has(#battleMenu.viewing)
       dialog.scrollTop = 0;
     }
     get$2("openTour").onclick = open;
+    get$2("tourPlayers").onclick = () => show.roster(draft || tour);
+    get$2("tourMedals").onclick = () => show.ceremony(tour);
     get$2("tourClose").onclick = () => dialog.close();
     get$2("tourRetire").onclick = () => {
       confirm.hidden = false;
@@ -22726,6 +23012,7 @@ body:has(#battleMenu.viewing)
       document.querySelector('#battleMenu [data-tab="lab"]').hidden = true;
       dialog.close();
       play(tour.checkpoint);
+      show.intro(tour);
       if (tour.checkpoint) Object.assign(report2, structuredClone(tour.checkpoint));
       updateLeave();
     };
@@ -22772,6 +23059,7 @@ body:has(#battleMenu.viewing)
         if (!active) return false;
         home();
         open();
+        if (tour.rounds.length === stages.length) show.ceremony(tour);
         return true;
       }
     };
@@ -23259,7 +23547,7 @@ body:has(#battleMenu.viewing)
       window.addEventListener(
         type,
         (event) => {
-          if (get("point37").open) return;
+          if (get("point37").open || get("tourShow").open) return;
           if (dialog.open || get("battleMenu").open || get("tour").open || !get("menuOverlay").hidden && (event.key !== " " || get("menuOverlay").contains(event.target))) {
             event.stopImmediatePropagation();
           }

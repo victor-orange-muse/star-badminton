@@ -98,7 +98,7 @@
 #tourConfirm p {width:100%;font-size:1.1em;}
 #tour #tourReset {color:#ffb3a6;}
 #tour #tourKeep {background:var(--aqua);color:#143442;}
-@media (max-height:430px) and (orientation:landscape) {
+@media (max-height:480px) and (orientation:landscape) {
   #tour {--pad:clamp(6px,2.2dvh,10px);font-size:clamp(11px,3.5dvh,15px);}
   #tour header {padding-inline:.5em;}
   #tour header>div {display:flex;align-items:center;flex-direction:row-reverse;gap:1em;}

@@ -1,5 +1,6 @@
 import { entrants, field, finishRound, newTour, placement, stages, validTour } from "../../game/tour.js";
 import { AI_STYLES, AI_STRENGTHS, applyAiProfile, profile } from "../../game/ai/profile.js";
+import { initCeremony } from "./ceremony.js";
 import { replay37 } from "../battle/replay.js";
 import { WIN_SCORE } from "../../game/config/defaults.js";
 import { onMatchEvent } from "../../game/events.js";
@@ -50,6 +51,7 @@ function renderDraw(tour) {
 
 export function initTour(report, play, home) {
   const dialog = get("tour");
+  const show = initCeremony();
   const confirm = get("tourConfirm");
   const hud = get("courtOpponent").closest(".hud");
   const leaveText = get("leaveMatch").querySelector("p");
@@ -93,6 +95,7 @@ export function initTour(report, play, home) {
     get("tourInfo").textContent = done ? difficulty + "组　·　" + tourWins(t) + " 胜"
       : AI_STYLES[opponent.style].name + "　·　" + (point ? point.you + " ∶ " + point.cpu : "抢 " + WIN_SCORE + " 分");
     get("tourPlay").textContent = done ? "下一届" : point ? "继续比赛" : draft ? "报名参赛" : "开始" + stages[round];
+    get("tourMedals").hidden = !done;
     get("tourReel").hidden = !!draft || !reel.length;
     get("tourReel").textContent = "▷ 本届集锦 · " + reel.length;
     get("tourRetire").hidden = done || !!draft;
@@ -113,6 +116,8 @@ export function initTour(report, play, home) {
     dialog.scrollTop = 0;
   }
   get("openTour").onclick = open;
+  get("tourPlayers").onclick = () => show.roster(draft || tour);
+  get("tourMedals").onclick = () => show.ceremony(tour);
   get("tourClose").onclick = () => dialog.close();
   get("tourRetire").onclick = () => {
     confirm.hidden = false;
@@ -157,6 +162,7 @@ export function initTour(report, play, home) {
     document.querySelector('#battleMenu [data-tab="lab"]').hidden = true;
     dialog.close();
     play(tour.checkpoint);
+    show.intro(tour);
     // match:start cleared the previous match. Restore only completed statistics.
     if (tour.checkpoint) Object.assign(report, structuredClone(tour.checkpoint));
     updateLeave();
@@ -207,6 +213,7 @@ export function initTour(report, play, home) {
       if (!active) return false;
       home();
       open();
+      if (tour.rounds.length === stages.length) show.ceremony(tour);
       return true;
     },
   };
