@@ -1542,9 +1542,9 @@ function computeShot(hitter, type, contact, dirLane, charge, opts) {
     cost26 = low > 0.37 ? "低点推挑 · 回防时间较长" : "平推 · 留意跳截";
   }
 
-  // Classic aim changes the requested shot before the trajectory is solved.
+  // Classic and modern aim change the requested shot before the trajectory is solved.
   // Keep the offsets from contact quality, pressure and dispersion intact.
-  const aim13 = opts.plan?.classic;
+  const aim13 = opts.plan?.classic ?? opts.plan?.modernAim;
   if (aim13 && !netRoll) {
     let delta = type === "smash" ? 0 : aim13.offset;
     if (aim13.zone === "guard") {
@@ -1555,6 +1555,8 @@ function computeShot(hitter, type, contact, dirLane, charge, opts) {
       if (aim13.slot === 3) delta -= 0.55;
       if (aim13.slot === 5) delta += 0.65;
     }
+    // Limit the requested depth, retaining the original error and pressure.
+    if (opts.plan.modernAim && type !== "smash") delta = Math.min(delta, aim13.ceiling - depth);
     depth = Math.max(0.18, depth + delta);
     actualDepth = Math.max(0.12, actualDepth + delta);
     if (flat33) {
@@ -1562,7 +1564,7 @@ function computeShot(hitter, type, contact, dirLane, charge, opts) {
       flat33.delta += delta;
       flat33.aim = aim13.vertical;
     }
-    if (type === "netKill") {
+    if (type === "netKill" && aim13.depth != null) {
       // Keep the shot-specific scatter. Low contact can still cap the range below.
       actualDepth = Math.max(0.18, aim13.depth + (actualDepth - depth));
       depth = aim13.depth;

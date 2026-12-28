@@ -30,6 +30,6 @@
 #pad3 .six:first-child:not(.down){background:#143c60;border-color:#64c9fc}
 #pad3 .six:nth-child(2):not(.down){background:#0e4947;border-color:#76e3c5}
 #pad3 .six.long36{background:#77f6d4;color:#0a2033}
-#pad3 .six.down:not(:last-child):after{content:"";position:absolute;bottom:0;left:0;height:5px;background:#106660;width:var(--press36,0%)}
+#pad3.modern .six.down:after,#pad3 .six.down:not(:last-child):after{content:"";position:absolute;bottom:0;left:0;height:5px;background:#106660;width:var(--press36,0%)}
 #pad3 .long36 small:last-child{font-weight:bold}
 @media(max-height:470px){#pad3 .six{min-height:55px;font-size:13px}#pad3 .six small{font-size:10px}}

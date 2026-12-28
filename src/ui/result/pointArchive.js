@@ -1,3 +1,5 @@
+import { findHighlight } from "./highlights.js";
+
 // Choose a related drill from observed strokes. A practice feed is never the recorded shot.
 export const drills = {
   "deep-clear": { label: "后场高远", hint: "退到底线附近，长按拉球回高远" },
@@ -25,11 +27,15 @@ export function relatedDrill(shots) {
 // Eviction leaves a slot so a report index can never silently replay a different point.
 export function createPointArchive(budget = 24 * 1024 * 1024) {
   const points = [];
-  let bytes = 0;
+  let bytes = 0, featured = null;
   return {
     reset() {
       points.length = 0;
       bytes = 0;
+      featured = null;
+    },
+    featured() {
+      return featured;
     },
     get(index) {
       return points[index];
@@ -39,11 +45,14 @@ export function createPointArchive(budget = 24 * 1024 * 1024) {
         ? clip.poses.reduce((sum, pose) => sum + pose.values.byteLength, 0) +
           clip.list.reduce((sum, shot) => sum + shot.frames.length * 128, 0)
         : 0;
-      points.push({ clip, size, drill: clip && relatedDrill(clip.list) });
+      const moment = clip && findHighlight(clip);
+      const point = { clip, size, drill: clip && relatedDrill(clip.list), index: points.length, moment };
+      points.push(point);
+      if (moment && (!featured || moment.score > featured.moment.score)) featured = point;
       bytes += size;
       for (const point of points) {
         if (bytes <= budget) break;
-        if (!point.clip || point.clip === clip || point.clip === highlight) continue;
+        if (!point.clip || point.clip === clip || point.clip === highlight || point === featured) continue;
         bytes -= point.size;
         point.clip = null;
       }

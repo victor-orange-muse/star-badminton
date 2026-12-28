@@ -84,10 +84,37 @@ function prepare(camera, clip, angle) {
   return samples;
 }
 
+// A low broadside view holds both first contact and the final slide in frame.
+// Follow the incoming shuttle only until it enters this fixed patch of court.
+function groundCamera(camera, shuttle, track) {
+  const { frames, ux, uy } = track;
+  const first = frames[0], last = frames.at(-1);
+  const span = Math.hypot(last.x - first.x, last.y - first.y);
+  const distance = Math.max(1.22, (span + 0.38) / (0.58 * camera.aspect));
+  const centerX = (first.x + last.x) / 2, centerZ = (first.y + last.y) / 2;
+  const dx = shuttle.position.x - centerX, dz = shuttle.position.z - centerZ;
+  const follow = Math.max(0, 1 - (span * 0.5 + 0.08) / (Math.hypot(dx, dz) || 1));
+  const x = centerX + dx * follow, z = centerZ + dz * follow;
+  const height = Math.max(0.105, shuttle.position.y - distance * 0.14);
+  camera.position.set(x + uy * distance, height + distance * 0.27, z - ux * distance);
+  camera.near = distance * 0.65;
+  camera.up.set(0, 1, 0);
+  camera.lookAt(x, height, z);
+  camera.zoom = 1;
+  camera.updateProjectionMatrix();
+  camera.updateMatrixWorld();
+}
+
 export function positionReplayCamera(r, clip, angle, t, canvas) {
   const { camera } = r;
   const height = Math.max(1, canvas.clientHeight);
   const aspect = canvas.clientWidth / height || 1;
+  if (angle === "ground" && clip.ground) {
+    camera.aspect = aspect;
+    r.angle = angle;
+    groundCamera(camera, r.shuttle, clip.ground);
+    return;
+  }
   const changed = camera.aspect !== aspect || r.height !== height || r.angle !== angle || r.clip !== clip;
   if (changed) {
     camera.aspect = aspect;

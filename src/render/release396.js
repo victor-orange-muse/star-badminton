@@ -1,0 +1,100 @@
+import {clamp,lerp,sstep} from "../game/math.js";
+import {frame383} from "./swing383.js";
+
+const V=(...p)=>new THREE.Vector3(...p);
+
+// One support clock for the shoulder girdle, counter-arm, grip and feet.
+// All inputs are render samples. Never choose a stroke or move the actor.
+export function release396(p,at,follow,age,lead,commit,track,forecourt,type,brace) {
+  if(!p || !p.load) return null;
+  const net=!p.deep && (follow ? type==="net" : forecourt>.01);
+  // Keep the handle on the same side when the forecast expires or a
+  // close shuttle passes through the centre of the stance.
+  const side=p.deep?1:at.x>.035?1:-1;
+  const settle=brace ? clamp(brace.hold,.09,.17) : .106;
+  const returnAt=brace ? brace.release+.034 : .278;
+  // A compact overhead backhand crosses the chest sooner than a
+  // stretched recovery in the rear corner.
+  const compact=p.deep?sstep(1.05,.60,Math.hypot(at.x,at.z))*sstep(1.73,2,at.y):0;
+  const unload=follow ? lerp(sstep(settle-.012,returnAt,age),sstep(.022,.136,age),compact) : 0;
+  const send=follow?sstep(0,settle*.80,age):0;
+  // Present the strings early enough that a last-instant release does
+  // not have to flip a still-vertical guard into a horizontal touch.
+  const ready=net?Math.max(track,forecourt*sstep(.30,.11,lead)*
+    sstep(1.85,1.25,Math.hypot(at.x,at.z))):p.load;
+  const weight=follow ? 1-unload : Math.max(sstep(.10,.86,ready),commit);
+  const wind=follow?0:commit*sstep(.10,.050,lead)*(1-sstep(.046,.001,lead));
+  const power=net?.16:type==="push"?.48:type==="drive"?.60:1;
+  // While waiting, show the same strings for every intention. A low,
+  // delayed contact can keep tracking downwards without a false swing.
+  const hold=follow?0:1-commit*sstep(p.deep?.064:.052,.002,lead);
+  const strength=weight*(follow?1-sstep(1.53,2.05,at.y)*(p.deep?0:1):1);
+  return {p,at,side,net,follow,age,power,hold,wind,send,unload,
+    strength,reach:p.wide*strength,track};
+}
+
+// For fixed strings and fixed bone lengths the grip moves on a circle.
+// Solve shaft pitch on that circle. Its reachable pitch depends on the
+// height of the final (post clavicle) shoulder, not just the shuttle.
+function shaft396(delta,arm,pitch,side) {
+  const d=Math.max(.001,delta.length());
+  const n=delta.clone().divideScalar(d);
+  const cos=clamp((d*d+.36-arm*arm)/(1.2*d),-1,1);
+  const sin=Math.sqrt(Math.max(0,1-cos*cos));
+  const tangent=V(n.z,0,-n.x);
+  if(tangent.lengthSq()<1e-7)tangent.set(1,0,0);
+  tangent.normalize();
+  const rise=n.clone().cross(tangent);
+  const v=clamp((pitch-n.y*cos)/Math.max(.0001,rise.y),-sin,sin);
+  return n.multiplyScalar(cos).addScaledVector(rise,v)
+    .addScaledVector(tangent,side*Math.sqrt(Math.max(0,sin*sin-v*v))).normalize();
+}
+
+export function grip396(c,sh,limb,racket,pole) {
+  const {p,net,side,hold,wind,power,strength:w,send}=c;
+  if(!w)return;
+  const goal=limb.hand.position;
+  const tip=c.at.clone();
+  // The hand stays out while the racket overtakes it. Small pushes and
+  // net touches have less carry than a drive or a lift.
+  tip.x-=side*.055*send*power;
+  tip.y+=send*(net?.035:p.deep?.06:.115*power)-hold*(net?.035:.085);
+  tip.z+=send*(net?.072:.115*power)-hold*(net?.115:.14);
+  // On a missed net ball the strings stop above the floor. A late
+  // confirmed hit can still use the exact low target.
+  if(net && hold)tip.y+=hold*Math.max(0,.16-tip.y);
+  const delta=tip.clone().sub(sh),d=delta.length();
+  if(d<.12)return;
+  const extension=lerp(.465,.657,p.wide);
+  const arm=clamp(extension+.009*send-.055*wind-.09*sstep(1.03,.62,d),.29,.666);
+  const pitch=net ? -.055-.14*p.low : p.deep?.81: .09-.42*p.low+.22*send*power;
+  const rod=shaft396(delta,arm,pitch,side);
+  const grip=tip.addScaledVector(rod,-.6).sub(sh).clampLength(.13,.669).add(sh);
+  // Turn about the shaft independently of pitch. Projecting the upward
+  // normal keeps a reachable net shot open even on the opposite wing.
+  const normal=net?V(0,1,.14):V(0,.16+(c.power>.8?.25:0),1);
+  const across=rod.clone().cross(normal);
+  if(across.lengthSq()<.0001)across.set(1,0,0);
+  const frame=frame383(rod,across,side*(send*power*.55-wind*.32));
+  if(p.deep && !c.follow) {
+    // Backhand: elbow leads, forearm coils, racket falls behind the hand.
+    // Rotate through an arc so the shaft never lerps through zero.
+    const load=sh.clone().add(V(.38,.06,-.30));
+    const trail=V(.22,-.49,.84).normalize();
+    const drop=frame383(trail,V(-1,0,0),.25);
+    const prep=frame383(V(.20,.88,.37),V(-1,0,0),.34);
+    grip.lerp(load,hold);
+    frame.slerp(prep,hold).slerp(drop,wind);
+  } else if(!net && !c.follow) {
+    grip.addScaledVector(V(-.08*side,-.038,-.055),wind);
+    frame.premultiply(new THREE.Quaternion().setFromAxisAngle(V(1,0,0),.40*wind));
+  }
+  const prev=racket.quaternion.clone();
+  goal.lerp(grip,w);
+  racket.quaternion.slerp(frame,w);
+  limb.hand.quaternion.premultiply(racket.quaternion.clone().multiply(prev.invert()));
+  const guide=p.deep?V(.20,.22+.42*wind,-.82):
+    V(-.21,-.58,-.29).addScaledVector(rod,-.84);
+  pole.lerp(guide,w);
+  limb.roll39=lerp(limb.roll39,side*power*(.93*send-.66*wind),w);
+}

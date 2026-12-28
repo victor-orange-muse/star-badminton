@@ -20,6 +20,7 @@ import { setCamOpen } from "../ui/settings/camera.js";
 
 /* ============ 比赛流程 ============ */
 function resetPositions() {
+  gameState.ground = null;
   for (const a of [player, cpu])
     Object.assign(a, {
       jumpT: -1,
@@ -122,6 +123,7 @@ function serveSideSign(who, score) {
   return right ? -1 : 1;
 }
 function beginServe() {
+  gameState.ground = null;
   player.brace374 = cpu.brace374 = null;
   player.step372 = cpu.step372 = null;
   player.impact37 = cpu.impact37 = null;
@@ -333,7 +335,6 @@ function endPoint(winner, reason) {
     SFX.pointWin();
     burst(ball.x, ball.y, 0.3, "#ffd23f", 24, 260);
   } else SFX.pointLose();
-  SFX.land();
   var nextSide =
     (gameState.server === "you" ? gameState.scoreYou : gameState.scoreCpu) % 2 === 0
       ? "右发球区"

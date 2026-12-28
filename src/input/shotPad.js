@@ -10,7 +10,7 @@ import { LONG_PRESS, ball, gameState, input, player } from "../game/state.js";
 import { arrows26, axis26, shotInput } from "./axis.js";
 import { classicSettings, classicLabels, aimPointer, aimKeyboard, aimClassicKey, classicTarget, classicPlan } from "./classic.js";
 import { initDynamicPad, aimDynamicKeys, refreshDynamic } from "./dynamicPad.js";
-import { tactics, lanes, slideLane, modernPlan } from "./modern.js";
+import { tactics, lanes, slideLane, slideDepth, modernPlan } from "./modern.js";
 import { proj } from "../render/camera.js";
 import { fill29 } from "../render/effects.js";
 import { view3 } from "../render/state.js";
@@ -64,7 +64,7 @@ function clear26() {
   }
   if (shotInput.held26?.modern) {
     laneTarget.hidden = true;
-    shotInput.held26.btn.lastElementChild.textContent = "← 中 →";
+    shotInput.held26.btn.lastElementChild.textContent = shotInput.held26.idleLabel;
   }
   if (shotInput.held26?.classic) {
     marker26.classList.remove("classic-aim");
@@ -76,6 +76,13 @@ function clear26() {
   player.charge = 0;
 }
 function report26(p, s) {
+  if (p.classic && gameState.scenario && s.fault !== "net") {
+    const side = x => Math.abs(x) < 0.005 ? "中" : (x < 0 ? "左" : "右") + Math.abs(x).toFixed(2);
+    const point = (x, depth) => side(x) + " · 深" + depth.toFixed(2) + "m";
+    feedback26.textContent = p.name + "　目标 " + point(p.x, p.classic.depth) +
+      "\n" + (s.fault === "out" ? "出界" : "界内") + "　预计 " + point(s.actualX, s.actualDepth);
+    return;
+  }
   feedback26.textContent =
     (s.stroke30 || "") +
     " · " +
@@ -93,11 +100,14 @@ function report26(p, s) {
     " s" +
     (s.cost26 ? "\n" + s.cost26 : "");
 }
+function holdProgress(h) {
+  return Math.max(gameState.timeNow - h.at, (performance.now() - h.ms) / 1000) / LONG_PRESS;
+}
 function slot26(h) {
   return h.fixed != null
     ? h.fixed
     : h.index * 2 +
-        Number(Math.max(gameState.timeNow - h.at, (performance.now() - h.ms) / 1000) >= LONG_PRESS);
+        Number(holdProgress(h) >= 1);
 }
 function name37(h, n) {
   if (
@@ -119,8 +129,15 @@ function previewLane(h) {
   // Project the chosen third onto the opponent's singles court in the active camera.
   const width = (2 * COURT.singlesHalf) / 3;
   const x = (h.side - 0.5) * width;
-  const third = COURT.halfLen / 3;
-  const [near, far] = [[2 * third, COURT.halfLen], [0, third], [0, COURT.halfLen]][h.index];
+  const progress = holdProgress(h);
+  const held = progress >= 1;
+  const names = classicLabels(h.zone);
+  const stroke = names[h.index * 2 + Number(held)];
+  const front = h.index === 1 || (h.index === 2 && h.zone === "net");
+  const rear = h.index === 0 || (h.index === 2 && h.zone === "guard");
+  const center = (rear ? 5.9 : front ? (held ? 0.95 : 1.95) : 4.1) + h.deep * (front ? 0.58 : 1.05);
+  const radius = front ? 0.68 : rear ? 0.86 : 1.4;
+  const near = Math.max(0, center - radius), far = Math.min(COURT.halfLen, center + radius);
   const corners = [[x, near], [x, far], [x + width, far], [x + width, near]];
   const polygon = corners.map(([u, v]) => {
     const pt = proj(u, -v, 0);
@@ -128,10 +145,14 @@ function previewLane(h) {
   });
   laneTarget.style.clipPath = "polygon(" + polygon.join(",") + ")";
   laneTarget.hidden = false;
-  if (h.displaySide !== h.side) {
+  h.btn.style.setProperty("--press36", Math.min(100, progress * 100) + "%");
+  h.btn.classList.toggle("long36", held);
+  const label = stroke + ["↓浅", "", "↑深"][h.deep + 1];
+  if (h.previewText !== label || h.displaySide !== h.side) {
+    h.previewText = label;
     h.displaySide = h.side;
-    h.btn.lastElementChild.textContent = ["◀ 左", "中路", "右 ▶"][h.side + 1];
-    feedback26.textContent = tactics[h.index] + " · " + lanes[h.side + 1] + "　松手出拍";
+    h.btn.lastElementChild.textContent = label;
+    feedback26.textContent = label + " · " + lanes[h.side + 1] + "　松手出拍";
   }
 }
 
@@ -148,7 +169,8 @@ function previewClassic(h) {
     h.previewText = wording;
     marker26.classList.toggle("risk33", edge);
     marker26.classList.add("classic-aim");
-    marker26.dataset.tip = edge ? "边线附近" : "";
+    marker26.dataset.tip = Math.abs(x) > COURT.singlesHalf ? "超出边线" :
+      depth > COURT.halfLen ? "超出底线" : depth > COURT.halfLen - 0.12 ? "底线附近" : edge ? "边线附近" : "";
   }
   marker26.hidden = !classicSettings.showAim;
   if (!marker26.hidden) {
@@ -166,7 +188,7 @@ function refresh26() {
   const guard = guard35();
   const zone = h?.zone || (guard ? "guard" : ctx);
   const tag = shotInput.classic ? "classic" + zone + srv :
-    shotInput.modern ? "modern" + srv : ctx + srv + shotInput.six26 + guard;
+    shotInput.modern ? "modern" + zone + srv : ctx + srv + shotInput.six26 + guard;
   if (pad26.dataset.tag !== tag) {
     pad26.dataset.tag = tag;
     for (const pad of [pad26, split26]) {
@@ -175,7 +197,7 @@ function refresh26() {
       });
     }
     const labels = srv ? ["发长", "发长", "发短", "发短", "点杀", "重杀"] :
-      shotInput.classic ? classicLabels(zone) : names35(ctx);
+      shotInput.classic || shotInput.modern ? classicLabels(zone) : names35(ctx);
     if (shotInput.classic) {
       document.querySelectorAll("#hot [data-strokes]").forEach((row, i) => {
         const keys = row.querySelector("kbd");
@@ -190,7 +212,7 @@ function refresh26() {
           "</small>" +
           (shotInput.modern && !srv ? tactics[i] : labels[i * 2]) +
           "<small>" +
-          (srv ? ["后场", "网前", "发球后用"][i] : shotInput.modern ? "← 中 →" : "长按" + labels[i * 2 + 1]) +
+          (srv ? ["后场", "网前", "发球后用"][i] : shotInput.modern ? labels[i * 2] + "/" + labels[i * 2 + 1] : "长按" + labels[i * 2 + 1]) +
           "</small>"),
     );
     Array.from(split26.children).forEach(
@@ -203,7 +225,7 @@ function refresh26() {
   const idx = slot26(h),
     d = h.deep;
   if (h.fixed == null && h.index < 2) {
-    const f = clamp(Math.max(gameState.timeNow - h.at, (performance.now() - h.ms) / 1000) / LONG_PRESS, 0, 1);
+    const f = clamp(holdProgress(h), 0, 1);
     h.btn.style.setProperty("--press36", 100 * f + "%");
     h.btn.classList.toggle("long36", idx % 2 === 1);
   }
@@ -290,7 +312,9 @@ function begin26(index, fixed, token, btn, e) {
   const ctx = ctx37();
   shotInput.held26 = {
     classic: shotInput.classic,
-    zone: shotInput.classic ? (guard35() ? "guard" : ctx) : null,
+    legacyAim: !!gameState.scenario && classicSettings.legacyTraining,
+    idleLabel: btn.lastElementChild?.textContent,
+    zone: shotInput.classic || shotInput.modern ? (guard35() ? "guard" : ctx) : null,
     serveSide: serving ? gameState.serveInfo.recvSign : 0,
     u: 0, v: 0,
     modern: shotInput.modern && fixed == null,
@@ -338,8 +362,8 @@ export function aimWithMovementKey(direction) {
   if (h.classic) {
     aimClassicKey(h, direction);
   } else if (h.modern) {
-    if (direction === "up" || direction === "down") return false;
-    h.side = direction === "left" ? -1 : 1;
+    if (direction === "up" || direction === "down") h.deep = direction === "up" ? 1 : -1;
+    else h.side = direction === "left" ? -1 : 1;
   } else if (shotInput.dynamic) {
     h.direction = { up: "deep", down: "short", left: "left", right: "right" }[direction];
   } else {
@@ -360,7 +384,7 @@ function aim26(side, deep) {
   const h = shotInput.held26;
   if (!h) return;
   h.side = side;
-  h.deep = h.modern ? 0 : deep;
+  h.deep = deep;
   h.x = side ? side * 2.21 : h.base;
   refresh26();
 }
@@ -385,9 +409,9 @@ function finish26(token) {
     return;
   }
   if (h.modern) {
+    const plan = modernPlan(h.index, h.side, holdProgress(h) >= 1, h.deep);
     clear26();
     if (gameState.paused || (h.source && h.source !== gameState.shot)) return;
-    const plan = modernPlan(h.index, h.side);
     feedback26.textContent = plan.name + " · " + lanes[h.side + 1];
     playerHit("zxc"[h.index], 0, { ctx: h.ctx, plan, zMode: h.ctx === "net" ? "long" : "short" });
     return;
@@ -514,7 +538,7 @@ function initShotPad() {
           aimPointer(h, e);
           return previewClassic(h);
         }
-        if (h.modern) return aim26(slideLane(dx, h.side), 0);
+        if (h.modern) return aim26(slideLane(dx, h.side), slideDepth(dy, h.deep));
         if (Math.abs(dx) < 6 && Math.abs(dy) < 6) {
           aim26(0, 0);
           return;
@@ -528,7 +552,10 @@ function initShotPad() {
       b.onpointerup = (e) => {
         const h = shotInput.held26;
         if (h?.classic && h.token === e.pointerId) aimPointer(h, e);
-        if (h?.modern && h.token === e.pointerId) h.side = slideLane(e.clientX - h.startX, h.side);
+        if (h?.modern && h.token === e.pointerId) {
+          h.side = slideLane(e.clientX - h.startX, h.side);
+          h.deep = slideDepth(h.startY - e.clientY, h.deep);
+        }
         finish26(e.pointerId);
       };
       b.onlostpointercapture = b.onpointercancel = (e) => {

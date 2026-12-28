@@ -9,7 +9,7 @@ import { effReachOf, playerReachFor, reachTolOf } from "./movement.js";
 import { computeShot, netModelOf, resolveShotIntent } from "./shots.js";
 import { LONG_PRESS, ball, cpu, gameState, input, netDuel, player, shotKeyHeld, shotPress } from "./state.js";
 import { chooseDynamic, preparationWindow } from "./dynamic.js";
-import { modernIntent, modernStroke } from "../input/modern.js";
+import { modernAim, modernIntent, modernStroke } from "../input/modern.js";
 import { report26 } from "../input/shotPad.js";
 import { addFloat, burst, chargeEffect } from "../render/effects.js";
 import { qualityColor, qualityGrade, showBanner, updateHud } from "../ui/battle/hud.js";
@@ -222,11 +222,11 @@ function tryPlayerHit(key, charge, opts) {
     ctx: opts.ctx,
     dropVariant: opts.dropVariant,
     forceCross: opts.forceCross,
-    ...(modern && modernIntent(key, Math.abs(ball.y), contact, gameState.shot, opts.ctx)),
+    ...(modern && modernIntent(key, Math.abs(ball.y), contact, gameState.shot, opts.ctx, opts.plan.held)),
   });
 
   if (modern) {
-    resolved = modernStroke(key, gameState.shot, resolved);
+    resolved = modernStroke(key, gameState.shot, resolved, opts.plan.held);
     charge = resolved.power;
   } else if (opts.plan) {
     const p = opts.plan,
@@ -275,6 +275,10 @@ function tryPlayerHit(key, charge, opts) {
     return false;
   }
   if (modern) {
+    if (!opts.plan.dynamic) {
+      opts.plan.block = !!(resolved.block || resolved.farBlock);
+      opts.plan.modernAim = modernAim(opts.plan, type, gameState.shot.type === "smash");
+    }
     // Commit only once reachable. Earlier attempts can still fail or change technique.
     Object.assign(opts.plan, {
       name: resolved.reason, type, wind29: charge,

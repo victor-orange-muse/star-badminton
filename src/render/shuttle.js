@@ -1,8 +1,43 @@
+import {
+  CORK_DIAMETER, FEATHER_LENGTH, groundPose, SKIRT_DIAMETER, SKIRT_OFFSET,
+} from "../game/physics/shuttleGround.js";
 import { mat3 } from "./materials.js";
+import { sstep } from "../game/math.js";
 
 // Diameters at the feather tips, in metres.
-export const SKIRT_DIAMETER = 0.063;
+export { CORK_DIAMETER, FEATHER_LENGTH, SKIRT_DIAMETER };
 export const MESH_DIAMETER = 0.244;
+
+// The painted mat is raised above the arena floor. Ease the mesh over its lip.
+function floorHeight(x, y) {
+  const edge = Math.max(Math.abs(x) - 3.675, Math.abs(y) - 7.65);
+  return 0.009 * (1 - sstep(-0.35, -0.25, edge)) - 0.09 * sstep(0.02, 0.17, edge);
+}
+
+// Shot z=0 denotes first contact, whereas the mesh origin is the cork centre.
+// Blend in just the missing clearance in the final centimetres of descent.
+export function approachFloor(mesh, shadow) {
+  const p = mesh.position;
+  if (p.y >= 0.16) return;
+  const ny = new THREE.Vector3(0, 0, 1).applyQuaternion(mesh.quaternion).y;
+  const rim = SKIRT_OFFSET * ny + (SKIRT_DIAMETER / 2) * Math.sqrt(Math.max(0, 1 - ny * ny));
+  const floor = floorHeight(p.x, p.z);
+  p.y += (floor + Math.max(CORK_DIAMETER / 2, rim)) * (1 - sstep(0, 0.16, p.y));
+  shadow.position.y = floor + (floor > 0 ? 0.008 : 0.002);
+}
+
+// Local +Z points at the cork. Game axes are width, depth, height.
+export function placeGroundShuttle(mesh, shadow, track, seconds) {
+  const p = groundPose(track, seconds);
+  const floor = floorHeight(p.x, p.y);
+  mesh.position.set(p.x, floor + p.z, p.y);
+  mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), new THREE.Vector3(p.nx, p.nz, p.ny));
+  const offset = SKIRT_OFFSET * 0.44;
+  shadow.position.set(p.x - offset * p.nx, floor + (floor > 0 ? 0.008 : 0.002), p.y - offset * p.ny);
+  shadow.rotation.z = -Math.atan2(p.ny, p.nx);
+  shadow.scale.set((0.045 + 0.058 * Math.hypot(p.nx, p.ny)) / 0.28, 0.19, 1);
+  shadow.material.opacity = 0.42 / (1 + 9 * p.z);
+}
 
 export function pixelsPerMeter(camera, position, height) {
   // Use optical depth rather than distance so panning does not enlarge the shuttle.
@@ -16,8 +51,6 @@ export function pixelsPerMeter(camera, position, height) {
 // The simulator tracks the cork centre. Keep the same physical dimensions
 // in every camera, including first person and the duplicate replay mesh.
 const units = metres => metres * MESH_DIAMETER / SKIRT_DIAMETER;
-export const CORK_DIAMETER = .026;
-export const FEATHER_LENGTH = .066;
 export function makeShuttle3(count = 12) {
   const group = new THREE.Group();
   const cork = new THREE.Mesh(new THREE.SphereGeometry(units(CORK_DIAMETER / 2), 10, 7), mat3(0xfffaf0, 0.7));
@@ -28,8 +61,8 @@ export function makeShuttle3(count = 12) {
   group.add(band);
   // Feather roots join the cork at -Z. Each folded vane shares one draw call.
   const vertices = [];
-  const seat = units(.013);
-  const length = Math.sqrt(units(FEATHER_LENGTH)**2 - (MESH_DIAMETER/2 - units(.009))**2);
+  const seat = units(CORK_DIAMETER / 2);
+  const length = units(SKIRT_OFFSET) - seat;
   function point(angle, r, z) {
     return [Math.cos(angle) * r, Math.sin(angle) * r, z];
   }

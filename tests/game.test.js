@@ -403,6 +403,9 @@ test("离线单文件与 Vite 开发版行为一致", { timeout: 60000 }, async 
             g.step(2.2);
           }
           g.step(2);
+          const recap = document.querySelector("#point37");
+          if (!recap.open || !recap.classList.contains("match-recap")) throw Error("缺少赛点回放");
+          document.querySelector("#close37").click();
           const panel = document.querySelector("#overOverlay");
           const points = panel.querySelectorAll("#pointStrip button");
           points[0].click();
@@ -422,13 +425,13 @@ test("离线单文件与 Vite 开发版行为一致", { timeout: 60000 }, async 
       assert.equal(await p.textContent("#resultDifficulty"), "标准");
       await p.locator("#lastReplay").tap({ timeout: 3000 });
       assert.equal(await p.locator("#point37").isVisible(), true);
-      assert.equal(await p.locator("#point37 .active[data-angle]").getAttribute("data-angle"), "auto");
+      assert.equal(await p.locator("#point37 .active[data-angle]").getAttribute("data-angle"), "follow");
       const screen = await p.locator("#point37 canvas").boundingBox();
       assert.ok(screen.width >= 350 && screen.height >= 630);
       await p.locator("#point37 input").fill("0");
       assert.equal(await p.locator("#toggle37").textContent(), "播放");
       for (const angle of ["side", "top", "chart", "rear", "follow"]) {
-        await p.tap("#more37");
+        if (angle === "chart") await p.tap("#more37");
         await p.tap('[data-angle="' + angle + '"]');
         assert.equal(
           await p.locator("#point37 canvas").getAttribute("height"),
@@ -727,6 +730,8 @@ test("逐分慢放、同类训练与返回战报保留所选分，重开清空�
   });
   const points = p.locator("#pointStrip button");
   assert.equal(await points.count(), 13);
+  assert.equal(await p.textContent("#close37"), "跳过");
+  await p.tap("#close37");
   const snapshot = () => p.evaluate(() => {
     const s = window.audit.gameState;
     return [s.state, s.scoreYou, s.scoreCpu, s.bestRally, s.lastVerdict,
@@ -768,6 +773,7 @@ test("逐分慢放、同类训练与返回战报保留所选分，重开清空�
     __gameTest.step(3);
   });
   assert.equal(await points.count(), 1);
+  await p.keyboard.press("Escape");
   await p.tap("#lastReplay");
   assert.match(await p.textContent("#jumpShot"), /短球/);
   await p.tap("#practice37");
@@ -830,6 +836,7 @@ test("大厅设置、三六键、战绩与暂停菜单在离线重启后保持�
     g.serve("short");
     g.step(3);
   });
+  await p.tap("#close37");
   await p.tap("#resultHome");
   await p.reload();
   await p.tap("#openRecords");
@@ -860,6 +867,21 @@ test("现代三区滑动有回中死区，战术选择取决于触球条件", as
   assert.equal(attack("netKill", false).reason, "扑球");
 });
 
+test("现代长短按独立于深浅，回中抗抖，动感依旧自动选球", async () => {
+  const { slideDepth, modernIntent, modernStroke } = await import("../src/input/modern.js");
+  assert.deepEqual([slideDepth(15), slideDepth(20), slideDepth(13, 1),
+    slideDepth(9, 1), slideDepth(-21, 1)], [0, 1, 1, 0, -1]);
+  const high = { z: 2.3, rel: 0.2, score: 0.8 };
+  const incoming = { type: "clear" };
+  const stroke = (key, held, depth = 4) => modernIntent(key, depth, high, incoming, "back", held);
+  assert.equal(stroke("z", true).zMode, "long");
+  assert.equal(stroke("x", false, 1).dropVariant, "fast");
+  assert.equal(stroke("x", true, 1).dropVariant, "slow");
+  assert.equal(stroke("x", undefined, 1).dropVariant, "slow");
+  const power = held => modernStroke("c", incoming, { type: "smash", cls: { canHeavy: true } }, held).power;
+  assert.deepEqual([power(false), power(true), power(undefined)], [0, 1, 1]);
+});
+
 test("现代模式实战选边、接杀三键、低点进攻和分开保存辅助跑位", { timeout: 60000 }, async (t) => {
   const browser = await chromium.launch({ executablePath, args: ["--enable-unsafe-swiftshader"] });
   t.after(() => browser.close());
@@ -887,8 +909,8 @@ test("现代模式实战选边、接杀三键、低点进攻和分开保存辅�
   const results = await p.evaluate(() => {
     const g = __gameTest;
     const key = (type, key) => window.dispatchEvent(new KeyboardEvent(type, { key }));
-    const pointer = (i, type, dx = 0) => document.querySelector("#pad3").children[i]
-      .dispatchEvent(new PointerEvent("pointer" + type, { pointerId: 1, clientX: 600 + dx, clientY: 270 }));
+    const pointer = (i, type, dx = 0, dy = 0) => document.querySelector("#pad3").children[i]
+      .dispatchEvent(new PointerEvent("pointer" + type, { pointerId: 1, clientX: 600 + dx, clientY: 270 - dy }));
     const target = document.getElementById("laneTarget");
     function start(id) {
       g.scenario(id);
@@ -934,12 +956,50 @@ test("现代模式实战选边、接杀三键、低点进攻和分开保存辅�
     key("keyup", "ArrowRight");
     const opposite = outcome();
     g.setPaused(true);
-    return { defense, cancel, low, before, still, left, opposite };
+    const original = Math.random;
+    const shots = [];
+    // Release at the same instant for every stroke. Only the hold and aim vary.
+    function probe(i, hold, depth, keyboard = false) {
+      let seed = 777;
+      Math.random = () => ((seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296);
+      start("flat-clear");
+      const delay = hold ? 0.21 : 0.03;
+      g.step(g.getState().shot.dur * 0.52 - delay);
+      if (keyboard) {
+        key("keydown", "j");
+        const dir = depth > 0 ? "w" : "s";
+        key("keydown", dir);
+        key("keyup", dir);
+        g.step(delay);
+        key("keyup", "j");
+      } else {
+        pointer(i, "down");
+        g.step(delay);
+        pointer(i, "up", 0, depth * 26);
+      }
+      const [, type] = outcome();
+      const { actualDepth, speedKmh } = g.getState().shot;
+      return { type, actualDepth, speedKmh };
+    }
+    for (const i of [0, 1, 2]) for (const held of [false, true])
+      shots.push([-1, 0, 1].map(depth => probe(i, held, depth)));
+    const keyboard = [-1, 1].map(depth => probe(0, true, depth, true));
+    Math.random = original;
+    g.setPaused(true);
+    return { defense, cancel, low, before, still, left, opposite, shots, keyboard };
   });
+  const { shots, keyboard } = results;
+  assert.deepEqual(shots.map(row => row[1].type), ["flatClear", "clear", "drop", "drop", "smash", "smash"]);
+  for (const [short, neutral, deep] of shots)
+    assert.ok(short.actualDepth < neutral.actualDepth && neutral.actualDepth < deep.actualDepth,
+      JSON.stringify([short, neutral, deep]));
+  assert.ok(shots[2][1].actualDepth > shots[3][1].actualDepth);
+  assert.ok(shots[4][1].speedKmh < shots[5][1].speedKmh);
+  assert.deepEqual(keyboard, [shots[1][0], shots[1][2]]);
   assert.deepEqual(results.defense, [
-    ["后场 · 左路　松手出拍", true, "you", "lift", -1],
-    ["网前 · 中路　松手出拍", true, "you", "push", 0],
-    ["进攻 · 右路　松手出拍", true, "you", "drive", 1],
+    ["挑深 · 左路　松手出拍", true, "you", "lift", -1],
+    ["挡网 · 中路　松手出拍", true, "you", "push", 0],
+    ["反抽 · 右路　松手出拍", true, "you", "drive", 1],
   ]);
   assert.ok(results.cancel);
   assert.deepEqual(results.low, ["you", "push", 1]);
@@ -1089,6 +1149,123 @@ test("经典瞄准支持连续两轴输入、边缘触控和球路锁定", async
       assert.ok(shots.slice(1).every((s, i) => s.classic.depth > shots[i].classic.depth));
     }
   }
+});
+
+test("经典触屏选向左右对称，保留小幅精调与边线可达性", async () => {
+  const { lateralAim } = await import("../src/input/classic.js");
+  for (const room of [32, 37.5, 43, 53, 61, 100]) {
+    for (const sensitivity of [60, 100, 160]) {
+      const config = { sensitivity, deadZone: 5 };
+      const samples = Array.from({ length: 81 }, (_, i) => lateralAim(i, room, config));
+      assert.equal(samples[5], 0);
+      assert.ok(samples[6] > 0);
+      assert.ok(samples.every((v, i) => v <= 1 && (!i || v >= samples[i - 1])));
+      assert.equal(lateralAim(room - 4, room, config), 1);
+      assert.ok(samples.every((v, i) => v === -lateralAim(-i, room, config)));
+    }
+  }
+  for (const room of [37.5, 43, 53, 61, 100]) assert.equal(lateralAim(27, room), 22 / 52);
+});
+
+test("经典手机滑动在三种横屏下可选两侧，旧版只限训练，高远改幅不改变轻点与压线", { timeout: 70000 }, async (t) => {
+  const browser = await chromium.launch({ executablePath, args: ["--enable-unsafe-swiftshader"] });
+  t.after(() => browser.close());
+  const p = await browser.newPage({ isMobile: true, hasTouch: true, offline: true, viewport: { width: 844, height: 390 } });
+  const errors = [];
+  p.on("pageerror", e => errors.push(e.message));
+  await p.goto(new URL("../index.html", import.meta.url).href);
+  await p.tap("#lobbySound");
+  await p.tap("#openScheme");
+  await p.tap('[data-scheme="classic"]');
+  assert.equal(await p.isVisible("#legacyTraining"), false);
+  await p.tap("#resumeBattle");
+  await p.tap("#startBtn");
+  for (const [width, height] of [[667, 320], [844, 390], [1280, 576]]) {
+    await p.setViewportSize({ width, height });
+    await p.evaluate(() => new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done))));
+    const pairs = await p.evaluate(() => {
+      const g = __gameTest;
+      g.setPaused(false);
+      g.scenario("flat-clear");
+      const buttons = document.getElementById("sixpad").children;
+      const results = [2, 3, 5].map(i => {
+        const b = buttons[i], box = b.getBoundingClientRect();
+        const x = box.left + box.width / 2, y = box.top + box.height / 2;
+        const fire = (type, dx = 0) => b.dispatchEvent(new PointerEvent(type, {
+          pointerId: 1, clientX: x + dx, clientY: y,
+        }));
+        fire("pointerdown");
+        const targets = [-27, 27, -57, 57].map(dx => {
+          fire("pointermove", dx);
+          return document.getElementById("feedback").textContent.split(" · ")[1];
+        });
+        fire("pointercancel");
+        return { targets, room: innerWidth - x };
+      });
+      g.setPaused(true);
+      return results;
+    });
+    for (const { room, targets } of pairs) {
+      assert.ok(room >= 60.9, width + "px viewport, available " + room);
+      assert.deepEqual(targets, ["左 1.14 m", "右 1.14 m", "左 2.69 m", "右 2.69 m"]);
+    }
+  }
+  const result = await p.evaluate(() => {
+    const g = __gameTest;
+    const oldRandom = Math.random;
+    const toggle = document.getElementById("legacyTraining");
+    const button = document.querySelector("#sixpad").children[3];
+    const trial = (dy, i) => {
+      let seed = 150150 + i;
+      Math.random = () => ((seed = (1664525 * seed + 1013904223) >>> 0) / 4294967296);
+      g.start();
+      g.setPaused(false);
+      g.scenario("flat-clear");
+      g.step(g.getState().shot.dur * 0.42);
+      for (const type of ["pointerdown", "pointermove", "pointerup"]) {
+        const move = type !== "pointerdown";
+        button.dispatchEvent(new PointerEvent(type, { pointerId: 1,
+          clientX: 600 + (move ? (i % 3 - 1) * 41 : 0), clientY: 220 - (move ? dy : 0) }));
+      }
+      for (let k = 0; k < 250 && g.getState().shot?.hitter === "cpu"; k++) g.step(.01);
+      const s = g.getState().shot;
+      if (s?.hitter !== "you" || s.type !== "clear") throw new Error("Expected a clear");
+      return [s.actualDepth, s.fault];
+    };
+    const group = () => ({
+      control: [-41, 0, 57].map(dy => trial(dy, 5)),
+      shots: Array.from({ length: 30 }, (_, i) => trial(25, i)),
+      feedback: document.getElementById("feedback").textContent,
+    });
+    const tuned = group();
+    document.getElementById("battlePause").click();
+    document.querySelector('[data-tab="controls"]').click();
+    const visible = !!toggle.offsetWidth;
+    toggle.click();
+    document.getElementById("resumeBattle").click();
+    const original = group();
+    g.forceServe(0, 0, "cpu");
+    g.serve("flick");
+    const send = (type, dx) => button.dispatchEvent(new PointerEvent(type, {
+      pointerId: 1, clientX: innerWidth - 38 + dx, clientY: 220,
+    }));
+    send("pointerdown", 0);
+    send("pointermove", 27);
+    const match = document.getElementById("feedback").textContent;
+    send("pointercancel", 27);
+    Math.random = oldRandom;
+    g.setPaused(true);
+    return { tuned, original, visible, match };
+  });
+  const count = batch => batch.shots.filter(([, fault]) => fault === "out").length;
+  assert.ok(result.visible);
+  assert.match(result.match, /右 1\.14 m/);
+  assert.equal(count(result.original), 25);
+  assert.ok(count(result.tuned) <= 5);
+  assert.deepEqual(result.tuned.control, result.original.control);
+  assert.ok(result.tuned.shots.every(([depth]) => depth > 6.35));
+  assert.match(result.tuned.feedback, /目标.*\n.*预计/);
+  assert.deepEqual(errors, []);
 });
 
 test("双手键盘操作：WASD 跑位和选向，右手三键、六键或空格均无需方向键", { timeout: 60000 }, async (t) => {

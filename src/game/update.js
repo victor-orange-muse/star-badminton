@@ -27,6 +27,7 @@ import {
   tryRushJump,
 } from "./movement.js";
 import { isPush36 } from "./physics/solver.js";
+import { groundTrack } from "./physics/shuttleGround.js";
 import { trajectoryPoint } from "./physics/trajectory.js";
 import {
   LONG_PRESS,
@@ -55,6 +56,11 @@ function update(dt) {
     cue34(gameState.shot.start37 || "接杀　U 挑深 · I 挡网 · O 反抽");
   }
   gameState.timeNow += dt;
+  const ground = gameState.ground;
+  if (ground?.tap && gameState.timeNow - ground.start >= ground.tap.time) {
+    if (gameState.state === "pointEnd" || gameState.state === "over") SFX.groundTap(ground.tap);
+    ground.tap = null;
+  }
   gameState.shake = Math.max(0, gameState.shake - dt * 30);
   player.height = motionConfig.params.playerHeight;
   cpu.height = motionConfig.params.aiHeight;
@@ -172,6 +178,10 @@ function update(dt) {
     input.lastDirYAt = gameState.timeNow;
   }
   var pSpeed = motionConfig.params.playerSpeed * moveFactorOf(player);
+  // Leave short analogue inputs, assisted positioning and the dash envelope
+  // alone. Only cap unboosted manual travel, before the net approach brake.
+  const boost = hopMultOf(player);
+  const cruise = .90 + .10 * sstep(1, 1.22, boost);
   if (gameState.state === "serveWait" && gameState.server === "you") {
     player.vx = player.vy = 0;
     input.dragTarget = null; // 你发球锁定站位；接发可提前移动
@@ -227,7 +237,7 @@ function update(dt) {
       player,
       player.x + mvx * 3,
       player.y + mvy * 3,
-      pSpeed * Math.max(0.35, kmag) * brake373 * hopMultOf(player),
+      pSpeed * Math.min(cruise, Math.max(0.35, kmag)) * brake373 * boost,
       dt,
       true,
     );
@@ -236,7 +246,7 @@ function update(dt) {
     if (kmag > 0.85 && Math.random() < dt * 1.4) SFX.squeak();
   } else if (input.dragTarget) {
     if (dist2(player.x, player.y, input.dragTarget.x, input.dragTarget.y) > 0.18)
-      moveActor(player, input.dragTarget.x, input.dragTarget.y, pSpeed * hopMultOf(player), dt, true);
+      moveActor(player, input.dragTarget.x, input.dragTarget.y, pSpeed * boost * cruise, dt, true);
     else moveActor(player, player.x, player.y, 0, dt, true); // 拖到点附近死区停稳
     var ddx = input.dragTarget.x - player.x;
     if (Math.abs(ddx) > 0.35) {
@@ -560,6 +570,10 @@ function update(dt) {
     }
     if (gameState.shot && gameState.shot.t >= 1) {
       var s = gameState.shot;
+      // Keep ball, verdict and shot data at first contact. Only the mesh moves on.
+      const track = groundTrack(p);
+      gameState.ground = { track, start: gameState.timeNow, tap: track.tap };
+      SFX.land(track);
       /* 落在击球方自己半场=没过网，绝不判击球方得分（勾对角 bug 守卫） */
       if (!s.fault && ((s.hitter === "you" && ball.y > 0.02) || (s.hitter === "cpu" && ball.y < -0.02)))
         s.fault = "net";

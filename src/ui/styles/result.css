@@ -136,6 +136,19 @@
   background: #ffe07316;
   border-bottom: 3px solid currentColor;
 }
+#pointStrip .featured {
+  position: relative;
+  box-shadow: inset 0 0 0 1px #ffd57599;
+}
+#pointStrip .featured::after {
+  content: "★";
+  position: absolute;
+  top: -5px;
+  right: 0;
+  color: #ffd575;
+  font-size: 12px;
+  text-shadow: 0 1px 3px #0a101e;
+}
 #pointStrip .cpu {
   background: #bd96ff22;
 }

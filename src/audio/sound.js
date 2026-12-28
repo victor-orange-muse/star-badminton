@@ -103,8 +103,13 @@ var SFX = {
     noiseBurst(0.12, "bandpass", 700, 2.5, 0.3, 320);
     tone(210, 0.14, "triangle", 0.2, 140);
   },
-  land: function () {
-    tone(165, 0.08, "sine", 0.22, 105);
+  land: function ({ strength, first }) {
+    const gain = (0.11 + 0.2 * strength) * (first === "feather" ? 0.5 : 1);
+    tone(175 + 65 * strength, 0.073, "sine", gain, 96);
+    tone(940 + 490 * strength, 0.021, "triangle", gain * 0.46, 350);
+  },
+  groundTap: function ({ feather, strength }) {
+    tone(feather ? 1380 : 414, 0.035, "triangle", (feather ? 0.048 : 0.085) * strength, 214);
   },
   squeak: function () {
     noiseBurst(0.07, "bandpass", rand(2600, 3400), 6, 0.07, 1900);
