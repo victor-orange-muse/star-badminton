@@ -163,12 +163,12 @@ function updateHud() {
   setTxt(el.nameX, serveMode ? "近球" : ctrlX ? kmX.ctrlLabels[1] : kmX.labels[1]);
   setTxt(el.nameC, serveMode ? "发球" : kmHud.labels[2]);
   el.nameZ.style.fontSize = el.nameZ.textContent.length > 3 ? "16px" : "";
-  setTxt(el.subZ, serveMode ? "点按 Z 发远球" : zSub);
+  setTxt(el.subZ, serveMode ? "点按发远球" : zSub);
   var xSub = ctrlX ? kmX.ctrlSubs[1] : fastX ? kmX.fastSubs[1] : kmHud.subs[1];
   if (pendX && shotKeyHeld.x && !gameState.pendingHit.decided)
     xSub = "松开=" + kmX.labels[1] + "快球 / 按住满格=" + kmX.ctrlLabels[1];
-  setTxt(el.subX, serveMode ? "点按 X 发近球" : xSub);
-  setTxt(el.subC, serveMode ? "点按 Z 或 X" : kmHud.subs[2]);
+  setTxt(el.subX, serveMode ? "点按发近球" : xSub);
+  setTxt(el.subC, serveMode ? "选择长发或短发" : kmHud.subs[2]);
   var btnZEl = document.getElementById("btnZ"),
     btnXEl = document.getElementById("btnX");
   if (btnZEl) {
@@ -187,7 +187,7 @@ function updateHud() {
     setTxt(
       el.nameAtk,
       serveMode
-        ? "发球：Z 远球 · X 近球"
+        ? "发球 · 远球或近球"
         : lockedFast
           ? "快球已锁定：" + lockedFast
           : lockedCtrl
@@ -201,8 +201,8 @@ function updateHud() {
         : lockedFast || lockedCtrl
           ? "等球到位自动出拍 · 再按同键重新选"
           : ctxHud === "back"
-            ? "点按 Z 平高 X 软压 C 点杀 · 长按 Z 高远 X 慢吊"
-            : "点按 Z 推球 X 挡远网 · 长按 Z 挑球 X 细腻小球",
+            ? "平高 / 高远 · 快吊 / 慢吊 · 点杀 / 重杀"
+            : "推 / 挑 · 挡远网 / 放网",
     );
   }
 }

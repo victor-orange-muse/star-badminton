@@ -96,7 +96,7 @@ function playerHit(key, charge, opts) {
     if (gameState.server === "you") {
       if (key === "z") launchServe("flick");
       else if (key === "x") launchServe("short");
-      else addFloat(player.x, player.y, 2.1, "按 Z 或 X 发球", "#ffe45e", 24);
+      else addFloat(player.x, player.y, 2.1, "请选择长发或短发", "#ffe45e", 24);
     } else {
       gameState.pendingHit = mkPending(gameState.timeNow + 3.2); // 接发提前按键缓冲到球进圈
       if (!opts.plan?.dynamic) player.swing = 1;

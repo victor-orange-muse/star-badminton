@@ -83,7 +83,7 @@ function feed35(id) {
     const q = launchComputed("cpu", f, -0.48, -0.65, 1.61, c);
     q.bet32 = 0;
     q.wait355 = 1.1;
-    q.start37 = pair ? "右后场 · S + D 后退" : "原地 Shift → 轻点 C";
+    q.start37 = pair ? "右后场 · S + D 后退" : "原地 Shift → 点杀";
     el.serveTip.textContent = pair ? "连续推两角" : "跳截推球";
     cue34(pair ? "准备 · 先右后，再防左后" : "准备 · 等提示起跳");
     return;
@@ -100,7 +100,7 @@ function feed35(id) {
     });
     gameState.shot.wait355 = 1.25;
     el.serveTip.textContent = "正手极限接杀";
-    cue34("准备 · 可提前按 U 挑 / I 挡 / O 抽");
+    cue34("准备 · 提前选挑、挡或反抽");
     return;
   }
   if (id === "strike35save") {
@@ -115,7 +115,7 @@ function feed35(id) {
     });
     gameState.shot.wait355 = 1.25;
     el.serveTip.textContent = "接杀反击";
-    cue34("准备 · 可提前按 Z 挑 / X 挡 / C 抽");
+    cue34("准备 · 提前选挑、挡或反抽");
     return;
   }
   const run = id === "strike35run";

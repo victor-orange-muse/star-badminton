@@ -1,3 +1,4 @@
+import { readBody, createMotionStream, motionCapture } from "./motionState.js";
 import { launchScenario } from "./scenarios.js";
 import { cornerReturnTime, runStats, runStatsChunked, simulateReceive } from "./stats.js";
 import { startTraining, trainUI, trainingState } from "./trainingPanel.js";
@@ -538,6 +539,7 @@ function initTestApi() {
   window.__gameTest.log26 = () => data26.slice();
   if (window.__installMotionAudit)
     window.__installMotionAudit({
+      readBody, createMotionStream, motionCapture,
       player,
       cpu,
       ball,

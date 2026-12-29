@@ -1,3 +1,4 @@
+import { initialSchemes } from "../../input/bindings.js";
 import { classicSettings } from "../../input/classic.js";
 
 function initClassicOptions() {
@@ -59,12 +60,13 @@ export function savePreference(name, enabled) {
 
 export function initScheme(setShotScheme) {
   const change = document.getElementById("switch26");
+  const legacy = new URLSearchParams(location.search).get("legacyControls") === "1";
+  if (!legacy) document.querySelector(".schemes.legacy").remove();
   const schemes = document.querySelectorAll("[data-scheme]");
   initClassicOptions();
   const names = { classic: "经典", dynamic: "动感", modern: "现代", 3: "三键", 6: "六键" };
-  const modern = readPreference("modern", readPreference("sixKeys", null) === null);
-  let primary = readPreference("dynamic", false) ? "dynamic" : modern ? "modern" : "3";
-  let six = readPreference("classic", false) ? "classic" : "6";
+  const initial = initialSchemes(readPreference, legacy);
+  let { primary, six } = initial;
   let selected;
 
   function select(mode, save = true) {
@@ -89,7 +91,7 @@ export function initScheme(setShotScheme) {
       dynamic: touch ? "自动跑位和回中。每拍点一次击球，左右选边，上滑打深，下滑放网。" :
         "AI 跑位和选球，点空格击球。按住空格点 A / D 选边、W / S 调深浅。WASD 可接管跑位。",
       modern: touch ? "短按打前一种，长按打后一种。左右选边，上滑加深，下滑收短，松手出拍。" :
-        "JKL 短按平高、快吊、点杀，长按高远、慢吊、重杀。按住球键点 A/D 选边，W/S 调深浅。",
+        "JKL 短按平高、快吊、点杀，长按高远、慢吊、重杀。WASD 跑位，按住球键点方向键选边、调深浅。",
       3: "轻点打快球，长按换球路或蓄力，滑动瞄准。",
       6: "每个键对应一种球路，按住滑动瞄准，松手出拍。",
     }[mode];
@@ -112,5 +114,5 @@ export function initScheme(setShotScheme) {
   }
   for (const button of schemes) button.onclick = () => select(button.dataset.scheme);
   change.onclick = () => select(selected === six ? primary : six);
-  select(readPreference("sixKeys", false) ? six : primary, false);
+  select(initial.selected, false);
 }
