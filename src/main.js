@@ -1,3 +1,5 @@
+import bank from "./audio/arena.mp3?inline";
+import { soundSettings, venue } from "./audio/sound.js";
 import { motionCapture } from "./dev/motionState.js";
 import { initMotionViewer } from "./dev/motionViewer.js";
 import { refreshInfo } from "./dev/monitor.js";
@@ -53,6 +55,7 @@ function frame(ts) {
     return;
   }
   if (replay37.showing()) {
+    if (venue?.active) venue.quiet();
     requestAnimationFrame(frame);
     return;
   }
@@ -111,6 +114,7 @@ function frame(ts) {
 
 window.addEventListener("resize", resize);
 
+soundSettings.bank = bank;
 const { report } = createMatchReport();
 initResult(report);
 initControls();
