@@ -82,7 +82,11 @@ export function grip396(c,sh,limb,racket,pole) {
   const across=rod.clone().cross(normal);
   if(across.lengthSq()<.0001)across.set(1,0,0);
   const frame=frame383(rod,across,side*(send*power*.55-wind*.32));
-  const contact=c.base397?frame.clone():null;
+  // Even a late grip change has a short trailing shaft. Use the same
+  // angular arc on the approach as on the confirmed backhand so the
+  // strings reach the cork at contact rather than waiting there.
+  const arcBase=c.base397 || (c.edge ? {w:.52*w,high:true}:null);
+  const contact=arcBase?frame.clone():null;
   if(p.deep && !c.follow) {
     // Backhand: elbow leads, forearm coils, racket falls behind the hand.
     // Rotate through an arc so the shaft never lerps through zero.
@@ -101,8 +105,8 @@ export function grip396(c,sh,limb,racket,pole) {
   // Keep the measured shaft orientation at impact. Do not turn a held
   // button, an AI read, or a late missed shuttle into a practice swing.
   let axial=0;
-  if(c.base397 && (c.follow || (c.commit>0 && c.leadTime>0))){
-    const b=c.base397,dt=100*(c.follow?c.age:-c.leadTime);
+  if(arcBase && (c.follow || (c.commit>0 && c.leadTime>0))){
+    const b=arcBase,dt=100*(c.follow?c.age:-c.leadTime);
     const drive=b.w*power*(c.follow?1-sstep(4,14,dt):c.commit);
     const tangent=V(b.high?-.57:0,b.high?.45:.56,1);
     const axis=rod.clone().cross(tangent);

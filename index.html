@@ -4325,6 +4325,8 @@ body:has(#battleMenu.viewing) :is(#contactTag,#pointSlate) { visibility:hidden; 
       stroke: actor.stroke30 || "",
       hitTime: actor.strikeTime30,
       airborne: actor.jumpT >= 0,
+      jumpT: actor.jumpT,
+      lift: model.bodyG.position.y,
       velocity: [actor.vx, actor.vy]
     };
   }
@@ -4394,7 +4396,7 @@ body:has(#battleMenu.viewing) :is(#contactTag,#pointSlate) { visibility:hidden; 
     enabled: false,
     frames: stream.frames,
     clear: stream.clear,
-    capture(g, view, player2, cpu2) {
+    capture(g, view, player2, cpu2, ball2) {
       if (!this.enabled || g.paused) return;
       if (g.state !== "rally" || !view.starYou?.studio || !view.starCpu?.studio) {
         stream.end();
@@ -4402,7 +4404,20 @@ body:has(#battleMenu.viewing) :is(#contactTag,#pointSlate) { visibility:hidden; 
       }
       const t = g.timeNow;
       if (stream.frames().at(-1)?.t === t) return;
-      stream.append(t, { hitter: g.shot?.hitter, type: g.shot?.type, rally: g.rally }, {
+      const s = g.shot;
+      stream.append(t, {
+        hitter: s?.hitter,
+        type: s?.type,
+        rally: g.rally,
+        variant: s?.variant,
+        depth: s?.actualDepth,
+        netHeight: s?.netZ,
+        flightTime: s?.t * s?.dur,
+        ball: ball2 ? [ball2.x, ball2.z, ball2.y] : null,
+        pred: s?.pred ? [s.pred.x, s.pred.z, s.pred.y, s.pred.t] : null,
+        from: s ? [s.fromX, s.fromZ, s.fromY] : null,
+        queued: g.pendingHit?.plan?.name
+      }, {
         you: readBody(view.starYou, player2),
         cpu: readBody(view.starCpu, cpu2)
       });
@@ -4462,6 +4477,8 @@ body:has(#battleMenu.viewing) :is(#contactTag,#pointSlate) { visibility:hidden; 
       const offset = f.t - a.hitTime;
       const hit2 = offset >= 0 && offset < 0.6 && a.stroke ? " · " + a.stroke + " +" + format(offset * 1e3, 0, " ms") : "";
       by("Frame").textContent = "帧 " + (i + 1) + " / " + rows.length + "　" + format(f.t - rows[0].t, 3, " s") + hit2;
+      const name = { fastDrop: "软压", slowDrop: "慢吊", chopDrop: "快吊／劈吊", farBlock: "挡远网", net: "放网" }[f.shot?.variant];
+      if (name && Number.isFinite(f.shot.depth)) by("Frame").textContent += " · " + name + " 预计落深 " + format(f.shot.depth, 2, " m");
       const data = [
         ["帧间隔", format(m?.dt * 1e3, 1, " ms")],
         ["持拍手位移", cm(m?.grip)],
@@ -14755,7 +14772,8 @@ body:has(#battleMenu.viewing) :is(#contactTag,#pointSlate) { visibility:hidden; 
     const across = rod.clone().cross(normal);
     if (across.lengthSq() < 1e-4) across.set(1, 0, 0);
     const frame2 = frame383(rod, across, side2 * (send * power * 0.55 - wind * 0.32));
-    const contact = c.base397 ? frame2.clone() : null;
+    const arcBase = c.base397 || (c.edge ? { w: 0.52 * w, high: true } : null);
+    const contact = arcBase ? frame2.clone() : null;
     if (p.deep && !c.follow) {
       const load = sh.clone().add(V$2(0.38, 0.06, -0.3));
       const trail2 = c.base397 ? V$2(0.3, -0.55, -0.78).normalize() : V$2(0.22, -0.49, 0.84).normalize();
@@ -14768,8 +14786,8 @@ body:has(#battleMenu.viewing) :is(#contactTag,#pointSlate) { visibility:hidden; 
       frame2.premultiply(new THREE.Quaternion().setFromAxisAngle(V$2(1, 0, 0), 0.4 * wind));
     }
     let axial = 0;
-    if (c.base397 && (c.follow || c.commit > 0 && c.leadTime > 0)) {
-      const b = c.base397, dt2 = 100 * (c.follow ? c.age : -c.leadTime);
+    if (arcBase && (c.follow || c.commit > 0 && c.leadTime > 0)) {
+      const b = arcBase, dt2 = 100 * (c.follow ? c.age : -c.leadTime);
       const drive = b.w * power * (c.follow ? 1 - sstep(4, 14, dt2) : c.commit);
       const tangent = V$2(b.high ? -0.57 : 0, b.high ? 0.45 : 0.56, 1);
       const axis = rod.clone().cross(tangent);
@@ -15062,7 +15080,8 @@ body:has(#battleMenu.viewing) :is(#contactTag,#pointSlate) { visibility:hidden; 
     releasePose,
     impact,
     age,
-    backStroke
+    backStroke,
+    trackPush
   }) {
     const r = m.rig;
     const elapsed = time - r.time;
@@ -15087,6 +15106,14 @@ body:has(#battleMenu.viewing) :is(#contactTag,#pointSlate) { visibility:hidden; 
       r.balance.lerp(offset, 1 - Math.exp(-dt2 / 0.038));
     }
     weight.add(r.balance);
+    if (dt2 !== 0) {
+      r.previousHip = dt2 === null ? null : r.pelvis.p.clone();
+      r.interval = dt2;
+    }
+    if (r.previousHip && !service) {
+      const delta2 = weight.clone().sub(r.previousHip);
+      weight.copy(r.previousHip).add(delta2.clampLength(0, 4.1 * r.interval));
+    }
     const root2 = support(m, r, weight, hips);
     r.pelvis.node.position.copy(root2);
     turn(r.pelvis, hips);
@@ -15186,6 +15213,19 @@ body:has(#battleMenu.viewing) :is(#contactTag,#pointSlate) { visibility:hidden; 
         const before = m.racket.quaternion.clone();
         recover395(m, impact, time, age, backStroke || releasePose?.follow && releasePose.p.back);
         l.hand.quaternion.premultiply(m.racket.quaternion.clone().multiply(before.invert()));
+      }
+      if (dt2 !== 0) {
+        chain.lastHand = dt2 === null ? null : chain.palm.p.clone();
+        if (s < 0) r.lastGrip = dt2 === null ? null : r.grip.q.clone();
+      }
+      if (trackPush && chain.lastHand) {
+        const offset2 = goal2.clone().sub(chain.lastHand);
+        goal2.copy(chain.lastHand).add(offset2.clampLength(0, (s < 0 ? 12 : 8) * r.interval));
+        if (s < 0) {
+          const before = m.racket.quaternion.clone();
+          m.racket.quaternion.copy(r.lastGrip).rotateTowards(before, 44 * r.interval);
+          l.hand.quaternion.premultiply(m.racket.quaternion.clone().multiply(before.invert()));
+        }
       }
       if (s > 0 && !service)
         pole.addScaledVector(V(0.22, -0.75, 0.12).applyQuaternion(rib), 0.09 + 0.075 * across + 0.12 * lunge);
@@ -16211,6 +16251,19 @@ body:has(#battleMenu.viewing) :is(#contactTag,#pointSlate) { visibility:hidden; 
     root2.add(blob);
     return attachStudio({ root: root2, bodyG, armG, limbs, torso, shorts, head: head2, neck, racket, blob }, team, trim, band);
   }
+  function highWindow(a, shot, jump, sign, mirror, scale2) {
+    if (!shot.path || shot.type !== "push" || ball.z - jump < 1.95 || sign * ball.y > 0) return null;
+    const p = trajectoryPoint(shot, shot.t);
+    if (p.vz > 0) return null;
+    const lock = a.jumpLock;
+    const rise2 = lock && a.jumpT >= 0 ? 4 * lock.amp / lock.dur * (1 - 2 * a.jumpT / lock.dur) : 0;
+    const height = (ball.z - jump) / scale2;
+    const lead = clamp$1((height - 2.6) * scale2 / Math.max(1, rise2 - p.vz), 0, 0.15);
+    const x = mirror * sign * (ball.x - a.x + (p.vx - a.vx) * lead) / scale2;
+    const z = sign * (ball.y - a.y + (p.vy - a.vy) * lead) / scale2;
+    const w = sstep(0.15, 0.016, lead) * sstep(1.98, 2.4, height) * sstep(1.32, 0.6, Math.hypot(x, z)) * sstep(0.84, 0.28, x);
+    return w > 0 ? { w, at: new THREE.Vector3(x, Math.min(height, 2.6), z) } : null;
+  }
   function animateStar3(m, a, me, dt2) {
     var _a;
     const V2 = (x, y, z) => new THREE.Vector3(x, y, z), up2 = V2(0, 1, 0), sign = me ? -1 : 1, scale2 = (a.height || 1.78) / 1.78;
@@ -16259,15 +16312,22 @@ body:has(#battleMenu.viewing) :is(#contactTag,#pointSlate) { visibility:hidden; 
     const service = serving ? 1 : served ? 1 - sstep(0.105, 0.33, age) : 0;
     const follow2 = serving || served ? 0 : brace && age >= 0 && age < poseEnd ? 1 - sstep(brace.hold, poseEnd, age) : a.impact37 && age >= 0 && age < release && !brace && (a.swing > 0 || a.plant373 > 0 || gameState.state === "rally" && pose2?.pose > 0.22) ? 1 - sstep(hold, release, age) : 0;
     const reading2 = receiving && !follow2 && gameState.state === "rally" && (me || a.react <= 0);
+    const windowHigh = studio && reading2 && !dive ? highWindow(a, shot, jump, sign, mirror, scale2) : null;
+    const highTrack = windowHigh?.w || 0;
     const prep = reading2 ? prepPose33(a, me) : null;
     const rear = reading2 && shot.pred && !["smash", "netKill", "drive"].includes(shot.type) ? sstep(2.65, 4.4, Math.abs(shot.pred.y)) * sstep(1.56, 2.22, shot.pred.z) * sstep(0.02, 0.19, elapsed) * sstep(0.95, 1.85, ball.z) : 0;
     const rawRetreat = reading2 ? sstep(0.35, 3.1, -sign * a.vy) : 0;
     const retreat2 = studio && a.jumpT < 0 && !follow2 && !gameState.pendingHit ? retreat392(m, gameState.timeNow, rawRetreat, reading2 ? shot : null) : rawRetreat;
     const frontCourt = studio && !dive ? (1 - air) * (1 - sstep(1.65, 2.95, Math.abs(a.y))) : 0;
     const lateRead = studio && reading2 && shot.pred && shot.path && left < 0.32 && left > -0.23 && Math.abs(a.y) > 2.55 && sign * (a.y - shot.pred.y) > 0.58 && mirror * sign * (shot.pred.x - a.x) > 0.39 && shot.pred.z > 1.95 && a.jumpT < 0;
-    const pick = lateRead ? left < -0.07 ? ball : trajectoryPoint(shot, (shot.pred.t + 0.07) / shot.dur) : reading2 && shot.pred && left < 0.32 && left > -0.1 ? left < 0 ? ball : shot.pred : null;
+    const prediction = lateRead ? left < -0.07 ? ball : trajectoryPoint(shot, (shot.pred.t + 0.07) / shot.dur) : reading2 && shot.pred && left < 0.32 && left > -0.1 ? left < 0 ? ball : shot.pred : null;
+    const pick = windowHigh && prediction ? {
+      x: lerp(prediction.x, a.x + mirror * sign * windowHigh.at.x * scale2, highTrack),
+      y: lerp(prediction.y, a.y + sign * windowHigh.at.z * scale2, highTrack),
+      z: lerp(prediction.z, jump + windowHigh.at.y * scale2, highTrack)
+    } : prediction;
     const detail = follow2 ? a.stroke30 : pick ? handDetailOf(a, me, sign * (pick.y - a.y), pick.z, pick.x) : prep?.hand;
-    const winding = studio && detail === "反手" && pick && !dive && a.jumpT < 0 ? sstep(0.32, 0.075, left) * (lateRead ? sstep(-0.23, -0.11, left) : sstep(-0.1, 0, left)) * sstep(2.35, 1.58, Math.hypot(pick.x - a.x, pick.y - a.y)) : 0;
+    const winding = studio && detail === "反手" && pick && !dive && a.jumpT < 0 ? (1 - highTrack) * sstep(0.32, 0.075, left) * (lateRead ? sstep(-0.23, -0.11, left) : sstep(-0.1, 0, left)) * sstep(2.35, 1.58, Math.hypot(pick.x - a.x, pick.y - a.y)) : 0;
     const ready2 = studio ? (1 - winding) * Math.max(rear, retreat2 * 0.85 * (1 - frontCourt) * sstep(1.25, 1.95, ball.z)) : Math.max(rear, retreat2 * 0.72 * sstep(1.4, 2.2, ball.z));
     const timeToTurn = shot?.pred?.t ?? 0;
     const coil = ready2 * lerp(0.49, 1, sstep(0.52, 1.36, timeToTurn));
@@ -16306,12 +16366,13 @@ body:has(#battleMenu.viewing) :is(#contactTag,#pointSlate) { visibility:hidden; 
     const guardWeight = studio ? Math.max(threat, lowGuard) * (1 - ready2) * (1 - follow2) : 0;
     const forecourt = studio && reading2 && shot.pred && !air && ["net", "drop", "serveShort", "push"].includes(shot.type) ? (1 - sstep(1.75, 2.72, Math.abs(shot.pred.y))) * (1 - ready2) * sstep(0.48, 0.19, left) * sstep(3.4, 1.58, Math.hypot(shot.pred.x - a.x, shot.pred.y - a.y)) : 0;
     const track = forecourt ? forecourt * sstep(0.24, -0.01, left) * sstep(2.25, 1.15, span372) : 0;
-    const mix = follow2 || Math.max(winding, anticipate * (studio ? 1 - ready2 : 1), (prep?.mix || 0) * (1 - ready2), track * 0.91);
+    const mix = follow2 || Math.max(highTrack, winding, anticipate * (studio ? 1 - ready2 : 1), (prep?.mix || 0) * (1 - ready2), track * 0.91);
     const target2 = follow2 ? a.impact37 : winding ? pick : studio && releaseWeight ? ball : forecourt ? shot.pred : anticipate ? ball : prep ? gameState.shot.pred : null;
     const origin = follow2 && brace ? a.impact37.pivot : a;
     const at = target2 ? V2(mirror * sign * (target2.x - origin.x), target2.z - jump, sign * (target2.y - origin.y)).multiplyScalar(
       1 / scale2
     ) : V2(-0.46, 1.46, 0.7);
+    if (windowHigh) at.lerp(windowHigh.at, highTrack);
     if (forecourt) {
       const live = sstep(0.21, 0.025, left);
       at.lerp(V2(mirror * sign * (ball.x - a.x), ball.z, sign * (ball.y - a.y)).multiplyScalar(1 / scale2), live);
@@ -16325,7 +16386,7 @@ body:has(#battleMenu.viewing) :is(#contactTag,#pointSlate) { visibility:hidden; 
     const span2 = Math.hypot(at.x, at.z), ux = at.x / (span2 || 1), uz = at.z / (span2 || 1);
     const extend = (1 - air) * mix * sstep(0.43, 1.44, span2) * (1 - sstep(1.66, 2.36, at.y));
     const commit395 = studio && queued && a.jumpT < 0 ? sstep(0.1, 0.04, left) * sstep(1.88, 1.34, span372) * sstep(-0.09, 0, left) : 0;
-    const approach = Math.max(track, winding, commit395, reading2 && pick ? mix * sstep(-0.1, 0, left) : 0);
+    const approach = (1 - highTrack) * Math.max(track, winding, commit395, reading2 && pick ? mix * sstep(-0.1, 0, left) : 0);
     const reachPose = studio && !service && !dive && a.jumpT < 0 && target2 && (follow2 || approach) ? reach395(at, detail, Math.abs(a.y) / scale2, follow2 || approach, age, follow2, run) : null;
     const edge = studio && me && pick && !follow2 && !dive && a.jumpT < 0 && !service && detail === "极限头顶" && Math.abs(a.y) > 2.55 ? sstep(0.235, 0.055, left) * sstep(0.32, 0.64, sign * (a.y - pick.y)) * sstep(0.5, 1, mirror * sign * (pick.x - a.x)) * sstep(-0.08, 0, left) : 0;
     const outsideReach = edge * (0.58 + 0.42 * (queued ? sstep(0.1, 0.024, left) : 0));
@@ -16513,9 +16574,9 @@ body:has(#battleMenu.viewing) :is(#contactTag,#pointSlate) { visibility:hidden; 
     }
     const shoulderAxis = V2(Math.cos(chestYaw), 0, -Math.sin(chestYaw));
     const forward = V2(ux, 0, uz), cross2 = V2(uz, 0, -ux);
-    const reaching = ready2 * releaseWeight * (1 - backPrep);
+    const reaching = Math.max(highTrack, ready2 * releaseWeight * (1 - backPrep));
     const elevate = Math.max(ready2 * (0.58 + 0.42 * raised), high);
-    const reachOut = follow2 ? high * (1 - sstep(0.055, 0.22, age)) : releaseWeight;
+    const reachOut = follow2 ? high * (1 - sstep(0.055, 0.22, age)) : Math.max(highTrack, releaseWeight);
     const shoulderOffset = (s) => {
       const offset = shoulderAxis.clone().multiplyScalar(0.182 * s).add(V2(0, -0.02, 0.085 * s * Math.max(high, reaching))).addScaledVector(forward, -s * 0.13 * lunge);
       if (studio) {
@@ -16948,6 +17009,14 @@ body:has(#battleMenu.viewing) :is(#contactTag,#pointSlate) { visibility:hidden; 
           if (reachPose && reachPose.load) {
             foreRoll = swing395(reachPose, sh, at, hand, pole, m.racket, foreRoll, follow2, age, left, commit395, type);
           }
+          if (windowHigh && !outsideReach) {
+            const carry2 = highTrack * (queued ? 1 : 0.92);
+            hand.lerp(hit2, carry2);
+            if (elbowGuide) pole.lerp(elbowGuide, carry2);
+            m.racket.position.copy(hand);
+            const lift = new THREE.Quaternion().setFromUnitVectors(up2.clone().applyQuaternion(m.racket.quaternion), axis);
+            m.racket.quaternion.premultiply(new THREE.Quaternion().slerp(lift, carry2));
+          }
           if (outsideReach) {
             const rod = outsideTarget.clone().sub(sh).setY(0).setLength(Math.sqrt(1 - 0.81 ** 2)).setY(0.81);
             const leadHand = outsideTarget.clone().addScaledVector(rod, -0.6);
@@ -17058,9 +17127,12 @@ body:has(#battleMenu.viewing) :is(#contactTag,#pointSlate) { visibility:hidden; 
       guard: guardWeight,
       opening: 1 - Math.max(follow2, releaseWeight, forecourt),
       net: touch2,
+      trackPush: reading2 && shot.type === "push" && ball.z - jump > 1.96 && !service,
       stretch,
       releasePose: outsideTarget ? {
         edge: true,
+        leadTime: left,
+        commit: queued ? sstep(0.08, 0.031, left) : 0,
         at: outsideTarget,
         p: { deep: true, wide: 1, low: 0 },
         strength: outsideReach,
@@ -18044,11 +18116,11 @@ body:has(#battleMenu.viewing) :is(#contactTag,#pointSlate) { visibility:hidden; 
       label: "高远压底线",
       note: "现代模式 · 真实物理轨迹（二次阻力积分），非对称抛物线上升缓、弧顶7.0m在过网后约2.7m圆滑缓降、近底线陡落两角深约6.38m，飞约1.92s，下坠封顶终端速度不越落越快，无折线/三角形。身后/侧身也能过渡：判定椭圆两侧约1.86m、身后约1.77m，点按 J 身后高远过渡（发力弱、更高更慢）、L 侧身抽球/身后点杀；正位身前才有完整平高/重杀。长按 J 回高远买回位。面板会写明原因。"
     },
-    { id: "flat-clear", label: "平高快压", note: "平高快压，观察对方中场高度和下降位置。" },
+    { id: "flat-clear", label: "平高快压", note: "现代模式站稳后，短按 K 软压到前发球线后，长按 K 慢吊到线前。起跳抢到高点时短按 K 为劈吊。复盘里的落深从球网算起。" },
     {
       id: "serve-short",
       label: "短发球接发",
-      note: "现代模式 · AI 短球发到你对角网前，落点就在接发站位附近、飞行约0.85s。站着提前点按J 推球/长按J 挑球/点按K 挡远网/长按K 细腻小球/L 推球都能接，按早了会缓冲到球进0.90m触发圈才出拍，不再外圈勉强；也可以先移动站位再接。"
+      note: "现代模式 · AI 短球发到你对角网前，落点就在接发站位附近、飞行约0.85s。站着提前点按J 推球/长按J 挑球/点按K 挡远网/长按K 细腻小球。L 是扑球，低点强攻有下网风险，按早了会缓冲到球进0.90m触发圈才出拍，不再外圈勉强；也可以先移动站位再接。"
     },
     {
       id: "intercept",
@@ -18063,7 +18135,7 @@ body:has(#battleMenu.viewing) :is(#contactTag,#pointSlate) { visibility:hidden; 
     {
       id: "net-shot",
       label: "网前斗网",
-      note: "现代模式 · 球贴网落网前。点按K 挡远网平快落发球线后逼AI推球、跟进抓推（L扑/压）；长按K 细腻小球贴网落网根，质量顶级有机会滚网；点按J 推球压后场、长按J 挑球解围（离网越近接触越低越难挑深）。斗网按接触高/离网远近/来球贴网分绿黄红，红区别硬搓。"
+      note: "现代模式 · 球贴网落网前。点按K 挡远网平快落发球线后逼AI推球、跟进抓推（L扑/压）；长按K 放网，抢到好点才容易贴网，质量顶级有机会滚网；点按J 推球压后场、长按J 挑球解围（离网越近接触越低越难挑深）。斗网按接触高/离网远近/来球贴网分绿黄红，红区别硬搓。"
     },
     {
       id: "contact-judge",
@@ -24723,7 +24795,7 @@ body:has(#battleMenu.viewing) :is(#contactTag,#pointSlate) { visibility:hidden; 
     updateChargeBar();
     var _t2 = performance.now();
     draw();
-    if (motionCapture.enabled) motionCapture.capture(gameState, view3, player, cpu);
+    if (motionCapture.enabled) motionCapture.capture(gameState, view3, player, cpu, ball);
     replay37.capture();
     var _t3 = performance.now();
     frameTiming.updateMs = lerp(frameTiming.updateMs, _t1 - _t0, 0.08);

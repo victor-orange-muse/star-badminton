@@ -58,6 +58,8 @@ export function initMotionViewer(stream,studio,demo=false) {
     const offset=f.t-a.hitTime;
     const hit=offset>=0 && offset<.6 && a.stroke ? " · "+a.stroke+" +"+format(offset*1000,0," ms"):"";
     by("Frame").textContent="帧 "+(i+1)+" / "+rows.length+"　"+format(f.t-rows[0].t,3," s")+hit;
+    const name={fastDrop:"软压",slowDrop:"慢吊",chopDrop:"快吊／劈吊",farBlock:"挡远网",net:"放网"}[f.shot?.variant];
+    if(name && Number.isFinite(f.shot.depth))by("Frame").textContent+=" · "+name+" 预计落深 "+format(f.shot.depth,2," m");
     const data=[["帧间隔",format(m?.dt*1000,1," ms")],["持拍手位移",cm(m?.grip)],
       ["骨盆位移",cm(m?.hip)],["拍心速度",format(m?.tipSpeed,1," m/s")],
       ["承重脚位移",a.feet.some(f=>f.on)?cm(m?.slip):"—"],

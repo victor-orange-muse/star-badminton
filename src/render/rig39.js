@@ -194,7 +194,7 @@ function support(m,r,base,q) {
 }
 
 export function solveRig39(m,{time,state,mirror,air,transfer,service,windUp,guide,across,reach,drive,
-  lunge, direction, travel, guard, opening, net=0, stretch=0, releasePose,impact,age,backStroke}) {
+  lunge, direction, travel, guard, opening, net=0, stretch=0, releasePose,impact,age,backStroke,trackPush}) {
   const r=m.rig;
   const elapsed=time-r.time;
   const dt=elapsed>=0 && elapsed<.13 && r.state===state && r.mirror===mirror &&
@@ -223,6 +223,17 @@ export function solveRig39(m,{time,state,mirror,air,transfer,service,windUp,guid
     r.balance.lerp(offset,1-Math.exp(-dt/.038));
   }
   weight.add(r.balance);
+  // Limit sudden *local* posture changes when the incoming prediction
+  // expires or is replaced by a new shot. Jump height and court travel
+  // live in parents and must never be damped here. Reapply hard foot IK.
+  if(dt!==0){
+    r.previousHip=dt===null?null:r.pelvis.p.clone();
+    r.interval=dt;
+  }
+  if(r.previousHip && !service) {
+    const delta=weight.clone().sub(r.previousHip);
+    weight.copy(r.previousHip).add(delta.clampLength(0,4.1*r.interval));
+  }
   const root=support(m,r,weight,hips);
   r.pelvis.node.position.copy(root);
   turn(r.pelvis,hips);
@@ -339,6 +350,22 @@ export function solveRig39(m,{time,state,mirror,air,transfer,service,windUp,guid
       const before=m.racket.quaternion.clone();
       recover395(m,impact,time,age,backStroke || (releasePose?.follow && releasePose.p.back));
       l.hand.quaternion.premultiply(m.racket.quaternion.clone().multiply(before.invert()));
+    }
+    // When a rising push passes overhead the estimate may move from a
+    // late backhand to a high interception in one tick. Limit preparation
+    // in the body frame only. Never delay contact or the actual swing.
+    if(dt!==0) {
+      chain.lastHand=dt===null?null:chain.palm.p.clone();
+      if(s<0)r.lastGrip=dt===null?null:r.grip.q.clone();
+    }
+    if(trackPush && chain.lastHand) {
+      const offset=goal.clone().sub(chain.lastHand);
+      goal.copy(chain.lastHand).add(offset.clampLength(0,(s<0?12:8)*r.interval));
+      if(s<0) {
+        const before=m.racket.quaternion.clone();
+        m.racket.quaternion.copy(r.lastGrip).rotateTowards(before,44*r.interval);
+        l.hand.quaternion.premultiply(m.racket.quaternion.clone().multiply(before.invert()));
+      }
     }
     if(s>0 && !service)
       pole.addScaledVector(V(.22,-.75,.12).applyQuaternion(rib),.09+.075*across+.12*lunge);
