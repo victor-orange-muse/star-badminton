@@ -1,4 +1,5 @@
 import { approachFloor, makeShuttle3, MESH_DIAMETER, placeGroundShuttle, SKIRT_DIAMETER } from "./shuttle.js";
+import { bindContactShade } from "./environment/contact.js";
 import { createHands } from "./hands.js";
 import { COURT, TUNING, motionConfig } from "../game/config/defaults.js";
 import { evaluateContact } from "../game/contact.js";
@@ -61,8 +62,10 @@ function init3D() {
   view3.keyLight3.castShadow = view3.shadowOn;
   view3.scene3.add(buildCourt3());
   view3.starYou = makeStar3(0xbd2438, 0xffc05a, 0xff3860);
+  bindContactShade(view3.starYou);
   view3.scene3.add(view3.starYou.root);
   view3.starCpu = makeStar3(0xedeff4, 0x167ed6, 0x37e0ff);
+  bindContactShade(view3.starCpu);
   view3.scene3.add(view3.starCpu.root);
   view3.shuttle3 = makeShuttle3();
   view3.scene3.add(view3.shuttle3);

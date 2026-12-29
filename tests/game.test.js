@@ -1002,7 +1002,7 @@ test("现代模式实战选边、接杀三键、低点进攻和分开保存辅�
     ["反抽 · 右路　松手出拍", true, "you", "drive", 1],
   ]);
   assert.ok(results.cancel);
-  assert.deepEqual(results.low, ["you", "push", 1]);
+  assert.deepEqual(results.low, ["you", "netKill", 1]);
   assert.equal(results.before, results.still);
   assert.ok(results.left < results.still);
   assert.deepEqual(results.opposite, ["you", "drop", 1]);

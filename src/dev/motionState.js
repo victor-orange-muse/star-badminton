@@ -29,7 +29,7 @@ export function readBody(model, actor) {
     feet:feet.map(({floor,on,bearing,sole})=>({floor,on,bearing,sole})),
     joints:Object.fromEntries(Object.entries(p).map(([key,v])=>[key,point(v)])),
     hand:actor.left372?"左":"右",stroke:actor.stroke30||"",hitTime:actor.strikeTime30,
-    airborne:actor.jumpT>=0, velocity:[actor.vx,actor.vy],
+    airborne:actor.jumpT>=0, jumpT:actor.jumpT, lift:model.bodyG.position.y, velocity:[actor.vx,actor.vy],
   };
 }
 
@@ -99,14 +99,18 @@ export const motionCapture={
   enabled:false,
   frames:stream.frames,
   clear:stream.clear,
-  capture(g,view,player,cpu){
+  capture(g,view,player,cpu,ball){
     if(!this.enabled || g.paused)return;
     if(g.state!=="rally" || !view.starYou?.studio || !view.starCpu?.studio){
       stream.end();return;
     }
     const t=g.timeNow;
     if(stream.frames().at(-1)?.t===t)return;
-    stream.append(t,{hitter:g.shot?.hitter,type:g.shot?.type,rally:g.rally},{
+    const s=g.shot;
+    stream.append(t,{hitter:s?.hitter,type:s?.type,rally:g.rally,variant:s?.variant,
+      depth:s?.actualDepth,netHeight:s?.netZ,flightTime:s?.t*s?.dur,
+      ball:ball?[ball.x,ball.z,ball.y]:null,pred:s?.pred?[s.pred.x,s.pred.z,s.pred.y,s.pred.t]:null,
+      from:s?[s.fromX,s.fromZ,s.fromY]:null,queued:g.pendingHit?.plan?.name},{
       you:readBody(view.starYou,player),cpu:readBody(view.starCpu,cpu)
     });
   }

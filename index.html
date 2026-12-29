@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 <meta name="color-scheme" content="dark" />
 <link rel="icon" href="data:," />
-<title>星星羽毛球 · STAR OPEN · V40.0 · Preview 15 Live</title>
+<title>星星羽毛球 · STAR OPEN · V40.2 · Preview 15 Live</title>
 <!-- Generated offline release. Edit src/ and run npm run build. -->
 <style>
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent;}
@@ -3833,7 +3833,7 @@ body:has(#battleMenu.viewing) :is(#contactTag,#pointSlate) { visibility:hidden; 
     <p>自动跑位和回中。点按发短球，上滑发长球。来球快到时点一次「击球」，系统根据对手站位和触球条件选球。每拍都需要松手，按住不会连打。</p>
     <p>键盘只需点空格，AI 帮你跑位和选球。按住空格再点 A / D 选边、W / S 选深浅。空格短发，空格加 W 长发。平时用 WASD 或摇杆接管跑位。触屏滑动击球键也能选方向。</p>
     <h3>现代模式</h3>
-    <p>短按选前一种球，按满 0.18 秒按钮变绿，切换到后一种，松手出拍。后场可打平高/高远、快吊/慢吊、点杀/重杀。网前换成推/挑、挡/放、点扑/重扑，接杀换成挑深/高挑、挡网/卸力、反抽/抽深。低点或失位会自动改用能打出的球。</p>
+    <p>短按选前一种球，按满 0.18 秒按钮变绿，切换到后一种，松手出拍。后场可打平高/高远、软压/慢吊、点杀/重杀。起跳到高点短按 K 劈吊。网前换成推/挑、挡远网/放网、点扑/重扑，接杀换成挑深/高挑、挡网/卸力、反抽/抽深。按下时锁定球组，低点或失位会降低质量。</p>
     <p>手机左右滑选边，上滑加深，下滑收短，斜滑可同时选边和深浅。滑回起点恢复中路标准深度。键盘 J 长发，K 短发。WASD 随时跑位，按住 J、K 或 L 点方向键，左右选边、上下调深浅。辅助跑位只在主动移动时微调方向。</p>
     <p>站定点按打中路，已经向左或向右跑动时点按顺势打同侧。想边向左跑边打右路，按住 A 和球键，点 → 再松球键。</p>
     <h3>经典模式</h3>
@@ -3880,7 +3880,7 @@ body:has(#battleMenu.viewing) :is(#contactTag,#pointSlate) { visibility:hidden; 
 </article></dialog>
 
 <dialog id="box35"><header><strong>突击与反制 · V37.4</strong><button id="back35">返回球场</button></header>
-<p>现代用 JKL，按住球键点方向键瞄准，WASD 随时跑位。原地 Shift 起跳，跑动 Shift 提速。经典用 UIO / JKL 直接选球。动感用空格。</p>
+<p>现代用 JKL，按住球键点方向键瞄准，WASD 随时跑位。原地轻点 Shift 起跳，前半场按住再移动也能提速。经典用 UIO / JKL 直接选球。动感用空格。</p>
 <div style="display:flex;gap:8px;margin:10px 0"><button id="you372">我方 · 右手</button><button id="cpu372">AI · 右手</button></div>
 <button data-s35="serve-short"><b>短发接球 · 身前取球</b><small>先挡网，再提前向前挪半步比较。站位距网 3.06 米。</small></button><button data-s35="wing373"><b>两翼接杀 · 侧弓步</b><small>左右交替。提示消失前挡网，试试原地接和提前挪半步。</small></button>
 <button data-s35="dive373"><b>极限接杀 · 鱼跃</b><small>先挡网，看到杀球启动再按提示方向。提前跑到位会改用弓步。</small></button>
@@ -3988,7 +3988,7 @@ body:has(#battleMenu.viewing) :is(#contactTag,#pointSlate) { visibility:hidden; 
   <span data-classic="WASD 跑位" data-dynamic="空格 智能击球" data-modern="WASD 跑位" data-original="WASD 移动"></span>
   <span data-classic="球键 + A/D 选边" data-dynamic="WASD 接管跑位" data-modern="球键+方向键 选边、深浅" data-original="↑↓←→ 瞄准"></span>
   <span data-strokes data-classic="U I O 平高／快吊／点杀" data-dynamic="空格 + A/D 选边" data-modern="J 平高／高远" data-original="J 拉球"></span>
-  <span data-strokes data-classic="J K L 高远／慢吊／重杀" data-dynamic="空格 + W 后场" data-modern="K 快吊／慢吊" data-original="K 吊球"></span>
+  <span data-strokes data-classic="J K L 高远／慢吊／重杀" data-dynamic="空格 + W 后场" data-modern="K 软压／慢吊" data-original="K 吊球"></span>
   <span data-classic="球键 + W/S 深／浅" data-dynamic="空格 + S 网前" data-modern="L 点杀／重杀" data-original="L 杀球"></span>
   <span><kbd>Shift</kbd> 原地跳 / 跑动提速</span>
   <span class="viewShortcut"><kbd>V</kbd> 切换视角</span>
@@ -4187,7 +4187,7 @@ body:has(#battleMenu.viewing) :is(#contactTag,#pointSlate) { visibility:hidden; 
     <button id="trailBtn">飞行拖尾</button>
     <button id="landingBtn">落点预判</button>
     <button id="speedBtn">初速仪表</button>
-    <button id="motion38" aria-pressed="true">人偶 · Studio 39.7</button>
+    <button id="motion38" aria-pressed="true">人偶 · Studio 40.2</button>
     <button id="motionCheck">动作诊断</button>
     <button id="impactFx">触球特效</button>
     <button id="touchPulse">击球震动</button>
@@ -4207,7 +4207,7 @@ body:has(#battleMenu.viewing) :is(#contactTag,#pointSlate) { visibility:hidden; 
 </div>
 <div data-pane="about" hidden>
   <strong>星星羽毛球 <em>STAR OPEN</em></strong>
-  <p>V40.0　·　Preview 15 Live</p>
+  <p>V40.2　·　Preview 15 Live</p>
   <p>在大厅选择难度和操作方式。比赛暂停后可调整视角，手机横屏可拖动按键。</p>
   <p>战绩保存在这台设备上。回到大厅后，本局慢放将清空。</p>
 </div>
@@ -4217,8 +4217,8 @@ body:has(#battleMenu.viewing) :is(#contactTag,#pointSlate) { visibility:hidden; 
 <div id="compare27" hidden><strong>最近杀球　km/h</strong><div id="me27">我　—</div><div id="ai27">AI　—</div></div><div id="numbers"></div>
 <div id="guide"><div id="run28"><strong>步法对比</strong> <button id="turn28" aria-pressed="true">急停与转向 · 快</button> <button id="speed28" aria-pressed="true">跑速 · 5.45 m/s</button><br>分别点按切回 V27 参数。两项只影响步法，杀球保持新版。</div>
 现代用 WASD 跑位，按住球键点方向键选边和深浅，松开球键出拍。经典按住球键后点 A/D 选边，W/S 调深浅。动感直接点空格击球，按住空格也能用 WASD 选方向。<br>
-现代 J 平高/高远、K 快吊/慢吊、L 点杀/重杀。短按选前者，按满 0.18 秒选后者。经典 U / I / O 和 J / K / L 分别对应上下排，按键提示随来球变化。<br>
-现代模式可边跑边选向，← → 选边，↑ 加深，↓ 收短。原地 Shift 起跳，移动时 Shift 加速。手机用左摇杆移动，拖动球键瞄准。<br><details id="history26"><summary>查看最近 30 拍的实测轨迹</summary><div id="table26"></div></details></div>
+现代 J 平高/高远、K 软压/慢吊（起跳高点短按为劈吊）、L 点杀/重杀。短按选前者，按满 0.18 秒选后者。经典 U / I / O 和 J / K / L 分别对应上下排，按键提示随来球变化。<br>
+现代模式可边跑边选向，← → 选边，↑ 加深，↓ 收短。原地轻点 Shift 起跳，移动时 Shift 加速。前半场可先按住 Shift 再选方向。手机用左摇杆移动，拖动球键瞄准。<br><details id="history26"><summary>查看最近 30 拍的实测轨迹</summary><div id="table26"></div></details></div>
 </details>
 <button id="trainBtn" hidden>AI 训练室</button>
 <button id="devBtn" hidden>测试模式</button>
@@ -4235,7 +4235,7 @@ body:has(#battleMenu.viewing) :is(#contactTag,#pointSlate) { visibility:hidden; 
 </dialog>
 
 <dialog id="motion400" aria-labelledby="mTitle">
-  <header><div><b id="mTitle">全身动作诊断</b>　<small>STUDIO　/　40.0</small></div>
+  <header><div><b id="mTitle">全身动作诊断</b>　<small>STUDIO　/　40.2</small></div>
     <button id="mClose">返回设置</button></header>
   <div class="mbar">
     <button id="mArm" aria-pressed="false">开启记录</button>
@@ -4915,6 +4915,8 @@ body:has(#battleMenu.viewing) :is(#contactTag,#pointSlate) { visibility:hidden; 
       stroke: actor.stroke30 || "",
       hitTime: actor.strikeTime30,
       airborne: actor.jumpT >= 0,
+      jumpT: actor.jumpT,
+      lift: model.bodyG.position.y,
       velocity: [actor.vx, actor.vy]
     };
   }
@@ -4984,7 +4986,7 @@ body:has(#battleMenu.viewing) :is(#contactTag,#pointSlate) { visibility:hidden; 
     enabled: false,
     frames: stream.frames,
     clear: stream.clear,
-    capture(g, view, player2, cpu2) {
+    capture(g, view, player2, cpu2, ball2) {
       if (!this.enabled || g.paused) return;
       if (g.state !== "rally" || !view.starYou?.studio || !view.starCpu?.studio) {
         stream.end();
@@ -4992,7 +4994,20 @@ body:has(#battleMenu.viewing) :is(#contactTag,#pointSlate) { visibility:hidden; 
       }
       const t = g.timeNow;
       if (stream.frames().at(-1)?.t === t) return;
-      stream.append(t, { hitter: g.shot?.hitter, type: g.shot?.type, rally: g.rally }, {
+      const s = g.shot;
+      stream.append(t, {
+        hitter: s?.hitter,
+        type: s?.type,
+        rally: g.rally,
+        variant: s?.variant,
+        depth: s?.actualDepth,
+        netHeight: s?.netZ,
+        flightTime: s?.t * s?.dur,
+        ball: ball2 ? [ball2.x, ball2.z, ball2.y] : null,
+        pred: s?.pred ? [s.pred.x, s.pred.z, s.pred.y, s.pred.t] : null,
+        from: s ? [s.fromX, s.fromZ, s.fromY] : null,
+        queued: g.pendingHit?.plan?.name
+      }, {
         you: readBody(view.starYou, player2),
         cpu: readBody(view.starCpu, cpu2)
       });
@@ -5039,7 +5054,7 @@ body:has(#battleMenu.viewing) :is(#contactTag,#pointSlate) { visibility:hidden; 
   function initMotionViewer(stream2, studio, demo = false) {
     const dialog = document.getElementById("motion400");
     const slider = by("Slider");
-    let rows = [], side2 = "you", flags = [];
+    let rows = [], side2 = "you", flags = [], clip;
     function show(index) {
       if (!rows.length) return;
       slider.value = Math.min(rows.length - 1, Math.max(0, index));
@@ -5052,20 +5067,24 @@ body:has(#battleMenu.viewing) :is(#contactTag,#pointSlate) { visibility:hidden; 
       const offset = f.t - a.hitTime;
       const hit2 = offset >= 0 && offset < 0.6 && a.stroke ? " · " + a.stroke + " +" + format(offset * 1e3, 0, " ms") : "";
       by("Frame").textContent = "帧 " + (i + 1) + " / " + rows.length + "　" + format(f.t - rows[0].t, 3, " s") + hit2;
+      const name = { fastDrop: "软压", slowDrop: "慢吊", chopDrop: "快吊／劈吊", farBlock: "挡远网", net: "放网" }[f.shot?.variant];
+      if (name && Number.isFinite(f.shot.depth)) by("Frame").textContent += " · " + name + " 预计落深 " + format(f.shot.depth, 2, " m");
       const data = [
         ["帧间隔", format(m?.dt * 1e3, 1, " ms")],
         ["持拍手位移", cm(m?.grip)],
         ["骨盆位移", cm(m?.hip)],
         ["拍心速度", format(m?.tipSpeed, 1, " m/s")],
         ["承重脚位移", a.feet.some((f2) => f2.on) ? cm(m?.slip) : "—"],
-        ["支撑余量", a.margin == null ? "—" : cm(a.margin)]
+        ["支撑余量", a.margin == null ? "—" : cm(a.margin)],
+        ["持拍侧鞋底", cm(a.feet[0].floor)],
+        ["另一侧鞋底", cm(a.feet[1].floor)]
       ];
       by("Measures").innerHTML = data.map(([k, v]) => "<div>" + k + "<b>" + v + "</b></div>").join("");
       by("Chain").textContent = a.hand + "手持拍 · 肩 / 肘 / 手速度　" + ["upper.bat", "elbow.bat", "palm.bat"].map((k) => format(m?.speed[k])).join(" / ") + " m/s";
     }
     function load() {
       side2 = by("Side").value;
-      rows = stream2.frames();
+      rows = demo ? clip.frames : stream2.frames();
       flags = rows.flatMap((f, i) => f[side2].flags.length ? [i] : []);
       by("Arm").disabled = !studio.enabled && !stream2.enabled;
       by("Arm").setAttribute("aria-pressed", String(stream2.enabled));
@@ -5073,7 +5092,7 @@ body:has(#battleMenu.viewing) :is(#contactTag,#pointSlate) { visibility:hidden; 
       by("Review").hidden = !rows.length;
       by("Clear").disabled = by("Save").disabled = !rows.length;
       by("Flag").disabled = !flags.length;
-      by("Info").textContent = (demo ? "固定测试 · 头顶临时变反手 · 120 帧/秒　" : !studio.enabled ? "请先在画面设置切换至 Studio 人偶。" : stream2.enabled ? "记录中 · 保留最近一分末段，最多 8 秒或 900 帧。" : "记录已关闭。") + (rows.length ? "　" + rows.length + " 帧，" + flags.length + " 帧需复核。" : "开启后返回球场打一个回合，再暂停打开此页。");
+      by("Info").textContent = (demo ? "固定测试 · 120 帧/秒 · 触球在第 " + (clip.lead + 1) + " 帧" : !studio.enabled ? "请先在画面设置切换至 Studio 人偶。" : stream2.enabled ? "记录中 · 保留最近一分末段，最多 8 秒或 900 帧。" : "记录已关闭。") + (rows.length ? "　" + rows.length + " 帧，" + flags.length + " 帧需复核。" : "开启后返回球场打一个回合，再暂停打开此页。");
       slider.max = Math.max(0, rows.length - 1);
       show(flags[0] ?? rows.length - 1);
     }
@@ -5094,20 +5113,39 @@ body:has(#battleMenu.viewing) :is(#contactTag,#pointSlate) { visibility:hidden; 
     };
     by("Save").onclick = () => {
       const url = URL.createObjectURL(new Blob(
-        [JSON.stringify({ version: "40.0", demo, units: "m,s; Y up", frames: rows })],
+        [JSON.stringify({ version: clip?.version || "40.2", demo, units: "m,s; Y up", frames: rows })],
         { type: "application/json" }
       ));
       const a = document.createElement("a");
-      a.download = "Star400-" + (demo ? "sample" : "rally") + ".json";
+      a.download = "Star" + (clip?.version || "40.2").replace(".", "") + "-" + (demo ? "sample" : "rally") + ".json";
       a.href = url;
       a.click();
       setTimeout(() => URL.revokeObjectURL(url), 2e3);
     };
     if (demo) {
       for (const id of ["Arm", "Clear", "Side", "Close"]) by(id).hidden = true;
-      load();
+      const select = document.createElement("select");
+      select.setAttribute("aria-label", "版本与动作");
+      stream2.samples.forEach(({ name, version }, i) => select.add(new Option("V" + version + " · " + name, i)));
+      const button2 = (label, act) => {
+        const b = document.createElement("button");
+        b.textContent = label;
+        b.onclick = act;
+        by("Angle").before(b);
+      };
+      by("Angle").before(select);
+      button2("触球", () => show(clip.lead));
+      const height = (f) => Math.max(...f.you.feet.map((x) => x.floor));
+      button2("脚最高", () => show(rows.reduce((i, f, j) => height(f) > height(rows[i]) ? j : i, 0)));
+      select.onchange = () => {
+        const next = stream2.samples[+select.value];
+        const i = clip?.name === next.name ? +slider.value : next.lead;
+        clip = next;
+        load();
+        show(i);
+      };
+      select.onchange();
       dialog.show();
-      by("Peak").click();
     } else {
       by("Close").onclick = () => dialog.close();
       document.getElementById("motionCheck").onclick = () => {
@@ -6278,6 +6316,7 @@ body:has(#battleMenu.viewing) :is(#contactTag,#pointSlate) { visibility:hidden; 
     if (gameState.shot.actualDepth !== void 0 && gameState.shot.actualDepth > 6.45) return false;
     return ball.z >= 1.7;
   }
+  const frontShiftGrace = 0.09;
   function resetStep36(a) {
     a.arm36 = a.dash36 = a.cool36 = 0;
     a.step36 = "";
@@ -6288,7 +6327,13 @@ body:has(#battleMenu.viewing) :is(#contactTag,#pointSlate) { visibility:hidden; 
   function step361(a, src) {
     if (gameState.paused || gameState.state !== "rally" && !(gameState.state === "serveWait" && gameState.server === "cpu") || a.jumpT >= 0 || a.stunT > 0.05)
       return;
-    if (gameState.state === "rally" && (Math.hypot(movementAxis27(0), movementAxis27(1)) < 0.22 || shotInput.classic && a.dash36 > 0)) {
+    const neutral = Math.hypot(movementAxis27(0), movementAxis27(1)) < 0.22;
+    if (gameState.state === "rally" && src === "keyboard" && neutral && a.y < 3.35) {
+      a.tap361 = { src, neutralTime: 0 };
+      a.held361 = true;
+      return;
+    }
+    if (gameState.state === "rally" && (neutral || shotInput.classic && a.dash36 > 0)) {
       playerJumpInput();
       return;
     }
@@ -6298,13 +6343,28 @@ body:has(#battleMenu.viewing) :is(#contactTag,#pointSlate) { visibility:hidden; 
   }
   function release361(a, src) {
     if (a.tap361?.src === src) {
-      a.tap361 = null;
+      if (a.tap361.neutralTime == null || a.tap361.neutralTime > 0.25 || gameState.paused) a.tap361 = null;
       a.held361 = false;
     }
   }
   function run36(a, x, y, dt2) {
     a.cool36 = Math.max(0, (a.cool36 || 0) - dt2);
     const mag = Math.hypot(x, y);
+    if (a.tap361?.neutralTime != null) {
+      a.tap361.neutralTime += dt2;
+      if (gameState.state !== "rally" || gameState.paused || a.jumpT >= 0) {
+        a.tap361 = null;
+        a.held361 = false;
+      } else if (mag >= 0.22) {
+        a.tap361 = { src: a.tap361.src };
+        if (a.cool36 <= 0) a.arm36 = 0.265;
+        if (!a.held361) a.tap361 = null;
+      } else if (!a.held361 && a.tap361.neutralTime >= frontShiftGrace) {
+        a.tap361 = null;
+        a.held361 = false;
+        playerJumpInput();
+      }
+    }
     if (a.arm36 > 0) {
       a.arm36 = Math.max(0, a.arm36 - dt2);
       if (mag > 0.18 && a.jumpT < 0 && a.stunT <= 0.05 && !planted374(a)) {
@@ -6904,7 +6964,8 @@ body:has(#battleMenu.viewing) :is(#contactTag,#pointSlate) { visibility:hidden; 
     return s.type === "push" && (s.variant === "push" || s.variant === "pushLift");
   }
   function physicsTable(s, def, range, netDist) {
-    var mode = s.variant === "chopDrop" || s.variant === "farBlock" || s.variant === "block" ? "net" : s.variant === "fastDrop" ? "net" : def.mode || "apex";
+    const farBlock = s.variant === "farBlock" && s.fault !== "net";
+    var mode = farBlock ? "apex" : s.variant === "chopDrop" || s.variant === "farBlock" || s.variant === "block" ? "net" : s.variant === "fastDrop" ? "net" : def.mode || "apex";
     var faultNet = s.fault === "net";
     var target2;
     if (faultNet)
@@ -6944,6 +7005,7 @@ body:has(#battleMenu.viewing) :is(#contactTag,#pointSlate) { visibility:hidden; 
     var netMargin = { lift: 0.14, push: 0.12, clear: 0.1, flatClear: 0.1, serveFlick: 0.1 }[s.type] || 0.1;
     netMargin += 0.04;
     if (push36) netMargin = 0.056;
+    if (farBlock) netMargin = 0.055;
     if (s.type === "lift" && netDist !== null) netMargin = lerp(0.046, netMargin, sstep(0.32, 1.1, netDist));
     if (s.quality === "weak" || s.passive) netMargin *= 0.8;
     var q = function(v, step2) {
@@ -8873,10 +8935,10 @@ body:has(#battleMenu.viewing) :is(#contactTag,#pointSlate) { visibility:hidden; 
       }
     }
     if (type === "drop") {
-      var dropF = sstep(0.28, 0.8, opp);
+      const dropF = sstep(0.28, 0.8, opp);
       var fastDrop = opts.dropVariant === "fast" && (hitter2 === "you" || opp >= 0.36 && contact.z >= 1.32 && !passive);
       const cutReady38 = contact.jumpH > 0.095 && contact.z >= 2.12 && !wing2.deep && contact.rel > -0.52;
-      var chopDrop = fastDrop && (hitter2 === "you" ? !(opts.plan?.deep > 0) : cutReady38 || opp >= 0.48 && (opts.oppBaseDepth || 0) >= 4.75);
+      var chopDrop = fastDrop && (hitter2 === "you" ? opts.plan?.stroke ? opts.plan.slice : !(opts.plan?.deep > 0) : cutReady38 || opp >= 0.48 && (opts.oppBaseDepth || 0) >= 4.75);
       var slice38 = chopDrop && cutReady38;
       variant = chopDrop ? "chopDrop" : fastDrop ? "fastDrop" : "slowDrop";
       if (chopDrop) {
@@ -8940,12 +9002,10 @@ body:has(#battleMenu.viewing) :is(#contactTag,#pointSlate) { visibility:hidden; 
     }
     if (type === "net") {
       netQuality = netModel ? netModel.quality : 0.6;
-      depth = lerp(1.05, 0.36, netQuality) + rand(-0.03, 0.04);
-      netTarget = lerp(1.92, 1.605, netQuality);
-      if (q === "perfect" && netQuality > 0.78) {
-        depth = 0.4;
-        netTarget = 1.605;
-      }
+      const touch2 = sstep(0.28, 0.93, netQuality);
+      const tight = sstep(0.72, 0.95, netQuality) * sstep(1.02, 1.5, contact.z);
+      depth = lerp(1.34, 0.72, touch2) - 0.31 * tight + rand(-0.03, 0.04);
+      netTarget = lerp(1.91, 1.65, touch2) - 0.04 * tight;
       if (Math.random() < (netModel ? netModel.highP : 0.03)) {
         netHigh = true;
         depth += rand(0.3, 0.58);
@@ -8955,7 +9015,7 @@ body:has(#battleMenu.viewing) :is(#contactTag,#pointSlate) { visibility:hidden; 
         depth = Math.max(0.34, depth - 0.03);
         netTarget += 0.025;
       }
-      if (!netHigh && netModel && Math.random() < netModel.rollP) {
+      if (!netHigh && netModel && Math.random() < netModel.rollP * tight && !(opts.plan?.depthStep > 0)) {
         netRoll = true;
         depth = rand(0.32, 0.42);
         netTarget = 1.585;
@@ -9001,20 +9061,20 @@ body:has(#battleMenu.viewing) :is(#contactTag,#pointSlate) { visibility:hidden; 
       if (opts.farBlock && (hitter2 === "you" || pressure < 0.72)) {
         variant = "farBlock";
         var fbQ = netModel ? netModel.quality : clamp$1(0.35 + cs * 0.55, 0, 1);
-        depth = lerp(1.62, 2.28, fbQ) + rand(-0.05, 0.06) - (opts.crossNet ? 0.14 : 0);
-        peak = lerp(1.92, 1.68, fbQ);
+        depth = lerp(2.04, 2.78, fbQ) + rand(-0.05, 0.06) - (opts.crossNet ? 0.09 : 0);
+        peak = lerp(1.85, 1.61, fbQ);
         apexDepth = 0.35;
         pace = 11;
         durTarget = lerp(0.66, 0.54, fbQ);
         durRef = 0.72;
-        netTarget = 1.72;
+        netTarget = lerp(1.82, 1.63, sstep(0.2, 0.78, fbQ));
         recover2 = 0.24;
         if (fbQ < 0.42 && Math.random() < 0.3) {
           netHigh = true;
           peak += 0.22;
         }
         apexTarget = peak;
-      } else if (opts.block || pressure >= 0.62) {
+      } else if (opts.block || pressure >= 0.62 && !opts.plan?.stroke) {
         variant = "block";
         depth = lerp(2.05, 3.65, sstep(0.45, 0.98, pressure)) + (1 - control) * 0.35;
         peak = lerp(1.92, 2.28, pressure);
@@ -9374,7 +9434,7 @@ body:has(#battleMenu.viewing) :is(#contactTag,#pointSlate) { visibility:hidden; 
     if (type === "drop" && variant === "slowDrop") actualDepth = Math.max(actualDepth, 0.55);
     if (type === "drop" && variant === "fastDrop") actualDepth = clamp$1(actualDepth, 2.7, 4.9);
     if (type === "drop" && variant === "chopDrop") actualDepth = clamp$1(actualDepth, 1.8, 3.6);
-    if (variant === "farBlock") actualDepth = clamp$1(actualDepth, 1.45, 2.55);
+    if (variant === "farBlock") actualDepth = clamp$1(actualDepth, 1.88, 3.05);
     var cost26 = "";
     if (opts.plan) {
       const p = opts.plan, dz = p.deep;
@@ -9543,24 +9603,24 @@ body:has(#battleMenu.viewing) :is(#contactTag,#pointSlate) { visibility:hidden; 
         0,
         1
       );
-      const base = slow ? 1.04 : press2 ? 3.16 : 1.99;
+      const base = slow ? 1.2 : press2 ? 3.02 : 2.18;
       const offset = slow ? dir > 0 ? 0.34 : dir < 0 ? -0.22 : 0 : press2 ? 0 : dir < 0 ? -0.36 : 0;
       depth = base + offset + transition * (slow ? 0.82 : press2 ? -0.33 : 0.37) + (crossSide ? 0.12 : 0);
       actualDepth = clamp$1(
         depth + raw355 * clamp$1(sigmaY, 0.035, 0.22),
-        slow ? 0.62 : press2 ? 2.45 : 1.38,
-        slow ? 1.91 : press2 ? 3.92 : 2.69
+        slow ? 0.86 : press2 ? 2.6 : 1.65,
+        slow ? 1.91 : press2 ? 3.4 : 2.69
       );
       if (!slice38 && transition > 0.19 && dir >= 0) {
         const u = sstep(0.19, 0.78, transition);
-        depth = lerp(depth, press2 ? 3.43 : slow ? 2.37 : 2.74, u);
+        depth = lerp(depth, press2 ? 3.24 : slow ? 2.37 : 2.74, u);
         actualDepth = depth + clamp$1(raw355 * sigmaY, -0.21, 0.23);
       }
       netTarget = (slow ? 1.589 : press2 ? 1.76 : 1.63) + transition * (slow ? 0.165 : 0.19) + (crossSide ? 0.025 : 0);
       if (!slice38 && transition > 0.19) netTarget += 0.086 * sstep(0.19, 0.78, transition);
       punishable = transition > 0.73;
       if (slice38) {
-        depth = 1.56 + (dir < 0 ? -0.23 : 0) + (crossSide ? 0.14 : 0) + 0.42 * transition;
+        depth = 2.08 + (dir < 0 ? -0.23 : 0) + (crossSide ? 0.14 : 0) + 0.42 * transition;
         actualDepth = clamp$1(depth + raw355 * clamp$1(sigmaY, 0.085, 0.25), 1.05, 2.45);
         netTarget = 1.604 + 0.18 * transition + (crossSide ? 0.025 : 0);
         recover2 += 0.055;
@@ -9689,7 +9749,7 @@ body:has(#battleMenu.viewing) :is(#contactTag,#pointSlate) { visibility:hidden; 
     }
     if ((type === "flatClear" || type === "clear") && !fault && apexTarget && !passive)
       peak = apexTarget = apexTarget + (type === "clear" ? 0.1 : 0.085);
-    var baseName = type === "drive" ? variant === "high" ? "高抽球" : "平抽球" : type === "push" ? variant === "farBlock" ? opts.crossNet ? "勾挡远网" : "挡远网" : variant === "block" ? "挡远网借力" : variant === "push" ? "推压球" : "推挑球" : type === "drop" ? punishable ? variant === "fastDrop" ? "软压·弧线高可截" : variant === "chopDrop" ? "快吊·弧线高可截" : "被动吊球·回高可扑" : variant === "fastDrop" ? "软压" : variant === "chopDrop" ? "快吊" : "慢吊球" : def.name;
+    var baseName = type === "drive" ? variant === "high" ? "高抽球" : "平抽球" : type === "push" ? variant === "farBlock" ? opts.crossNet ? "勾挡远网" : "挡远网" : variant === "block" ? "挡远网借力" : variant === "push" ? "推压球" : "推挑球" : type === "drop" ? punishable ? variant === "fastDrop" ? "软压·弧线高可截" : variant === "chopDrop" ? "快吊·弧线高可截" : "被动吊球·回高可扑" : variant === "fastDrop" ? "软压" : variant === "chopDrop" ? slice38 ? "劈吊" : "快吊" : "慢吊球" : def.name;
     return {
       effort372,
       bridge36: !!bridge36,
@@ -13250,7 +13310,7 @@ body:has(#battleMenu.viewing) :is(#contactTag,#pointSlate) { visibility:hidden; 
   function flatPlane(w, d, color, x, z, opacity) {
     var m = new THREE.Mesh(
       new THREE.PlaneGeometry(w, d),
-      opacity === void 0 ? mat3(color, 0.9) : new THREE.MeshBasicMaterial({ color, transparent: true, opacity, depthWrite: false })
+      new THREE.MeshBasicMaterial({ color, transparent: true, opacity, depthWrite: false })
     );
     m.rotation.x = -Math.PI / 2;
     m.position.set(x, 0.012, z);
@@ -14570,6 +14630,78 @@ body:has(#battleMenu.viewing) :is(#contactTag,#pointSlate) { visibility:hidden; 
     while (i > 0 && time < cuts[i].at) i--;
     return cuts[i];
   }
+  function contactUniforms() {
+    return {
+      sole: { value: [new THREE.Vector3(), new THREE.Vector3()] },
+      axis: { value: [new THREE.Vector2(), new THREE.Vector2()] }
+    };
+  }
+  function makeContactShade() {
+    const material = new THREE.ShaderMaterial({
+      transparent: true,
+      depthWrite: false,
+      uniforms: contactUniforms(),
+      vertexShader: `
+      varying vec2 court;
+      varying vec2 local;
+      void main() {
+        vec4 world = modelMatrix * vec4(position, 1.);
+        court = world.xz;
+        local = position.xy;
+        gl_Position = projectionMatrix * viewMatrix * world;
+      }`,
+      fragmentShader: `
+      varying vec2 court;
+      varying vec2 local;
+      uniform vec3 sole[2];
+      uniform vec2 axis[2];
+      float contact(vec3 foot, vec2 along) {
+        float lift = max(0., foot.y - .032);
+        vec2 delta = court - foot.xz;
+        vec2 p = vec2(dot(delta, along), dot(delta, vec2(-along.y, along.x)));
+        p /= vec2(.175, .089) + lift * .55;
+        float r = dot(p, p);
+        return (.46 * exp(-1.65 * r) + .22 * exp(-.30 * r)) / (1. + 14. * lift);
+      }
+      void main() {
+        float h = max(0., min(sole[0].y, sole[1].y) - .035);
+        float body = .22 * exp(-5.2 * dot(local,local)) / (1. + h * 3.);
+        float feet = contact(sole[0],axis[0]) + contact(sole[1],axis[1]);
+        float edge = 1. - smoothstep(1.52,1.8,max(abs(local.x),abs(local.y)));
+        gl_FragColor = vec4(.001, .008, .016, min(.74, feet + body) * edge);
+        #include <colorspace_fragment>
+      }`
+    });
+    const shade = new THREE.Mesh(new THREE.PlaneGeometry(3.6, 3.6), material);
+    shade.name = "courtContact";
+    shade.rotation.x = -Math.PI / 2;
+    shade.position.y = 0.012;
+    return shade;
+  }
+  function bindContactShade(actor, copies) {
+    const node = (part) => copies ? copies.get(part) : part;
+    const shade = node(actor.blob);
+    const soles = actor.limbs.map((limb) => node(limb.sole));
+    if (copies) {
+      shade.material = shade.material.clone();
+      shade.material.uniforms = contactUniforms();
+    } else {
+      actor.rig.mesh.castShadow = true;
+      actor.head.children[0].castShadow = true;
+      actor.torso.castShadow = actor.shorts.castShadow = true;
+      for (const limb of actor.limbs) limb.thigh.castShadow = limb.shin.castShadow = true;
+    }
+    const { sole, axis } = shade.material.uniforms;
+    shade.onBeforeRender = () => {
+      for (let i = 0; i < 2; i++) {
+        const m = soles[i].matrixWorld;
+        sole.value[i].setFromMatrixPosition(m);
+        const dir = axis.value[i].set(m.elements[8], m.elements[10]);
+        if (dir.lengthSq() < 1e-8) dir.set(0, 1);
+        else dir.normalize();
+      }
+    };
+  }
   function overhead386(phase, air, movingJump, setup2, hit2, age, drive, drop, release) {
     const lift = sstep(0.025, 0.32, phase);
     const rise2 = lift * (1 - sstep(0.49, 0.84, phase));
@@ -15172,13 +15304,15 @@ body:has(#battleMenu.viewing) :is(#contactTag,#pointSlate) { visibility:hidden; 
     const extension = lerp(0.465, 0.657, p.wide);
     const arm = clamp$1(extension + 9e-3 * send - 0.055 * wind - 0.09 * sstep(1.03, 0.62, d), 0.29, 0.666);
     const pitch = net ? -0.055 - 0.14 * p.low : p.deep ? lerp(0.81, 0.1 - 0.24 * p.low, (c.base397?.w || 0) * (1 - sstep(1.15, 1.8, c.at.y))) : 0.09 - 0.42 * p.low + 0.22 * send * power;
-    const rod = shaft396(delta2, arm, pitch, side2);
+    const elevation2 = lerp(pitch, -0.055 - 0.14 * p.low, c.fromNet || 0);
+    const rod = shaft396(delta2, arm, elevation2, side2);
     const grip = tip.addScaledVector(rod, -0.6).sub(sh).clampLength(0.13, 0.669).add(sh);
     const normal = net ? V$2(0, 1, 0.14) : V$2(0, 0.16 + (c.power > 0.8 ? 0.25 : 0), 1);
     const across = rod.clone().cross(normal);
     if (across.lengthSq() < 1e-4) across.set(1, 0, 0);
     const frame2 = frame383(rod, across, side2 * (send * power * 0.55 - wind * 0.32));
-    const contact = c.base397 ? frame2.clone() : null;
+    const arcBase = c.base397 || (c.edge ? { w: 0.52 * w, high: true } : null);
+    const contact = arcBase ? frame2.clone() : null;
     if (p.deep && !c.follow) {
       const load = sh.clone().add(V$2(0.38, 0.06, -0.3));
       const trail2 = c.base397 ? V$2(0.3, -0.55, -0.78).normalize() : V$2(0.22, -0.49, 0.84).normalize();
@@ -15191,8 +15325,8 @@ body:has(#battleMenu.viewing) :is(#contactTag,#pointSlate) { visibility:hidden; 
       frame2.premultiply(new THREE.Quaternion().setFromAxisAngle(V$2(1, 0, 0), 0.4 * wind));
     }
     let axial = 0;
-    if (c.base397 && (c.follow || c.commit > 0 && c.leadTime > 0)) {
-      const b = c.base397, dt2 = 100 * (c.follow ? c.age : -c.leadTime);
+    if (arcBase && (c.follow || c.commit > 0 && c.leadTime > 0)) {
+      const b = arcBase, dt2 = 100 * (c.follow ? c.age : -c.leadTime);
       const drive = b.w * power * (c.follow ? 1 - sstep(4, 14, dt2) : c.commit);
       const tangent = V$2(b.high ? -0.57 : 0, b.high ? 0.45 : 0.56, 1);
       const axis = rod.clone().cross(tangent);
@@ -15383,7 +15517,7 @@ body:has(#battleMenu.viewing) :is(#contactTag,#pointSlate) { visibility:hidden; 
     chain.bend = next.clone();
     return next;
   }
-  function hinge(a, b, start, goal, pole, length, dt2, twist = 0) {
+  function hinge(a, b, start, goal, pole, length, dt2, twist = 0, rate = 0) {
     const axis = goal.clone().sub(start);
     const d = clamp$1(axis.length(), 0.065, 2 * length);
     if (axis.lengthSq() < 1e-8) axis.set(0, -1, 0);
@@ -15393,7 +15527,23 @@ body:has(#battleMenu.viewing) :is(#contactTag,#pointSlate) { visibility:hidden; 
     const x = bend.clone().cross(axis).normalize();
     const y1 = mid.clone().normalize().negate();
     const y2 = mid.addScaledVector(axis, -d).normalize();
-    turn(a, rotation(x, y1, x.clone().cross(y1)));
+    const upper = rotation(x, y1, x.clone().cross(y1));
+    if (length === ARM && dt2 !== 0) a.lastAxis = dt2 === null ? null : vertical().applyQuaternion(a.q);
+    if (rate && a.lastAxis) {
+      const delta2 = Q().setFromUnitVectors(y1, a.lastAxis);
+      const angle = delta2.angleTo(Q());
+      if (angle > rate * a.interval) {
+        upper.premultiply(Q().slerp(delta2, 1 - rate * a.interval / angle));
+        const elbow = vertical().applyQuaternion(upper).multiplyScalar(-length).add(start);
+        const dir = elbow.sub(goal);
+        if (dir.lengthSq() > 1e-3) {
+          dir.normalize();
+          x.applyQuaternion(Q().setFromUnitVectors(y2, dir));
+          y2.copy(dir);
+        }
+      }
+    }
+    turn(a, upper);
     const q = rotation(x, y2, x.clone().cross(y2));
     if (twist) q.multiply(Q().setFromAxisAngle(vertical(), -twist));
     turn(b, q);
@@ -15401,7 +15551,14 @@ body:has(#battleMenu.viewing) :is(#contactTag,#pointSlate) { visibility:hidden; 
   function socket(parent, bone) {
     return bone.node.position.clone().applyQuaternion(parent.q).add(parent.p);
   }
-  function shoulderGirdle(chain, rib, socketDir, upperDir, aim, base, goal) {
+  function limitTurn(bone, target2, dt2, speed) {
+    if (dt2 !== 0) {
+      bone.previousQ = dt2 === null ? null : bone.q.clone();
+      bone.turnDt = dt2;
+    }
+    return speed && bone.previousQ ? bone.previousQ.clone().rotateTowards(target2, speed * bone.turnDt) : target2;
+  }
+  function shoulderGirdle(chain, rib, socketDir, upperDir, aim, base, goal, dt2, speed) {
     const { clav, scap, upper, side: side2 } = chain;
     const local = upperDir.applyQuaternion(rib.clone().invert()).normalize();
     const lift = sstep(-0.67, 0.78, local.y);
@@ -15427,8 +15584,8 @@ body:has(#battleMenu.viewing) :is(#contactTag,#pointSlate) { visibility:hidden; 
     const end = base.clone().add(clavOffset(scap, cq)).add(clavOffset(upper, sq));
     const extra = end.distanceTo(goal) - 0.67;
     const mix = slack <= 0 ? 0 : extra > 0 ? Math.min(room2, 0.95 * slack / (slack + extra)) : room2;
-    turn(clav, neutralQ.clone().slerp(cq, mix));
-    turn(scap, neutralQ.clone().slerp(sq, mix));
+    turn(clav, limitTurn(clav, neutralQ.clone().slerp(cq, mix), dt2, speed));
+    turn(scap, limitTurn(scap, neutralQ.clone().slerp(sq, mix), dt2, speed));
     return socket(scap, upper);
   }
   function clavOffset(bone, q) {
@@ -15485,7 +15642,9 @@ body:has(#battleMenu.viewing) :is(#contactTag,#pointSlate) { visibility:hidden; 
     releasePose,
     impact,
     age,
-    backStroke
+    backStroke,
+    trackingPush,
+    continuous
   }) {
     const r = m.rig;
     const elapsed = time - r.time;
@@ -15494,13 +15653,32 @@ body:has(#battleMenu.viewing) :is(#contactTag,#pointSlate) { visibility:hidden; 
     r.state = state;
     r.mirror = mirror;
     r.origin = m.root.position.clone();
+    const strike = impact && age >= 0 && age < 0.04;
+    const rate = continuous && !strike ? drive > 0 || reach2 > 0.4 ? 32 : 13 : 0;
     const hips = m.shorts.quaternion.clone();
     const roll = 0.068 * transfer + 0.045 * direction2.x * lunge;
     hips.multiply(Q().setFromAxisAngle(V(0, 0, 1), roll));
+    hips.copy(limitTurn(r.pelvis, hips, dt2, rate));
     const weight = m.shorts.position.clone().addScaledVector(direction2, 0.058 * lunge * (1 - stretch));
     const base397 = releasePose?.base397;
-    if (base397 && m.limbs.every((l) => l.bearing)) {
-      settleBase(weight, m.limbs[0].ankleGoal, m.limbs[1].ankleGoal, base397.w);
+    const load = Math.min(m.limbs[0].load, m.limbs[1].load);
+    const goal = weight.clone();
+    if (base397 && load) settleBase(goal, m.limbs[0].ankleGoal, m.limbs[1].ankleGoal, base397.w * load);
+    const offset = goal.sub(weight);
+    if (dt2 == null || air || service || r.balanceGait !== m.gait) {
+      r.balanceGait = m.gait;
+      r.balance = offset;
+    } else if (dt2 > 0) {
+      r.balance.lerp(offset, 1 - Math.exp(-dt2 / 0.038));
+    }
+    weight.add(r.balance);
+    if (dt2 !== 0) {
+      r.previousHip = dt2 === null ? null : r.pelvis.p.clone();
+      r.interval = dt2;
+    }
+    if (r.previousHip && !service) {
+      const delta2 = weight.clone().sub(r.previousHip);
+      weight.copy(r.previousHip).add(delta2.clampLength(0, 4.1 * r.interval));
     }
     const root2 = support(m, r, weight, hips);
     r.pelvis.node.position.copy(root2);
@@ -15511,15 +15689,15 @@ body:has(#battleMenu.viewing) :is(#contactTag,#pointSlate) { visibility:hidden; 
     mid.addScaledVector(travel, 0.055).addScaledVector(direction2, 0.074 * lunge);
     mid.x -= 0.018 * transfer;
     const axis = mid.clone().sub(root2).normalize();
-    const rib = lineUp(axis, m.torso.quaternion);
+    const rib = limitTurn(r.collar, lineUp(axis, m.torso.quaternion), dt2, rate);
     const bow = 0.086 * windUp - 0.052 * across;
     const lower = hips.clone().slerp(rib, 0.49).multiply(Q().setFromAxisAngle(V(1, 0, 0), bow));
-    turn(r.waist, lower);
+    turn(r.waist, limitTurn(r.waist, lower, dt2, rate));
     const chestBase = socket(r.waist, r.chest);
     const thorax = lineUp(mid.clone().sub(chestBase).normalize(), rib);
     const bend = lower.angleTo(thorax);
     if (bend > 0.78) thorax.slerp(lower, 1 - 0.78 / bend);
-    turn(r.chest, thorax);
+    turn(r.chest, limitTurn(r.chest, thorax, dt2, rate));
     turn(r.collar, rib);
     const look = m.head.quaternion.clone();
     const neckDir = m.head.position.clone().sub(socket(r.collar, r.neck)).normalize();
@@ -15542,19 +15720,24 @@ body:has(#battleMenu.viewing) :is(#contactTag,#pointSlate) { visibility:hidden; 
           knee.lerp(toe, base397.w);
         }
       }
-      hinge(chain.thigh, chain.shin, hip, l.ankleGoal, knee, LEG, dt2);
+      if (dt2 !== 0) chain.lastAnkle = dt2 === null ? null : chain.ankle.p.clone();
+      const target2 = l.ankleGoal.clone();
+      if (continuous && !l.bearing && chain.lastAnkle) {
+        target2.sub(chain.lastAnkle).clampLength(0, 12 * r.interval).add(chain.lastAnkle);
+      }
+      hinge(chain.thigh, chain.shin, hip, target2, knee, LEG, dt2);
       turn(chain.ankle, l.shoe.quaternion);
       turn(chain.toe, l.shoe.quaternion);
       const correction = chain.ankle.p.clone().sub(l.ankleGoal);
       if (correction.lengthSq() > 1e-14)
         for (const part of [l.shoe, l.sole, l.panel]) part.position.add(correction);
       l.knee.position.copy(chain.shin.p);
-      const goal = l.hand.position;
+      const goal2 = l.hand.position;
       const base = r.collar.p;
       const socketDir = sockets[i].clone().sub(center).normalize();
       if (s > 0) {
         const balance = base.clone().add(V(0.53, -0.1, -0.23).applyQuaternion(hips)).addScaledVector(direction2, -0.24);
-        goal.lerp(balance, 0.86 * lunge * (1 - service));
+        goal2.lerp(balance, 0.86 * lunge * (1 - service));
         const wing2 = base.clone().add(V(0.67, -0.31, -0.27).applyQuaternion(hips)).addScaledVector(direction2, -0.14);
         if (stretch) wing2.lerp(base.clone().add(V(0.33, -0.13, -0.07).applyQuaternion(hips)).addScaledVector(direction2, -0.65), stretch);
         const counter = releasePose?.reach || 0;
@@ -15562,17 +15745,22 @@ body:has(#battleMenu.viewing) :is(#contactTag,#pointSlate) { visibility:hidden; 
           wing2.addScaledVector(direction2, -counter * 0.055 * (1 - releasePose.send));
           wing2.y += 0.085 * counter * (1 - releasePose.send);
         }
-        goal.lerp(wing2, Math.max(lunge, net, stretch, counter) * (1 - service));
-        goal.lerp(base.clone().add(V(0.38, -0.07, 0.46).applyQuaternion(rib)), guard * 0.46);
-        goal.addScaledVector(V(0.04, 0.035, 0.078).applyQuaternion(hips), windUp * guide);
-        goal.addScaledVector(travel, -0.082);
+        goal2.lerp(wing2, Math.max(lunge, net, stretch, counter) * (1 - service));
+        goal2.lerp(base.clone().add(V(0.38, -0.07, 0.46).applyQuaternion(rib)), guard * 0.46);
+        goal2.addScaledVector(V(0.04, 0.035, 0.078).applyQuaternion(hips), windUp * guide);
+        goal2.addScaledVector(travel, -0.082);
       } else {
-        goal.addScaledVector(travel, 0.044 * opening);
+        goal2.addScaledVector(travel, 0.044 * opening);
       }
-      const aim = goal.clone().sub(base);
+      const aim = goal2.clone().sub(base);
       const loading2 = sstep(0.66, 0.86, aim.length());
       const assist = s < 0 ? Math.max(reach2, loading2) : loading2;
       socketDir.lerp(aim.clone().normalize(), 0.14 * assist * (1 - net)).normalize();
+      if (s < 0 && releasePose?.edge) {
+        const toward = releasePose.at.clone().sub(base).normalize();
+        const delta2 = Q().setFromUnitVectors(socketDir, toward);
+        socketDir.applyQuaternion(Q().slerp(delta2, sstep(0.18, 1, releasePose.strength)));
+      }
       const length = aim.length();
       if (length > 0.475) {
         const alpha = socketDir.angleTo(aim);
@@ -15583,12 +15771,12 @@ body:has(#battleMenu.viewing) :is(#contactTag,#pointSlate) { visibility:hidden; 
         }
       }
       const upperDir = l.elbow.position.clone().sub(sockets[i]);
-      const sh = shoulderGirdle(chain, rib, socketDir, upperDir, aim, base, goal);
+      const sh = shoulderGirdle(chain, rib, socketDir, upperDir, aim, base, goal2, dt2, rate * 1.45);
       if (s < 0 && net && !releasePose) extendNet(sh, l.hand, m.racket, net);
       if (s > 0 && (net || lunge)) {
-        const length2 = goal.distanceTo(sh);
+        const length2 = goal2.distanceTo(sh);
         const span2 = lerp(length2, 0.645, Math.max(net, lunge) * (1 - service));
-        goal.sub(sh).setLength(span2).add(sh);
+        goal2.sub(sh).setLength(span2).add(sh);
       }
       const pole = l.elbow.position.clone().sub(sh);
       if (s < 0 && releasePose) grip396(releasePose, sh, l, m.racket, pole);
@@ -15597,18 +15785,31 @@ body:has(#battleMenu.viewing) :is(#contactTag,#pointSlate) { visibility:hidden; 
         recover395(m, impact, time, age, backStroke || releasePose?.follow && releasePose.p.back);
         l.hand.quaternion.premultiply(m.racket.quaternion.clone().multiply(before.invert()));
       }
+      if (dt2 !== 0) {
+        chain.lastHand = dt2 === null ? null : chain.palm.p.clone();
+        if (s < 0) r.lastGrip = dt2 === null ? null : r.grip.q.clone();
+      }
+      if (continuous && !(s < 0 && strike) && chain.lastHand) {
+        const offset2 = goal2.clone().sub(chain.lastHand);
+        goal2.copy(chain.lastHand).add(offset2.clampLength(0, (s < 0 ? trackingPush ? 12 : 14 : 9) * r.interval));
+        if (s < 0) {
+          const before = m.racket.quaternion.clone();
+          m.racket.quaternion.copy(r.lastGrip).rotateTowards(before, (drive > 0 ? 110 : 46) * r.interval);
+          l.hand.quaternion.premultiply(m.racket.quaternion.clone().multiply(before.invert()));
+        }
+      }
       if (s > 0 && !service)
         pole.addScaledVector(V(0.22, -0.75, 0.12).applyQuaternion(rib), 0.09 + 0.075 * across + 0.12 * lunge);
-      chain.upper.fast = s < 0 && (drive > 0 || reach2 > 0);
-      hinge(chain.upper, chain.fore, sh, goal, pole, ARM, dt2, l.roll39);
+      chain.upper.fast = s < 0 && (drive > 0 || strike || !continuous && reach2 > 0);
+      hinge(chain.upper, chain.fore, sh, goal2, pole, ARM, dt2, l.roll39, rate ? 42 : 0);
       turn(chain.wrist, chain.fore.q);
       turn(chain.palm, l.hand.quaternion);
-      goal.copy(chain.palm.p);
+      goal2.copy(chain.palm.p);
       l.joint.position.copy(sh);
       l.elbow.position.copy(chain.fore.p);
       if (s < 0) {
         turn(r.grip, m.racket.quaternion);
-        m.racket.position.copy(goal);
+        m.racket.position.copy(goal2);
       }
     }
   }
@@ -15701,7 +15902,7 @@ body:has(#battleMenu.viewing) :is(#contactTag,#pointSlate) { visibility:hidden; 
     function sync() {
       pose2.disabled = !motion38.enabled;
       pose2.textContent = "架拍 · " + choices[motion38.pose];
-      button2.textContent = motion38.enabled ? "人偶 · Studio 39.7" : "人偶 · 经典";
+      button2.textContent = motion38.enabled ? "人偶 · Studio 40.2" : "人偶 · 经典";
       button2.setAttribute("aria-pressed", String(motion38.enabled));
     }
     button2.onclick = () => {
@@ -16137,6 +16338,12 @@ body:has(#battleMenu.viewing) :is(#contactTag,#pointSlate) { visibility:hidden; 
     }, ctx);
   }
   const lever = (pitch) => 0.166 * Math.cos(pitch) - 0.085 * Math.sin(pitch);
+  function previousAnkle(g, i) {
+    const f = g.feet[i]?.prev;
+    if (!f) return null;
+    const d = lever(Math.max(0, f.pitch));
+    return { x: f.x - Math.sin(f.yaw) * d * g.sx, z: f.z - Math.cos(f.yaw) * d * g.sz, yaw: f.yaw };
+  }
   const ease = (dt2, tau) => 1 - Math.exp(-dt2 / tau);
   const limit = (x, max) => clamp$1(x, -max, max);
   const sideOf = (i) => i === 0 ? -1 : 1;
@@ -16330,7 +16537,8 @@ body:has(#battleMenu.viewing) :is(#contactTag,#pointSlate) { visibility:hidden; 
           g.load = sideOf(i);
         }
       } else {
-        f.contact = true;
+        f.height = Math.max(0, f.height - 2.15 * dt2);
+        f.contact = f.height < 1e-3;
         const push2 = active ? sstep(0.09, 0, g.release - g.time) : 0;
         f.pitch = lerp(f.pitch, active ? 0.085 + 0.26 * push2 : f.rest?.pitch ?? 0.17, ease(dt2, 0.045));
       }
@@ -16472,15 +16680,17 @@ body:has(#battleMenu.viewing) :is(#contactTag,#pointSlate) { visibility:hidden; 
       const prev = f?.prev;
       if (free2 && !ctx.airborne && prev && g.prevTime != null) {
         const dt2 = g.time - g.prevTime;
-        const oldLever = lever(Math.max(0, prev.pitch));
-        const px = (prev.x - g.x) / g.sx - Math.sin(prev.yaw) * oldLever;
-        const pz = (prev.z - g.y) / g.sz - Math.cos(prev.yaw) * oldLever;
+        const anchor = previousAnkle(g, i);
+        const px = (anchor.x - g.x) / g.sx, pz = (anchor.z - g.y) / g.sz;
         const dist3 = Math.hypot(foot.x - px, foot.z - pz);
         const t = Math.min(1, dt2 * (lead ? 8.7 : 6.6) / Math.max(1e-3, dist3));
         foot.x = lerp(px, foot.x, t);
         foot.z = lerp(pz, foot.z, t);
-        foot.y += prev.h * (1 - t) + 0.038 * Math.sin(Math.PI * t) * (1 - t);
-        toeYaw = prev.yaw + limit(toeYaw - prev.yaw, dt2 * 12);
+        const clearance = 0.047 * sstep(0.42, 2.4, dist3 / dt2);
+        const lift = Math.max(foot.y - 0.078, clearance);
+        foot.y = 0.078 + prev.h + clamp$1(lift - prev.h, -2.15 * dt2, 1.85 * dt2);
+        const delta2 = toeYaw - prev.yaw;
+        toeYaw = prev.yaw + limit(Math.atan2(Math.sin(delta2), Math.cos(delta2)), dt2 * 12);
         pitch = prev.pitch + limit(pitch - prev.pitch, dt2 * 5);
       }
       const d = lever(Math.max(0, pitch));
@@ -16509,11 +16719,11 @@ body:has(#battleMenu.viewing) :is(#contactTag,#pointSlate) { visibility:hidden; 
       const d = lever(Math.max(0, pitch));
       foot.x = (f.x - g.x) / g.sx - Math.sin(f.yaw) * d;
       foot.z = (f.z - g.y) / g.sz - Math.cos(f.yaw) * d;
-      foot.y += f.height;
+      foot.y = Math.max(foot.y, 0.078 + f.height);
     }
     const sin = Math.sin(pitch), cos = Math.cos(pitch);
     foot.y += 0.06 * cos + 0.045 * sin + Math.hypot(0.025 * cos, 0.16 * sin) - 0.078;
-    return { angle: f.yaw, pitch, planned: !free2 && (g.moving || !!f.swing), planted: !free2 && f.contact };
+    return { angle: f.yaw, pitch, lift: f.height, planned: !free2 && (g.moving || !!f.swing), planted: !free2 && f.contact };
   }
   function makeRacket3(frameColor) {
     var g = new THREE.Group();
@@ -16603,14 +16813,71 @@ body:has(#battleMenu.viewing) :is(#contactTag,#pointSlate) { visibility:hidden; 
     }
     const racket = makeRacket3(trim2);
     armG.add(racket);
-    const blob = new T.Mesh(
-      new T.CircleGeometry(0.38, 18),
-      new T.MeshBasicMaterial({ color: 463398, transparent: true, opacity: 0.34, depthWrite: false })
-    );
-    blob.rotation.x = -Math.PI / 2;
-    blob.position.y = 0.018;
+    const blob = makeContactShade();
     root2.add(blob);
     return attachStudio({ root: root2, bodyG, armG, limbs, torso, shorts, head: head2, neck, racket, blob }, team, trim2, band);
+  }
+  function highWindow(a, shot, jump, sign, mirror, scale2) {
+    if (!shot.path?.length || !["clear", "flatClear", "push", "lift", "serveFlick"].includes(shot.type)) return null;
+    if (ball.z < 1.75 || sign * ball.y > 1.8 || shot.dur <= 0) return null;
+    const lock = a.jumpT >= 0 ? a.jumpLock : null;
+    const heightAt = (t) => {
+      if (!lock) return jump;
+      const u = clamp$1((a.jumpT + t) / lock.dur, 0, 1);
+      return 4 * lock.amp * u * (1 - u);
+    };
+    const sample2 = (t) => trajectoryPoint(shot, shot.t + t / shot.dur);
+    const ceiling = (t) => (a.height || 1.78) + 0.77 + heightAt(t) + (shot.type === "flatClear" ? 0.055 : heightAt(t) > 0.08 ? 0.21 : 0.1);
+    const first = sample2(0);
+    if (first.vz > 0 && shot.type !== "push") return null;
+    if (shot.type === "push" && first.vz <= 0) {
+      if (sign * ball.y > 0 || ball.z - jump < 1.95) return null;
+      const rise2 = lock ? 4 * lock.amp / lock.dur * (1 - 2 * a.jumpT / lock.dur) : 0;
+      const height2 = (ball.z - jump) / scale2;
+      const t = clamp$1((height2 - 2.6) * scale2 / Math.max(1, rise2 - first.vz), 0, 0.15);
+      const x2 = mirror * sign * (ball.x - a.x + (first.vx - a.vx) * t) / scale2;
+      const z2 = sign * (ball.y - a.y + (first.vy - a.vy) * t) / scale2;
+      const w2 = sstep(0.15, 0.016, t) * sstep(1.98, 2.4, height2) * sstep(1.32, 0.6, Math.hypot(x2, z2)) * sstep(0.84, 0.28, x2);
+      return w2 > 0 ? { w: w2, descendingPush: true, at: new THREE.Vector3(x2, Math.min(height2, 2.6), z2) } : null;
+    }
+    const ahead = (t) => {
+      const p2 = sample2(t);
+      return p2.z > ceiling(t) || sign * p2.y > 0 || Math.hypot(p2.x - a.x - a.vx * t, p2.y - a.y - a.vy * t) > 1.08;
+    };
+    let lead = 0;
+    if (first.vz > 0) {
+      let best = Infinity;
+      for (let i = 0; i <= 8; i++) {
+        const t = i * 0.02, p2 = sample2(t);
+        if (p2.z > ceiling(t) + 0.09) break;
+        if (sign * p2.y > 0) continue;
+        const gap = Math.hypot(p2.x - a.x - a.vx * t, p2.y - a.y - a.vy * t, p2.z - ceiling(t));
+        if (gap < best) {
+          best = gap;
+          lead = t;
+        }
+      }
+      if (best > 1.28) return null;
+    } else if (ahead(0)) {
+      let lo = 0, hi = 0.04;
+      while (hi < 0.16 && ahead(hi)) {
+        lo = hi;
+        hi += 0.04;
+      }
+      if (ahead(hi)) return null;
+      for (let i = 0; i < 6; i++) {
+        const t = (lo + hi) * 0.5;
+        if (ahead(t)) lo = t;
+        else hi = t;
+      }
+      lead = hi;
+    }
+    const p = sample2(lead);
+    const x = mirror * sign * (p.x - a.x - a.vx * lead) / scale2;
+    const z = sign * (p.y - a.y - a.vy * lead) / scale2;
+    const height = (p.z - heightAt(lead)) / scale2;
+    const w = sstep(0.16, 0.028, lead) * sstep(1.91, 2.32, height) * sstep(1.42, 1.03, Math.hypot(x, z)) * (first.vz > 0 ? sstep(1.36, 0.98, x) : sstep(1.02, 0.57, x));
+    return w > 0 ? { lead, w, at: new THREE.Vector3(x, height, z) } : null;
   }
   function animateStar3(m, a, me, dt2) {
     var _a;
@@ -16658,17 +16925,25 @@ body:has(#battleMenu.viewing) :is(#contactTag,#pointSlate) { visibility:hidden; 
     const serving = studio && gameState.state === "serveWait" && gameState.server === (me ? "you" : "cpu");
     const served = studio && rally && !receiving && a.impact37 && (shot?.type === "serveShort" || shot?.type === "serveFlick") && age >= 0;
     const service = serving ? 1 : served ? 1 - sstep(0.105, 0.33, age) : 0;
-    const follow2 = serving || served ? 0 : brace && age >= 0 && age < poseEnd ? 1 - sstep(brace.hold, poseEnd, age) : a.impact37 && age >= 0 && age < release && !brace && (a.swing > 0 || a.plant373 > 0 || gameState.state === "rally" && pose2?.pose > 0.22) ? 1 - sstep(hold, release, age) : 0;
+    const follow2 = serving || served || studio && receiving && !dive && (elapsed > 0.07 || shot.type === "push") ? 0 : brace && age >= 0 && age < poseEnd ? 1 - sstep(brace.hold, poseEnd, age) : a.impact37 && age >= 0 && age < release && !brace && (a.swing > 0 || a.plant373 > 0 || gameState.state === "rally" && pose2?.pose > 0.22) ? 1 - sstep(hold, release, age) : 0;
     const reading2 = receiving && !follow2 && gameState.state === "rally" && (me || a.react <= 0);
+    const windowHigh = studio && reading2 && !dive ? highWindow(a, shot, jump, sign, mirror, scale2) : null;
+    const highTrack = windowHigh?.w || 0;
     const prep = reading2 ? prepPose33(a, me) : null;
     const rear = reading2 && shot.pred && !["smash", "netKill", "drive"].includes(shot.type) ? sstep(2.65, 4.4, Math.abs(shot.pred.y)) * sstep(1.56, 2.22, shot.pred.z) * sstep(0.02, 0.19, elapsed) * sstep(0.95, 1.85, ball.z) : 0;
     const rawRetreat = reading2 ? sstep(0.35, 3.1, -sign * a.vy) : 0;
     const retreat2 = studio && a.jumpT < 0 && !follow2 && !gameState.pendingHit ? retreat392(m, gameState.timeNow, rawRetreat, reading2 ? shot : null) : rawRetreat;
     const frontCourt = studio && !dive ? (1 - air) * (1 - sstep(1.65, 2.95, Math.abs(a.y))) : 0;
     const lateRead = studio && reading2 && shot.pred && shot.path && left < 0.32 && left > -0.23 && Math.abs(a.y) > 2.55 && sign * (a.y - shot.pred.y) > 0.58 && mirror * sign * (shot.pred.x - a.x) > 0.39 && shot.pred.z > 1.95 && a.jumpT < 0;
-    const pick = lateRead ? left < -0.07 ? ball : trajectoryPoint(shot, (shot.pred.t + 0.07) / shot.dur) : reading2 && shot.pred && left < 0.32 && left > -0.1 ? left < 0 ? ball : shot.pred : null;
+    const chasingLow = studio && reading2 && shot.path && left < 0 && ball.y * sign < 0 ? sstep(1.85, 1.55, ball.z) * sstep(2.36, 1.68, Math.hypot(ball.x - a.x, ball.y - a.y)) : 0;
+    const prediction = chasingLow ? ball : lateRead ? left < -0.07 ? ball : trajectoryPoint(shot, (shot.pred.t + 0.07) / shot.dur) : reading2 && shot.pred && left < 0.32 && left > -0.1 ? left < 0 ? ball : shot.pred : null;
+    const pick = windowHigh && prediction ? {
+      x: lerp(prediction.x, a.x + mirror * sign * windowHigh.at.x * scale2, highTrack),
+      y: lerp(prediction.y, a.y + sign * windowHigh.at.z * scale2, highTrack),
+      z: lerp(prediction.z, jump + windowHigh.at.y * scale2, highTrack)
+    } : prediction;
     const detail = follow2 ? a.stroke30 : pick ? handDetailOf(a, me, sign * (pick.y - a.y), pick.z, pick.x) : prep?.hand;
-    const winding = studio && detail === "反手" && pick && !dive && a.jumpT < 0 ? sstep(0.32, 0.075, left) * (lateRead ? sstep(-0.23, -0.11, left) : sstep(-0.1, 0, left)) * sstep(2.35, 1.58, Math.hypot(pick.x - a.x, pick.y - a.y)) : 0;
+    const winding = studio && detail === "反手" && pick && !dive && a.jumpT < 0 ? (1 - highTrack) * sstep(0.32, 0.075, left) * (lateRead ? sstep(-0.23, -0.11, left) : sstep(-0.1, 0, left)) * sstep(2.35, 1.58, Math.hypot(pick.x - a.x, pick.y - a.y)) : 0;
     const ready2 = studio ? (1 - winding) * Math.max(rear, retreat2 * 0.85 * (1 - frontCourt) * sstep(1.25, 1.95, ball.z)) : Math.max(rear, retreat2 * 0.72 * sstep(1.4, 2.2, ball.z));
     const timeToTurn = shot?.pred?.t ?? 0;
     const coil = ready2 * lerp(0.49, 1, sstep(0.52, 1.36, timeToTurn));
@@ -16681,8 +16956,9 @@ body:has(#battleMenu.viewing) :is(#contactTag,#pointSlate) { visibility:hidden; 
     const span372 = receiving ? Math.hypot(ball.x - a.x, ball.y - a.y) : 0;
     const pending = gameState.pendingHit;
     const queued = me && reading2 && !a.charging && pending?.forShot === shot && pending.decided !== false && pending.until >= gameState.timeNow;
-    const close = queued && left >= -0.025 && left < 0.085 ? sstep(1.22, 0.77, span372) * sstep(2.93, 2.61, (ball.z - jump) / scale2) : 0;
-    const releaseIntent = close && ball.z > 1.8 ? close * sstep(0.039, 2e-3, left) : 0;
+    const swingLead = windowHigh?.lead ?? left;
+    const close = queued && swingLead >= -0.025 && swingLead < 0.085 ? Math.max(highTrack, sstep(1.22, 0.77, span372) * sstep(2.93, 2.61, (ball.z - jump) / scale2)) : 0;
+    const releaseIntent = close && ball.z > 1.8 ? close * sstep(0.039, 2e-3, swingLead) : 0;
     const anticipate = reading2 && ball.y * sign < 0 && left < 0.24 && span372 < 2.75 && ball.z < 2.36 ? sstep(2.75, 1.73, span372) * sstep(0.24, -0.01, left) * 0.87 : 0;
     const fastHead = sstep(-0.17, 0.38, mirror * sign * ((shot?.pred?.x ?? a.x) - a.x));
     const full = sstep(0.65, 1.36, timeToTurn);
@@ -16692,7 +16968,7 @@ body:has(#battleMenu.viewing) :is(#contactTag,#pointSlate) { visibility:hidden; 
     const backPrep = studio && prep?.hand === "反手" && close ? close * sstep(0.085, 0.025, left) : 0;
     const releaseWeight = studio ? releaseIntent : 0;
     const jumpPhase = a.jumpT >= 0 ? clamp$1(a.jumpT / Math.max(0.1, a.jumpLock?.dur || a.jumpDur || 0.45), 0, 1) : 0;
-    const attackLoad = studio && close && ball.z > 1.8 ? ready2 * close * sstep(0.073, 0.048, left) : 0;
+    const attackLoad = studio && close && ball.z > 1.8 ? ready2 * close * sstep(0.073, 0.048, swingLead) : 0;
     const chargeRaise = a.charging ? sstep(0, 0.14, a.charge || 0) : 0;
     const carryRacket = studio ? 0.62 * retreat2 * sstep(0.065, 0.31, elapsed) : 0;
     const raised = ready2 ? Math.max(chargeRaise, carryRacket, sstep(0.68, 0.33, left)) * sstep(0.085, 0.36, elapsed) : 0;
@@ -16705,14 +16981,20 @@ body:has(#battleMenu.viewing) :is(#contactTag,#pointSlate) { visibility:hidden; 
     ) : null;
     const lowGuard = studio && receiving && rally && ["smash", "netKill", "drive"].includes(shot.type) ? (1 - sstep(0.06, 0.21, elapsed)) * (1 - air) : 0;
     const guardWeight = studio ? Math.max(threat, lowGuard) * (1 - ready2) * (1 - follow2) : 0;
-    const forecourt = studio && reading2 && shot.pred && !air && ["net", "drop", "serveShort", "push"].includes(shot.type) ? (1 - sstep(1.75, 2.72, Math.abs(shot.pred.y))) * (1 - ready2) * sstep(0.48, 0.19, left) * sstep(3.4, 1.58, Math.hypot(shot.pred.x - a.x, shot.pred.y - a.y)) : 0;
+    const netDepth = reading2 && shot.pred ? lerp(
+      Math.abs(shot.pred.y),
+      Math.abs(ball.y),
+      shot.path ? sstep(0, -0.12, left) : 0
+    ) : 0;
+    const forecourt = studio && reading2 && shot.pred && !air && ["net", "drop", "serveShort", "push"].includes(shot.type) ? (1 - sstep(1.75, 2.72, netDepth)) * (1 - ready2) * sstep(0.48, 0.19, left) * sstep(3.4, 1.58, Math.hypot(shot.pred.x - a.x, shot.pred.y - a.y)) : 0;
     const track = forecourt ? forecourt * sstep(0.24, -0.01, left) * sstep(2.25, 1.15, span372) : 0;
-    const mix = follow2 || Math.max(winding, anticipate * (studio ? 1 - ready2 : 1), (prep?.mix || 0) * (1 - ready2), track * 0.91);
+    const mix = follow2 || Math.max(highTrack, winding, anticipate * (studio ? 1 - ready2 : 1), (prep?.mix || 0) * (1 - ready2), track * 0.91);
     const target2 = follow2 ? a.impact37 : winding ? pick : studio && releaseWeight ? ball : forecourt ? shot.pred : anticipate ? ball : prep ? gameState.shot.pred : null;
     const origin = follow2 && brace ? a.impact37.pivot : a;
     const at = target2 ? V2(mirror * sign * (target2.x - origin.x), target2.z - jump, sign * (target2.y - origin.y)).multiplyScalar(
       1 / scale2
     ) : V2(-0.46, 1.46, 0.7);
+    if (windowHigh) at.lerp(windowHigh.at, highTrack);
     if (forecourt) {
       const live = sstep(0.21, 0.025, left);
       at.lerp(V2(mirror * sign * (ball.x - a.x), ball.z, sign * (ball.y - a.y)).multiplyScalar(1 / scale2), live);
@@ -16726,9 +17008,11 @@ body:has(#battleMenu.viewing) :is(#contactTag,#pointSlate) { visibility:hidden; 
     const span2 = Math.hypot(at.x, at.z), ux = at.x / (span2 || 1), uz = at.z / (span2 || 1);
     const extend = (1 - air) * mix * sstep(0.43, 1.44, span2) * (1 - sstep(1.66, 2.36, at.y));
     const commit395 = studio && queued && a.jumpT < 0 ? sstep(0.1, 0.04, left) * sstep(1.88, 1.34, span372) * sstep(-0.09, 0, left) : 0;
-    const approach = Math.max(track, winding, commit395, reading2 && pick ? mix * sstep(-0.1, 0, left) : 0);
+    const approach = (1 - highTrack) * Math.max(track, winding, commit395, reading2 && pick ? mix * Math.max(chasingLow, sstep(-0.1, 0, left)) : 0);
     const reachPose = studio && !service && !dive && a.jumpT < 0 && target2 && (follow2 || approach) ? reach395(at, detail, Math.abs(a.y) / scale2, follow2 || approach, age, follow2, run) : null;
-    const outsideReach = studio && queued && pick && !follow2 && !dive && a.jumpT < 0 && !service && detail === "极限头顶" && left >= 0 && left < 0.135 && Math.abs(a.y) > 2.55 ? sstep(0.135, 0.012, left) * sstep(0.32, 0.64, sign * (a.y - pick.y)) * sstep(0.5, 1, mirror * sign * (pick.x - a.x)) : 0;
+    const edge = studio && me && pick && !follow2 && !dive && a.jumpT < 0 && !service && detail === "极限头顶" && Math.abs(a.y) > 2.55 ? sstep(0.235, 0.055, left) * sstep(0.32, 0.64, sign * (a.y - pick.y)) * sstep(0.5, 1, mirror * sign * (pick.x - a.x)) * sstep(-0.08, 0, left) : 0;
+    const outsideReach = edge * (0.58 + 0.42 * (queued ? sstep(0.1, 0.024, left) : 0));
+    const outsideTarget = outsideReach ? V2(mirror * sign * (pick.x - a.x), pick.z, sign * (pick.y - a.y)).multiplyScalar(1 / scale2) : null;
     const releasePose = release396(
       reachPose,
       at,
@@ -16736,7 +17020,7 @@ body:has(#battleMenu.viewing) :is(#contactTag,#pointSlate) { visibility:hidden; 
       age,
       left,
       commit395,
-      track,
+      Math.max(track, chasingLow * mix),
       forecourt,
       follow2 && !receiving ? shot?.type ?? a.swingKind : null,
       brace
@@ -16751,6 +17035,8 @@ body:has(#battleMenu.viewing) :is(#contactTag,#pointSlate) { visibility:hidden; 
       0.56 * rearTurn
     );
     const lastApproach = studio && follow2 && releasePose && !dive && (m.lastCoil?.forecourt || m.lastCoil?.lunge > 0.28) && m.lastCoil.mirror === mirror && Math.abs(a.strikeTime30 - m.lastCoil.time) < 0.085 ? m.lastCoil : null;
+    if (lastApproach?.forecourt && !releasePose.net && !releasePose.p.deep)
+      releasePose.fromNet = lastApproach.forecourt * (1 - sstep(0, 0.056, age + Math.max(0, a.strikeTime30 - lastApproach.time)));
     const lunge = lastApproach ? lerp(lastApproach.lunge, clamp$1(step2, 0, 1), sstep(0, 0.083, age)) : clamp$1(step2, 0, 1), side2 = ux;
     const netRecovery = frontCourt * (1 - ready2) * (1 - high);
     const checkReach = touch2 * (1 - sstep(0.84, 1.48, span2)) * sstep(0.22, 0.66, at.y);
@@ -16817,6 +17103,9 @@ body:has(#battleMenu.viewing) :is(#contactTag,#pointSlate) { visibility:hidden; 
       chestYaw = lerp(chestYaw, diagonal * 0.75 + 0.09 + 0.13 * send, service);
     }
     const takeoff = previous2 ? Math.max(previous2.drive, sstep(0, 0.044, age)) * high * (1 - sstep(0.055, 0.17, age)) : drive;
+    const netPlant = lastApproach?.forecourt && !brace && a.impact37?.pivot && lastApproach.lunge > 0.38 && age < 0.245;
+    const supportEnd = netPlant ? 0.245 : poseEnd;
+    const supportHold = netPlant ? 0.087 : brace?.hold;
     const gait = studio ? gait38(
       m,
       a,
@@ -16829,7 +17118,7 @@ body:has(#battleMenu.viewing) :is(#contactTag,#pointSlate) { visibility:hidden; 
       a.jumpT >= 0,
       lunge,
       split,
-      !!(reachPose && brace && follow2 && age > brace.hold)
+      !!(reachPose && follow2 && age > supportHold)
     ) : null;
     const base397 = studio && rally && !diveMix && !service && !forecourt && Math.abs(a.y) / scale2 - at.z > 2.25 ? receive397(m, gait, releasePose, age, a.impact37, speed, air) : null;
     const late397 = studio && backStroke && !air && !diveMix && m.lastCoil?.mirror === mirror && gap >= 0 && gap < 0.09 && m.lastCoil.rearTurn < 0.33;
@@ -16907,9 +17196,9 @@ body:has(#battleMenu.viewing) :is(#contactTag,#pointSlate) { visibility:hidden; 
     }
     const shoulderAxis = V2(Math.cos(chestYaw), 0, -Math.sin(chestYaw));
     const forward = V2(ux, 0, uz), cross2 = V2(uz, 0, -ux);
-    const reaching = ready2 * releaseWeight * (1 - backPrep);
+    const reaching = Math.max(highTrack, ready2 * releaseWeight * (1 - backPrep));
     const elevate = Math.max(ready2 * (0.58 + 0.42 * raised), high);
-    const reachOut = follow2 ? high * (1 - sstep(0.055, 0.22, age)) : releaseWeight;
+    const reachOut = follow2 ? high * (1 - sstep(0.055, 0.22, age)) : Math.max(highTrack, releaseWeight);
     const shoulderOffset = (s) => {
       const offset = shoulderAxis.clone().multiplyScalar(0.182 * s).add(V2(0, -0.02, 0.085 * s * Math.max(high, reaching))).addScaledVector(forward, -s * 0.13 * lunge);
       if (studio) {
@@ -16964,8 +17253,8 @@ body:has(#battleMenu.viewing) :is(#contactTag,#pointSlate) { visibility:hidden; 
         pelvis.addScaledVector(forward, b.overrun - 0.037 * b.push);
         pelvis.y += 0.034 * b.push - (0.02 + 0.046 * b.pace) * b.load;
       }
-      if (late397 && m.lastCoil.pelvis)
-        pelvis.lerp(m.lastCoil.pelvis, 1 - sstep(0, 0.092, age + gap));
+      const entry = late397 ? m.lastCoil : lastApproach?.forecourt ? lastApproach : null;
+      if (entry?.pelvis) pelvis.lerp(entry.pelvis, 1 - sstep(0, 0.092, age + gap));
       if (rally && !follow2) m.lastCoil.pelvis = pelvis.clone();
     }
     const tilt = clamp$1(0.12 + 0.76 * lunge * low + 0.22 * lunge + 0.34 * diveMix, 0, 1.42) * (1 - 0.47 * checkReach);
@@ -17001,6 +17290,9 @@ body:has(#battleMenu.viewing) :is(#contactTag,#pointSlate) { visibility:hidden; 
         shoulder.lerp(pelvis.clone().addScaledVector(forward, 0.5 * Math.sin(tilt2)).add(V2(0, 0.5 * Math.cos(tilt2), 0)), stretch);
       }
       shoulder.sub(pelvis).setLength(0.5).add(pelvis);
+      if (late397 && m.lastCoil.spine) {
+        shoulder.lerp(m.lastCoil.spine.clone().add(pelvis), 1 - sstep(0, 0.085, age + gap));
+      }
       if (previous2?.spine) {
         shoulder.lerp(previous2.spine.clone().add(pelvis), settle);
         shoulder.sub(pelvis).setLength(0.5).add(pelvis);
@@ -17153,17 +17445,25 @@ body:has(#battleMenu.viewing) :is(#contactTag,#pointSlate) { visibility:hidden; 
           foot.y += 0.09 * arc * w;
         }
       }
-      if (follow2 && brace) {
-        const b = brace;
-        const swap = lerp(b.hold, poseEnd, 0.44);
-        const off = studio && !diveMix ? sstep(lead ? swap : b.hold, lead ? poseEnd : swap, age) : sstep(b.hold + (lead ? 0.032 : 0), poseEnd - (lead ? 0 : 0.03), age);
+      let plantedAngle = null;
+      if (follow2 && (brace || netPlant)) {
+        const swap = lerp(supportHold, supportEnd, 0.44);
+        let off = studio && !diveMix ? sstep(lead ? swap : supportHold, lead ? supportEnd : swap, age) : sstep(supportHold + (lead ? 0.032 : 0), poseEnd - (lead ? 0 : 0.03), age);
+        if (netPlant) {
+          const pivot = a.impact37.pivot;
+          off = Math.max(off, sstep(0.025, 0.23, Math.hypot(a.x - pivot.x, a.y - pivot.y)));
+        }
         if (m.anchor374 !== a.impact37) {
           m.anchor374 = a.impact37;
           m.plants374 = [];
         }
-        if (!m.plants374[+r])
-          m.plants374[+r] = V2(a.x + foot.x * sign * mirror * scale2, 0.078, a.y + foot.z * sign * scale2);
+        if (!m.plants374[+r]) {
+          const prev = (late397 || netPlant) && previousAnkle(gait.g, r ? 0 : 1);
+          const keep = prev && Math.hypot(prev.x - a.x, prev.z - a.y) < (netPlant ? 0.98 : 0.64) * scale2;
+          m.plants374[+r] = keep ? { x: prev.x, y: 0.078, z: prev.z, yaw: prev.yaw } : V2(a.x + foot.x * sign * mirror * scale2, 0.078, a.y + foot.z * sign * scale2);
+        }
         const q = m.plants374[+r];
+        if (q.yaw != null) plantedAngle = { yaw: q.yaw, off };
         foot.lerp(V2((q.x - a.x) * sign * mirror / scale2, q.y, (q.z - a.y) * sign / scale2), 1 - off);
         const hop = studio && !diveMix ? lead ? 0.052 : 0.023 : lead ? 0.103 : 0.071;
         foot.y += Math.sin(off * Math.PI) * hop;
@@ -17174,7 +17474,11 @@ body:has(#battleMenu.viewing) :is(#contactTag,#pointSlate) { visibility:hidden; 
         const delta2 = heading - shoeYaw + (lead ? 0 : (racketLead ? 1 : -1) * 1.03);
         shoeYaw += Math.atan2(Math.sin(delta2), Math.cos(delta2)) * stretch;
       }
-      if (body?.net && !brace && gait.free && !diveMix) {
+      if (plantedAngle) {
+        const { yaw: start, off } = plantedAngle;
+        shoeYaw = start + off * Math.atan2(Math.sin(shoeYaw - start), Math.cos(shoeYaw - start));
+      }
+      if (body?.net && !netPlant && !brace && gait.free && !diveMix) {
         const j = r ? 13 : 15;
         const lane2 = body.weight * (1 - follow2);
         foot.x = lerp(foot.x, body.pose[j] * 0.01, 0.27 * lane2);
@@ -17228,7 +17532,8 @@ body:has(#battleMenu.viewing) :is(#contactTag,#pointSlate) { visibility:hidden; 
       if (studio) {
         l.knee.position.copy(knee);
         l.ankleGoal = foot;
-        l.bearing = !air && !diveMix && (ankle.planted || !ankle.planned && foot.y < 0.15);
+        l.bearing = !air && !diveMix && (ankle.planted || !ankle.planned && ankle.lift < 0.025);
+        l.load = air || diveMix || ankle.planned && !ankle.planted ? 0 : sstep(0.065, 5e-3, ankle.lift);
         dressFoot(l, foot, ankle.angle, ankle.pitch);
       } else {
         l.shoe.position.copy(foot);
@@ -17296,7 +17601,7 @@ body:has(#battleMenu.viewing) :is(#contactTag,#pointSlate) { visibility:hidden; 
             lane: lane2,
             depth,
             attackLoad,
-            lead: left,
+            lead: swingLead,
             slice: !!a.slice38,
             shortLoad: close && !ready2 ? close * sstep(0.085, 0.026, left) : 0
           });
@@ -17326,12 +17631,20 @@ body:has(#battleMenu.viewing) :is(#contactTag,#pointSlate) { visibility:hidden; 
           if (reachPose && reachPose.load) {
             foreRoll = swing395(reachPose, sh, at, hand, pole, m.racket, foreRoll, follow2, age, left, commit395, type);
           }
+          if (windowHigh && !outsideReach) {
+            const drive2 = queued || !me;
+            const carry2 = highTrack * (windowHigh.descendingPush ? queued ? 1 : 0.92 : drive2 ? 0.62 + 0.38 * sstep(0.058, 5e-3, swingLead) : shot.type === "push" ? 0.94 : 0.76);
+            hand.lerp(hit2, carry2);
+            if (elbowGuide) pole.lerp(elbowGuide, carry2);
+            m.racket.position.copy(hand);
+            const lift = new THREE.Quaternion().setFromUnitVectors(up2.clone().applyQuaternion(m.racket.quaternion), axis);
+            const square = queued && stored && !windowHigh.descendingPush ? sstep(0.025, 2e-3, swingLead) : 1;
+            m.racket.quaternion.premultiply(new THREE.Quaternion().slerp(lift, carry2 * square));
+          }
           if (outsideReach) {
-            const aim = V2(mirror * sign * (pick.x - a.x), pick.z, sign * (pick.y - a.y)).multiplyScalar(1 / scale2);
-            const arm2 = aim.clone().sub(sh).clampLength(0.3, 0.645);
-            const grasp = sh.clone().add(arm2);
-            const rod = aim.sub(grasp).normalize();
-            hand.lerp(grasp, outsideReach);
+            const rod = outsideTarget.clone().sub(sh).setY(0).setLength(Math.sqrt(1 - 0.81 ** 2)).setY(0.81);
+            const leadHand = outsideTarget.clone().addScaledVector(rod, -0.6);
+            hand.lerp(leadHand, outsideReach);
             m.racket.position.copy(hand);
             m.racket.quaternion.slerp(new THREE.Quaternion().setFromUnitVectors(up2, rod), outsideReach);
           }
@@ -17438,8 +17751,23 @@ body:has(#battleMenu.viewing) :is(#contactTag,#pointSlate) { visibility:hidden; 
       guard: guardWeight,
       opening: 1 - Math.max(follow2, releaseWeight, forecourt),
       net: touch2,
+      trackingPush: !!windowHigh?.descendingPush,
+      continuous: rally && !!shot?.path && !service && !diveMix,
       stretch,
-      releasePose,
+      releasePose: outsideTarget ? {
+        edge: true,
+        leadTime: left,
+        commit: queued ? sstep(0.08, 0.031, left) : 0,
+        at: outsideTarget,
+        p: { deep: true, wide: 1, low: 0 },
+        strength: outsideReach,
+        side: 1,
+        hold: 0,
+        wind: 0,
+        send: 0,
+        power: 1,
+        follow: false
+      } : releasePose,
       impact: a.impact37,
       age,
       backStroke
@@ -17790,6 +18118,8 @@ body:has(#battleMenu.viewing) :is(#contactTag,#pointSlate) { visibility:hidden; 
       if (mapping.has(o)) mapping.get(o).visible = false;
     }
     const roots = [view3.starYou.root, view3.starCpu.root].map((o) => mapping.get(o));
+    bindContactShade(view3.starYou, mapping);
+    bindContactShade(view3.starCpu, mapping);
     const shuttle = makeShuttle3(16);
     const shadow = mapping.get(view3.shuttleShadow);
     shadow.material = shadow.material.clone();
@@ -17810,6 +18140,7 @@ body:has(#battleMenu.viewing) :is(#contactTag,#pointSlate) { visibility:hidden; 
       arms,
       rigs: [view3.starYou, view3.starCpu].map((actor) => replayRig39(actor, mapping)),
       scene,
+      key: mapping.get(view3.keyLight3),
       roots,
       nodes: collect(roots),
       camera: new THREE.PerspectiveCamera(40, 16 / 9, 0.1, 90),
@@ -17953,6 +18284,7 @@ body:has(#battleMenu.viewing) :is(#contactTag,#pointSlate) { visibility:hidden; 
     positionReplayCamera(r, clip, angle, t, ctx.canvas, cut);
     r.crowd.rotation.y = r.stands.rotation.y = camera.position.z < 0 ? Math.PI : 0;
     const renderer = view3.renderer3;
+    r.key.castShadow = view3.shadowOn;
     renderer.render(scene, camera);
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.drawImage(renderer.domElement, 0, 0, ctx.canvas.width, ctx.canvas.height);
@@ -18413,11 +18745,11 @@ body:has(#battleMenu.viewing) :is(#contactTag,#pointSlate) { visibility:hidden; 
       label: "高远压底线",
       note: "现代模式 · 真实物理轨迹（二次阻力积分），非对称抛物线上升缓、弧顶7.0m在过网后约2.7m圆滑缓降、近底线陡落两角深约6.38m，飞约1.92s，下坠封顶终端速度不越落越快，无折线/三角形。身后/侧身也能过渡：判定椭圆两侧约1.86m、身后约1.77m，点按 J 身后高远过渡（发力弱、更高更慢）、L 侧身抽球/身后点杀；正位身前才有完整平高/重杀。长按 J 回高远买回位。面板会写明原因。"
     },
-    { id: "flat-clear", label: "平高快压", note: "平高快压，观察对方中场高度和下降位置。" },
+    { id: "flat-clear", label: "平高快压", note: "现代模式站稳后，短按 K 软压到前发球线后，长按 K 慢吊到线前。起跳抢到高点时短按 K 为劈吊。复盘里的落深从球网算起。" },
     {
       id: "serve-short",
       label: "短发球接发",
-      note: "现代模式 · AI 短球发到你对角网前，落点就在接发站位附近、飞行约0.85s。站着提前点按J 推球/长按J 挑球/点按K 挡远网/长按K 细腻小球/L 推球都能接，按早了会缓冲到球进0.90m触发圈才出拍，不再外圈勉强；也可以先移动站位再接。"
+      note: "现代模式 · AI 短球发到你对角网前，落点就在接发站位附近、飞行约0.85s。站着提前点按J 推球/长按J 挑球/点按K 挡远网/长按K 细腻小球。L 是扑球，低点强攻有下网风险，按早了会缓冲到球进0.90m触发圈才出拍，不再外圈勉强；也可以先移动站位再接。"
     },
     {
       id: "intercept",
@@ -18432,7 +18764,7 @@ body:has(#battleMenu.viewing) :is(#contactTag,#pointSlate) { visibility:hidden; 
     {
       id: "net-shot",
       label: "网前斗网",
-      note: "现代模式 · 球贴网落网前。点按K 挡远网平快落发球线后逼AI推球、跟进抓推（L扑/压）；长按K 细腻小球贴网落网根，质量顶级有机会滚网；点按J 推球压后场、长按J 挑球解围（离网越近接触越低越难挑深）。斗网按接触高/离网远近/来球贴网分绿黄红，红区别硬搓。"
+      note: "现代模式 · 球贴网落网前。点按K 挡远网平快落发球线后逼AI推球、跟进抓推（L扑/压）；长按K 放网，抢到好点才容易贴网，质量顶级有机会滚网；点按J 推球压后场、长按J 挑球解围（离网越近接触越低越难挑深）。斗网按接触高/离网远近/来球贴网分绿黄红，红区别硬搓。"
     },
     {
       id: "contact-judge",
@@ -19979,8 +20311,37 @@ body:has(#battleMenu.viewing) :is(#contactTag,#pointSlate) { visibility:hidden; 
     if (Math.abs(dy) >= 20) return Math.sign(dy);
     return previous2 * dy > 10 ? previous2 : 0;
   }
-  function modernPlan(index, side2, held = false, depthStep = 0) {
-    return { modern: true, held, depthStep, x: side2 * 1.85, deep: 0, name: tactics[index] };
+  const groups = {
+    back: [["平高", "flatClear"], ["高远", "clear"], ["软压", "drop"], ["慢吊", "drop"], ["点杀", "smash"], ["重杀", "smash"]],
+    net: [["推球", "push"], ["挑球", "lift"], ["挡远网", "push"], ["放网", "net"], ["点扑", "netKill"], ["重扑", "netKill"]],
+    guard: [["挑深", "lift"], ["高挑", "lift"], ["挡网", "push"], ["卸力", "push"], ["反抽", "drive"], ["抽深", "drive"]]
+  };
+  const modernLabels = (zone) => groups[zone].map(([name]) => name);
+  function modernPlan(index, side2, held = false, depthStep = 0, zone = "back") {
+    const [name, stroke2] = groups[zone][index * 2 + Number(held)];
+    return { modern: true, held, depthStep, x: side2 * 1.85, deep: 0, name, stroke: stroke2, zone, slot: index * 2 + Number(held) };
+  }
+  function manualStroke(plan, cls, ballX, contact) {
+    const { stroke: type, zone, held, name } = plan;
+    const farBlock = zone === "net" && plan.slot === 2;
+    const block = zone === "guard" && type === "push";
+    const crossNet = (type === "net" || farBlock) && plan.x * ballX < 0;
+    const slice = type === "drop" && !held && contact.jumpH > 0.095 && contact.z >= 2.12 && !contact.wing34?.deep && contact.rel > -0.52;
+    const attack = type === "smash" || type === "netKill";
+    return {
+      type,
+      cls,
+      block,
+      farBlock,
+      crossNet,
+      slice,
+      reason: slice ? "劈吊" : crossNet ? farBlock ? "勾挡远网" : "勾对角" : name,
+      intercept: !farBlock && !block && cls.intercept,
+      power: attack && held ? 1 : 0,
+      dropVariant: held ? "slow" : "fast",
+      capCharge: type === "smash" ? cls.canPoint ? 0.35 : cls.canHeavy ? 1 : 0.78 : null,
+      smashCap: type === "smash" && !cls.canHeavy ? cls.canPoint || !cls.canSmash ? "point" : "half" : null
+    };
   }
   function modernAim(plan, type, defense) {
     const step2 = plan.depthStep;
@@ -20006,11 +20367,11 @@ body:has(#battleMenu.viewing) :is(#contactTag,#pointSlate) { visibility:hidden; 
     const defense = incoming.type === "smash";
     const near = depth <= 1.55 || depth < 2.85 && ctx === "net";
     const high = contact.z >= 1.9 && contact.rel >= -0.12 && contact.score >= 0.5;
-    const fastDrop = near ? held === false : !held && high;
+    const fastDrop = held == null ? !near && high : !held;
     const push2 = contact.z >= 1.55 && contact.rel >= 0 && contact.score >= 0.52;
     return {
       ctx: near ? "net" : "back",
-      zMode: !held && !defense && (near ? push2 : high) ? "short" : "long",
+      zMode: (held == null ? !defense && (near ? push2 : high) : !held) ? "short" : "long",
       dropVariant: key2 === "x" && fastDrop ? "fast" : "slow"
     };
   }
@@ -20022,7 +20383,7 @@ body:has(#battleMenu.viewing) :is(#contactTag,#pointSlate) { visibility:hidden; 
       return { cls, type: type2, block: key2 === "x", reason: names3[key2], power: 0 };
     }
     const { type } = resolved;
-    const heavy = held !== false && type === "smash" && cls.canHeavy && !cls.canPoint;
+    const heavy = type === "smash" && cls.canHeavy && !cls.canPoint;
     const names2 = {
       flatClear: "平高",
       clear: "高远",
@@ -20106,11 +20467,13 @@ body:has(#battleMenu.viewing) :is(#contactTag,#pointSlate) { visibility:hidden; 
     const x = (h.side - 0.5) * width;
     const progress = holdProgress(h);
     const held = progress >= 1;
-    const names2 = classicLabels(h.zone);
+    const names2 = modernLabels(h.zone);
     const stroke2 = names2[h.index * 2 + Number(held)];
     const front = h.index === 1 || h.index === 2 && h.zone === "net";
     const rear = h.index === 0 || h.index === 2 && h.zone === "guard";
-    const center = (rear ? 5.9 : front ? held ? 0.95 : 1.95 : 4.1) + h.deep * (front ? 0.58 : 1.05);
+    const touch2 = h.zone === "net";
+    const frontDepth = touch2 ? held ? 0.85 : 2.51 : h.zone === "guard" ? held ? 1.5 : 2.55 : held ? 1.2 : 3;
+    const center = (rear ? 5.9 : front ? frontDepth : 4.1) + h.deep * (front ? 0.45 : 1.05);
     const radius = front ? 0.68 : rear ? 0.86 : 1.4;
     const near = Math.max(0, center - radius), far = Math.min(COURT.halfLen, center + radius);
     const corners = [[x, near], [x, far], [x + width, far], [x + width, near]];
@@ -20163,7 +20526,7 @@ body:has(#battleMenu.viewing) :is(#contactTag,#pointSlate) { visibility:hidden; 
           button2.disabled = srv && i % 3 === 2;
         });
       }
-      const labels = srv ? ["发长", "发长", "发短", "发短", "点杀", "重杀"] : shotInput.classic || shotInput.modern ? classicLabels(zone) : names35(ctx);
+      const labels = srv ? ["发长", "发长", "发短", "发短", "点杀", "重杀"] : shotInput.modern ? modernLabels(zone) : shotInput.classic ? classicLabels(zone) : names35(ctx);
       if (shotInput.classic) {
         document.querySelectorAll("#hot [data-strokes]").forEach((row, i) => {
           const keys = row.querySelector("kbd");
@@ -20319,7 +20682,7 @@ body:has(#battleMenu.viewing) :is(#contactTag,#pointSlate) { visibility:hidden; 
       return;
     }
     if (h.modern) {
-      const plan2 = modernPlan(h.index, h.side, holdProgress(h) >= 1, h.deep);
+      const plan2 = modernPlan(h.index, h.side, holdProgress(h) >= 1, h.deep, h.zone);
       clear26();
       if (gameState.paused || h.source && h.source !== gameState.shot) return;
       feedback26.textContent = plan2.name + " · " + lanes[h.side + 1];
@@ -20784,12 +21147,13 @@ body:has(#battleMenu.viewing) :is(#contactTag,#pointSlate) { visibility:hidden; 
     var contact = evaluateContact(player, true);
     if (ball.z > contact.wing34.ceiling38) return false;
     const quickPush36 = opts.plan?.type === "push" && !opts.plan.far && !opts.plan.block;
-    if (quickPush36 && ball.y <= 0) return false;
+    const farBlock = opts.plan?.far || opts.plan?.zone === "net" && opts.plan.slot === 2;
+    if ((farBlock || quickPush36) && ball.y <= 0) return false;
     if (quickPush36 && ball.z < 1.6 && ball.y < Math.min(0.2, Math.abs(gameState.shot.toY) * 0.27) && gameState.shot.t < 0.92)
       return false;
     if (opts.plan?.type === "lift" && ball.y < Math.min(0.2, Math.abs(gameState.shot.toY) * 0.27) && ball.z < 1.84 && gameState.shot.t < 0.93)
       return false;
-    if (!quickPush36 && opts.plan && ball.y < Math.min(opts.plan.type === "netKill" ? 0.045 : 0.16, Math.abs(gameState.shot.toY) * 0.45) && gameState.shot.t < 0.92 && ball.z < 1.8)
+    if (!quickPush36 && !farBlock && opts.plan && ball.y < Math.min(opts.plan.type === "netKill" ? 0.045 : 0.16, Math.abs(gameState.shot.toY) * 0.45) && gameState.shot.t < 0.92 && ball.z < 1.8)
       return false;
     var judgeContact = contact;
     var judgeActor = player;
@@ -20801,7 +21165,13 @@ body:has(#battleMenu.viewing) :is(#contactTag,#pointSlate) { visibility:hidden; 
     }
     var lane0 = opts.plan ? Math.sign(opts.plan.x) : currentDirLane();
     const modern = opts.plan?.modern;
-    var resolved = resolveShotIntent(key2, judgeActor, true, judgeContact, gameState.shot, {
+    const manual = modern && !opts.plan.dynamic;
+    var resolved = manual ? manualStroke(
+      opts.plan,
+      classifyContact(judgeActor, judgeContact, gameState.shot, { forPlayer: true, ctx: opts.ctx }),
+      ball.x,
+      contact
+    ) : resolveShotIntent(key2, judgeActor, true, judgeContact, gameState.shot, {
       zMode: opts.zMode || "long",
       lane: lane0,
       ctx: opts.ctx,
@@ -20810,7 +21180,7 @@ body:has(#battleMenu.viewing) :is(#contactTag,#pointSlate) { visibility:hidden; 
       ...modern && modernIntent(key2, Math.abs(ball.y), contact, gameState.shot, opts.ctx, opts.plan.held)
     });
     if (modern) {
-      resolved = modernStroke(key2, gameState.shot, resolved, opts.plan.held);
+      if (!manual) resolved = modernStroke(key2, gameState.shot, resolved);
       charge = resolved.power;
     } else if (opts.plan) {
       const p = opts.plan, cls = resolved.cls;
@@ -20844,6 +21214,7 @@ body:has(#battleMenu.viewing) :is(#contactTag,#pointSlate) { visibility:hidden; 
     if (modern) {
       if (!opts.plan.dynamic) {
         opts.plan.block = !!(resolved.block || resolved.farBlock);
+        opts.plan.slice = resolved.slice;
         opts.plan.modernAim = modernAim(opts.plan, type, gameState.shot.type === "smash");
       }
       Object.assign(opts.plan, {
@@ -21945,6 +22316,8 @@ body:has(#battleMenu.viewing) :is(#contactTag,#pointSlate) { visibility:hidden; 
     });
     window.addEventListener("blur", function() {
       input.keys = {};
+      player.tap361 = null;
+      player.held361 = false;
       resetPointers();
       if (player.charging) {
         player.charging = false;
@@ -22235,7 +22608,7 @@ body:has(#battleMenu.viewing) :is(#contactTag,#pointSlate) { visibility:hidden; 
       document.getElementById("schemeGuide").textContent = {
         classic: touch2 ? "手动跑位，拖动球键瞄准。高远轻点就能打深，上滑微调，下滑收短。" : "WASD 跑位，UIO / JKL 选球。按住球键点 A / D 选边、W / S 调深浅，松开球键出拍。",
         dynamic: touch2 ? "自动跑位和回中。每拍点一次击球，左右选边，上滑打深，下滑放网。" : "AI 跑位和选球，点空格击球。按住空格点 A / D 选边、W / S 调深浅。WASD 可接管跑位。",
-        modern: touch2 ? "短按打前一种，长按打后一种。左右选边，上滑加深，下滑收短，松手出拍。" : "JKL 短按平高、快吊、点杀，长按高远、慢吊、重杀。WASD 跑位，按住球键点方向键选边、调深浅。",
+        modern: touch2 ? "短按打前一种，长按打后一种。左右选边，上滑加深，下滑收短，松手出拍。" : "JKL 短按平高、软压、点杀，长按高远、慢吊、重杀。WASD 跑位，按住球键点方向键选边、调深浅。",
         3: "轻点打快球，长按换球路或蓄力，滑动瞄准。",
         6: "每个键对应一种球路，按住滑动瞄准，松手出拍。"
       }[mode];
@@ -22525,21 +22898,23 @@ body:has(#battleMenu.viewing) :is(#contactTag,#pointSlate) { visibility:hidden; 
     }
   }
   function buildLighting(scene) {
-    scene.add(new THREE.HemisphereLight(14674687, 2759534, 0.95));
-    const key2 = new THREE.DirectionalLight(16777215, 2.1);
-    key2.position.set(6, 13, 7);
+    scene.add(new THREE.HemisphereLight(14872575, 6585735, 0.81));
+    const key2 = new THREE.DirectionalLight(16774630, 1.97);
+    key2.position.set(5.8, 14, 4.3);
     key2.castShadow = true;
     key2.shadow.mapSize.set(512, 512);
-    key2.shadow.camera.left = -9;
-    key2.shadow.camera.right = 9;
-    key2.shadow.camera.top = 12;
-    key2.shadow.camera.bottom = -12;
+    key2.shadow.camera.left = -8.6;
+    key2.shadow.camera.right = 8.6;
+    key2.shadow.camera.top = 10;
+    key2.shadow.camera.bottom = -10;
     key2.shadow.camera.near = 2;
     key2.shadow.camera.far = 34;
     key2.shadow.bias = -6e-4;
+    key2.shadow.radius = 2.7;
+    key2.shadow.intensity = 0.56;
     scene.add(key2);
-    const fill = new THREE.DirectionalLight(10475775, 0.55);
-    fill.position.set(-7, 8, -6);
+    const fill = new THREE.DirectionalLight(11852799, 0.96);
+    fill.position.set(-8, 9, -8);
     scene.add(fill);
     return key2;
   }
@@ -22554,12 +22929,14 @@ body:has(#battleMenu.viewing) :is(#contactTag,#pointSlate) { visibility:hidden; 
     for (let i = -4; i <= 4; i++) {
       if (!wall && Math.abs(i) < 2) continue;
       const x = i * (wall ? 3 : 2.55);
-      place(glows, x, 7.82, 2.09, 5.3, 3.1, 1, 10342399);
+      place(glows, x, 7.82, 2.09, 4.8, 2.7, 1, 9422591);
       place(blocks, x, 7.8, 2.42, 1.97, 0.6, 0.51, 924978);
+      place(lights, x, 7.54, 2.14, 1.91, 0.022, 0.06, 6396088);
       for (let n = -3; n <= 3; n++) {
-        place(lights, x + n * 0.252, 7.82, 2.15, 0.206, 0.22, 0.05, 14216703);
-        place(lights, x + n * 0.252, 7.61, 2.15, 0.206, 0.08, 0.05, 3237512);
+        place(lights, x + n * 0.252, 7.82, 2.15, 0.192, 0.174, 0.05, 14939647);
+        place(lights, x + n * 0.252, 7.61, 2.15, 0.19, 0.064, 0.05, 7320526);
       }
+      place(glows, x, 6.08, 1.92, 3.46, 5.14, 1, 3167860);
     }
     place(lights, 0, 8.92, -0.21, length, 0.04, 0.05, 1856107);
     if (wall === 0) {
@@ -23090,14 +23467,14 @@ body:has(#battleMenu.viewing) :is(#contactTag,#pointSlate) { visibility:hidden; 
       let seed = 71;
       for (let i = 0; i < pixels.data.length; i += 4) {
         seed = Math.imul(seed, 1664525) + 1013904223 >>> 0;
-        const grain = (seed >>> 28) - 7;
+        const grain = ((seed >>> 28) - 7.5) * 0.68;
         for (let k = i; k < i + 3; k++) pixels.data[k] += grain;
       }
       c.putImageData(pixels, 0, 0);
     });
     map.colorSpace = THREE.SRGBColorSpace;
-    mesh.material = mesh.material.clone();
     mesh.material.map = map;
+    mesh.material.roughness = 0.79;
   }
   function pool(c, x, y, w, h, color) {
     c.save();
@@ -23110,31 +23487,77 @@ body:has(#battleMenu.viewing) :is(#contactTag,#pointSlate) { visibility:hidden; 
     c.fillRect(-1, -1, 2, 2);
     c.restore();
   }
+  function emboss(material) {
+    const n = 128;
+    const data = new Uint8Array(n * n * 4);
+    let seed = 377;
+    for (let i = 0; i < n * n; i++) {
+      seed = Math.imul(seed, 1664525) + 1013904223 >>> 0;
+      const grain = seed >>> 24;
+      data[i * 4] = grain;
+      data[i * 4 + 1] = 162 + (grain >> 2) + (seed >>> 16 & 15);
+      data[i * 4 + 3] = 255;
+    }
+    const tile = new THREE.DataTexture(data, n, n);
+    tile.wrapS = tile.wrapT = THREE.RepeatWrapping;
+    tile.repeat.set(7, 15);
+    tile.generateMipmaps = true;
+    tile.minFilter = THREE.LinearMipmapLinearFilter;
+    tile.magFilter = THREE.LinearFilter;
+    tile.needsUpdate = true;
+    material.roughness = 0.87;
+    material.roughnessMap = material.bumpMap = tile;
+    material.bumpScale = 22e-4;
+  }
   function surround(c, w, h) {
     c.fillStyle = "#142337";
     c.fillRect(0, 0, w, h);
     c.translate(w / 2, h / 2);
     c.scale(w / 23.4, h / 29.4);
-    pool(c, 0, 0, 9, 13, "#dae9ff");
+    pool(c, 0, 0, 9.4, 13.5, "#bcdbf3");
     for (const sign of [-1, 1]) {
-      for (const z of [-6, 0, 6]) pool(c, sign * 4.2, z, 2.3, 4.2, "#c4eeffad");
+      for (const z of [-6, -3, 0, 3, 6]) {
+        pool(c, sign * 4.14, z, 2.15, 3.9, "#d6f5ffac");
+        pool(c, sign * 6.77, z, 1.55, 3.3, "#33e8ffce");
+        pool(c, sign * 6.66, z, 0.3, 2.65, "#58fcff8a");
+      }
+      for (const x of [-5, -2, 2, 5]) {
+        pool(c, x, sign * 7.86, 2.9, 2.45, "#adcfe4a4");
+        if (sign < 0) pool(c, x, -9.5, 3.7, 1.52, "#33b8dca8");
+      }
       c.fillStyle = "#bde8ff58";
       c.fillRect(sign * 6.22, -9, 0.026, 18);
       for (let j = -8; j <= 8; j++)
         c.fillRect(sign * 6.1 - 0.05, j, 0.1, 0.04);
     }
-    c.shadowBlur = 3;
+    c.shadowBlur = 6;
     c.shadowColor = "#061026";
     c.fillStyle = "#112434";
     c.fillRect(-3.63, -7.61, 7.26, 15.22);
   }
   function vinyl(c, w, h) {
-    c.fillStyle = "#d3dcdd";
+    c.fillStyle = "#92b8b6";
     c.fillRect(0, 0, w, h);
-    pool(c, w / 2, h / 2, w, h, "#ffffffc0");
-    for (const side2 of [0.12, 0.88])
-      for (const y of [0.19, 0.5, 0.81])
-        pool(c, side2 * w, y * h, w * 0.21, h * 0.19, "#ffffffdc");
+    pool(c, w * 0.5, h * 0.5, w * 0.82, h * 0.68, "#ecf8eddf");
+    for (const side2 of [0.16, 0.84]) {
+      for (const y of [0.155, 0.385, 0.615, 0.845]) {
+        pool(c, side2 * w, y * h, w * 0.4, h * 0.23, "#f3ffefbc");
+        pool(c, side2 * w, y * h, w * 0.18, h * 0.125, "#ffffffac");
+      }
+    }
+    let seed = 1327;
+    const next = () => (seed = Math.imul(16807, seed) >>> 0) / 4294967296;
+    c.lineCap = "round";
+    for (let i = 0; i < 230; i++) {
+      const x = w * (0.12 + 0.76 * next());
+      const y = h * (0.5 + (i % 2 ? 1 : -1) * (0.11 + 0.29 * next()));
+      c.strokeStyle = i % 3 ? "#ffffff12" : "#24403e0c";
+      c.lineWidth = 0.65 + next() * 2;
+      const a = next() * 6.28;
+      c.beginPath();
+      c.arc(x, y, 8 + 28 * next(), a, a + next() * 0.76);
+      c.stroke();
+    }
     for (const x of [-2.25, -0.75, 0.75, 2.25]) {
       const at = Math.round(w * (0.5 + x / 6.7));
       c.fillStyle = "#172e3417";
@@ -23144,7 +23567,7 @@ body:has(#battleMenu.viewing) :is(#contactTag,#pointSlate) { visibility:hidden; 
     }
   }
   function border(c, w, h) {
-    c.fillStyle = "#c8dcdf";
+    c.fillStyle = "#98b6c1";
     c.fillRect(0, 0, w, h);
     c.strokeStyle = "#719b9c";
     c.lineWidth = 2;
@@ -23170,15 +23593,23 @@ body:has(#battleMenu.viewing) :is(#contactTag,#pointSlate) { visibility:hidden; 
       }
     }
   }
+  function floorPlane(w, d, color, y) {
+    const plane = new THREE.Mesh(new THREE.PlaneGeometry(w, d), new THREE.MeshStandardMaterial({ color }));
+    plane.rotation.x = -Math.PI / 2;
+    plane.position.y = y;
+    plane.receiveShadow = true;
+    return plane;
+  }
   function buildFloor(g) {
-    const floor = flatPlane(23.4, 29.4, 3235462, 0, 0);
-    floor.position.y = -45e-4;
+    const floor = floorPlane(23.4, 29.4, 3235462, -45e-4);
     finish(floor, 512, 640, surround);
+    floor.material.roughness = 0.76;
     const mat = box3(7.35, 45e-4, 15.3, 1733989, 0, -225e-5, 0, 0.85);
+    mat.material = mat.material.clone();
     finish(mat, 512, 1024, border);
-    const matInner = flatPlane(6.7, 14.6, 2399350, 0, 0);
-    matInner.position.y = 3e-3;
+    const matInner = floorPlane(6.7, 14.6, 2399350, 3e-3);
     finish(matInner, 512, 1024, vinyl);
+    emboss(matInner.material);
     g.add(floor, mat, matInner);
     return { floor, mat, matInner };
   }
@@ -23456,8 +23887,10 @@ body:has(#battleMenu.viewing) :is(#contactTag,#pointSlate) { visibility:hidden; 
     view3.keyLight3.castShadow = view3.shadowOn;
     view3.scene3.add(buildCourt3());
     view3.starYou = makeStar3(12395576, 16760922, 16726112);
+    bindContactShade(view3.starYou);
     view3.scene3.add(view3.starYou.root);
     view3.starCpu = makeStar3(15593460, 1474262, 3662079);
+    bindContactShade(view3.starCpu);
     view3.scene3.add(view3.starCpu.root);
     view3.shuttle3 = makeShuttle3();
     view3.scene3.add(view3.shuttle3);
@@ -25329,7 +25762,7 @@ body:has(#battleMenu.viewing) :is(#contactTag,#pointSlate) { visibility:hidden; 
     updateChargeBar();
     var _t2 = performance.now();
     draw();
-    if (motionCapture.enabled) motionCapture.capture(gameState, view3, player, cpu);
+    if (motionCapture.enabled) motionCapture.capture(gameState, view3, player, cpu, ball);
     replay37.capture();
     var _t3 = performance.now();
     frameTiming.updateMs = lerp(frameTiming.updateMs, _t1 - _t0, 0.08);

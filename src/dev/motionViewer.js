@@ -45,7 +45,7 @@ function pose(actor,prev,angle) {
 export function initMotionViewer(stream,studio,demo=false) {
   const dialog=document.getElementById("motion400");
   const slider=by("Slider");
-  let rows=[],side="you",flags=[];
+  let rows=[],side="you",flags=[],clip;
   function show(index) {
     if(!rows.length)return;
     slider.value=Math.min(rows.length-1,Math.max(0,index));
@@ -58,17 +58,20 @@ export function initMotionViewer(stream,studio,demo=false) {
     const offset=f.t-a.hitTime;
     const hit=offset>=0 && offset<.6 && a.stroke ? " · "+a.stroke+" +"+format(offset*1000,0," ms"):"";
     by("Frame").textContent="帧 "+(i+1)+" / "+rows.length+"　"+format(f.t-rows[0].t,3," s")+hit;
+    const name={fastDrop:"软压",slowDrop:"慢吊",chopDrop:"快吊／劈吊",farBlock:"挡远网",net:"放网"}[f.shot?.variant];
+    if(name && Number.isFinite(f.shot.depth))by("Frame").textContent+=" · "+name+" 预计落深 "+format(f.shot.depth,2," m");
     const data=[["帧间隔",format(m?.dt*1000,1," ms")],["持拍手位移",cm(m?.grip)],
       ["骨盆位移",cm(m?.hip)],["拍心速度",format(m?.tipSpeed,1," m/s")],
       ["承重脚位移",a.feet.some(f=>f.on)?cm(m?.slip):"—"],
-      ["支撑余量",a.margin==null?"—":cm(a.margin)]];
+      ["支撑余量",a.margin==null?"—":cm(a.margin)],
+      ["持拍侧鞋底",cm(a.feet[0].floor)],["另一侧鞋底",cm(a.feet[1].floor)]];
     by("Measures").innerHTML=data.map(([k,v])=>"<div>"+k+"<b>"+v+"</b></div>").join("");
     by("Chain").textContent=a.hand+"手持拍 · 肩 / 肘 / 手速度　"+
       ["upper.bat","elbow.bat","palm.bat"].map(k=>format(m?.speed[k])).join(" / ")+" m/s";
   }
   function load() {
     side=by("Side").value;
-    rows=stream.frames();
+    rows=demo?clip.frames:stream.frames();
     flags=rows.flatMap((f,i)=>f[side].flags.length?[i]:[]);
     by("Arm").disabled=!studio.enabled && !stream.enabled;
     by("Arm").setAttribute("aria-pressed",String(stream.enabled));
@@ -76,7 +79,7 @@ export function initMotionViewer(stream,studio,demo=false) {
     by("Review").hidden=!rows.length;
     by("Clear").disabled=by("Save").disabled=!rows.length;
     by("Flag").disabled=!flags.length;
-    by("Info").textContent=(demo?"固定测试 · 头顶临时变反手 · 120 帧/秒　":
+    by("Info").textContent=(demo?"固定测试 · 120 帧/秒 · 触球在第 "+(clip.lead+1)+" 帧":
       !studio.enabled?"请先在画面设置切换至 Studio 人偶。":
       stream.enabled?"记录中 · 保留最近一分末段，最多 8 秒或 900 帧。":"记录已关闭。")+
       (rows.length?"　"+rows.length+" 帧，"+flags.length+" 帧需复核。":
@@ -98,15 +101,31 @@ export function initMotionViewer(stream,studio,demo=false) {
     (f[side].metrics?.grip??0)>(rows[best][side].metrics?.grip??0)?i:best,0));
   by("Clear").onclick=()=>{stream.clear();load()};
   by("Save").onclick=()=>{
-    const url=URL.createObjectURL(new Blob([JSON.stringify({version:"40.0",demo,units:"m,s; Y up",frames:rows})],
+    const url=URL.createObjectURL(new Blob([JSON.stringify({version:clip?.version||"40.2",demo,units:"m,s; Y up",frames:rows})],
       {type:"application/json"}));
     const a=document.createElement("a");
-    a.download="Star400-"+(demo?"sample":"rally")+".json";
+    a.download="Star"+(clip?.version||"40.2").replace(".","")+"-"+(demo?"sample":"rally")+".json";
     a.href=url;a.click();setTimeout(()=>URL.revokeObjectURL(url),2000);
   };
   if(demo) {
     for(const id of ["Arm","Clear","Side","Close"])by(id).hidden=true;
-    load();dialog.show();by("Peak").click();
+    const select=document.createElement("select");
+    select.setAttribute("aria-label","版本与动作");
+    stream.samples.forEach(({name,version},i)=>select.add(new Option("V"+version+" · "+name,i)));
+    const button=(label,act)=>{
+      const b=document.createElement("button");
+      b.textContent=label;b.onclick=act;by("Angle").before(b);
+    };
+    by("Angle").before(select);
+    button("触球",()=>show(clip.lead));
+    const height=f=>Math.max(...f.you.feet.map(x=>x.floor));
+    button("脚最高",()=>show(rows.reduce((i,f,j)=>height(f)>height(rows[i])?j:i,0)));
+    select.onchange=()=>{
+      const next=stream.samples[+select.value];
+      const i=clip?.name===next.name?+slider.value:next.lead;
+      clip=next;load();show(i);
+    };
+    select.onchange();dialog.show();
   } else {
     by("Close").onclick=()=>dialog.close();
     document.getElementById("motionCheck").onclick=()=>{load();dialog.showModal()};

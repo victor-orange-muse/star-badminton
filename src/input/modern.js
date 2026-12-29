@@ -13,9 +13,34 @@ export function slideDepth(dy, previous = 0) {
   return previous * dy > 10 ? previous : 0;
 }
 
-export function modernPlan(index, side, held = false, depthStep = 0) {
-  // Leave a margin inside the singles sidelines. The shot solver still adds scatter.
-  return { modern: true, held, depthStep, x: side * 1.85, deep: 0, name: tactics[index] };
+// One table for the face of the pad, the aiming preview and the queued intent.
+// Capture the displayed group at press, the duration and direction at release.
+const groups = {
+  back: [["平高","flatClear"],["高远","clear"],["软压","drop"],["慢吊","drop"],["点杀","smash"],["重杀","smash"]],
+  net: [["推球","push"],["挑球","lift"],["挡远网","push"],["放网","net"],["点扑","netKill"],["重扑","netKill"]],
+  guard: [["挑深","lift"],["高挑","lift"],["挡网","push"],["卸力","push"],["反抽","drive"],["抽深","drive"]],
+};
+export const modernLabels = zone => groups[zone].map(([name])=>name);
+
+export function modernPlan(index, side, held = false, depthStep = 0, zone="back") {
+  const [name,stroke] = groups[zone][index*2+Number(held)];
+  return { modern:true, held, depthStep, x:side*1.85, deep:0, name, stroke, zone, slot:index*2+Number(held) };
+}
+
+export function manualStroke(plan, cls, ballX, contact) {
+  const {stroke:type, zone, held, name} = plan;
+  const farBlock = zone==="net" && plan.slot===2;
+  const block = zone==="guard" && type==="push";
+  const crossNet = (type==="net" || farBlock) && plan.x*ballX<0;
+  const slice = type==="drop" && !held && contact.jumpH>.095 && contact.z>=2.12 &&
+    !contact.wing34?.deep && contact.rel>-.52;
+  const attack = type==="smash" || type==="netKill";
+  return { type, cls, block, farBlock, crossNet, slice,
+    reason:slice?"劈吊":crossNet?(farBlock?"勾挡远网":"勾对角"):name,
+    intercept:!farBlock && !block && cls.intercept,
+    power:attack && held ? 1 : 0, dropVariant:held?"slow":"fast",
+    capCharge:type==="smash" ? (cls.canPoint ? .35 : cls.canHeavy ? 1 : .78) : null,
+    smashCap:type==="smash" && !cls.canHeavy ? (cls.canPoint || !cls.canSmash?"point":"half") : null };
 }
 
 // Relative depth requests are added once to the final contact-specific target.
@@ -39,11 +64,11 @@ export function modernIntent(key, depth, contact, incoming, ctx, held) {
   const defense = incoming.type === "smash";
   const near = depth <= 1.55 || (depth < 2.85 && ctx === "net");
   const high = contact.z >= 1.9 && contact.rel >= -0.12 && contact.score >= 0.5;
-  const fastDrop = near ? held === false : !held && high;
+  const fastDrop = held == null ? !near && high : !held;
   const push = contact.z >= 1.55 && contact.rel >= 0 && contact.score >= 0.52;
   return {
     ctx: near ? "net" : "back",
-    zMode: !held && !defense && (near ? push : high) ? "short" : "long",
+    zMode: (held == null ? !defense && (near ? push : high) : !held) ? "short" : "long",
     dropVariant: key === "x" && fastDrop ? "fast" : "slow",
   };
 }

@@ -58,26 +58,45 @@ test("球馆随主题切换，计分牌刷新，慢放独立控制看台", { tim
     g.step(0.05);
     draw();
     const reused = stableVersion === scoreTex.version;
+    const grain = matInner.material.bumpMap;
+    const textured = grain?.isDataTexture && grain === matInner.material.roughnessMap &&
+      grain.generateMipmaps && grain.image.width === 128;
+    const shadows = [view3.starYou, view3.starCpu].every(actor => {
+      const {sole, axis} = actor.blob.material.uniforms;
+      return actor.limbs.every((limb, i) => {
+        const pos = limb.sole.getWorldPosition(new THREE.Vector3());
+        return pos.distanceTo(sole.value[i]) < 1e-5 && Math.abs(axis.value[i].length() - 1) < 1e-5;
+      });
+    });
     g.step(5);
 
     // The replay clone shares materials with the match, but has independent visibility.
     const render = renderer3.render;
-    let visible;
+    let visible, separate = false;
+    const shadowLights = [];
     renderer3.render = function (scene, camera) {
       const materials = new Set();
       scene.traverseVisible((node) => materials.add(node.material));
       visible = [crowdMesh, standMesh].map((node) => materials.has(node.material));
+      if (scene !== scene3) {
+        const copy = scene.getObjectByName("courtContact");
+        const live = view3.starYou.blob;
+        separate = copy.geometry === live.geometry &&
+          copy.material.uniforms.sole.value[0] !== live.material.uniforms.sole.value[0];
+        shadowLights.push(scene.children.filter(o => o.isLight && o.castShadow).length);
+      }
       return render.call(this, scene, camera);
     };
     try {
       document.querySelector("#lastReplay").click();
       const angles = ["rear", "side", "top", "follow"].map((angle) => {
+        g.setShadow(angle !== "side");
         visible = null;
         document.querySelector('#point37 [data-angle="' + angle + '"]').click();
         return visible;
       });
       document.querySelector("#close37").click();
-      return { attached, themes, updated, angles, marks, bands, switched, reused, restored: crowdMesh.visible && standMesh.visible };
+      return { textured, shadows, separate, shadowLights, attached, themes, updated, angles, marks, bands, switched, reused, restored: crowdMesh.visible && standMesh.visible };
     } finally {
       renderer3.render = render;
     }
@@ -85,6 +104,9 @@ test("球馆随主题切换，计分牌刷新，慢放独立控制看台", { tim
   assert.deepEqual(errors, []);
   assert.ok(result.attached && result.updated && result.restored);
   assert.ok(result.switched && result.reused);
+  assert.ok(result.textured && result.shadows && result.separate);
+  assert.ok(result.shadowLights.includes(0) && result.shadowLights.includes(1));
+  assert.equal(Math.max(...result.shadowLights), 1);
   assert.deepEqual(result.bands, [[-3.05, 1.55, 1.524, 1.4865], [-3.05, 0.798, 0.772, 0.764]]);
   assert.equal(result.marks.length, 12);
   assert.ok(result.marks.every(([, , w, h]) => Math.min(w, h) === 0.04));

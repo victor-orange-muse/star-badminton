@@ -202,6 +202,8 @@ function initControls() {
   window.addEventListener("blur", function () {
     // 切后台/失焦清掉所有输入，防按键卡住角色自己跑
     input.keys = {};
+    player.tap361=null;
+    player.held361=false;
     resetPointers();
     if (player.charging) {
       player.charging = false;

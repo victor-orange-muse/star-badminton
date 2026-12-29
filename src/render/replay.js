@@ -1,3 +1,4 @@
+import { bindContactShade } from "./environment/contact.js";
 import { animateStar3 } from "./character.js";
 import { savePose39, replayRig39, seekPose39 } from "./pose39.js";
 import { positionReplayCamera } from "./replayCamera.js";
@@ -63,6 +64,8 @@ function makeReplay() {
     if (mapping.has(o)) mapping.get(o).visible = false;
   }
   const roots = [view3.starYou.root, view3.starCpu.root].map((o) => mapping.get(o));
+  bindContactShade(view3.starYou, mapping);
+  bindContactShade(view3.starCpu, mapping);
   const shuttle = makeShuttle3(16);
   const shadow = mapping.get(view3.shuttleShadow);
   shadow.material = shadow.material.clone();
@@ -83,6 +86,7 @@ function makeReplay() {
     arms,
     rigs: [view3.starYou,view3.starCpu].map(actor=>replayRig39(actor,mapping)),
     scene,
+    key: mapping.get(view3.keyLight3),
     roots,
     nodes: collect(roots),
     camera: new THREE.PerspectiveCamera(40, 16 / 9, 0.1, 90),
@@ -241,6 +245,7 @@ export function renderReplay(ctx, clip, t, v, a, b, angle, assist, shot, cut) {
   // Turn the three-sided seating bowl only in the replay clone for reverse angles.
   r.crowd.rotation.y = r.stands.rotation.y = camera.position.z < 0 ? Math.PI : 0;
   const renderer = view3.renderer3;
+  r.key.castShadow = view3.shadowOn;
   renderer.render(scene, camera);
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   ctx.drawImage(renderer.domElement, 0, 0, ctx.canvas.width, ctx.canvas.height);

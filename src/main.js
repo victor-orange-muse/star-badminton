@@ -80,7 +80,7 @@ function frame(ts) {
   updateChargeBar();
   var _t2 = performance.now();
   draw();
-  if (motionCapture.enabled) motionCapture.capture(gameState, view3, player, cpu);
+  if (motionCapture.enabled) motionCapture.capture(gameState, view3, player, cpu, ball);
   replay37.capture();
   var _t3 = performance.now();
   frameTiming.updateMs = lerp(frameTiming.updateMs, _t1 - _t0, 0.08);

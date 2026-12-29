@@ -7,6 +7,13 @@ import { balance394 } from "./balance394.js";
 // sequence of landings. The clock and destination of a committed stride
 // are independent of later changes in the gameplay root's speed.
 const lever=pitch=>.166*Math.cos(pitch)-.085*Math.sin(pitch);
+// Reconstruct the ankle from the planted toe, including heel roll.
+export function previousAnkle(g,i) {
+  const f=g.feet[i]?.prev;
+  if(!f)return null;
+  const d=lever(Math.max(0,f.pitch));
+  return {x:f.x-Math.sin(f.yaw)*d*g.sx,z:f.z-Math.cos(f.yaw)*d*g.sz,yaw:f.yaw};
+}
 const ease=(dt,tau)=>1-Math.exp(-dt/tau);
 const limit=(x,max)=>clamp(x,-max,max);
 const sideOf=i=>i===0?-1:1;
@@ -215,7 +222,10 @@ function advanceFeet(g,dt,active) {
         g.load=sideOf(i);
       }
     } else {
-      f.contact=true;
+      // A free reach can end in mid-step without a scheduled swing.
+      // Land the inherited clearance before declaring a planted foot.
+      f.height=Math.max(0,f.height-2.15*dt);
+      f.contact=f.height<.001;
       const push=active ? sstep(.09,0,g.release-g.time) : 0;
       f.pitch=lerp(f.pitch,active?.085+.26*push:f.rest?.pitch??.17,ease(dt,.045));
     }
@@ -332,14 +342,18 @@ export function placeFoot38(ctx,foot,side,yaw,speed,threat,lead,lunge,air){
     // pursuit to lunge must not teleport either shoe to its final slot.
     if(free && !ctx.airborne && prev && g.prevTime!=null) {
       const dt=g.time-g.prevTime;
-      const oldLever=lever(Math.max(0,prev.pitch));
-      const px=(prev.x-g.x)/g.sx-Math.sin(prev.yaw)*oldLever;
-      const pz=(prev.z-g.y)/g.sz-Math.cos(prev.yaw)*oldLever;
+      const anchor=previousAnkle(g,i);
+      const px=(anchor.x-g.x)/g.sx, pz=(anchor.z-g.y)/g.sz;
       const dist=Math.hypot(foot.x-px,foot.z-pz);
       const t=Math.min(1,dt*(lead?8.7:6.6)/Math.max(.001,dist));
       foot.x=lerp(px,foot.x,t);foot.z=lerp(pz,foot.z,t);
-      foot.y+=prev.h*(1-t)+.038*Math.sin(Math.PI*t)*(1-t);
-      toeYaw=prev.yaw+limit(toeYaw-prev.yaw,dt*12);
+      // Both the crossover and the travelling shoe specify absolute lift.
+      // Carry velocity-limited clearance, never integrate a height per draw.
+      const clearance=.047*sstep(.42,2.4,dist/dt);
+      const lift=Math.max(foot.y-.078,clearance);
+      foot.y=.078+prev.h+clamp(lift-prev.h,-2.15*dt,1.85*dt);
+      const delta=toeYaw-prev.yaw;
+      toeYaw=prev.yaw+limit(Math.atan2(Math.sin(delta),Math.cos(delta)),dt*12);
       pitch=prev.pitch+limit(pitch-prev.pitch,dt*5);
     }
     const d=lever(Math.max(0,pitch));
@@ -354,9 +368,9 @@ export function placeFoot38(ctx,foot,side,yaw,speed,threat,lead,lunge,air){
     const d=lever(Math.max(0,pitch));
     foot.x=(f.x-g.x)/g.sx-Math.sin(f.yaw)*d;
     foot.z=(f.z-g.y)/g.sz-Math.cos(f.yaw)*d;
-    foot.y+=f.height;
+    foot.y=Math.max(foot.y,.078+f.height);
   }
   const sin=Math.sin(pitch),cos=Math.cos(pitch);
   foot.y+=.06*cos+.045*sin+Math.hypot(.025*cos,.16*sin)-.078;
-  return {angle:f.yaw,pitch,planned:!free && (g.moving || !!f.swing),planted:!free && f.contact};
+  return {angle:f.yaw,pitch,lift:f.height,planned:!free && (g.moving || !!f.swing),planted:!free && f.contact};
 }
