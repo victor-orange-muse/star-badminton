@@ -106,6 +106,7 @@ export function attachStudio(m, team, accent, band) {
     m.rig.mesh.visible = enabled;
     for (const part of m.rig.old) part.visible = !enabled;
     m.gait = null;
+    m.rearAction = m.rearDone = null;
     for (const [node, old, next] of changes) node.scale.copy(enabled ? next : old);
     for (const l of m.limbs) {
       l.hand.quaternion.identity();

@@ -113,6 +113,7 @@ var SCENARIOS = [
     note: "预期：自动跑模型采样统计，看同球种落点散布、完美/好/勉强失误率递增、AI 同样有波动。",
   },
   { id: "backhand", label: "头顶后场", note: "提前退到球后试头顶正手，再晚退对比反手。" },
+  { id: "rear-transfer", label: "反手过渡", note: "先原地等球，再试靠前站位后撤。落脚后上网接下一拍。" },
   {
     id: "defense-block",
     label: "挡远网防守",
@@ -421,9 +422,9 @@ function launchScenario(id, repeat) {
     cpu.x = 0;
     cpu.y = -5.2;
     scenarioShot("clear", 0, -5.2, 2.5, 0.1, 5.9, motionConfig.params.clearDur, 4.7, { apexDepth: 2.5 });
-  } else if (id === "backhand") {
-    player.x = -1.2;
-    player.y = 6.14;
+  } else if (id === "backhand" || id === "rear-transfer") {
+    player.x = id === "rear-transfer" ? -1.16 : -1.2;
+    player.y = id === "rear-transfer" ? 4.95 : 6.14;
     cpu.x = 0.4;
     cpu.y = -5.2;
     aiTactic.intent = { kind: "针对反手", stepsLeft: 2 };
