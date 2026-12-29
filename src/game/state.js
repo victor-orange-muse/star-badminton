@@ -11,7 +11,6 @@ gameState.server = "cpu";
 gameState.stateTimer = 0;
 gameState.revived = false;
 gameState.bonusStars = 0;
-gameState.shake = 0;
 gameState.timeNow = 0;
 gameState.ground = null;
 gameState.scenario = null;

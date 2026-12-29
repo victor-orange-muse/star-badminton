@@ -11,7 +11,7 @@ import { LONG_PRESS, ball, cpu, gameState, input, netDuel, player, shotKeyHeld, 
 import { chooseDynamic, preparationWindow } from "./dynamic.js";
 import { modernAim, modernIntent, modernStroke } from "../input/modern.js";
 import { report26 } from "../input/shotPad.js";
-import { addFloat, burst, chargeEffect } from "../render/effects.js";
+import { addFloat, burst } from "../render/effects.js";
 import { qualityColor, qualityGrade, showBanner, updateHud } from "../ui/battle/hud.js";
 
 function currentDirLane() {
@@ -312,19 +312,12 @@ function tryPlayerHit(key, charge, opts) {
     incomingType: gameState.shot ? gameState.shot.type : null,
   });
   player.recover = player.recoverTotal = c.recover;
-  if (type === "smash" && c.smashClass === "heavy") gameState.shake = Math.max(gameState.shake, 6);
   var s = launchComputed("you", c, ball.x, ball.y, ball.z, contact);
   if (opts.plan) {
     if (s.review33) s.review33.preview = opts.plan.preview33;
     report26(opts.plan, s);
   }
-  sfxHit(type, contact.quality, c.smashClass);
-  if (opts.plan && opts.plan.wind29 > 0.6 && (type === "smash" || type === "netKill")) {
-    const w = opts.plan.wind29;
-    chargeEffect.ring29 = { t: gameState.timeNow, x: ball.x, y: ball.y, z: ball.z, power: w };
-    tone(109, 0.14, "sine", 0.3 * w, 42);
-    tone(1650, 0.048, "triangle", 0.07 * w, 610, 0.015);
-  }
+  sfxHit(s);
   /* 播报只报质量分级，不报球种名/降级原因（原因留测试面板） */
   if (contact.quality === "perfect") {
     if (type !== "smash") showBanner("完美！", "#ffd23f");

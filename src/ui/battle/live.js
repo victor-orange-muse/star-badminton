@@ -5,7 +5,8 @@ import { motionPreference, reducedMotion, view3 } from "../../render/state.js";
 import { proj } from "../../render/camera.js";
 import { reactCrowd } from "../../render/environment/crowd.js";
 import { readPreference, savePreference } from "../settings/preferences.js";
-import { soundSettings, seatHit, syncMaster } from "../../audio/sound.js";
+import { impactOf } from "../../impact.js";
+import { soundSettings, syncMaster } from "../../audio/sound.js";
 import { callScore, canAnnounce, canPulse, pulse, stopCall } from "./call.js";
 
 const get = id => document.getElementById(id);
@@ -45,7 +46,7 @@ function reset(keepCall = false) {
   document.body.classList.remove("ball-high");
 }
 
-function hit({ hitter, type, kmh }) {
+function hit({ hitter, type }) {
   const s = gameState.shot;
   if (!s) return;
   if (type.startsWith("serve")) reset();
@@ -53,17 +54,18 @@ function hit({ hitter, type, kmh }) {
   const power = type === "smash" || type === "netKill";
   if (power) attacks++;
   if (gameState.paused || document.hidden) return;
-  seatHit(s.fromX, kmh, type, s.quality, hitter === "cpu");
+  const feel = impactOf(s);
   if (hitter === "you") {
-    if (settings.touchPulse && !reducedMotion) pulse(power ? (kmh >= 300 ? 26 : 18) : s.quality === "perfect" ? 14 : 8);
+    if (settings.touchPulse && !reducedMotion) pulse(feel.ms, feel.amplitude);
     if (!type.startsWith("serve") && settings.focusMode) {
       const tag = get("contactTag");
       tag.dataset.grade = s.quality;
-      tag.textContent = s.quality === "weak" ? "勉强回球" : s.quality === "perfect" ? "完美击球" : "好球";
+      const grade = feel.weak ? "勉强" : feel.clean ? "完美" : "好球";
+      tag.textContent = feel.label + " · " + grade;
       tagUntil = gameState.timeNow + 0.52;
     }
   }
-  if (!reducedMotion && power && !get("speedPanel").hidden)
+  if (view3.impactFx && !reducedMotion && power && !get("speedPanel").hidden)
     get("spNow").animate?.([{ transform:"scale(1.17)", color:"#ffda74" }, { transform:"scale(1)" }], {duration:240});
 }
 
@@ -95,6 +97,7 @@ function point({ winner, you, cpu, fault }) {
 export function initLive() {
   option("arenaLive", "球馆氛围", true, on => { soundSettings.arenaLive = on; syncMaster(); });
   option("cameraLive", "正后运镜", true, on => { view3.liveLens = on && !reducedMotion; });
+  option("impactFx", "触球特效", true, on => { view3.impactFx = on; });
   option("focusMode", "精简提示", true);
   option("touchPulse", "击球震动", canPulse);
   option("scoreVoice", "裁判报分", true, on => { if (!on) stopCall(); });
@@ -103,6 +106,7 @@ export function initLive() {
     view3.liveLens = settings.cameraLive && !reducedMotion;
     for (const [id, label, reason] of [
       ["touchPulse", "击球震动", canPulse ? reduced : "不支持"],
+      ["impactFx", "触球特效", reduced],
       ["cameraLive", "正后运镜", reduced],
       ["scoreVoice", "裁判报分", !canAnnounce() ? "缺少本地中文语音" : soundSettings.soundOn ? "" : "比赛已静音"],
     ]) {

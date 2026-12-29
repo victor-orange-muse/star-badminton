@@ -4182,6 +4182,7 @@ body:has(#battleMenu.viewing) :is(#contactTag,#pointSlate) { visibility:hidden; 
     <button id="speedBtn">初速仪表</button>
     <button id="motion38" aria-pressed="true">人偶 · Studio 39.7</button>
     <button id="motionCheck">动作诊断</button>
+    <button id="impactFx">触球特效</button>
     <button id="touchPulse">击球震动</button>
     <button id="scoreVoice">裁判报分</button>
     <button id="arenaLive">球馆氛围</button>
@@ -4429,7 +4430,7 @@ body:has(#battleMenu.viewing) :is(#contactTag,#pointSlate) { visibility:hidden; 
       const [x2, y] = project(p);
       return '<circle cx="' + x2 + '" cy="' + y + '" r="' + r + '" fill="' + color + '"/>';
     };
-    const path = (ps, stroke, w, fill = "none") => '<polyline points="' + ps.map(project).join(" ") + '" stroke="' + stroke + '" stroke-width="' + w + '" fill="' + fill + '" stroke-linejoin="round" stroke-linecap="round"/>';
+    const path = (ps, stroke2, w, fill = "none") => '<polyline points="' + ps.map(project).join(" ") + '" stroke="' + stroke2 + '" stroke-width="' + w + '" fill="' + fill + '" stroke-linejoin="round" stroke-linecap="round"/>';
     let svg = "";
     if (angle === 2 && actor.hull.length) svg += path([...actor.hull, actor.hull[0]], "#37bb98", 1, "#205246");
     if (angle !== 2) svg += path([[x - 2, 0, z - 2], [x + 2, 0, z + 2]], "#476580", 1);
@@ -4994,7 +4995,6 @@ body:has(#battleMenu.viewing) :is(#contactTag,#pointSlate) { visibility:hidden; 
   gameState.stateTimer = 0;
   gameState.revived = false;
   gameState.bonusStars = 0;
-  gameState.shake = 0;
   gameState.timeNow = 0;
   gameState.ground = null;
   gameState.scenario = null;
@@ -9180,6 +9180,58 @@ body:has(#battleMenu.viewing) :is(#contactTag,#pointSlate) { visibility:hidden; 
       sideSigmaMul
     };
   }
+  const profiles = {
+    //                label       km/h  weight  ms   kick
+    heavy: ["重杀", 350, 1, 28, 1],
+    half: ["半杀", 275, 0.79, 19, 0.46],
+    point: ["点杀", 235, 0.7, 15, 0.28],
+    passive: ["被动杀球", 200, 0.52, 11, 0.08],
+    netKill: ["扑杀", 145, 0.69, 16, 0.21],
+    drive: ["平抽", 195, 0.56, 11, 0],
+    flatClear: ["平高", 205, 0.62, 14, 0],
+    clear: ["高远", 190, 0.65, 16, 0],
+    lift: ["挑球", 125, 0.45, 10, 0],
+    push: ["推球", 110, 0.42, 9, 0],
+    block: ["挡网", 65, 0.31, 7, 0],
+    cut: ["切吊", 136, 0.39, 8, 0],
+    drop: ["吊球", 95, 0.3, 7, 0],
+    net: ["放网", 30, 0.2, 5, 0],
+    serveShort: ["短发", 32, 0.23, 6, 0],
+    serveFlick: ["长发", 110, 0.43, 9, 0]
+  };
+  function stroke({ type, smashClass, variant, slice38 }) {
+    if (type === "smash") return smashClass || "point";
+    if (variant === "block" || variant === "farBlock") return "block";
+    if (type === "drop" && (slice38 || variant === "chopDrop")) return "cut";
+    return type;
+  }
+  function impactOf(shot) {
+    const kind = stroke(shot);
+    const [label, reference, weight, ms, recoil] = profiles[kind] || profiles.push;
+    const speed = Number.isFinite(shot.speedKmh) ? shot.speedKmh : reference;
+    const ratio = Math.max(0.45, Math.min(1.28, speed / reference));
+    const clean = shot.quality === "perfect", weak = shot.quality === "weak";
+    const far = shot.hitter === "cpu";
+    const strength = (0.62 + 0.38 * ratio) * (weak ? 0.64 : clean ? 1.12 : 1);
+    const energy = Math.min(1, weight * strength);
+    return {
+      kind,
+      label,
+      energy,
+      clean,
+      weak,
+      far,
+      duration: 0.065 + 0.074 * energy,
+      kick: recoil * Math.min(1, strength) * (far ? 0.34 : 1),
+      ms: far ? 0 : Math.min(32, Math.max(4, Math.round(ms * strength))),
+      amplitude: Math.round(52 + 193 * energy)
+    };
+  }
+  function recoilAt(age, kick) {
+    if (!kick || age < 0 || age >= 0.132) return 0;
+    const t = age / 0.132;
+    return kick * Math.sin(2 * Math.PI * t) * (1 - t) ** 2;
+  }
   var frameTiming = { updateMs: 0, drawMs: 0, hudMs: 0, maxMs: 0, longFrames: 0, frames: 0 };
   const view3 = {};
   view3.adaptiveDpr = 1.5;
@@ -9401,10 +9453,6 @@ body:has(#battleMenu.viewing) :is(#contactTag,#pointSlate) { visibility:hidden; 
       c.height - Math.sin(pitch) * lookDist,
       gy + fy * Math.cos(pitch) * lookDist
     );
-    if (gameState.shake > 0 && !reducedMotion) {
-      view3.camera3.position.x += rand(-1, 1) * gameState.shake * 8e-3;
-      view3.camera3.position.y += rand(-1, 1) * gameState.shake * 8e-3;
-    }
     view3.camera3.aspect = view3.W / Math.max(1, view3.H);
     view3.camera3.fov = clamp$1(
       courtFov(view3.camera3.aspect, camR, c.height, yaw, pitch) * c.fovScale,
@@ -9418,6 +9466,13 @@ body:has(#battleMenu.viewing) :is(#contactTag,#pointSlate) { visibility:hidden; 
       frameHighShuttle(view3.camera3);
     }
     directMatch(view3.camera3, dt2);
+    const s = gameState.shot;
+    if (view3.impactFx && view3.liveLens && view3.matchLens && !reducedMotion && !gameState.scenario && gameState.state === "rally" && s && s.t * s.dur < 0.132 && (s.type === "smash" || s.type === "netKill")) {
+      const kick = recoilAt(s.t * s.dur, impactOf(s).kick);
+      const m = view3.camera3.projectionMatrix.elements;
+      m[8] += kick * clamp$1((s.toX - s.fromX) / 4, -1, 1) * 8e-3;
+      m[9] += kick * (s.hitter === "you" ? -0.013 : 0.013);
+    }
     view3.camera3.projectionMatrixInverse.copy(view3.camera3.projectionMatrix).invert();
     if (reducedMotion && view3.frameClears) trackCue(view3.camera3, false);
   }
@@ -12498,20 +12553,132 @@ body:has(#battleMenu.viewing) :is(#contactTag,#pointSlate) { visibility:hidden; 
       applyAiProfile(profile.aiStyleId, profile.aiStrengthId);
     })();
   }
+  const voices = {
+    //          body Hz  string Hz   crack  air    ring decay (s)
+    power: [284, 1110, 0.9, 0.34, 0.027],
+    snap: [457, 1310, 0.93, 0.15, 0.014],
+    drive: [535, 1430, 0.76, 0.09, 0.01],
+    full: [397, 1090, 0.68, 0.28, 0.032],
+    brush: [621, 970, 0.34, 0.33, 0.012],
+    touch: [718, 1185, 0.32, 0.05, 0.013]
+  };
+  function voiceFor(kind) {
+    switch (kind) {
+      case "heavy":
+      case "half":
+        return "power";
+      case "netKill":
+      case "point":
+      case "passive":
+        return "snap";
+      case "drive":
+      case "push":
+        return "drive";
+      case "clear":
+      case "flatClear":
+      case "lift":
+      case "serveFlick":
+        return "full";
+      case "cut":
+      case "drop":
+        return "brush";
+      default:
+        return "touch";
+    }
+  }
+  function synthesize(samples, rate, voice2, grade) {
+    const [body, string, crack, air, decay] = voices[voice2];
+    const heavy = voice2 === "power", soft = voice2 === "touch";
+    const thin = grade === "weak", clean = grade === "perfect";
+    const modes = [
+      [body, heavy ? 0.02 : 9e-3, heavy ? 0.52 : 0.26],
+      [body * 1.81, 6e-3, thin ? 0.32 : 0.19],
+      [string, decay, clean ? 0.28 : 0.21],
+      [string * 1.57, decay * 0.66, clean ? 0.18 : 0.12],
+      [string * 2.39, decay * 0.3, 0.12],
+      [string * 3.28, 3e-3, thin ? 0.18 : 0.09]
+    ];
+    for (const [freq, tau, gain] of modes) {
+      const w = 2 * Math.PI * freq / rate;
+      const d = Math.exp(-1 / (tau * rate * (thin ? 0.48 : clean ? 1.18 : 1)));
+      const a = 2 * d * Math.cos(w), b = d * d;
+      let y = 0, prev = -gain * Math.sin(w);
+      for (let i = 0; i < samples.length; i++) {
+        samples[i] += y;
+        const next = a * y - b * prev;
+        prev = y;
+        y = next;
+      }
+    }
+    let seed = 7321, high = 0, mid = 0, low = 0;
+    const pole = (hz) => 1 - Math.exp(-2 * Math.PI * hz / rate);
+    const h = pole(thin ? 5200 : 9400), m = pole(1920), l = pole(360);
+    let attack = crack * (thin ? 1.7 : 2.4), rush = air * 1.45;
+    const snapDecay = Math.exp(-1 / (rate * (soft ? 17e-4 : heavy ? 42e-4 : 27e-4)));
+    const windDecay = Math.exp(-1 / (rate * (voice2 === "brush" ? 0.024 : 0.016)));
+    for (let i = 0; i < samples.length; i++) {
+      seed = Math.imul(1664525, seed) + 1013904223 >>> 0;
+      const n = seed / 2147483648 - 1;
+      high += h * (n - high);
+      mid += m * (n - mid);
+      low += l * (n - low);
+      const sample2 = samples[i] + attack * (high - mid) + rush * (mid - low);
+      const fade = Math.min(1, i / (38e-5 * rate), (samples.length - 1 - i) / (0.012 * rate));
+      samples[i] = fade * sample2 / (1 + 0.6 * Math.abs(sample2));
+      attack *= snapDecay;
+      rush *= windDecay;
+    }
+  }
+  function buildStrikes(ac, output) {
+    const bank = /* @__PURE__ */ new Map();
+    function bufferFor(voice2, grade) {
+      const key2 = voice2 + grade;
+      if (!bank.has(key2)) {
+        const buffer = ac.createBuffer(1, Math.ceil(ac.sampleRate * 0.17), ac.sampleRate);
+        synthesize(buffer.getChannelData(0), ac.sampleRate, voice2, grade);
+        bank.set(key2, buffer);
+      }
+      return bank.get(key2);
+    }
+    for (const voice2 of Object.keys(voices))
+      for (const grade of ["good", "perfect", "weak"]) bufferFor(voice2, grade);
+    return (feel, x, variation) => {
+      const { kind, clean, weak, energy, far } = feel;
+      const source = ac.createBufferSource(), gain = ac.createGain();
+      source.buffer = bufferFor(voiceFor(kind), weak ? "weak" : clean ? "perfect" : "good");
+      source.playbackRate.value = (weak ? 0.91 : clean ? 1.05 : 1) + 0.058 * (variation - 0.5);
+      gain.gain.value = (0.12 + energy * 0.88) * (far ? 0.73 : 1);
+      let tail2 = source.connect(gain);
+      if (far) {
+        const filter = ac.createBiquadFilter();
+        filter.type = "lowpass";
+        filter.frequency.value = Math.min(6400, ac.sampleRate * 0.44);
+        tail2 = tail2.connect(filter);
+      }
+      if (ac.createStereoPanner) {
+        const pan2 = ac.createStereoPanner();
+        pan2.pan.value = Math.max(-0.56, Math.min(0.56, x * 0.17));
+        tail2 = tail2.connect(pan2);
+      }
+      tail2.connect(output);
+      source.start();
+    };
+  }
   let noiseState = 1739;
   function sample() {
     noiseState = Math.imul(1664525, noiseState) + 1013904223 >>> 0;
     return noiseState / 4294967296;
   }
-  let contactBus, room;
+  let contactBus, room, playStrike;
   function syncMaster() {
     if (!master) return;
     master.gain.setTargetAtTime(soundSettings.soundOn ? 0.84 : 0, audioCtx.currentTime, 6e-3);
     room.gain.setTargetAtTime(soundSettings.arenaLive ? 0.34 : 0, audioCtx.currentTime, 0.018);
   }
   function buildCourt(ac) {
-    contactBus = ac.createStereoPanner ? ac.createStereoPanner() : ac.createGain();
+    contactBus = ac.createGain();
     contactBus.connect(master);
+    playStrike = buildStrikes(ac, contactBus);
     const damp = ac.createBiquadFilter();
     damp.type = "lowpass";
     damp.frequency.value = 4600;
@@ -12534,27 +12701,15 @@ body:has(#battleMenu.viewing) :is(#contactTag,#pointSlate) { visibility:hidden; 
     }
     syncMaster();
   }
-  function seatHit(x, kmh, type, quality, far) {
-    const ac = ensureAudio();
-    if (!ac || !contactBus || !Number.isFinite(x) || !Number.isFinite(kmh)) return;
-    const power = Math.min(1, kmh / 380);
-    if (contactBus.pan) contactBus.pan.setTargetAtTime(Math.max(-0.56, Math.min(0.56, x * 0.17)), ac.currentTime, 3e-3);
-    const clean = quality === "perfect", thin = quality === "weak";
-    const energy = (0.032 + 0.089 * power) * (far ? 0.76 : 1) * (thin ? 0.52 : clean ? 1.18 : 1);
-    const ring = (type === "net" || type === "drop" ? 865 : 1080) + power * 212;
-    tone(ring, thin ? 0.033 : 0.071, "sine", energy, ring * 0.97, 0, contactBus);
-    tone(ring * 1.61, clean ? 0.088 : 0.038, "sine", energy * 0.55, ring * 1.57, 2e-3, contactBus);
-  }
   var audioCtx = null;
   var master = null;
   const soundSettings = {};
   soundSettings.soundOn = true;
-  var lastSfxAt = 0;
   function ensureAudio() {
     if (!soundSettings.soundOn) return null;
     try {
       if (!audioCtx) {
-        audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        audioCtx = new (window.AudioContext || window.webkitAudioContext)({ latencyHint: "interactive" });
         var comp = audioCtx.createDynamicsCompressor();
         master = audioCtx.createGain();
         buildCourt(audioCtx);
@@ -12599,36 +12754,13 @@ body:has(#battleMenu.viewing) :is(#contactTag,#pointSlate) { visibility:hidden; 
     g.gain.setValueAtTime(vol, t0);
     g.gain.exponentialRampToValueAtTime(1e-3, t0 + dur);
     o.connect(g);
-    g.connect(destination || master);
+    g.connect(master);
     o.start(t0);
     o.stop(t0 + dur + 0.02);
   }
-  function sfxHit(type, quality, smashClass) {
-    var now = performance.now();
-    if (now - lastSfxAt < 45) return;
-    lastSfxAt = now;
-    var perfect = quality === "perfect", weak = quality === "weak";
-    if (type === "smash" || type === "netKill") {
-      var heavy = smashClass === "heavy";
-      noiseBurst(0.16, "bandpass", heavy ? 2600 : 2100, 0.7, heavy ? 0.85 : 0.6, 500);
-      noiseBurst(0.07, "highpass", 1800, 0.6, heavy ? 0.9 : 0.65);
-      tone(heavy ? 150 : 185, 0.12, "sine", heavy ? 0.55 : 0.4, 70);
-    } else if (type === "clear" || type === "lift" || type === "flatClear" || type === "push" || type === "drive") {
-      noiseBurst(0.22, "bandpass", weak ? 900 : 1400, 0.8, weak ? 0.22 : 0.34, 2600);
-      noiseBurst(0.06, "highpass", weak ? 1100 : 2e3, 0.6, weak ? 0.3 : 0.5);
-      tone(weak ? 240 : 330, 0.1, "triangle", weak ? 0.22 : 0.34, 150);
-      if (perfect) tone(1320, 0.14, "sine", 0.12);
-    } else if (type === "drop" || type === "net") {
-      noiseBurst(0.04, "bandpass", 2800, 1.4, weak ? 0.1 : 0.17, 1500);
-      tone(640, 0.05, "sine", 0.09, 460);
-    } else if (type === "serveShort") {
-      noiseBurst(0.04, "bandpass", 2600, 1.2, 0.16, 1400);
-      tone(560, 0.06, "sine", 0.12, 420);
-    } else if (type === "serveFlick" || type === "serve") {
-      noiseBurst(0.18, "bandpass", 1200, 0.8, 0.3, 2400);
-      noiseBurst(0.05, "highpass", 1700, 0.6, 0.35);
-      tone(300, 0.09, "triangle", 0.25, 180);
-    }
+  function sfxHit(shot) {
+    if (!soundSettings.soundOn || document.hidden || !Number.isFinite(shot.fromX)) return;
+    if (ensureAudio() && playStrike) playStrike(impactOf(shot), shot.fromX, sample());
   }
   var SFX = {
     whiff: function() {
@@ -12991,33 +13123,9 @@ body:has(#battleMenu.viewing) :is(#contactTag,#pointSlate) { visibility:hidden; 
       }
     }
     const elapsed = shot.t * shot.dur;
-    if (view3.focus && elapsed < 0.16 && !reducedMotion && view3.followMode !== "first" && !shot.type.startsWith("serve")) {
-      const p = proj(shot.fromX, shot.fromY, shot.fromZ);
-      const exit = Math.atan2(head2.y - p.y, head2.x - p.x);
-      const t = elapsed / 0.16;
-      const energy = clamp$1(shot.speedKmh / 370, 0, 1);
-      const radius = 4 + (1 - (1 - t) ** 3) * (6 + energy * 15);
-      c.translate(p.x, p.y);
-      c.rotate(exit);
-      c.globalAlpha = (1 - t * t) * (shot.quality === "weak" ? 0.45 : 0.93);
-      c.strokeStyle = smash2 ? "#ffba55" : shot.quality === "perfect" ? "#ffec97" : "#bcfff0";
-      c.lineWidth = 1.35 + energy * 1.8;
-      c.beginPath();
-      c.arc(0, 0, radius, 1.08, Math.PI * 2 - 1.08);
-      c.stroke();
-      if (smash2 || shot.quality === "perfect") {
-        c.lineWidth = 1.4;
-        for (let i = -2; i <= 2; i++) {
-          const a = Math.PI + i * 0.73;
-          const x = Math.cos(a), y = Math.sin(a);
-          const outer = radius + (i % 2 === 0 ? 11 : 6) * energy;
-          c.beginPath();
-          c.moveTo(x * (radius + 2), y * (radius + 2));
-          c.lineTo(x * outer, y * outer);
-          c.stroke();
-        }
-      }
-    } else if (smash2 && elapsed < 0.16 && !reducedMotion) {
+    if (view3.impactFx && elapsed < 0.14 && !reducedMotion && view3.followMode !== "first" && !shot.type.startsWith("serve")) {
+      drawImpact(c, shot, elapsed);
+    } else if (view3.impactFx && view3.followMode === "first" && smash2 && elapsed < 0.16 && !reducedMotion) {
       const origin = trajectoryPoint(shot, 0);
       const p = proj(origin.x, origin.y, origin.z);
       c.globalAlpha = 1 - elapsed / 0.16;
@@ -13035,6 +13143,68 @@ body:has(#battleMenu.viewing) :is(#contactTag,#pointSlate) { visibility:hidden; 
     }
     c.restore();
     if (gameState.shuttleAssist && view3.followMode !== "first") drawSmallShuttle(c, head2);
+  }
+  function drawImpact(c, shot, elapsed) {
+    const feel = impactOf(shot);
+    const t = elapsed / feel.duration;
+    if (t >= 1) return;
+    const origin = proj(shot.fromX, shot.fromY, shot.fromZ);
+    const step2 = trajectoryPoint(shot, Math.min(1, 0.045 / shot.dur));
+    const exit = proj(step2.x, step2.y, step2.z);
+    const drive = feel.kind === "drive" || feel.kind === "push";
+    const touch2 = feel.energy < 0.36;
+    const size = clamp$1(origin.xUnit / 85, 0.68, 1.26);
+    const spread = 1 - (1 - t) ** 3;
+    const r = (4 + (6 + 19 * feel.energy) * spread) * size;
+    const strength = (feel.weak ? 0.55 : feel.far ? 0.73 : 1) * (1 - t * t);
+    const ink2 = feel.weak ? "#ffb69d" : feel.kick ? "#ffb64b" : feel.clean ? "#ffeb8d" : "#86fff1";
+    c.translate(origin.x, origin.y);
+    c.rotate(Math.atan2(exit.y - origin.y, exit.x - origin.x));
+    c.globalAlpha = strength;
+    if (t < 0.48 && !touch2) {
+      const glow = c.createRadialGradient(0, 0, 0, 0, 0, r * 1.35);
+      glow.addColorStop(0, "#fff");
+      glow.addColorStop(0.32, ink2 + "b8");
+      glow.addColorStop(1, ink2 + "00");
+      c.globalAlpha = strength * (1 - t / 0.48);
+      c.fillStyle = glow;
+      c.fillRect(-1.4 * r, -1.4 * r, 2.8 * r, 2.8 * r);
+      c.globalAlpha = strength;
+    }
+    c.strokeStyle = ink2;
+    c.lineWidth = (1.2 + 2.4 * feel.energy * (1 - t)) * size;
+    c.beginPath();
+    if (drive) {
+      for (const sign of [-1, 1]) {
+        c.moveTo(-1.8 * r, sign * 0.64 * r);
+        c.lineTo(0.45 * r, sign * 0.43 * r);
+      }
+    } else {
+      const gap = touch2 ? 1.99 : 1.1;
+      c.ellipse(0, 0, r * (touch2 ? 0.82 : 0.74), r, 0, gap, 2 * Math.PI - gap);
+    }
+    c.stroke();
+    if (touch2 || feel.weak) return;
+    if (feel.kick || feel.clean) {
+      const count = feel.kind === "heavy" ? 7 : 3;
+      c.fillStyle = ink2;
+      for (let i = 0; i < count; i++) {
+        const a = Math.PI - 1.8 + 3.6 * i / (count - 1);
+        const dx = Math.cos(a), dy = Math.sin(a);
+        const offset = r + size * 2;
+        const length = size * (i % 2 ? 9 : 16) * feel.energy * (1 - t);
+        c.beginPath();
+        c.moveTo(offset * dx - dy * size, offset * dy + dx * size);
+        c.lineTo((offset + length) * dx, (offset + length) * dy);
+        c.lineTo(offset * dx + dy * size, offset * dy - dx * size);
+        c.fill();
+      }
+    }
+    c.strokeStyle = "#fffceb";
+    c.lineWidth = 1.1 * size;
+    c.beginPath();
+    c.ellipse(0, 0, r * 0.52, r * 0.72, 0, 1.45, 4.83);
+    c.stroke();
   }
   function drawDirection(c, { behind, dx, dy }) {
     const w = view3.W, h = view3.H;
@@ -13124,7 +13294,7 @@ body:has(#battleMenu.viewing) :is(#contactTag,#pointSlate) { visibility:hidden; 
         c.fillText(wTxt, wp.x, wp.y);
       }
     }
-    if (!view3.focus) particles.forEach(function(p) {
+    if (!view3.focus && (gameState.state !== "rally" || view3.impactFx && !reducedMotion)) particles.forEach(function(p) {
       c.globalAlpha = 1 - p.life / p.max;
       c.fillStyle = p.color;
       c.beginPath();
@@ -13145,8 +13315,6 @@ body:has(#battleMenu.viewing) :is(#contactTag,#pointSlate) { visibility:hidden; 
     c.globalAlpha = 1;
     drawFlight(c);
   }
-  const chargeEffect = {};
-  chargeEffect.ring29 = null;
   function fill29(h) {
     return clamp$1(
       Math.max(gameState.timeNow - h.at, (performance.now() - h.ms) / 1e3) / TUNING.chargeFull,
@@ -13176,30 +13344,6 @@ body:has(#battleMenu.viewing) :is(#contactTag,#pointSlate) { visibility:hidden; 
       c.moveTo(x - 27, y);
       c.lineTo(x - 27 + 54 * v, y);
       c.stroke();
-    }
-    if (chargeEffect.ring29) {
-      const f = (gameState.timeNow - chargeEffect.ring29.t) / 0.17;
-      if (f >= 1 || f < 0) chargeEffect.ring29 = null;
-      else {
-        const p = proj(chargeEffect.ring29.x, chargeEffect.ring29.y, chargeEffect.ring29.z), r = (9 + 42 * (1 - (1 - f) ** 2)) * chargeEffect.ring29.power;
-        c.globalAlpha = (1 - f) ** 1.6;
-        c.lineWidth = 3 * (1 - f) + 1;
-        c.strokeStyle = "#fff9c6";
-        c.shadowBlur = 8;
-        c.shadowColor = "#ff9f27";
-        c.beginPath();
-        c.arc(p.x, p.y, r, 0, Math.PI * 2);
-        c.stroke();
-        c.lineWidth = 2;
-        c.strokeStyle = "#ffce42";
-        for (let j = 0; j < 10; j++) {
-          const rad2 = j * Math.PI / 5 + 0.3, dx = Math.cos(rad2), dy = Math.sin(rad2);
-          c.beginPath();
-          c.moveTo(p.x + dx * r * 1.12, p.y + dy * r * 1.12);
-          c.lineTo(p.x + dx * r * 1.52, p.y + dy * r * 1.52);
-          c.stroke();
-        }
-      }
     }
     c.restore();
   }
@@ -19189,7 +19333,7 @@ body:has(#battleMenu.viewing) :is(#contactTag,#pointSlate) { visibility:hidden; 
     srv.swing = 1;
     srv.swingKind = type;
     srv.recover = srv.recoverTotal = def.recover;
-    launchComputed(
+    const serve = launchComputed(
       gameState.server,
       c,
       srv.x + 0.22,
@@ -19197,7 +19341,7 @@ body:has(#battleMenu.viewing) :is(#contactTag,#pointSlate) { visibility:hidden; 
       1.15,
       null
     );
-    sfxHit(type, "good");
+    sfxHit(serve);
     updateHud();
   }
   function endPoint(winner, reason) {
@@ -19327,8 +19471,8 @@ body:has(#battleMenu.viewing) :is(#contactTag,#pointSlate) { visibility:hidden; 
     if (direction2 === "left" || direction2 === "right") {
       h.u = direction2 === "left" ? -0.68 : 0.68;
     } else {
-      const stroke = h.serveSide ? serves[h.index] : strokes$1[h.zone][h.fixed];
-      h.v = direction2 === "down" ? -0.45 : stroke[3] >= 6 ? 0.15 : 0.45;
+      const stroke2 = h.serveSide ? serves[h.index] : strokes$1[h.zone][h.fixed];
+      h.v = direction2 === "down" ? -0.45 : stroke2[3] >= 6 ? 0.15 : 0.45;
     }
   }
   function aimKeyboard(h, x, y, now) {
@@ -19662,7 +19806,7 @@ body:has(#battleMenu.viewing) :is(#contactTag,#pointSlate) { visibility:hidden; 
     const progress = holdProgress(h);
     const held = progress >= 1;
     const names2 = classicLabels(h.zone);
-    const stroke = names2[h.index * 2 + Number(held)];
+    const stroke2 = names2[h.index * 2 + Number(held)];
     const front = h.index === 1 || h.index === 2 && h.zone === "net";
     const rear = h.index === 0 || h.index === 2 && h.zone === "guard";
     const center = (rear ? 5.9 : front ? held ? 0.95 : 1.95 : 4.1) + h.deep * (front ? 0.58 : 1.05);
@@ -19677,7 +19821,7 @@ body:has(#battleMenu.viewing) :is(#contactTag,#pointSlate) { visibility:hidden; 
     laneTarget.hidden = false;
     h.btn.style.setProperty("--press36", Math.min(100, progress * 100) + "%");
     h.btn.classList.toggle("long36", held);
-    const label = stroke + ["↓浅", "", "↑深"][h.deep + 1];
+    const label = stroke2 + ["↓浅", "", "↑深"][h.deep + 1];
     if (h.previewText !== label || h.displaySide !== h.side) {
       h.previewText = label;
       h.displaySide = h.side;
@@ -20435,19 +20579,12 @@ body:has(#battleMenu.viewing) :is(#contactTag,#pointSlate) { visibility:hidden; 
       incomingType: gameState.shot ? gameState.shot.type : null
     });
     player.recover = player.recoverTotal = c.recover;
-    if (type === "smash" && c.smashClass === "heavy") gameState.shake = Math.max(gameState.shake, 6);
     var s = launchComputed("you", c, ball.x, ball.y, ball.z, contact);
     if (opts.plan) {
       if (s.review33) s.review33.preview = opts.plan.preview33;
       report26(opts.plan, s);
     }
-    sfxHit(type, contact.quality, c.smashClass);
-    if (opts.plan && opts.plan.wind29 > 0.6 && (type === "smash" || type === "netKill")) {
-      const w = opts.plan.wind29;
-      chargeEffect.ring29 = { t: gameState.timeNow, x: ball.x, y: ball.y, z: ball.z, power: w };
-      tone(109, 0.14, "sine", 0.3 * w, 42);
-      tone(1650, 0.048, "triangle", 0.07 * w, 610, 0.015);
-    }
+    sfxHit(s);
     if (contact.quality === "perfect") {
       if (type !== "smash") showBanner("完美！", "#ffd23f");
       burst(ball.x, ball.y, ball.z, "#ffd23f", 26, 140);
@@ -20979,12 +21116,11 @@ body:has(#battleMenu.viewing) :is(#contactTag,#pointSlate) { visibility:hidden; 
       lineRisk: aiLineRisk
     });
     cpu.recover = cpu.recoverTotal = c.recover;
-    if (type === "smash" && c.smashClass === "heavy") gameState.shake = Math.max(gameState.shake, 4);
     const rec34 = gameState.shot.review33;
     var s = launchComputed("cpu", c, ball.x, ball.y, ball.z, contact);
     if (rec34) rec34.return34 = { type: s.name, depth: s.actualDepth, x: s.actualX, fault: s.fault };
     after34(s, rec34);
-    sfxHit(type, contact.quality, c.smashClass);
+    sfxHit(s);
     if (c.netHigh || c.punishable) addFloat(cpu.x, cpu.y, 1.65, "机会！扑它", "#8dffb0", 22);
     updateHud();
   }
@@ -21000,7 +21136,6 @@ body:has(#battleMenu.viewing) :is(#contactTag,#pointSlate) { visibility:hidden; 
       if (gameState.state === "pointEnd" || gameState.state === "over") SFX.groundTap(ground.tap);
       ground.tap = null;
     }
-    gameState.shake = Math.max(0, gameState.shake - dt2 * 30);
     player.height = motionConfig.params.playerHeight;
     cpu.height = motionConfig.params.aiHeight;
     [player, cpu].forEach(function(a) {
@@ -21863,9 +21998,10 @@ body:has(#battleMenu.viewing) :is(#contactTag,#pointSlate) { visibility:hidden; 
     }
   }
   const canPulse = native ? native.hasMotor() : !!navigator.vibrate && matchMedia("(pointer:coarse)").matches;
-  function pulse(ms) {
+  function pulse(ms, amplitude) {
     if (!canPulse || document.hidden) return;
-    if (native) native.pulse(ms);
+    if (native?.pulseImpact) native.pulseImpact(ms, amplitude);
+    else if (native) native.pulse(ms);
     else navigator.vibrate(ms);
   }
   const get$4 = (id) => document.getElementById(id);
@@ -21901,7 +22037,7 @@ body:has(#battleMenu.viewing) :is(#contactTag,#pointSlate) { visibility:hidden; 
     get$4("contactTag").hidden = true;
     document.body.classList.remove("ball-high");
   }
-  function hit({ hitter: hitter2, type, kmh }) {
+  function hit({ hitter: hitter2, type }) {
     const s = gameState.shot;
     if (!s) return;
     if (type.startsWith("serve")) reset();
@@ -21909,17 +22045,18 @@ body:has(#battleMenu.viewing) :is(#contactTag,#pointSlate) { visibility:hidden; 
     const power = type === "smash" || type === "netKill";
     if (power) attacks++;
     if (gameState.paused || document.hidden) return;
-    seatHit(s.fromX, kmh, type, s.quality, hitter2 === "cpu");
+    const feel = impactOf(s);
     if (hitter2 === "you") {
-      if (settings.touchPulse && !reducedMotion) pulse(power ? kmh >= 300 ? 26 : 18 : s.quality === "perfect" ? 14 : 8);
+      if (settings.touchPulse && !reducedMotion) pulse(feel.ms, feel.amplitude);
       if (!type.startsWith("serve") && settings.focusMode) {
         const tag = get$4("contactTag");
         tag.dataset.grade = s.quality;
-        tag.textContent = s.quality === "weak" ? "勉强回球" : s.quality === "perfect" ? "完美击球" : "好球";
+        const grade = feel.weak ? "勉强" : feel.clean ? "完美" : "好球";
+        tag.textContent = feel.label + " · " + grade;
         tagUntil = gameState.timeNow + 0.52;
       }
     }
-    if (!reducedMotion && power && !get$4("speedPanel").hidden)
+    if (view3.impactFx && !reducedMotion && power && !get$4("speedPanel").hidden)
       get$4("spNow").animate?.([{ transform: "scale(1.17)", color: "#ffda74" }, { transform: "scale(1)" }], { duration: 240 });
   }
   function point({ winner, you, cpu: cpu2, fault }) {
@@ -21949,6 +22086,9 @@ body:has(#battleMenu.viewing) :is(#contactTag,#pointSlate) { visibility:hidden; 
     option("cameraLive", "正后运镜", true, (on) => {
       view3.liveLens = on && !reducedMotion;
     });
+    option("impactFx", "触球特效", true, (on) => {
+      view3.impactFx = on;
+    });
     option("focusMode", "精简提示", true);
     option("touchPulse", "击球震动", canPulse);
     option("scoreVoice", "裁判报分", true, (on) => {
@@ -21959,6 +22099,7 @@ body:has(#battleMenu.viewing) :is(#contactTag,#pointSlate) { visibility:hidden; 
       view3.liveLens = settings.cameraLive && !reducedMotion;
       for (const [id, label, reason] of [
         ["touchPulse", "击球震动", canPulse ? reduced : "不支持"],
+        ["impactFx", "触球特效", reduced],
         ["cameraLive", "正后运镜", reduced],
         ["scoreVoice", "裁判报分", !canAnnounce() ? "缺少本地中文语音" : soundSettings.soundOn ? "" : "比赛已静音"]
       ]) {

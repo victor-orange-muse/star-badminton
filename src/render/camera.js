@@ -1,6 +1,7 @@
 import { COURT, motionConfig } from "../game/config/defaults.js";
 import { trajectoryPoint } from "../game/physics/trajectory.js";
-import { clamp, rand, sstep } from "../game/math.js";
+import { impactOf, recoilAt } from "../impact.js";
+import { clamp, sstep } from "../game/math.js";
 import { jumpHeightOf } from "../game/movement.js";
 import { ball, cpu, gameState, player } from "../game/state.js";
 import { reducedMotion, view3 } from "./state.js";
@@ -258,10 +259,6 @@ function updateCamera3(dt = 1 / 60) {
     c.height - Math.sin(pitch) * lookDist,
     gy + fy * Math.cos(pitch) * lookDist,
   );
-  if (gameState.shake > 0 && !reducedMotion) {
-    view3.camera3.position.x += rand(-1, 1) * gameState.shake * 0.008;
-    view3.camera3.position.y += rand(-1, 1) * gameState.shake * 0.008;
-  }
   view3.camera3.aspect = view3.W / Math.max(1, view3.H);
   view3.camera3.fov = clamp(
     courtFov(view3.camera3.aspect, camR, c.height, yaw, pitch) * (c.fovScale || 1),
@@ -275,6 +272,17 @@ function updateCamera3(dt = 1 / 60) {
     frameHighShuttle(view3.camera3);
   }
   directMatch(view3.camera3, dt);
+  // A small kick on the broadcast lens only. Recomputing from shot time also
+  // makes paused frames stable and keeps the input ray in sync with the image.
+  const s = gameState.shot;
+  if (view3.impactFx && view3.liveLens && view3.matchLens && !reducedMotion &&
+      !gameState.scenario && gameState.state === "rally" && s && s.t * s.dur < 0.132 &&
+      (s.type === "smash" || s.type === "netKill")) {
+    const kick = recoilAt(s.t * s.dur, impactOf(s).kick);
+    const m = view3.camera3.projectionMatrix.elements;
+    m[8] += kick * clamp((s.toX - s.fromX) / 4, -1, 1) * 0.008;
+    m[9] += kick * (s.hitter === "you" ? -0.013 : 0.013);
+  }
   view3.camera3.projectionMatrixInverse.copy(view3.camera3.projectionMatrix).invert();
   if (reducedMotion && view3.frameClears) trackCue(view3.camera3, false);
 }

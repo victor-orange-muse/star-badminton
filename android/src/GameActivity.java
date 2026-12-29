@@ -32,6 +32,11 @@ public final class GameActivity extends Activity {
     private final class CourtOutput {
         @JavascriptInterface public boolean hasVoice() { return voiceReady; }
         @JavascriptInterface public boolean hasMotor() { return motor != null && motor.hasVibrator(); }
+        @JavascriptInterface public void pulseImpact(int ms, int amplitude) {
+            if (!hasMotor() || ms < 1 || ms > 35 || amplitude < 1 || amplitude > 255) return;
+            int level = motor.hasAmplitudeControl() ? amplitude : VibrationEffect.DEFAULT_AMPLITUDE;
+            motor.vibrate(VibrationEffect.createOneShot(ms, level));
+        }
         @JavascriptInterface public void pulse(int ms) {
             if (hasMotor() && ms > 0 && ms <= 35)
                 motor.vibrate(VibrationEffect.createOneShot(ms, VibrationEffect.DEFAULT_AMPLITUDE));
