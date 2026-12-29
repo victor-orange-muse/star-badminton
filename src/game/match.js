@@ -325,6 +325,9 @@ function endPoint(winner, reason) {
     gameState.server = "cpu";
   }
   replay37.finish(winner);
+  // Presentation may request a different post-point hold. Training and
+  // sessions without a presentation listener retain their original timing.
+  gameState.pointHold = 0;
   emitMatchEvent("point", {
     winner, reason, fault: isOut ? "out" : isNet ? "net" : null,
     you: gameState.scoreYou, cpu: gameState.scoreCpu,
@@ -344,10 +347,10 @@ function endPoint(winner, reason) {
   updateHud();
   if (gameState.scoreYou >= WIN_SCORE || gameState.scoreCpu >= WIN_SCORE) {
     gameState.state = "over";
-    gameState.stateTimer = 1.25;
+    gameState.stateTimer = gameState.pointHold || 1.25;
   } else {
     gameState.state = "pointEnd";
-    gameState.stateTimer = 1.05;
+    gameState.stateTimer = gameState.pointHold || 1.05;
   }
   gameState.shot = null;
 }

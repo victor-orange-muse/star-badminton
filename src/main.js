@@ -132,7 +132,7 @@ initControls();
 initOptions();
 initStart(report);
 initFeedback();
-initLive();
+initLive(report);
 initPanel();
 initCamera();
 onProfileChanged(() => {

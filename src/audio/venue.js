@@ -37,6 +37,7 @@ export function createVenue(ac, master, court, buffer) {
   const voices = new Set();
   const beds = [];
   const delay = buffer.duration > 40.58 ? 1105 / 32000 : 0;
+  let anticipation = 0;
   let phase = "", pressure = 0, previous = "", seed = 4567, volume = -1;
   function random() {
     seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
@@ -88,15 +89,18 @@ export function createVenue(ac, master, court, buffer) {
     for (const foot of players) foot.reset();
     beds.length = 0;
     phase = previous = "";
-    pressure = 0;
+    pressure = anticipation = 0;
   }
   function settle() {
     if (!beds.length) return;
     const rally = phase === "rally";
-    target(beds[0].gain.gain, rally ? 0.026 : 0.019, 0.16);
-    target(beds[1].gain.gain, rally ? 0.011 + pressure * 0.062 : 0.008, rally ? 0.28 : 0.12);
+    // The stands settle just before a close serve. Let the floor noise
+    // and the first string transient stand out, even on phone speakers.
+    const hush = phase === "serveWait" ? 1 - 0.57 * anticipation : 1;
+    target(beds[0].gain.gain, rally ? 0.026 : 0.019 * hush, 0.16);
+    target(beds[1].gain.gain, rally ? 0.011 + pressure * 0.062 : 0.008 * hush, rally ? 0.28 : 0.12);
   }
-  function setPhase(next, level) {
+  function setPhase(next, level, tension = 0) {
     if (!next) {
       if (phase) quiet();
       return;
@@ -106,7 +110,8 @@ export function createVenue(ac, master, court, buffer) {
       if (phase) target(crowd.gain, level, 0.024);
       else crowd.gain.setValueAtTime(level, ac.currentTime);
     }
-    if (next === phase) return;
+    if (next === phase && tension === anticipation) return;
+    anticipation = tension;
     phase = next;
     if (!beds.length) {
       for (const voice of voices) release(voice, 0.048);
@@ -128,11 +133,11 @@ export function createVenue(ac, master, court, buffer) {
 
   // A quick dip leaves the initial string transient exposed. A longer one
   // preserves spoken scores; both envelopes are replaced by the next serve.
-  function duck(voice) {
+  function duck(voice, wait = 0) {
     const now = ac.currentTime, g = space.gain;
     g.cancelScheduledValues(now);
-    g.setTargetAtTime(voice ? 0.45 : 0.49, now, 0.006);
-    g.setTargetAtTime(1, now + (voice ? 0.72 : 0.045), voice ? 0.15 : 0.06);
+    g.setTargetAtTime(voice ? 0.46 : 0.49, now + wait, voice ? 0.035 : 0.006);
+    g.setTargetAtTime(1, now + wait + (voice ? 0.72 : 0.045), voice ? 0.15 : 0.06);
   }
   function hit(event) {
     if (!phase) return;
@@ -146,30 +151,39 @@ export function createVenue(ac, master, court, buffer) {
     if (event.reaction) {
       releaseReactions(0.09);
       const level = event.reaction === "rise" ? 0.109 : 0.142;
-      play(event.reaction, level, {
-        wait:0.088 + random() * 0.036, pan:random() * 0.48 - 0.24, rate:0.93 + random() * 0.13,
+      const pan = event.side ? event.side * 0.38 : random() * 0.28 - 0.14;
+      play(event.reaction, level * (0.84 + 0.24 * pressure), {
+        wait:0.092 + random() * 0.034, pan, rate:0.94 + random() * 0.11,
       });
+      if (pressure >= 0.78 && event.reaction !== "catch")
+        play("catch", 0.063, {wait:0.21, pan:-pan, rate:1.025});
     }
   }
-  function point({ reaction, energy }, announce) {
+  function point({ reaction, energy, side = 0, delay = 0.095, voiceAt = 0, near, extended }, announce) {
     if (!phase) return;
     releaseReactions(0.12);
-    if (announce) duck(true);
+    if (announce) duck(true, Math.max(0, voiceAt - 0.05));
     const rate = 0.95 + random() * 0.105;
-    const side = random() < 0.5 ? -1 : 1;
-    const wait = 0.095 + random() * 0.065;
+    // A tight call draws a nearby intake of breath before the verdict.
+    // The opposite stand answers later with a different recording.
+    if (near) play("catch", 0.077, {wait:0.06, rate:1.055, pan:side * 0.43});
+    const wait = delay + random() * 0.032;
+    const far = wait + 0.115 + 0.064 * random();
     const scale = 0.56 + energy * 0.44;
     if (reaction === "sigh") {
-      play(previous === "sigh" ? "catch" : "sigh", 0.123 * scale, { wait, rate, pan:side * 0.17 });
+      play(previous === "sigh" ? "catch" : "sigh", 0.123 * scale, { wait, rate, pan:side * 0.36 });
       if (energy > 0.47) play("claps", 0.112, { wait:wait + 0.24, rate:1.04, offset:1.43 });
     } else if (reaction === "claps") {
       // Vary the size and position of the applauding section.
-      play("claps", 0.31 * scale, { wait, rate, pan:side * 0.24, offset:random() * 0.30 });
+      play("claps", 0.31 * scale, { wait, rate, pan:side * 0.41, offset:random() * 0.30 });
       if (energy > 0.48) play("roar", 0.135, { wait:wait + 0.13, rate, offset:4.32, pan:-side * 0.36 });
     } else {
       const final = reaction === "roar";
-      play(reaction, (final ? 0.51 : 0.36) * scale, { wait, rate, pan:side * 0.11 });
-      play("claps", final ? 0.25 : 0.17, { wait:wait + 0.106, rate:1.04, pan:-side * 0.43 });
+      play(reaction, (final ? 0.51 : 0.36) * scale, { wait, rate, pan:side * 0.27 });
+      play("claps", final ? 0.25 : 0.17, { wait:far, rate:1.04, pan:-side * 0.52 });
+      if (extended && energy > 0.78)
+        play(final ? "cheer" : "rise", final ? 0.15 : 0.088,
+          {wait:far + 0.43, rate:0.97, offset:0.18, pan:-side * 0.32});
     }
     previous = reaction;
   }

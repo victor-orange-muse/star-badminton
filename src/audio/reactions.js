@@ -1,15 +1,16 @@
 // Spectators react to a completed return. A predicted smash winner or predicted
 // net fault is never used as a cue. All times passed here are match seconds.
 export function createAudience(winScore) {
-  let last, strokes, attacks, rescues, lastGasp, pressure;
+  let last, strokes, attacks, rescues, returns, lastGasp, pressure, nextRise;
   function reset() {
     last = "";
-    strokes = attacks = rescues = pressure = 0;
+    strokes = attacks = rescues = returns = pressure = 0;
     lastGasp = -Infinity;
+    nextRise = 14;
   }
   reset();
 
-  function hit(shot, contact, time, you, cpu) {
+  function hit(shot, contact, time, you, cpu, carry = 0) {
     const serve = shot.type.startsWith("serve");
     if (serve) reset();
     const key = Math.max(you, cpu) === winScore - 1;
@@ -22,15 +23,26 @@ export function createAudience(winScore) {
     last = shot.type;
     strokes++;
     if (attack) attacks++;
+    if (defended) returns++;
     if (scramble || counter) rescues++;
+    // Leave the serve exposed. Response to the last point carries over
+    // only once a return has set the next rally in motion.
     pressure = Math.min(1, Math.max(0, strokes - 2) * 0.057 +
-      attacks * 0.084 + rescues * 0.13 + (key ? 0.11 : 0));
+      carry * Math.min(1, (strokes - 1) / 3) * 0.13 +
+      attacks * 0.074 + rescues * 0.13 + returns * 0.042 +
+      (key ? (you === cpu ? 0.16 : 0.11) : you === cpu && you >= 3 ? 0.055 : 0));
     let reaction = null;
     if (time - lastGasp > 1.75 && !serve) {
       if (scramble) reaction = dive ? "gasp" : "catch";
       else if (counter && attacks >= 2) reaction = "surprise";
+      else if (defended && returns === 2) reaction = "catch";
+      else if (defended && returns === 3) reaction = "rise";
       else if (strokes >= 10 && pressure > 0.85 && (netExchange || defended)) reaction = "rise";
-      if (reaction) lastGasp = time;
+      else if (strokes >= nextRise && time - lastGasp > 4 && pressure >= 0.72) reaction = "rise";
+      if (reaction) {
+        lastGasp = time;
+        nextRise = Math.max(nextRise, strokes + 9);
+      }
     }
     return { serve, pressure, reaction };
   }
