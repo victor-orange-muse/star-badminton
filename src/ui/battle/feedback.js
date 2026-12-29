@@ -55,6 +55,7 @@ export function updateFeedback() {
   const matchPoint = !scenario && high === WIN_SCORE - 1;
   const label = scenario
     ? "练习模式"
+    : high >= WIN_SCORE ? "本局结束"
     : matchPoint
       ? scoreYou === scoreCpu
         ? "双赛点"
