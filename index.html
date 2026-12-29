@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 <meta name="color-scheme" content="dark" />
 <link rel="icon" href="data:," />
-<title>星星羽毛球 · STAR OPEN · V39.7 · Preview 15</title>
+<title>星星羽毛球 · STAR OPEN · V39.7 · Preview 15 Live</title>
 <!-- Generated offline release. Edit src/ and run npm run build. -->
 <style>
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent;}
@@ -3436,6 +3436,142 @@ body:has(#battleMenu.viewing)
   #tourShow[open] #showTimer {display:none;}
 }
 
+/* Score ribbon and camera-safe graphics share the court's teal / amber palette. */
+.hud { --home:#ffda69; --away:#a1d3ff; --mint:#74ffda; }
+.hud .you { --team:var(--home); }
+.hud .cpu { --team:var(--away); }
+.hud .side, .hud .mid { transition:opacity .18s; }
+body.ball-high .wrap .hud :is(.side,.mid) { opacity:.12; transition-duration:.035s; }
+body.ball-high .wrap .hud { background:transparent; border-color:transparent; box-shadow:none; }
+body .wrap #serveTip:not(:empty) {
+  width:max-content; max-width:72%; margin-inline:auto; padding:4px 13px;
+  font:750 13px/1.35 system-ui; color:#e7fff9; letter-spacing:.045em;
+  background:#041625e8; border-radius:4px; border-left:3px solid #66f5cb;
+}
+body.point-live .wrap :is(#serveTip,#banner,#chipDuel,#feedback),
+body:has(#battleMenu.viewing) :is(#contactTag,#pointSlate) { visibility:hidden; }
+.wrap #speedPanel {
+  background:linear-gradient(115deg,#081d30f7,#061422e6); border:0; border-top:2px solid var(--signal);
+  border-radius:3px 3px 9px 3px; box-shadow:0 4px 12px #00152d48;
+}
+#speedPanel .radar-scale {mask-image:repeating-linear-gradient(90deg,black 0 3%,transparent 3% 4%);}
+#speedPanel #spBar {background:linear-gradient(90deg,#56a6fc,var(--signal));transition:width .15s;}
+#speedPanel.smash #spBar {background:linear-gradient(90deg,#ff8d47,#fff4ad);}
+#speedPanel.smash #spNow {color:#ffe490;}
+#spNow {font-style:italic;letter-spacing:-.035em;transform-origin:left bottom;}
+#pointSlate, #contactTag {
+  position:absolute; z-index:4; pointer-events:none; color:white; font-family:system-ui,sans-serif;
+  box-shadow:0 5px 14px #00162945;
+}
+#pointSlate {
+  --winner:#ffda69; display:flex; align-items:stretch; left:50%; transform:translateX(-50%);
+  top:4%; border-radius:5px; overflow:hidden; background:#071929f5; white-space:nowrap;
+  border-left:4px solid var(--winner);
+}
+#pointSlate[data-side=cpu] {--winner:#a1d3ff;}
+.point-body {display:grid;text-align:left;padding:6px 20px 7px 14px;gap:2px;}
+#pointTitle {font:850 17px/1.25 system-ui;color:var(--winner);letter-spacing:.06em;}
+#pointDetail {font:600 12px/1.35 system-ui;color:#e4eef6;}
+#pointScore {
+  display:flex;align-items:center;justify-content:center;min-width:84px;padding:0 14px 0 18px;
+  background:var(--winner);color:#071a30;font:900 27px/1 system-ui;clip-path:polygon(10% 0,100% 0,100% 100%,0 100%);
+}
+#contactTag {
+  color:#8bffdd; left:3.5vw; top:133px;
+  background:#041322ea;border-left:3px solid;padding:4px 12px;font-size:13px;font-weight:800;border-radius:3px;
+}
+#contactTag[data-grade=perfect] {color:#ffdb71;}
+#contactTag[data-grade=weak] {color:#ffac9b;}
+#pointSlate[hidden],#contactTag[hidden] {display:none;}
+@media (pointer:fine) and (min-width:800px) and (orientation:landscape) {
+  .A .wrap .hud .side {padding:0 0 0 13px; height:36px; border-radius:0; background:#071725f5;}
+  .A .wrap .hud .side.you {border-radius:6px 6px 0 0;overflow:hidden;}
+  .A .wrap .hud .side.cpu {top:61px;}
+  .A .wrap .hud .side .pts {margin:0;line-height:36px;font-size:22px;background:var(--team);width:42px;}
+  .A .wrap .hud .side .name:before {background:var(--team);width:4px;height:13px;transform:skew(-16deg);margin-right:10px;}
+  .A .wrap .hud .side .name:after {background:var(--mint);box-shadow:0 0 7px #44ffd977;}
+  .A .wrap .hud .mid {top:98px;background:#12344cf5;border-radius:0 0 6px 6px;padding-inline:13px;height:26px;}
+  .A .wrap .hud .mid :is(.goal,#chipRally) {font:750 12px system-ui;}
+  .A.focus-live .wrap #hot:has(#toggleHot[aria-expanded=false]) {background:#061624db;border-radius:4px;}
+  .B.point-live .wrap .hud :is(.side,.mid) {visibility:hidden;}
+  .B #pointSlate {top:24px;}
+  .B .wrap #serveTip:not(:empty) {top:max(89px, 19%);}
+  .C #contactTag {top:auto;bottom:94px;left:24px;}
+}
+@media (pointer:fine) and (min-width:800px) and (max-width:1010px) and (orientation:landscape) {
+  .B .wrap #openView {right:24px;top:64px;}
+  .B .wrap .hud .side {width:130px;gap:6px;padding-inline:10px;height:48px;}
+  .B .wrap .hud .mid {height:52px;}
+  .B .wrap .hud .side .name {font-size:13px;}
+  .B .wrap .hud .side .pts {font-size:30px;}
+}
+@media (pointer:coarse), (orientation:portrait), (max-width:799px) {
+  .wrap .hud .side {gap:6px;min-width:0;}
+  .wrap .hud .side .name {opacity:1;color:#f0f7ff;font:700 12px/1.25 system-ui;margin:0;}
+  .wrap .hud .side .pts {font:900 24px/1 system-ui;font-variant-numeric:tabular-nums;color:var(--team);}
+  .wrap .hud .mid {text-align:center;}
+  .wrap .hud .mid .goal {font:800 12px/1.25 system-ui;}
+  .wrap .hud .mid #matchGoal.match-point {color:#ffdf7a;}
+  .wrap .hud .mid #matchGoal {animation:none;}
+  .wrap .hud .mid .chips {margin:1px 0 0;}
+  .wrap .hud .mid #chipRally {color:#70f8d9;font:700 11px/1.2 system-ui;background:none;padding:0;}
+  .wrap .hud[data-server=you] .you .name,
+  .wrap .hud[data-server=cpu] .cpu .name {margin-bottom:12px;}
+  .wrap .hud[data-server=you] .you .name:after,
+  .wrap .hud[data-server=cpu] .cpu .name:after {
+    background:#70f8d9;color:#051d2d;font:900 10px/12px system-ui;padding:0 4px;border-radius:2px;
+  }
+  #pointTitle {font-size:14px;}
+  #pointDetail {font-size:11px;}
+  #pointScore {font-size:22px;min-width:68px;padding-inline:15px 10px;}
+  .point-body {padding:5px 14px 5px 10px;}
+  #contactTag {top:calc(var(--top,8px) + 112px);left:max(14px,env(safe-area-inset-left));font-size:12px;}
+  #pointSlate {top:calc(var(--top,6px) + 49px);}
+}
+@media (pointer:coarse) and (orientation:landscape) {
+  body .wrap .hud {
+    width:min(40vw,308px);height:42px;gap:0;border-radius:6px;border:0;
+    background:linear-gradient(105deg,#102c43f5,#051829fa 40% 60%,#102c43f5);
+    box-shadow:0 2px 7px #05142654;
+  }
+  .wrap .hud .side {border-inline-start:3px solid var(--team);height:100%;border-radius:5px 0 0 5px;}
+  .wrap .hud .cpu {border-left:0;border-right:3px solid var(--team);border-radius:0 5px 5px 0;}
+  .wrap .hud .mid {border-inline:1px solid #9ecde332;padding-inline:5px;}
+  body .wrap .hud button, body .wrap #openView, body .wrap #battleScreen, body .wrap #switch26 {
+    border-radius:8px;background:#081a2ddf;border-color:#a4cae852;
+  }
+  body.point-live .wrap .hud :is(.mid,.side) {visibility:hidden;}
+  body.point-live .wrap .hud {box-shadow:none;background:transparent;}
+  body.point-live .wrap #pointSlate {top:var(--top);z-index:6;}
+}
+@media (orientation:portrait) {
+  .wrap #contactTag {top:auto;bottom:10px;left:9px;font-size:11px;}
+  body .wrap #pointSlate {position:fixed;top:calc(max(5px,env(safe-area-inset-top)) + 4px);z-index:6;}
+  body.point-live .wrap .hud :is(.side,.mid) {visibility:hidden;}
+  body .wrap #speedPanel {bottom:6px;}
+  body.point-live .wrap #speedPanel {visibility:hidden;}
+  body .wrap .hud {background:#061428ed;border-radius:9px;}
+  .wrap .hud .side .name {font-size:11px;}
+  .wrap .hud button {padding-inline:8px;}
+  body .wrap #serveTip:not(:empty) {font-size:12px;padding-inline:7px;}
+}
+@media (max-width:360px) and (orientation:portrait) {
+  .wrap .hud .side {gap:3px;}
+  .wrap #pointTitle {font-size:13px;}
+  .wrap #pointScore {min-width:59px;font-size:20px;padding-inline:12px 6px;}
+  .wrap .point-body {padding-inline:7px 9px;}
+  .wrap #pointDetail {font-size:10px;}
+  .wrap .hud .side .name {font-size:10px;}
+  .wrap .hud button {padding-inline:6px;font-size:12px;}
+}
+@media (prefers-reduced-motion:no-preference) {
+  #pointSlate:not([hidden]) { animation:score-in .19s ease-out both; }
+  @keyframes score-in {from {opacity:0;transform:translate(-50%,-7px);}}
+}
+@media (prefers-reduced-motion:reduce) {
+  .hud .side,.hud .mid,#speedPanel #spBar {transition:none;}
+}
+
 </style>
 </head>
 <body>
@@ -3656,7 +3792,7 @@ body:has(#battleMenu.viewing)
     <button data-practice="defense-block">接杀防守<small>盯住来球，轻点挡网</small></button>
   </section>
   <section id="lobbyHelp" hidden>
-    <h3>单打比赛 · V39.7 · Preview 15</h3>
+    <h3>单打比赛 · V39.7 · Preview 15 Live</h3>
     <p>巡回赛共三轮，报名时锁定大厅难度。点「选手」查看打法，开场介绍可跳过，赛事结算后可重看颁奖。每分结束自动保存，退出后可从下一分继续。以往的比分和统计会保留，慢放仅保留本次进场后的片段。</p>
     <p>赛后点选一分看慢放。出现「同类练习」时可直接练球，点左上角「战报」返回。</p>
     <p>单打对战，先得 7 分获胜。可在大厅或暂停菜单切换操作模式。</p>
@@ -3772,6 +3908,11 @@ body:has(#battleMenu.viewing)
 <canvas id="game" aria-label="3D 羽毛球对打游戏画面"></canvas>
 <canvas id="fx" aria-hidden="true"></canvas>
 <div hidden id="tip34"></div><div class="serve-tip" id="serveTip"></div>
+<div id="pointSlate" role="status" hidden>
+  <div class="point-body"><b id="pointTitle"></b><span id="pointDetail"></span></div>
+  <strong id="pointScore"></strong>
+</div>
+<div id="contactTag" aria-hidden="true" hidden></div>
 <div class="banner" id="banner"></div>
 <span class="chip" id="chipDuel" hidden>斗网</span>
 <div class="velocity" id="speedPanel" role="group" aria-label="击球初速度">
@@ -4017,8 +4158,12 @@ body:has(#battleMenu.viewing)
     <button id="trailBtn">飞行拖尾</button>
     <button id="landingBtn">落点预判</button>
     <button id="speedBtn">初速仪表</button>
-    <button id="motion38" aria-pressed="true">人偶 · Studio 39.4</button>
-    <button disabled>震动反馈 <span class="soon">升级中</span></button>
+    <button id="motion38" aria-pressed="true">人偶 · Studio 39.7</button>
+    <button id="touchPulse">击球震动</button>
+    <button id="scoreVoice">裁判报分</button>
+    <button id="arenaLive">球馆氛围</button>
+    <button id="cameraLive">正后运镜</button>
+    <button id="focusMode">精简提示</button>
   </div>
   <div class="themePicker" aria-label="电脑画面风格">
     <button data-theme="A">赛事转播</button><button data-theme="B">星际街机</button><button data-theme="C">极简训练</button>
@@ -4026,7 +4171,7 @@ body:has(#battleMenu.viewing)
 </div>
 <div data-pane="about" hidden>
   <strong>星星羽毛球 <em>STAR OPEN</em></strong>
-  <p>V39.7　·　Preview 15</p>
+  <p>V39.7　·　Preview 15 Live</p>
   <p>在大厅选择难度和操作方式。比赛暂停后可调整视角，手机横屏可拖动按键。</p>
   <p>战绩保存在这台设备上。回到大厅后，本局慢放将清空。</p>
 </div>
@@ -5254,7 +5399,7 @@ body:has(#battleMenu.viewing)
     if (t >= cut) a.dash36 = 0;
     a.bonus36 = a.dash36 > 0 ? 1 + (a.step36 === "后撤" ? 0.54 : 0.61) * (1 - 0.48 * sstep(0.2, 0.34, t)) * sstep(cut, cut - 0.065, t) : 1;
   }
-  function tryRushJump(a, x, y, held, sample) {
+  function tryRushJump(a, x, y, held, sample2) {
     const { shot, pendingHit: pending, timeNow } = gameState;
     if (!a.held361 || !(a.dash36 > 0) || gameState.state !== "rally" || gameState.paused || !shot?.path || shot.hitter !== "cpu" || shot.wait355 > 0 || a.jumpT >= 0 || a.hopCd > 0 || planted374(a) || a.recover > 0.14 || a.stunT > 0.05 || a.balance < 0.52 || a.y < 1.82 || !["clear", "flatClear", "lift", "push", "serveFlick"].includes(shot.type)) return;
     const queued = pending?.forShot === shot && pending.key === "c" && pending.ctx !== "net" && (!pending.plan || pending.plan.modern || pending.plan.type === "smash") && pending.until >= timeNow;
@@ -5271,7 +5416,7 @@ body:has(#battleMenu.viewing)
     )) * (1 + 0.46 * drive));
     for (const dt2 of [0.32, 0.28, 0.24, 0.2, 0.16]) {
       if (dt2 >= shot.dur * (1 - shot.t)) continue;
-      const p = sample(shot, shot.t + dt2 / shot.dur);
+      const p = sample2(shot, shot.t + dt2 / shot.dur);
       const rel = a.y + uy * sp * dt2 - p.y, dx = p.x - a.x - ux * sp * dt2;
       const high = reachOf(a) + 4 * TUNING.jumpAmp * dt2 / d * (1 - dt2 / d);
       if (p.y < 1.55 || p.vz > 0.35 || p.z < 2.18 || p.z > high + 0.035 || rel < -0.08 || rel > 0.88 || Math.hypot(dx, rel - 0.34) > 0.74 || dx * (a.left372 ? -1 : 1) < -0.59) continue;
@@ -5885,13 +6030,13 @@ body:has(#battleMenu.viewing)
     var alphaQ = q(alpha, 0.02), paceQ = q(paceV, 0.5);
     var depthLimit29 = 0;
     if (s.type === "smash" && !faultNet && netDist != null && s.fromZ >= 1.8) {
-      const point = s.smashClass === "point" && !s.passive && s.fromZ > 2.18;
-      const steep38 = point ? sstep(2.18, 2.83, s.fromZ) : 0;
-      if (point) {
+      const point2 = s.smashClass === "point" && !s.passive && s.fromZ > 2.18;
+      const steep38 = point2 ? sstep(2.18, 2.83, s.fromZ) : 0;
+      if (point2) {
         targetQ = q(lerp(targetQ, 1.592, steep38), 5e-3);
         paceQ = q(paceQ * (1 - 0.115 * steep38), 0.5);
       }
-      const limit2 = point ? clamp$1(
+      const limit2 = point2 ? clamp$1(
         2.72 + 0.74 * (Math.abs(s.fromY) - 2.8) + 0.95 * (3.02 - s.fromZ) + 0.16 * (s.targetDepth - 3.4),
         2.35,
         6.07
@@ -8726,7 +8871,11 @@ body:has(#battleMenu.viewing)
   view3.scoreCanvas = null;
   view3.lastScoreDrawn = "";
   var MODEL_RAW_H = 1.729;
-  var reducedMotion = !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+  const motionPreference = window.matchMedia?.("(prefers-reduced-motion: reduce)");
+  let reducedMotion = !!motionPreference?.matches;
+  motionPreference?.addEventListener?.("change", (event) => {
+    reducedMotion = event.matches;
+  });
   function aimPitch(height, dist) {
     return Math.atan2(height, dist + COURT.halfLen) * 180 / Math.PI;
   }
@@ -8895,7 +9044,10 @@ body:has(#battleMenu.viewing)
   }
   function updateCamera3(dt2 = 1 / 60) {
     if (!view3.camera3) return;
-    if (view3.followMode) return updateTrackingCamera(dt2);
+    if (view3.followMode) {
+      push = pan = 0;
+      return updateTrackingCamera(dt2);
+    }
     lastMode = null;
     view3.shuttleCue = null;
     var c = camSetup();
@@ -8928,8 +9080,47 @@ body:has(#battleMenu.viewing)
     if (view3.frameClears && !reducedMotion && ball.visible && gameState.state === "rally") {
       frameHighShuttle(view3.camera3);
     }
+    directMatch(view3.camera3, dt2);
     view3.camera3.projectionMatrixInverse.copy(view3.camera3.projectionMatrix).invert();
     if (reducedMotion && view3.frameClears) trackCue(view3.camera3, false);
+  }
+  let push = 0, pan = 0;
+  function directMatch(camera, dt2) {
+    const { state, scenario, ground, timeNow } = gameState;
+    const ended = state === "pointEnd" || state === "over";
+    if (!view3.liveLens || !view3.matchLens || reducedMotion || scenario || !ended && state !== "rally" || !ball.visible) {
+      push = pan = 0;
+      return;
+    }
+    _pv ?? (_pv = new THREE.Vector3());
+    _pv.set(ball.x, ball.z, ball.y).project(camera);
+    const x = _pv.x, y = _pv.y;
+    const age = ended && ground ? timeNow - ground.start : 0;
+    const nearNet = 1 - sstep(2.2, 4.8, Math.max(player.y, -cpu.y));
+    const finish = sstep(0, 0.46, age) * (1 - sstep(0.58, 1, age));
+    const demand = ended ? finish * 0.18 : (0.018 + nearNet * 0.074) * (1 - sstep(0.42, 0.7, y));
+    const alpha = 1 - Math.exp(-dt2 * (ended ? 11 : 4.6));
+    push += (demand - push) * alpha;
+    const direction2 = ended ? x * finish * 0.28 : (player.x + cpu.x) * 9e-3;
+    pan += (clamp$1(direction2, -0.095, 0.095) - pan) * alpha;
+    if (ended && age > 0.8) {
+      push = Math.min(push, 0.17 * (1 - sstep(0.8, 1.04, age)));
+      pan = clamp$1(pan, -push, push);
+    }
+    const feet = _pv.set(player.x, 0, player.y).project(camera).y;
+    const head2 = _pv.set(cpu.x, 2.1 + jumpHeightOf(cpu), cpu.y).project(camera).y;
+    const shift = ended ? clamp$1(y * finish * 0.22, -0.14, 0.12) : 0;
+    const scale2 = Math.max(1, Math.min(
+      1 + push,
+      (0.93 - Math.abs(pan)) / Math.max(0.01, Math.abs(x)),
+      (0.83 + shift) / Math.max(0.01, head2, y),
+      (0.92 - shift) / Math.max(0.01, -feet, -y)
+    ));
+    const m = camera.projectionMatrix.elements;
+    m[0] *= scale2;
+    m[5] *= scale2;
+    m[8] += clamp$1(pan, -Math.max(0, 0.93 - x * scale2), Math.max(0, 0.93 + x * scale2));
+    m[9] += clamp$1(shift, Math.min(0, scale2 * Math.max(head2, y) - 0.83), Math.max(0, scale2 * Math.min(feet, y) + 0.92));
   }
   function fitTrackedShuttle(camera, dt2) {
     _pv ?? (_pv = new THREE.Vector3());
@@ -10205,7 +10396,7 @@ body:has(#battleMenu.viewing)
       });
       (function() {
         function interceptRate(quality, stanceY, jumping) {
-          var hit = 0, N = 140;
+          var hit2 = 0, N = 140;
           for (var i = 0; i < N; i++) {
             var lane = [-1, 0, 1][i % 3];
             var c = computeShot(
@@ -10258,9 +10449,9 @@ body:has(#battleMenu.viewing)
               } : { x: pp.x, y: -stanceY, jumpT: -1 };
               if (isInterceptContact(sim, actorSim, contact)) can = true;
             }
-            if (can) hit++;
+            if (can) hit2++;
           }
-          return hit / N * 100;
+          return hit2 / N * 100;
         }
         ["perfect", "good", "weak"].forEach(function(q) {
           var st = sampleStats(
@@ -11970,6 +12161,53 @@ body:has(#battleMenu.viewing)
       applyAiProfile(profile.aiStyleId, profile.aiStrengthId);
     })();
   }
+  let noiseState = 1739;
+  function sample() {
+    noiseState = Math.imul(1664525, noiseState) + 1013904223 >>> 0;
+    return noiseState / 4294967296;
+  }
+  let contactBus, room;
+  function syncMaster() {
+    if (!master) return;
+    master.gain.setTargetAtTime(soundSettings.soundOn ? 0.84 : 0, audioCtx.currentTime, 6e-3);
+    room.gain.setTargetAtTime(soundSettings.arenaLive ? 0.34 : 0, audioCtx.currentTime, 0.018);
+  }
+  function buildCourt(ac) {
+    contactBus = ac.createStereoPanner ? ac.createStereoPanner() : ac.createGain();
+    contactBus.connect(master);
+    const damp = ac.createBiquadFilter();
+    damp.type = "lowpass";
+    damp.frequency.value = 4600;
+    room = ac.createGain();
+    contactBus.connect(damp);
+    room.connect(master);
+    for (const [lag, level, pan2] of [[0.031, 0.51, -0.67], [0.047, 0.42, 0.71], [0.083, 0.27, -0.26]]) {
+      const tap = ac.createDelay(0.2), send = ac.createGain(), tail2 = ac.createGain();
+      tap.delayTime.value = lag;
+      send.gain.value = level;
+      tail2.gain.value = 0.31;
+      damp.connect(tap);
+      tap.connect(tail2).connect(tap);
+      tap.connect(send);
+      if (ac.createStereoPanner) {
+        const side2 = ac.createStereoPanner();
+        side2.pan.value = pan2;
+        send.connect(side2).connect(room);
+      } else send.connect(room);
+    }
+    syncMaster();
+  }
+  function seatHit(x, kmh, type, quality, far) {
+    const ac = ensureAudio();
+    if (!ac || !contactBus || !Number.isFinite(x) || !Number.isFinite(kmh)) return;
+    const power = Math.min(1, kmh / 380);
+    if (contactBus.pan) contactBus.pan.setTargetAtTime(Math.max(-0.56, Math.min(0.56, x * 0.17)), ac.currentTime, 3e-3);
+    const clean = quality === "perfect", thin = quality === "weak";
+    const energy = (0.032 + 0.089 * power) * (far ? 0.76 : 1) * (thin ? 0.52 : clean ? 1.18 : 1);
+    const ring = (type === "net" || type === "drop" ? 865 : 1080) + power * 212;
+    tone(ring, thin ? 0.033 : 0.071, "sine", energy, ring * 0.97, 0, contactBus);
+    tone(ring * 1.61, clean ? 0.088 : 0.038, "sine", energy * 0.55, ring * 1.57, 2e-3, contactBus);
+  }
   var audioCtx = null;
   var master = null;
   const soundSettings = {};
@@ -11982,7 +12220,7 @@ body:has(#battleMenu.viewing)
         audioCtx = new (window.AudioContext || window.webkitAudioContext)();
         var comp = audioCtx.createDynamicsCompressor();
         master = audioCtx.createGain();
-        master.gain.value = 0.9;
+        buildCourt(audioCtx);
         master.connect(comp);
         comp.connect(audioCtx.destination);
       }
@@ -11997,7 +12235,7 @@ body:has(#battleMenu.viewing)
     if (!ac) return;
     var n = Math.max(1, Math.floor(ac.sampleRate * dur));
     var buf = ac.createBuffer(1, n, ac.sampleRate), d = buf.getChannelData(0);
-    for (var i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / n, 1.6);
+    for (var i = 0; i < n; i++) d[i] = (sample() * 2 - 1) * Math.pow(1 - i / n, 1.6);
     var src = ac.createBufferSource();
     src.buffer = buf;
     var f = ac.createBiquadFilter();
@@ -12010,10 +12248,10 @@ body:has(#battleMenu.viewing)
     g.gain.exponentialRampToValueAtTime(1e-3, ac.currentTime + dur);
     src.connect(f);
     f.connect(g);
-    g.connect(master);
+    g.connect(contactBus);
     src.start();
   }
-  function tone(freq, dur, type, vol, slideTo, delay) {
+  function tone(freq, dur, type, vol, slideTo, delay, destination) {
     var ac = ensureAudio();
     if (!ac) return;
     var t0 = ac.currentTime + (delay || 0);
@@ -12024,7 +12262,7 @@ body:has(#battleMenu.viewing)
     g.gain.setValueAtTime(vol, t0);
     g.gain.exponentialRampToValueAtTime(1e-3, t0 + dur);
     o.connect(g);
-    g.connect(master);
+    g.connect(destination || master);
     o.start(t0);
     o.stop(t0 + dur + 0.02);
   }
@@ -12072,7 +12310,7 @@ body:has(#battleMenu.viewing)
       tone(feather ? 1380 : 414, 0.035, "triangle", (feather ? 0.048 : 0.085) * strength, 214);
     },
     squeak: function() {
-      noiseBurst(0.07, "bandpass", rand(2600, 3400), 6, 0.07, 1900);
+      noiseBurst(0.07, "bandpass", 2600 + 800 * sample(), 6, 0.07, 1900);
     },
     pointWin: function() {
       tone(659, 0.14, "square", 0.09);
@@ -12276,15 +12514,15 @@ body:has(#battleMenu.viewing)
     const vertices = [];
     const seat = units(CORK_DIAMETER / 2);
     const length = units(SKIRT_OFFSET) - seat;
-    function point(angle, r, z) {
+    function point2(angle, r, z) {
       return [Math.cos(angle) * r, Math.sin(angle) * r, z];
     }
     for (let i = 0; i < count; i++) {
       const a = i * 2 * Math.PI / count;
-      const root2 = point(a, units(9e-3), -seat), tip = point(a, MESH_DIAMETER / 2, -seat - length);
+      const root2 = point2(a, units(9e-3), -seat), tip = point2(a, MESH_DIAMETER / 2, -seat - length);
       for (const side2 of [-1, 1]) {
         const edge = a + side2 * 0.249 * 12 / count;
-        const base = point(edge, 0.045, -seat - 0.22 * length), end = point(edge, 0.104, -seat - 0.91 * length);
+        const base = point2(edge, 0.045, -seat - 0.22 * length), end = point2(edge, 0.104, -seat - 0.91 * length);
         vertices.push(...root2, ...base, ...tip, ...base, ...end, ...tip);
       }
     }
@@ -12338,17 +12576,26 @@ body:has(#battleMenu.viewing)
     const shot = gameState.shot;
     if (ball.visible && gameState.ground && (gameState.state === "pointEnd" || gameState.state === "over")) {
       const { track, start } = gameState.ground;
-      const age = (gameState.timeNow - start) / 0.16;
+      const age = (gameState.timeNow - start) / (gameState.scenario ? 0.16 : 0.76);
       if (!reducedMotion && gameState.landingOn && age < 1) {
         const mark = proj(ball.x, ball.y, 0.018);
-        const r = (4 + age * 11) * (0.66 + 0.62 * track.strength);
+        const r = (4 + Math.min(age * 3, 1) * 11) * (0.66 + 0.62 * track.strength);
         c.save();
-        c.globalAlpha = 0.85 * (1 - age);
+        c.globalAlpha = 0.9 * (1 - age * age);
         c.strokeStyle = "#fff5c2";
         c.lineWidth = 1.6;
         c.beginPath();
         c.ellipse(mark.x, mark.y, r, r * 0.45, 0, 0, 2 * Math.PI);
         c.stroke();
+        if (!gameState.scenario) {
+          c.fillStyle = "#fff";
+          c.fillRect(mark.x - 1.5, mark.y - 1, 3, 2);
+          c.strokeStyle = "#052541";
+          c.lineWidth = 1;
+          c.beginPath();
+          c.ellipse(mark.x, mark.y, r + 1.3, r * 0.45 + 1.3, 0, 0, 2 * Math.PI);
+          c.stroke();
+        }
         c.restore();
       }
       if (gameState.shuttleAssist && view3.followMode !== "first") {
@@ -12390,7 +12637,33 @@ body:has(#battleMenu.viewing)
       }
     }
     const elapsed = shot.t * shot.dur;
-    if (smash2 && elapsed < 0.16 && !reducedMotion) {
+    if (view3.focus && elapsed < 0.16 && !reducedMotion && view3.followMode !== "first" && !shot.type.startsWith("serve")) {
+      const p = proj(shot.fromX, shot.fromY, shot.fromZ);
+      const exit = Math.atan2(head2.y - p.y, head2.x - p.x);
+      const t = elapsed / 0.16;
+      const energy = clamp$1(shot.speedKmh / 370, 0, 1);
+      const radius = 4 + (1 - (1 - t) ** 3) * (6 + energy * 15);
+      c.translate(p.x, p.y);
+      c.rotate(exit);
+      c.globalAlpha = (1 - t * t) * (shot.quality === "weak" ? 0.45 : 0.93);
+      c.strokeStyle = smash2 ? "#ffba55" : shot.quality === "perfect" ? "#ffec97" : "#bcfff0";
+      c.lineWidth = 1.35 + energy * 1.8;
+      c.beginPath();
+      c.arc(0, 0, radius, 1.08, Math.PI * 2 - 1.08);
+      c.stroke();
+      if (smash2 || shot.quality === "perfect") {
+        c.lineWidth = 1.4;
+        for (let i = -2; i <= 2; i++) {
+          const a = Math.PI + i * 0.73;
+          const x = Math.cos(a), y = Math.sin(a);
+          const outer = radius + (i % 2 === 0 ? 11 : 6) * energy;
+          c.beginPath();
+          c.moveTo(x * (radius + 2), y * (radius + 2));
+          c.lineTo(x * outer, y * outer);
+          c.stroke();
+        }
+      }
+    } else if (smash2 && elapsed < 0.16 && !reducedMotion) {
       const origin = trajectoryPoint(shot, 0);
       const p = proj(origin.x, origin.y, origin.z);
       c.globalAlpha = 1 - elapsed / 0.16;
@@ -12448,6 +12721,7 @@ body:has(#battleMenu.viewing)
     c.restore();
   }
   function addFloat(x, y, z, text, color, size) {
+    if (view3.focus && ["完美", "好球", "勉强"].includes(text)) return;
     var p = proj(x, y, z);
     floats.push({ x: p.x, y: p.y, text, color, size: size || 28, life: 0, max: 1 });
   }
@@ -12472,7 +12746,7 @@ body:has(#battleMenu.viewing)
     var c = view3.fxCtx;
     c.clearRect(0, 0, view3.W, view3.H);
     chargeFX29(c);
-    if (gameState.state === "rally" && gameState.shot && gameState.shot.hitter === "cpu" && ball.y > -0.05) {
+    if (!view3.focus && gameState.state === "rally" && gameState.shot && gameState.shot.hitter === "cpu" && ball.y > -0.05) {
       var wc = evaluateContact(player, true);
       if (wc.dxy <= playerReachFor(wc, gameState.shot.type) && ball.z >= 0.05 && ball.z <= effReachOf(player) + 0.1) {
         var wp = proj(player.x, player.y, 1.95);
@@ -12496,7 +12770,7 @@ body:has(#battleMenu.viewing)
         c.fillText(wTxt, wp.x, wp.y);
       }
     }
-    particles.forEach(function(p) {
+    if (!view3.focus) particles.forEach(function(p) {
       c.globalAlpha = 1 - p.life / p.max;
       c.fillStyle = p.color;
       c.beginPath();
@@ -12620,7 +12894,7 @@ body:has(#battleMenu.viewing)
     const { scoreYou, scoreCpu, server, scenario } = gameState;
     const high = Math.max(scoreYou, scoreCpu);
     const matchPoint = !scenario && high === WIN_SCORE - 1;
-    const label = scenario ? "练习模式" : matchPoint ? scoreYou === scoreCpu ? "双赛点" : scoreYou > scoreCpu ? "我方赛点" : "AI 赛点" : hud.dataset.round || "抢 " + WIN_SCORE + " 分";
+    const label = scenario ? "练习模式" : high >= WIN_SCORE ? "本局结束" : matchPoint ? scoreYou === scoreCpu ? "双赛点" : scoreYou > scoreCpu ? "我方赛点" : "AI 赛点" : hud.dataset.round || "抢 " + WIN_SCORE + " 分";
     if (el.matchGoal.textContent !== label) el.matchGoal.textContent = label;
     el.matchGoal.classList.toggle("match-point", matchPoint);
     const serving = !scenario && high < WIN_SCORE ? server : "";
@@ -12629,6 +12903,11 @@ body:has(#battleMenu.viewing)
   function showBanner(text, color) {
     el.banner.textContent = text;
     el.banner.style.color = color || "#ffd23f";
+    if (!gameState.scenario && (document.body.classList.contains("point-live") || text === "完美！" && document.body.classList.contains("focus-live"))) {
+      el.banner._anim?.cancel();
+      el.banner.classList.remove("show");
+      return;
+    }
     if (el.banner.animate) {
       if (el.banner._anim) el.banner._anim.cancel();
       el.banner._anim = el.banner.animate(
@@ -12680,7 +12959,8 @@ body:has(#battleMenu.viewing)
     updateFeedback();
     setTxt(el.scoreYou, String(gameState.scoreYou));
     setTxt(el.scoreCpu, String(gameState.scoreCpu));
-    setTxt(el.chipRally, gameState.rally + " 拍");
+    const served = !gameState.scenario && ["rally", "pointEnd", "over"].includes(gameState.state);
+    setTxt(el.chipRally, gameState.rally + Number(served) + " 拍");
     if (el.chipDuel) {
       var duelTxt = "", duelCls = "chip";
       var duelShot = gameState.shot || gameState.lastShot;
@@ -13389,15 +13669,15 @@ body:has(#battleMenu.viewing)
       add(clip, highlight) {
         const size = clip ? clip.poses.reduce((sum, pose) => sum + pose.values.byteLength, 0) + clip.list.reduce((sum, shot) => sum + shot.frames.length * 128, 0) : 0;
         const moment = clip && findHighlight(clip);
-        const point = { clip, size, drill: clip && relatedDrill(clip.list), index: points.length, moment };
-        points.push(point);
-        if (moment && (!featured || moment.score > featured.moment.score)) featured = point;
+        const point2 = { clip, size, drill: clip && relatedDrill(clip.list), index: points.length, moment };
+        points.push(point2);
+        if (moment && (!featured || moment.score > featured.moment.score)) featured = point2;
         bytes += size;
-        for (const point2 of points) {
+        for (const point3 of points) {
           if (bytes <= budget) break;
-          if (!point2.clip || point2.clip === clip || point2.clip === highlight || point2 === featured) continue;
-          bytes -= point2.size;
-          point2.clip = null;
+          if (!point3.clip || point3.clip === clip || point3.clip === highlight || point3 === featured) continue;
+          bytes -= point3.size;
+          point3.clip = null;
         }
       }
     };
@@ -13415,11 +13695,11 @@ body:has(#battleMenu.viewing)
     };
   }
   function actionAngle(shot) {
-    const hit = shot.frames[0], end = shot.frames.at(-1);
+    const hit2 = shot.frames[0], end = shot.frames.at(-1);
     if (shot.netFault) return "net";
     if (shot.smash) return "court";
-    if (Math.abs(end[1]) < 1.65 || Math.abs(hit[1]) < 1.85 && hit[2] < 1.8 && Math.abs(end[1]) < 3) return "net";
-    if (shot.hitter === "you" && Math.abs(hit[6]) > 1.2) return hit[6] < 0 ? "right" : "left";
+    if (Math.abs(end[1]) < 1.65 || Math.abs(hit2[1]) < 1.85 && hit2[2] < 1.8 && Math.abs(end[1]) < 3) return "net";
+    if (shot.hitter === "you" && Math.abs(hit2[6]) > 1.2) return hit2[6] < 0 ? "right" : "left";
     return "follow";
   }
   function leadIn(list, index, latest = Infinity) {
@@ -13447,13 +13727,13 @@ body:has(#battleMenu.viewing)
       const main = cuts.pop();
       for (let i = 0; i < key2; i++) {
         if (!list[i].smash) continue;
-        const hit = leadIn(list, i);
+        const hit2 = leadIn(list, i);
         const out = list[i + 2]?.start;
-        if (hit - cuts.at(-1).at < hold || !out || main.at - out < hold) continue;
+        if (hit2 - cuts.at(-1).at < hold || !out || main.at - out < hold) continue;
         if (out - list[i + 1].start < 0.85) continue;
         const back = out - 0.4;
-        if (back - hit < hold) continue;
-        cuts.push({ at: hit, angle: "court" }, { at: back, angle: "rear" });
+        if (back - hit2 < hold) continue;
+        cuts.push({ at: hit2, angle: "court" }, { at: back, angle: "rear" });
       }
       cuts.push(main);
     }
@@ -13491,16 +13771,16 @@ body:has(#battleMenu.viewing)
     while (i > 0 && time < cuts[i].at) i--;
     return cuts[i];
   }
-  function overhead386(phase, air, movingJump, setup2, hit, age, drive, drop, release) {
+  function overhead386(phase, air, movingJump, setup2, hit2, age, drive, drop, release) {
     const lift = sstep(0.025, 0.32, phase);
     const rise2 = lift * (1 - sstep(0.49, 0.84, phase));
-    const carry = hit ? sstep(0, 0.082, age) : 0;
-    const exchange = hit ? 0.23 + 0.77 * carry : 0.1 * drive + 0.13 * release;
+    const carry = hit2 ? sstep(0, 0.082, age) : 0;
+    const exchange = hit2 ? 0.23 + 0.77 * carry : 0.1 * drive + 0.13 * release;
     const open = rise2 * (1 - 0.15 * drive) * (1 - 0.54 * release);
-    const jump = air * clamp$1(Math.max(setup2, hit), 0, 1);
-    const tuck = open * (movingJump ? 0.52 : 1) * (hit ? 0.39 * (1 - sstep(0, 0.09, age)) : 1);
+    const jump = air * clamp$1(Math.max(setup2, hit2), 0, 1);
+    const tuck = open * (movingJump ? 0.52 : 1) * (hit2 ? 0.39 * (1 - sstep(0, 0.09, age)) : 1);
     const rotation2 = jump * lift * (1 - sstep(0.66, 0.98, phase));
-    const swing = hit ? 1 : 0.18 * drive + 0.5 * drop + 0.32 * release;
+    const swing = hit2 ? 1 : 0.18 * drive + 0.5 * drop + 0.32 * release;
     return {
       jump,
       tuck,
@@ -13508,8 +13788,8 @@ body:has(#battleMenu.viewing)
       windUp: jump * tuck,
       hipLead: rotation2 * (movingJump ? 0.13 : 0.25) * (1 - release),
       guide: setup2 * (1 - swing),
-      across: hit * sstep(0, 0.046, age) * (1 - sstep(0.065, 0.18, age)),
-      compress: hit * sstep(0, 0.082, age) * (1 - sstep(0.13, 0.3, age))
+      across: hit2 * sstep(0, 0.046, age) * (1 - sstep(0.065, 0.18, age)),
+      compress: hit2 * sstep(0, 0.082, age) * (1 - sstep(0.13, 0.3, age))
     };
   }
   function flightLeg386(foot, hip, axis, side2, motion, phase) {
@@ -13740,8 +14020,8 @@ body:has(#battleMenu.viewing)
     const vec = (k) => V$3().fromArray(a, k).lerp(V$3().fromArray(b, k), u);
     return { hand: vec(1), pole: vec(4), q: Q$1().fromArray(a, 7).normalize().slerp(Q$1().fromArray(b, 7).normalize(), u), twist: lerp(a[11], b[11], u) * rad$1 };
   }
-  function chain383(shoulder, point, shaft, back, age) {
-    const reach2 = point.clone().sub(shoulder);
+  function chain383(shoulder, point2, shaft, back, age) {
+    const reach2 = point2.clone().sub(shoulder);
     const d = reach2.length(), upper = 0.335, fore = 0.335, bat2 = 0.6;
     if (d < 0.72 || age > 0.1) return null;
     const n = reach2.clone().normalize();
@@ -13755,16 +14035,16 @@ body:has(#battleMenu.viewing)
     const pole = V$3(back ? 0.78 : -0.55, -0.38, -0.94);
     pole.addScaledVector(n, -pole.dot(n)).normalize();
     const elbow = n.clone().multiplyScalar(along).addScaledVector(pole, Math.sqrt(Math.max(0, upper ** 2 - along ** 2)));
-    const line = point.clone().sub(shoulder).sub(elbow);
+    const line = point2.clone().sub(shoulder).sub(elbow);
     const len = line.length();
     line.normalize();
     const c = clamp$1((len * len + bat2 * bat2 - fore * fore) / (2 * bat2 * len), -1, 1);
     const lateral2 = V$3(back ? -0.85 : 0.85, 0.22, -0.28);
     lateral2.addScaledVector(line, -lateral2.dot(line)).normalize();
     const rod = line.multiplyScalar(c).addScaledVector(lateral2, Math.sqrt(1 - c * c));
-    const w = sstep(0.72, 0.91, d) * sstep(1.56, 1.95, point.y) * (1 - sstep(0.03, 0.1, age));
+    const w = sstep(0.72, 0.91, d) * sstep(1.56, 1.95, point2.y) * (1 - sstep(0.03, 0.1, age));
     shaft.lerp(rod, w).normalize();
-    const extend = back ? 0 : sstep(0.88, 1.055, d) * sstep(1.78, 2.04, point.y) * (1 - sstep(0.018, 0.085, age));
+    const extend = back ? 0 : sstep(0.88, 1.055, d) * sstep(1.78, 2.04, point2.y) * (1 - sstep(0.018, 0.085, age));
     if (extend > 0) {
       const flex = lerp(63, 12, sstep(0.91, 1.18, d)) * rad$1;
       const arm = 2 * upper * Math.cos(0.5 * flex);
@@ -13797,9 +14077,9 @@ body:has(#battleMenu.viewing)
     }
     axis.lerp(target2, weight).normalize();
   }
-  function service385(sh, point, waiting, age, flick, lane) {
+  function service385(sh, point2, waiting, age, flick, lane) {
     const carry = waiting ? 0 : sstep(0, flick ? 0.125 : 0.085, age);
-    const tip = point.clone().add(waiting ? V$3(0, -0.026, -0.102) : V$3(0.055, flick ? 0.3 : 0.095, flick ? 0.325 : 0.17).multiplyScalar(carry));
+    const tip = point2.clone().add(waiting ? V$3(0, -0.026, -0.102) : V$3(0.055, flick ? 0.3 : 0.095, flick ? 0.325 : 0.17).multiplyScalar(carry));
     const normal = V$3(lane, 0.24 + carry * (flick ? 0.58 : 0.23), 1);
     const down = 0.155 - (flick ? 0.195 : 0.075) * carry;
     const rod = V$3(0.92, -down, -0.92 * lane + down * normal.y).normalize();
@@ -13826,11 +14106,11 @@ body:has(#battleMenu.viewing)
       q: frame383(rod, rod.clone().cross(normal), 0)
     };
   }
-  function net385(sh, point, age, follow2, track) {
-    const tip = point.clone();
+  function net385(sh, point2, age, follow2, track) {
+    const tip = point2.clone();
     if (follow2) tip.add(V$3(0, 0.054, 0.095).multiplyScalar(sstep(0, 0.089, age)));
     else tip.add(V$3(0, 0.035 * (1 - track), -0.085));
-    const bend = V$3(1 - 2 * sstep(-0.47, -0.87, point.x), 0.18, 0);
+    const bend = V$3(1 - 2 * sstep(-0.47, -0.87, point2.x), 0.18, 0);
     return compact385(sh, tip, bend, V$3(0, 0.72, 1), V$3(-0.65, -0.8, -0.46));
   }
   function stroke383({
@@ -13848,7 +14128,7 @@ body:has(#battleMenu.viewing)
     high,
     strike,
     axis,
-    hit,
+    hit: hit2,
     type,
     lunge,
     lane,
@@ -13889,7 +14169,7 @@ body:has(#battleMenu.viewing)
       }
       if (stored && !back && release > 0) {
         const w = ready2 * release;
-        hand.lerp(hit, w * (1.28 - 0.28 * w));
+        hand.lerp(hit2, w * (1.28 - 0.28 * w));
         const right = axis.clone().cross(V$3(0, 0, 1));
         const square = frame383(axis, right.lengthSq() > 1e-3 ? right : V$3(1, 0, 0), 0);
         const snap = sample383(smash, -Math.max(0, lead) * 1e3 * (1.52 - 0.25 * sstep(0, 0.018, lead)));
@@ -13920,7 +14200,7 @@ body:has(#battleMenu.viewing)
       const w = follow2 ? follow2 * (1 - sstep(0.08, 0.25, age)) : strike * (1 - ready2);
       const compact = type === "net" ? 0.24 : type === "push" ? 0.52 : type === "lift" ? 1 : 0.43;
       const carry = follow2 ? sstep(0, 0.085, age) * (1 - 0.45 * lunge) * compact : 0;
-      hand.lerp(hit.clone().add(V$3(0, 0.07, 0.1).multiplyScalar(carry)), w);
+      hand.lerp(hit2.clone().add(V$3(0, 0.07, 0.1).multiplyScalar(carry)), w);
       const flick = follow2 ? carry : -shortLoad * 0.62;
       const hinge2 = axis.clone().cross(aim);
       if (hinge2.lengthSq() > 1e-3)
@@ -13944,7 +14224,7 @@ body:has(#battleMenu.viewing)
         const roll = Q$1().setFromUnitVectors(axis.clone().normalize(), rod).multiply(delta.clone().multiply(ref.q)).multiply(Q$1().setFromAxisAngle(up$1(), ref.twist - frame2.twist));
         frame2.q.slerp(roll, 1 - sstep(0.042, 0.13, age));
       }
-      frame2.hand.add(sh).addScaledVector(hit.clone().sub(sh).sub(ref.hand), adapt);
+      frame2.hand.add(sh).addScaledVector(hit2.clone().sub(sh).sub(ref.hand), adapt);
       if (back) {
         const fold = sstep(0.055, 0.14, age);
         frame2.hand.lerp(sh.clone().add(V$3(-0.2, 0.02, 0.46)), fold);
@@ -13977,12 +14257,12 @@ body:has(#battleMenu.viewing)
   function laneWidth(bat2, free2, yaw) {
     return (free2.x - bat2.x) * Math.cos(yaw) - (free2.z - bat2.z) * Math.sin(yaw);
   }
-  function openLane(point, other, side2, yaw, minWidth, share = 1) {
-    const delta = side2 * laneWidth(other, point, yaw);
+  function openLane(point2, other, side2, yaw, minWidth, share = 1) {
+    const delta = side2 * laneWidth(other, point2, yaw);
     const d = clamp$1(minWidth - delta, 0, 0.46) * side2 * share;
-    point.x += Math.cos(yaw) * d;
-    point.z -= Math.sin(yaw) * d;
-    return point;
+    point2.x += Math.cos(yaw) * d;
+    point2.z -= Math.sin(yaw) * d;
+    return point2;
   }
   function brakeTravel(speed, decel, seconds) {
     const t = clamp$1(seconds, 0, speed / decel);
@@ -14330,7 +14610,7 @@ body:has(#battleMenu.viewing)
     const sideAxis = V(side2, 0, 0).applyQuaternion(rib);
     const neutralQ = Q().setFromUnitVectors(sideAxis, socketDir).multiply(rib);
     const slack = 0.67 - aim.clone().addScaledVector(socketDir, -0.195).length();
-    const room = sstep(1e-3, 0.046, slack);
+    const room2 = sstep(1e-3, 0.046, slack);
     const blade = Q().setFromEuler(new THREE.Euler(
       -0.21 * lift,
       -side2 * (0.34 * roll - 0.09 * lift),
@@ -14347,7 +14627,7 @@ body:has(#battleMenu.viewing)
     const sq = cq.clone().multiply(blade);
     const end = base.clone().add(clavOffset(scap, cq)).add(clavOffset(upper, sq));
     const extra = end.distanceTo(goal) - 0.67;
-    const mix = slack <= 0 ? 0 : extra > 0 ? Math.min(room, 0.95 * slack / (slack + extra)) : room;
+    const mix = slack <= 0 ? 0 : extra > 0 ? Math.min(room2, 0.95 * slack / (slack + extra)) : room2;
     turn(clav, neutralQ.clone().slerp(cq, mix));
     turn(scap, neutralQ.clone().slerp(sq, mix));
     return socket(scap, upper);
@@ -14533,7 +14813,7 @@ body:has(#battleMenu.viewing)
       }
     }
   }
-  const poses = {
+  const poses$1 = {
     "low": {
       "hip": 109.7,
       "yaw": -16,
@@ -14574,7 +14854,7 @@ body:has(#battleMenu.viewing)
   const rad = Math.PI / 180;
   function ready38(mode, seconds, weight, yaw, raise) {
     const mix = mode === "low" ? 1 : mode === "side" ? 0 : sstep(0.85, 1.4, seconds);
-    const channel = (k) => lerp(poses.side[k], poses.low[k], mix);
+    const channel = (k) => lerp(poses$1.side[k], poses$1.low[k], mix);
     const spine = new THREE.Quaternion().setFromEuler(
       new THREE.Euler(channel("lean") * rad, yaw, channel("side") * rad, "YXZ")
     );
@@ -14839,8 +15119,8 @@ body:has(#battleMenu.viewing)
     const count = Math.ceil(dt2 * 240), h = dt2 / count;
     for (let i = 0; i < count; i++) {
       const load = 9.81 + 23 ** 2 * (rest - s.height) - 34 * s.vy;
-      const push = 9.81 + (0.5 * 9.81 * flight - s.vy) / Math.max(0.022, until);
-      const support2 = contacts ? clamp$1(lerp(load, Math.max(load, push), drive), 0, 39.24) : 0;
+      const push2 = 9.81 + (0.5 * 9.81 * flight - s.vy) / Math.max(0.022, until);
+      const support2 = contacts ? clamp$1(lerp(load, Math.max(load, push2), drive), 0, 39.24) : 0;
       const ay = support2 - 9.81;
       s.height += h * (s.vy + 0.5 * h * ay);
       s.vy += h * ay;
@@ -15252,8 +15532,8 @@ body:has(#battleMenu.viewing)
         }
       } else {
         f.contact = true;
-        const push = active ? sstep(0.09, 0, g.release - g.time) : 0;
-        f.pitch = lerp(f.pitch, active ? 0.085 + 0.26 * push : f.rest?.pitch ?? 0.17, ease(dt2, 0.045));
+        const push2 = active ? sstep(0.09, 0, g.release - g.time) : 0;
+        f.pitch = lerp(f.pitch, active ? 0.085 + 0.26 * push2 : f.rest?.pitch ?? 0.17, ease(dt2, 0.045));
       }
       f.oldX = x0;
       f.oldZ = z0;
@@ -15362,8 +15642,8 @@ body:has(#battleMenu.viewing)
       g.leanZ = lerp(g.leanZ, g.dz * pace, ease(dt2, 0.087));
       g.lagX = g.leanX * 0.038;
       g.lagZ = g.leanZ * 0.038;
-      const push = g.feet.some((f) => f.contact);
-      const sink = 0.038 * pace + 0.033 * g.brake + 0.012 * (push ? 1 : -1) * pace;
+      const push2 = g.feet.some((f) => f.contact);
+      const sink = 0.038 * pace + 0.033 * g.brake + 0.012 * (push2 ? 1 : -1) * pace;
       g.flex = lerp(g.flex, sink, ease(dt2, 0.085));
       balance394(g, dt2, free2, pace);
     }
@@ -15870,8 +16150,8 @@ body:has(#battleMenu.viewing)
       pelvis.x += serveShift;
       if (stretch) pelvis.y = lerp(pelvis.y, 0.71 - 0.19 * reachPose.low - 0.049 * reachPose.wide, stretch);
       if (releasePose && !reachPose.deep) {
-        const room = sstep(1.54, 0.92, span) * releasePose.reach;
-        pelvis.addScaledVector(forward, -0.11 * room);
+        const room2 = sstep(1.54, 0.92, span) * releasePose.reach;
+        pelvis.addScaledVector(forward, -0.11 * room2);
       }
       pelvis.z -= 0.142 * service + 0.19 * checkReach;
       pelvis.x += 0.032 * transfer - gait.g.lagX;
@@ -16192,7 +16472,7 @@ body:has(#battleMenu.viewing)
         const type = follow2 && !receiving ? shot?.type ?? a.swingKind : forecourt ? "net" : a.swingKind;
         if (studio && (follow2 || forecourt) && at.y < 1.95)
           lowAxis384(axis, dir, dist, type, lane2, depth, sstep(1.95, 1.56, at.y));
-        const hit = at.clone().addScaledVector(axis, -0.6);
+        const hit2 = at.clone().addScaledVector(axis, -0.6);
         const strike = follow2 || Math.max(forecourt * (0.59 + 0.3 * track), releaseIntent * 0.74, mix * (1 - load) * (1 - sstep(1.38, 2.05, at.y)));
         const recovery = follow2 ? sstep(0.12, 0.27, age) : 0;
         if (studio) {
@@ -16211,7 +16491,7 @@ body:has(#battleMenu.viewing)
             high: sstep(1.54, 2.07, at.y),
             strike,
             axis,
-            hit,
+            hit: hit2,
             type,
             lunge,
             lane: lane2,
@@ -16263,7 +16543,7 @@ body:has(#battleMenu.viewing)
           }
         } else {
           const rest = recovery ? hand.clone() : null;
-          hand.lerp(hit, strike).lerp(sh.clone().add(V2(0.43 * reverse, -0.21, 0.29)), swing);
+          hand.lerp(hit2, strike).lerp(sh.clone().add(V2(0.43 * reverse, -0.21, 0.29)), swing);
           if (rest) hand.lerp(rest, recovery);
           hand.sub(sh).clampLength(0.12, 0.685).add(sh);
           const rod = V2(-0.18, 0.79, 0.54).lerp(V2(0.17, 0.84, -0.53), load).lerp(axis, follow2 || strike * strike).lerp(V2(-0.68 * reverse, -0.28, 0.68), whip).lerp(V2(0.59 * reverse, -0.73, 0.37), swing).lerp(V2(-0.18, 0.79, 0.54), recovery).normalize();
@@ -16480,10 +16760,10 @@ body:has(#battleMenu.viewing)
   function prepare(camera, clip, angle) {
     setup(camera, angle, clip);
     const samples = [];
-    const point = new THREE.Vector3();
+    const point2 = new THREE.Vector3();
     function include(t, x, y, z) {
-      point.set(x, y, z).project(camera);
-      samples.push({ t, x: point.x, y: point.y });
+      point2.set(x, y, z).project(camera);
+      samples.push({ t, x: point2.x, y: point2.y });
     }
     const tracking = tracked.has(angle);
     if (!tracking) {
@@ -16546,15 +16826,15 @@ body:has(#battleMenu.viewing)
     const { angle, at, end } = cut;
     setup(camera, angle, clip, true);
     let left = Infinity, right = -Infinity, bottom = Infinity, top = -Infinity;
-    const point = new THREE.Vector3();
+    const point2 = new THREE.Vector3();
     const halfFov = Math.tan(camera.fov * Math.PI / 360);
     function include(x, y, z, radius) {
-      point.set(x, y, z).applyMatrix4(camera.matrixWorldInverse);
-      const scale2 = -1 / (point.z * halfFov);
-      left = Math.min(left, (point.x - radius) * scale2 / camera.aspect);
-      right = Math.max(right, (point.x + radius) * scale2 / camera.aspect);
-      bottom = Math.min(bottom, (point.y - radius) * scale2);
-      top = Math.max(top, (point.y + radius) * scale2);
+      point2.set(x, y, z).applyMatrix4(camera.matrixWorldInverse);
+      const scale2 = -1 / (point2.z * halfFov);
+      left = Math.min(left, (point2.x - radius) * scale2 / camera.aspect);
+      right = Math.max(right, (point2.x + radius) * scale2 / camera.aspect);
+      bottom = Math.min(bottom, (point2.y - radius) * scale2);
+      top = Math.max(top, (point2.y + radius) * scale2);
     }
     const detail = angle === "line";
     if (angle === "rear") {
@@ -16901,11 +17181,11 @@ body:has(#battleMenu.viewing)
     }
     function selectPoint(index2) {
       selectedPoint = index2;
-      const point = archive.get(index2);
-      replayButton.disabled = !point?.clip;
-      replayButton.textContent = point?.clip ? "第 " + (index2 + 1) + " 分慢放" : "慢放未保留";
-      replayButton.setAttribute("aria-label", "第 " + (index2 + 1) + " 分" + (point?.clip ? "慢放" : "慢放未保留"));
-      bindDrill(document.getElementById("practicePoint"), point?.drill);
+      const point2 = archive.get(index2);
+      replayButton.disabled = !point2?.clip;
+      replayButton.textContent = point2?.clip ? "第 " + (index2 + 1) + " 分慢放" : "慢放未保留";
+      replayButton.setAttribute("aria-label", "第 " + (index2 + 1) + " 分" + (point2?.clip ? "慢放" : "慢放未保留"));
+      bindDrill(document.getElementById("practicePoint"), point2?.drill);
     }
     function clearMatch({ previousPoints = 0 } = {}) {
       if (d.open) closeReplay();
@@ -16915,11 +17195,11 @@ body:has(#battleMenu.viewing)
       replayButton.disabled = false;
       best = recent = last = null;
       highlight.hidden = true;
-      reset();
+      reset2();
     }
     onMatchEvent("match:start", clearMatch);
     let live = [], last, src, part, elapsed = 0;
-    function reset() {
+    function reset2() {
       poses2 = [];
       live = [];
       src = part = null;
@@ -16949,9 +17229,9 @@ body:has(#battleMenu.viewing)
       };
       live.push(part);
       if (!feed && c) recordContact(poses2, elapsed, a, s.hitter === "you");
-      sample(s, trajectoryPoint(s, 0), 0);
+      sample2(s, trajectoryPoint(s, 0), 0);
     }
-    function sample(s, p, t) {
+    function sample2(s, p, t) {
       if (s !== src) begin(s, null, true);
       elapsed = part.start + t * s.dur;
       const f = part.frames, n = f.length;
@@ -16982,7 +17262,7 @@ body:has(#battleMenu.viewing)
         }
       }
       if (!gameState.scenario) archive.add(live.length ? last : null, best?.clip);
-      reset();
+      reset2();
     }
     const d = document.getElementById("point37"), get2 = (s) => d.querySelector(s), bar = get2("input"), close = get2("#close37"), progress = get2("#recapProgress"), toggle = get2("#toggle37"), assist = get2("#assist37"), nav = get2("nav"), lenses = get2("#lenses37"), more = get2("#more37"), onAir = get2("#onAir37"), buttons = [...d.querySelectorAll("[data-angle]")], labels = Object.fromEntries(buttons.map((button2) => [button2.dataset.angle, button2.textContent])), ctx = get2("canvas").getContext("2d");
     let recap = null;
@@ -17032,9 +17312,9 @@ body:has(#battleMenu.viewing)
       if (s.detail372)
         get2("summary").textContent += "\n" + s.detail372 + (s.brace ? " · 支撑 " + Math.round(s.brace * 1e3) + " ms" : "");
       if (s.gap != null) {
-        const hit = i < last.list.length - 1;
-        const status = hit ? "已接球" : s.letGo ? "判断出界" : s.tried ? "挥空" : s.inRange ? "曾进水平接球范围，未出拍" : "未进入接球窗口";
-        get2("summary").textContent += "\nAI " + status + "　" + (hit ? "接球深度 " : "落点深度 ") + s.depth.toFixed(2) + " m　末帧人球水平距 " + s.gap.toFixed(2) + " m　AI 目标深度 " + s.aimY.toFixed(2) + " m";
+        const hit2 = i < last.list.length - 1;
+        const status = hit2 ? "已接球" : s.letGo ? "判断出界" : s.tried ? "挥空" : s.inRange ? "曾进水平接球范围，未出拍" : "未进入接球窗口";
+        get2("summary").textContent += "\nAI " + status + "　" + (hit2 ? "接球深度 " : "落点深度 ") + s.depth.toFixed(2) + " m　末帧人球水平距 " + s.gap.toFixed(2) + " m　AI 目标深度 " + s.aimY.toFixed(2) + " m";
       }
       const X = (y) => 360 - y * 44, Y = (z) => 235 - 208 * z / top, c = ctx;
       c.setTransform(2, 0, 0, 2, 0, 0);
@@ -17285,10 +17565,10 @@ body:has(#battleMenu.viewing)
     document.getElementById("dev37").onclick = () => openClip(recent, "上一分复盘", { view: "chart" });
     replayButton.onclick = () => {
       if (selectedPoint === null) return openClip(recent, "末分慢放");
-      const point = archive.get(selectedPoint);
-      if (point?.clip) {
-        const focus = point === archive.featured() ? point.clip.list[point.moment.focus] : void 0;
-        openClip(point.clip, "第 " + (selectedPoint + 1) + " 分慢放", { focus, drill: point.drill });
+      const point2 = archive.get(selectedPoint);
+      if (point2?.clip) {
+        const focus = point2 === archive.featured() ? point2.clip.list[point2.moment.focus] : void 0;
+        openClip(point2.clip, "第 " + (selectedPoint + 1) + " 分慢放", { focus, drill: point2.drill });
       }
     };
     highlight.onclick = () => {
@@ -17311,9 +17591,9 @@ body:has(#battleMenu.viewing)
       part.aimY = Math.abs(cpu.targetY);
     }
     return {
-      reset,
+      reset: reset2,
       begin,
-      sample,
+      sample: sample2,
       finish,
       watch,
       selectPoint,
@@ -18033,7 +18313,7 @@ body:has(#battleMenu.viewing)
       document.getElementById("copyStatus").textContent = "已恢复默认参数";
     });
   }
-  const get$4 = (id) => document.getElementById(id);
+  const get$5 = (id) => document.getElementById(id);
   const views = ["match", "low", "overhead", "side", "shoulder", "corner", "first", "classic"];
   const storageKey$2 = "star.match.camera.v1";
   let custom, previous, editingCustom = false;
@@ -18164,20 +18444,21 @@ body:has(#battleMenu.viewing)
       rec.out.textContent = cfg.fmt();
     });
     var active = activeCamPreset();
+    view3.matchLens = active === "match";
     view3.frameClears = ["match", "low", "overhead", "corner"].includes(active);
     view3.followMode = CAM_PRESETS[active]?.follow ? active : null;
-    get$4("camPanel").classList.toggle("tracking", !!view3.followMode);
-    get$4("camHint").textContent = view3.followMode === "first" ? "从球员眼前看球，随跑位和来球调整视线。" : "镜头跟随你的跑位。";
+    get$5("camPanel").classList.toggle("tracking", !!view3.followMode);
+    get$5("camHint").textContent = view3.followMode === "first" ? "从球员眼前看球，随跑位和来球调整视线。" : "镜头跟随你的跑位。";
     const name = active ? CAM_PRESETS[active].label : "自定义";
     const sameCustom = custom && CAM_SLIDERS.every(({ key: key2 }) => custom[key2] === motionConfig.params[key2]);
-    for (const button2 of get$4("camPresets").children) {
+    for (const button2 of get$5("camPresets").children) {
       button2.setAttribute("aria-pressed", String(button2.dataset.camPreset === (active || "custom")));
     }
     camSummaryEl.textContent = name;
-    get$4("openView").dataset.mode = active || "custom";
-    get$4("openView").querySelector("span").textContent = name;
-    get$4("camName").textContent = name;
-    get$4("applyView").textContent = active || sameCustom ? "使用视角" : custom ? "更新自定义" : "保存为自定义";
+    get$5("openView").dataset.mode = active || "custom";
+    get$5("openView").querySelector("span").textContent = name;
+    get$5("camName").textContent = name;
+    get$5("applyView").textContent = active || sameCustom ? "使用视角" : custom ? "更新自定义" : "保存为自定义";
     camTextEl.value = "星星对打视角：" + camString();
     if (typeof refreshParamText === "function" && document.getElementById("paramText")) refreshParamText();
   }
@@ -18236,17 +18517,17 @@ body:has(#battleMenu.viewing)
   function setCamOpen(open) {
     if (open) {
       previous = { params: snapshot(), editingCustom };
-      get$4("camTransfer").open = false;
-      get$4("battleMenu").scrollTop = 0;
+      get$5("camTransfer").open = false;
+      get$5("battleMenu").scrollTop = 0;
       camStatus("");
       syncCamUI();
     }
-    get$4("camBody").hidden = !open;
-    get$4("battleMenu").classList.toggle("viewing", open);
-    get$4("camToggle").setAttribute("aria-expanded", String(open));
+    get$5("camBody").hidden = !open;
+    get$5("battleMenu").classList.toggle("viewing", open);
+    get$5("camToggle").setAttribute("aria-expanded", String(open));
     if (open) {
       document.querySelector(".lensEditor").scrollTop = 0;
-      get$4("applyView").focus({ preventScroll: true });
+      get$5("applyView").focus({ preventScroll: true });
     }
   }
   function initCamera() {
@@ -18282,24 +18563,24 @@ body:has(#battleMenu.viewing)
       button2.dataset.camPreset = id;
       button2.textContent = id === "custom" ? "自定义" : CAM_PRESETS[id].label;
       button2.onclick = () => choose(id);
-      get$4("camPresets").append(button2);
+      get$5("camPresets").append(button2);
     }
-    get$4("camToggle").onclick = () => setCamOpen(true);
-    get$4("camCopyBtn").onclick = () => {
+    get$5("camToggle").onclick = () => setCamOpen(true);
+    get$5("camCopyBtn").onclick = () => {
       camTextEl.select();
       copyText(camTextEl.value, camStatusEl, "已复制视角参数");
     };
-    get$4("camImportBtn").onclick = () => importCamText(camTextEl.value);
-    get$4("camResetBtn").onclick = () => choose("match");
-    get$4("cancelView").onclick = () => {
+    get$5("camImportBtn").onclick = () => importCamText(camTextEl.value);
+    get$5("camResetBtn").onclick = () => choose("match");
+    get$5("cancelView").onclick = () => {
       editingCustom = previous.editingCustom;
       restore(previous.params);
-      get$4("resumeBattle").click();
+      get$5("resumeBattle").click();
     };
-    get$4("applyView").onclick = () => {
+    get$5("applyView").onclick = () => {
       persist();
       syncCamUI();
-      get$4("resumeBattle").click();
+      get$5("resumeBattle").click();
     };
     let active = "match";
     try {
@@ -18310,7 +18591,7 @@ body:has(#battleMenu.viewing)
     }
     choose(active);
     window.addEventListener("keydown", (event) => {
-      if (event.code !== "KeyV" || event.repeat || event.altKey || event.ctrlKey || event.metaKey || !get$4("menuOverlay").hidden || !get$4("overOverlay").hidden || document.querySelector("dialog[open]"))
+      if (event.code !== "KeyV" || event.repeat || event.altKey || event.ctrlKey || event.metaKey || !get$5("menuOverlay").hidden || !get$5("overOverlay").hidden || document.querySelector("dialog[open]"))
         return;
       const ids = custom ? [...views, "custom"] : views;
       const current = activeCamPreset() || "custom";
@@ -18628,7 +18909,7 @@ body:has(#battleMenu.viewing)
     gameState.shot = null;
   }
   const classicSettings = { sensitivity: 100, deadZone: 5, showAim: true, legacyTraining: false };
-  const strokes = {
+  const strokes$1 = {
     back: [
       ["平高", "flatClear", 4.15, 6.4, 6.85],
       ["高远", "clear", 4.65, 6.55, 6.85],
@@ -18659,22 +18940,22 @@ body:has(#battleMenu.viewing)
     ["发短", "serveShort", 2.09, 2.3, 3.55]
   ];
   function classicLabels(zone) {
-    return strokes[zone].map(([name]) => name);
+    return strokes$1[zone].map(([name]) => name);
   }
   const travelAtDefault = 52;
   const edgeGap = 4;
   const classicEdgeRoom = travelAtDefault + classicSettings.deadZone + edgeGap;
-  const fullTravel = (settings) => travelAtDefault * 100 / settings.sensitivity;
-  const usableTravel = (room, settings) => Math.max(14, room - settings.deadZone - edgeGap);
-  function stickAxis(distance, room, settings = classicSettings) {
-    const travel = Math.min(fullTravel(settings), usableTravel(room, settings));
-    if (Math.abs(distance) <= settings.deadZone) return 0;
-    return Math.sign(distance) * Math.min(1, (Math.abs(distance) - settings.deadZone) / travel);
+  const fullTravel = (settings2) => travelAtDefault * 100 / settings2.sensitivity;
+  const usableTravel = (room2, settings2) => Math.max(14, room2 - settings2.deadZone - edgeGap);
+  function stickAxis(distance, room2, settings2 = classicSettings) {
+    const travel = Math.min(fullTravel(settings2), usableTravel(room2, settings2));
+    if (Math.abs(distance) <= settings2.deadZone) return 0;
+    return Math.sign(distance) * Math.min(1, (Math.abs(distance) - settings2.deadZone) / travel);
   }
-  function lateralAim(dx, room, settings = classicSettings) {
-    const travel = fullTravel(settings);
-    const available = Math.min(travel, usableTravel(room, settings));
-    const moved = clamp$1(Math.abs(dx) - settings.deadZone, 0, available);
+  function lateralAim(dx, room2, settings2 = classicSettings) {
+    const travel = fullTravel(settings2);
+    const available = Math.min(travel, usableTravel(room2, settings2));
+    const moved = clamp$1(Math.abs(dx) - settings2.deadZone, 0, available);
     const precision = Math.min(22, available * 0.78);
     const extra = (1 - available / travel) * sstep(precision, available, moved);
     return Math.sign(dx) * (moved / travel + extra);
@@ -18684,7 +18965,7 @@ body:has(#battleMenu.viewing)
     h.u = h.legacyAim ? stickAxis(dx, dx < 0 ? h.startX : innerWidth - h.startX) : lateralAim(dx, Math.min(h.startX, innerWidth - h.startX));
     h.v = stickAxis(dy, dy > 0 ? h.startY : innerHeight - h.startY);
     if (h.legacyAim || h.serveSide || h.v <= 0) return;
-    const [, type, , base] = strokes[h.zone][h.fixed];
+    const [, type, , base] = strokes$1[h.zone][h.fixed];
     if (type === "clear") h.v **= 3;
     else if (base >= 6) h.v **= 2;
   }
@@ -18692,7 +18973,7 @@ body:has(#battleMenu.viewing)
     if (direction2 === "left" || direction2 === "right") {
       h.u = direction2 === "left" ? -0.68 : 0.68;
     } else {
-      const stroke = h.serveSide ? serves[h.index] : strokes[h.zone][h.fixed];
+      const stroke = h.serveSide ? serves[h.index] : strokes$1[h.zone][h.fixed];
       h.v = direction2 === "down" ? -0.45 : stroke[3] >= 6 ? 0.15 : 0.45;
     }
   }
@@ -18708,7 +18989,7 @@ body:has(#battleMenu.viewing)
   }
   function classicTarget(h) {
     const { zone, fixed, u, v, serveSide } = h;
-    const [name, type, shallow, base, deep] = serveSide ? serves[h.index] : strokes[zone][fixed];
+    const [name, type, shallow, base, deep] = serveSide ? serves[h.index] : strokes$1[zone][fixed];
     const depth = v > 0 ? lerp(base, deep, v) : lerp(base, shallow, -v);
     const x = serveSide ? serveSide * 1.28 + u * 1.14 : (COURT.singlesHalf + 0.1) * u;
     return { name, type, x, depth, offset: depth - base };
@@ -18767,10 +19048,10 @@ body:has(#battleMenu.viewing)
     const p = trajectoryPoint(shot, shot.t + 0.27 / shot.dur);
     return p.vz < 0 && p.z > actor.height + 0.9 && p.z < actor.height + 1.29 && actor.y - p.y > 0.05 && actor.y - p.y < 0.88 && Math.abs(p.x - actor.x) < 0.72;
   }
-  function readyToSwing(shot, actor, point, contact, speed) {
-    if (point.y < 0.025) return false;
+  function readyToSwing(shot, actor, point2, contact, speed) {
+    if (point2.y < 0.025) return false;
     const remaining = (interceptRoute(shot, actor, speed).t - shot.t) * shot.dur;
-    return remaining <= 0.018 || contact.rel <= 0.08 || point.z < 0.86 || actor.jumpT > 0.12 && point.vz < 0 && point.z < actor.height + 1.25 && contact.dxy < 0.86;
+    return remaining <= 0.018 || contact.rel <= 0.08 || point2.z < 0.86 || actor.jumpT > 0.12 && point2.vz < 0 && point2.z < actor.height + 1.25 && contact.dxy < 0.86;
   }
   function chooseDynamic(contact, actor, opponent, shot, direction2) {
     const near = actor.y - contact.rel < 2.25 && contact.z < 2.28;
@@ -18927,10 +19208,10 @@ body:has(#battleMenu.viewing)
     const near = depth <= 1.55 || depth < 2.85 && ctx === "net";
     const high = contact.z >= 1.9 && contact.rel >= -0.12 && contact.score >= 0.5;
     const fastDrop = near ? held === false : !held && high;
-    const push = contact.z >= 1.55 && contact.rel >= 0 && contact.score >= 0.52;
+    const push2 = contact.z >= 1.55 && contact.rel >= 0 && contact.score >= 0.52;
     return {
       ctx: near ? "net" : "back",
-      zMode: !held && !defense && (near ? push : high) ? "short" : "long",
+      zMode: !held && !defense && (near ? push2 : high) ? "short" : "long",
       dropVariant: key2 === "x" && fastDrop ? "fast" : "slow"
     };
   }
@@ -19001,8 +19282,8 @@ body:has(#battleMenu.viewing)
   function report26(p, s) {
     if (p.classic && gameState.scenario && s.fault !== "net") {
       const side2 = (x) => Math.abs(x) < 5e-3 ? "中" : (x < 0 ? "左" : "右") + Math.abs(x).toFixed(2);
-      const point = (x, depth) => side2(x) + " · 深" + depth.toFixed(2) + "m";
-      feedback26.textContent = p.name + "　目标 " + point(p.x, p.classic.depth) + "\n" + (s.fault === "out" ? "出界" : "界内") + "　预计 " + point(s.actualX, s.actualDepth);
+      const point2 = (x, depth) => side2(x) + " · 深" + depth.toFixed(2) + "m";
+      feedback26.textContent = p.name + "　目标 " + point2(p.x, p.classic.depth) + "\n" + (s.fault === "out" ? "出界" : "界内") + "　预计 " + point2(s.actualX, s.actualDepth);
       return;
     }
     feedback26.textContent = (s.stroke30 || "") + " · " + p.name + " · " + (s.fault === "net" ? "下网（" + s.netWhy + "）" : s.fault === "out" ? "出界" : s.actualDepth.toFixed(2) + " m 深") + "\n" + Math.round(s.speedKmh) + " km/h · " + s.dur.toFixed(2) + " s" + (s.cost26 ? "\n" + s.cost26 : "");
@@ -20783,8 +21064,8 @@ body:has(#battleMenu.viewing)
     if (!camera) return null;
     const direction2 = new THREE.Vector3(2 * px / view3.W - 1, 1 - 2 * py / view3.H, 0.5).unproject(camera).sub(camera.position);
     if (direction2.y >= -1e-6) return null;
-    const hit = direction2.multiplyScalar(-camera.position.y / direction2.y).add(camera.position);
-    return { x: clamp$1(hit.x, -3, 3), y: clamp$1(hit.z, 0.3, 6.9) };
+    const hit2 = direction2.multiplyScalar(-camera.position.y / direction2.y).add(camera.position);
+    return { x: clamp$1(hit2.x, -3, 3), y: clamp$1(hit2.z, 0.3, 6.9) };
   }
   var KEY_DIRS = { a: "left", d: "right", w: "up", s: "down" };
   function resetJoy() {
@@ -20978,13 +21259,13 @@ body:has(#battleMenu.viewing)
       rig.quaternion.copy(cam.quaternion);
       const serving = gameState.state === "serveWait" && gameState.serveInfo?.server === "you";
       const narrow = Math.min(1, cam.aspect / 1.22);
-      const hit = Math.sin(player.swing * Math.PI);
+      const hit2 = Math.sin(player.swing * Math.PI);
       const ready2 = player.charging ? 0.12 : 0;
       left.move((serving ? -0.12 : -0.34) * narrow, serving ? -0.304 : -0.48, -0.84);
-      right.move((0.34 - 0.2 * hit) * narrow, -0.439 + 0.29 * hit + ready2, -0.75 - 0.22 * hit);
+      right.move((0.34 - 0.2 * hit2) * narrow, -0.439 + 0.29 * hit2 + ready2, -0.75 - 0.22 * hit2);
       racket.position.copy(right.hand.position);
       if (serving) racket.rotation.set(1.28, 0, 1.56, "XZY");
-      else racket.rotation.set(-0.45, 0.2, 0.05 + hit * 1.74, "ZXY");
+      else racket.rotation.set(-0.45, 0.2, 0.05 + hit2 * 1.74, "ZXY");
       held.visible = serving;
       if (serving) {
         held.position.copy(left.hand.position);
@@ -21005,22 +21286,388 @@ body:has(#battleMenu.viewing)
     const lean = ((seed >>> 14) % 3 - 1) * 0.065;
     place(people, a, y, z, 0.39, 0.56, 0.29, shirt, lean);
     for (const s of [-1, 1]) {
-      const cheer = (seed >>> 17 & 7) === 0;
+      const cheer2 = (seed >>> 17 & 7) === 0;
       place(
         people,
         a + s * 0.214,
-        y + (cheer ? 0.25 : -0.04),
+        y + (cheer2 ? 0.25 : -0.04),
         z - 0.07,
         0.115,
         0.41,
         0.145,
         shirt,
-        s * (cheer ? -0.47 : 0.16)
+        s * (cheer2 ? -0.47 : 0.16)
       );
       place(people, a + s * 0.115, y - 0.235, z - 0.14, 0.18, 0.18, 0.36, 1450035);
     }
     place(heads, a - lean, y + 0.4, z - 0.042, 0.13, 0.164, 0.14, faces[seed >>> 7 & 3]);
     place(heads, a - lean, y + 0.49, z - 0.01, 0.14, 0.11, 0.15, seed & 8 ? 1513256 : 2694178);
+  }
+  const poses = /* @__PURE__ */ new WeakMap();
+  function reactCrowd(mesh, age, energy) {
+    if (!mesh) return;
+    const heads = mesh.children[0];
+    const moving = mesh.visible && age >= 0 && age < 1;
+    let pose = poses.get(mesh);
+    if (!moving && !pose?.active) return;
+    const body = mesh.instanceMatrix.array, head2 = heads.instanceMatrix.array;
+    if (!pose) {
+      pose = { body: body.slice(), head: head2.slice(), tick: -1 };
+      poses.set(mesh, pose);
+    }
+    const tick = moving ? Math.floor(age * 30) : -1;
+    if (tick === pose.tick) return;
+    pose.tick = tick;
+    pose.active = moving;
+    body.set(pose.body);
+    head2.set(pose.head);
+    mesh.instanceMatrix.needsUpdate = heads.instanceMatrix.needsUpdate = true;
+    if (!moving) return;
+    for (let seat = 0; seat < mesh.count / 5; seat++) {
+      const seed = Math.imul(seat + 31, 2654435761) >>> 0;
+      if ((seed & 255) > 180 * energy) continue;
+      const t = (age - 0.045 - (seed >>> 24) * 91e-5) / 0.71;
+      if (t <= 0 || t >= 1) continue;
+      const phase = Math.sin(Math.PI * t);
+      const lift = phase * phase * (0.08 + 0.13 * energy);
+      const base = seat * 80;
+      body[base + 13] += lift;
+      for (let j = 0; j < 2; j++) {
+        head2[seat * 32 + j * 16 + 13] += lift;
+        const arm = base + 16 + j * 32;
+        const side2 = j ? 1 : -1;
+        const rx = body[base + 10] / 0.29, rz = -body[base + 8] / 0.29;
+        const shoulder = (body[arm + 12] - body[base + 12]) * rx + (body[arm + 14] - body[base + 14]) * rz;
+        const angle = (Math.sign(shoulder) || side2) * (0.16 + phase * (2.31 + 0.14 * Math.sin(t * 24)));
+        const sin = Math.sin(angle), cos = Math.cos(angle);
+        for (let axis = 0; axis <= 2; axis += 2) {
+          const along = axis === 0 ? rx : rz;
+          body[arm + axis] = 0.115 * cos * along;
+          body[arm + 4 + axis] = -0.41 * sin * along;
+          body[arm + 12 + axis] += 0.18 * sin * along;
+        }
+        body[arm + 1] = 0.115 * sin;
+        body[arm + 5] = 0.41 * cos;
+        body[arm + 13] = body[base + 13] + 0.16 - 0.2 * cos;
+      }
+    }
+  }
+  function initClassicOptions() {
+    const legacy = document.getElementById("legacyTraining");
+    legacy.onclick = () => {
+      classicSettings.legacyTraining = !classicSettings.legacyTraining;
+      legacy.setAttribute("aria-pressed", String(classicSettings.legacyTraining));
+    };
+    const toggle = document.getElementById("showClassicAim");
+    classicSettings.showAim = readPreference("classicAim", true);
+    function showAim() {
+      toggle.setAttribute("aria-pressed", String(classicSettings.showAim));
+    }
+    toggle.onclick = () => {
+      classicSettings.showAim = !classicSettings.showAim;
+      savePreference("classicAim", classicSettings.showAim);
+      showAim();
+    };
+    showAim();
+    const controls = document.querySelectorAll("#classicOptions input");
+    for (const slider of controls) {
+      let apply = function() {
+        classicSettings[key2] = slider.valueAsNumber;
+        slider.nextElementSibling.value = slider.value + (key2 === "sensitivity" ? "%" : " px");
+      };
+      const key2 = slider.name;
+      try {
+        const saved = localStorage.getItem("star.classic." + key2);
+        if (saved !== null && +saved >= +slider.min && +saved <= +slider.max) slider.value = saved;
+      } catch {
+      }
+      slider.oninput = () => {
+        apply();
+        try {
+          localStorage.setItem("star.classic." + key2, slider.value);
+        } catch {
+        }
+      };
+      apply();
+    }
+    document.getElementById("resetClassic").onclick = () => {
+      for (const slider of controls) {
+        slider.value = slider.defaultValue;
+        slider.oninput();
+      }
+      if (!classicSettings.showAim) toggle.click();
+      if (classicSettings.legacyTraining) legacy.click();
+    };
+  }
+  function readPreference(name, fallback) {
+    try {
+      const value = localStorage.getItem("star.options." + name);
+      if (value === "true" || value === "false") return value === "true";
+    } catch {
+    }
+    return fallback;
+  }
+  function savePreference(name, enabled) {
+    try {
+      localStorage.setItem("star.options." + name, String(enabled));
+    } catch {
+    }
+  }
+  function initScheme(setShotScheme2) {
+    const change = document.getElementById("switch26");
+    const schemes = document.querySelectorAll("[data-scheme]");
+    initClassicOptions();
+    const names2 = { classic: "经典", dynamic: "动感", modern: "现代", 3: "三键", 6: "六键" };
+    const modern = readPreference("modern", readPreference("sixKeys", null) === null);
+    let primary = readPreference("dynamic", false) ? "dynamic" : modern ? "modern" : "3";
+    let six = readPreference("classic", false) ? "classic" : "6";
+    let selected;
+    function select(mode, save = true) {
+      if (mode === selected) return;
+      selected = mode;
+      const isSix = mode === "6" || mode === "classic";
+      if (isSix) six = mode;
+      else primary = mode;
+      document.getElementById("classicOptions").hidden = mode !== "classic";
+      document.getElementById("showClassicAim").hidden = mode !== "classic";
+      document.getElementById("legacyTraining").hidden = mode !== "classic";
+      document.getElementById("footBtn").hidden = mode === "classic";
+      change.dataset.schemeName = mode;
+      change.textContent = names2[mode] + " · 换" + names2[isSix ? primary : six];
+      document.getElementById("schemeName").textContent = names2[mode];
+      for (const button2 of schemes)
+        button2.setAttribute("aria-pressed", String(button2.dataset.scheme === mode));
+      const touch2 = matchMedia("(pointer: coarse)").matches;
+      document.getElementById("schemeGuide").textContent = {
+        classic: touch2 ? "手动跑位，拖动球键瞄准。高远轻点就能打深，上滑微调，下滑收短。" : "WASD 跑位，UIO / JKL 选球。按住球键点 A / D 选边、W / S 调深浅，松开球键出拍。",
+        dynamic: touch2 ? "自动跑位和回中。每拍点一次击球，左右选边，上滑打深，下滑放网。" : "AI 跑位和选球，点空格击球。按住空格点 A / D 选边、W / S 调深浅。WASD 可接管跑位。",
+        modern: touch2 ? "短按打前一种，长按打后一种。左右选边，上滑加深，下滑收短，松手出拍。" : "JKL 短按平高、快吊、点杀，长按高远、慢吊、重杀。按住球键点 A/D 选边，W/S 调深浅。",
+        3: "轻点打快球，长按换球路或蓄力，滑动瞄准。",
+        6: "每个键对应一种球路，按住滑动瞄准，松手出拍。"
+      }[mode];
+      document.getElementById("tips").textContent = document.getElementById("schemeGuide").textContent;
+      for (const item of document.querySelectorAll("#hot [data-modern]")) {
+        const hint = item.dataset[mode] || item.dataset.original;
+        const split = hint.lastIndexOf(" ");
+        const key2 = document.createElement("kbd");
+        key2.textContent = hint.slice(0, split);
+        item.replaceChildren(key2, hint.slice(split));
+      }
+      setShotScheme2(mode);
+      if (save) {
+        savePreference("sixKeys", isSix);
+        savePreference("classic", six === "classic");
+        savePreference("dynamic", primary === "dynamic");
+        savePreference("modern", primary === "modern");
+      }
+      change.dispatchEvent(new Event("schemechange"));
+    }
+    for (const button2 of schemes) button2.onclick = () => select(button2.dataset.scheme);
+    change.onclick = () => select(selected === six ? primary : six);
+    select(readPreference("sixKeys", false) ? six : primary, false);
+  }
+  const native = window.StarCourt;
+  const synth = window.speechSynthesis;
+  let voice;
+  function selectVoice() {
+    voice = synth?.getVoices().find((v) => v.localService && /^zh[-_](CN|Hans)(?:[-_]|$)/i.test(v.lang));
+  }
+  selectVoice();
+  synth?.addEventListener("voiceschanged", selectVoice);
+  function canAnnounce() {
+    return !!native?.hasVoice() || !!voice;
+  }
+  let speaking = null;
+  function stopCall() {
+    if (!speaking) return;
+    const active = speaking;
+    speaking = null;
+    if (active === native) native.stopCall();
+    else synth?.cancel();
+  }
+  function callScore(first, second) {
+    stopCall();
+    if (native?.hasVoice()) {
+      native.score(first, second);
+      speaking = native;
+    } else if (voice) {
+      const n = "零一二三四五六七";
+      const call = new SpeechSynthesisUtterance(n[first] + "比" + n[second]);
+      call.voice = voice;
+      call.lang = voice.lang;
+      call.rate = 1.16;
+      call.volume = 0.78;
+      call.onend = call.onerror = () => {
+        if (speaking === call) speaking = null;
+      };
+      speaking = call;
+      synth.speak(call);
+    }
+  }
+  const canPulse = native ? native.hasMotor() : !!navigator.vibrate && matchMedia("(pointer:coarse)").matches;
+  function pulse(ms) {
+    if (!canPulse || document.hidden) return;
+    if (native) native.pulse(ms);
+    else navigator.vibrate(ms);
+  }
+  const get$4 = (id) => document.getElementById(id);
+  const settings = {};
+  let strokes = 0, attacks = 0, pointAt = -1, tagUntil = 0, cheer = 0;
+  let initialized = false, lastState, clearAfter = 0;
+  function option(id, label, fallback, apply) {
+    const button2 = get$4(id);
+    settings[id] = readPreference(id, fallback);
+    function sync() {
+      const on = settings[id];
+      button2.textContent = label;
+      button2.classList.toggle("on", on);
+      button2.setAttribute("aria-pressed", String(on));
+      apply?.(on);
+    }
+    button2.onclick = () => {
+      settings[id] = !settings[id];
+      savePreference(id, settings[id]);
+      sync();
+    };
+    sync();
+  }
+  function hidePoint(keepCall = false) {
+    pointAt = -1;
+    get$4("pointSlate").hidden = true;
+    document.body.classList.remove("point-live");
+    if (!keepCall) stopCall();
+  }
+  function reset(keepCall = false) {
+    hidePoint(keepCall);
+    strokes = attacks = tagUntil = cheer = clearAfter = 0;
+    get$4("contactTag").hidden = true;
+    document.body.classList.remove("ball-high");
+  }
+  function hit({ hitter: hitter2, type, kmh }) {
+    const s = gameState.shot;
+    if (!s) return;
+    if (type.startsWith("serve")) reset();
+    strokes++;
+    const power = type === "smash" || type === "netKill";
+    if (power) attacks++;
+    if (gameState.paused || document.hidden) return;
+    seatHit(s.fromX, kmh, type, s.quality, hitter2 === "cpu");
+    if (hitter2 === "you") {
+      if (settings.touchPulse && !reducedMotion) pulse(power ? kmh >= 300 ? 26 : 18 : s.quality === "perfect" ? 14 : 8);
+      if (!type.startsWith("serve") && settings.focusMode) {
+        const tag = get$4("contactTag");
+        tag.dataset.grade = s.quality;
+        tag.textContent = s.quality === "weak" ? "勉强回球" : s.quality === "perfect" ? "完美击球" : "好球";
+        tagUntil = gameState.timeNow + 0.52;
+      }
+    }
+    if (!reducedMotion && power && !get$4("speedPanel").hidden)
+      get$4("spNow").animate?.([{ transform: "scale(1.17)", color: "#ffda74" }, { transform: "scale(1)" }], { duration: 240 });
+  }
+  function point({ winner, you, cpu: cpu2, fault }) {
+    const home = winner === "you";
+    const first = home ? you : cpu2, second = home ? cpu2 : you;
+    const final = first === WIN_SCORE;
+    const shot = gameState.lastShot;
+    const title = final ? home ? "本局获胜" : "本局告负" : first === second && first === WIN_SCORE - 1 ? "双赛点" : first === second ? home ? "追平比分" : "对手追平" : first === WIN_SCORE - 1 ? home ? "我方赛点" : "对手赛点" : home ? "我方得分" : "对手得分";
+    const ruling = fault ? (home ? "对手" : "我方") + (fault === "net" ? "下网" : "出界") : shot?.type === "smash" ? "杀球得分" : shot?.type === "netKill" ? "网前扑杀" : "界内落地";
+    const slate = get$4("pointSlate");
+    pointAt = gameState.timeNow;
+    cheer = final ? 1 : Math.min(0.94, 0.35 + attacks * 0.1 + strokes * 0.035 + (first === second ? 0.13 : 0));
+    get$4("pointTitle").textContent = title;
+    get$4("pointScore").textContent = you + " ∶ " + cpu2;
+    get$4("pointDetail").textContent = ruling + (strokes ? " · " + strokes + " 拍" : "");
+    slate.dataset.side = winner;
+    slate.hidden = false;
+    document.body.classList.add("point-live");
+    if (!gameState.paused && !document.hidden && settings.scoreVoice && soundSettings.soundOn)
+      callScore(first, second);
+  }
+  function initLive() {
+    option("arenaLive", "球馆氛围", true, (on) => {
+      soundSettings.arenaLive = on;
+      syncMaster();
+    });
+    option("cameraLive", "正后运镜", true, (on) => {
+      view3.liveLens = on && !reducedMotion;
+    });
+    option("focusMode", "精简提示", true);
+    option("touchPulse", "击球震动", canPulse);
+    option("scoreVoice", "裁判报分", true, (on) => {
+      if (!on) stopCall();
+    });
+    function checkOutput() {
+      const reduced = reducedMotion ? "已减少动态" : "";
+      view3.liveLens = settings.cameraLive && !reducedMotion;
+      for (const [id, label, reason] of [
+        ["touchPulse", "击球震动", canPulse ? reduced : "不支持"],
+        ["cameraLive", "正后运镜", reduced],
+        ["scoreVoice", "裁判报分", !canAnnounce() ? "缺少本地中文语音" : soundSettings.soundOn ? "" : "比赛已静音"]
+      ]) {
+        const button2 = get$4(id);
+        const enabled = !reason && settings[id];
+        button2.disabled = !!reason;
+        button2.textContent = reason ? label + " · " + reason : label;
+        button2.classList.toggle("on", enabled);
+        button2.setAttribute("aria-pressed", String(enabled));
+      }
+    }
+    get$4("battleMenu").querySelector('[data-tab="visuals"]').addEventListener("click", checkOutput);
+    window.speechSynthesis?.addEventListener("voiceschanged", checkOutput);
+    window.addEventListener("courtvoicechange", checkOutput);
+    motionPreference?.addEventListener?.("change", checkOutput);
+    get$4("soundBtn").addEventListener("click", () => {
+      if (!soundSettings.soundOn) stopCall();
+      checkOutput();
+    });
+    get$4("battlePause").addEventListener("click", stopCall);
+    checkOutput();
+    onMatchEvent("match:start", () => reset());
+    onMatchEvent("shot", hit);
+    onMatchEvent("point", point);
+    onMatchEvent("match:end", () => hidePoint());
+    document.addEventListener("visibilitychange", () => {
+      if (document.hidden) stopCall();
+    });
+    get$4("toggleHot").addEventListener("click", (event) => {
+      event.currentTarget.dataset.chosen = "true";
+    });
+    initialized = true;
+  }
+  function updateLive() {
+    if (!initialized) return;
+    const { state, scenario, paused, timeNow } = gameState;
+    const live = !scenario && state !== "menu";
+    const rally = live && state === "rally";
+    if (state === "over" && lastState !== "over" && live) get$4("serveTip").textContent = "";
+    if (!live || state === "serveWait") {
+      if (lastState !== state || pointAt >= 0) reset(live && state === "serveWait");
+      if (!live) stopCall();
+    }
+    if (paused || !soundSettings.soundOn) stopCall();
+    const focus = live && settings.focusMode;
+    view3.focus = focus;
+    document.body.classList.toggle("focus-live", focus);
+    const hints2 = get$4("toggleHot");
+    if (!hints2.dataset.chosen) {
+      if (rally && focus && hints2.getAttribute("aria-expanded") !== "false")
+        hints2.setAttribute("aria-expanded", "false");
+      else if (!focus && hints2.getAttribute("aria-expanded") === "false")
+        hints2.setAttribute("aria-expanded", "true");
+    }
+    lastState = state;
+    const tag = get$4("contactTag");
+    const hideTag = !focus || !rally || timeNow >= tagUntil;
+    if (tag.hidden !== hideTag) tag.hidden = hideTag;
+    if (rally && ball.visible && (!view3.theme || view3.theme === "B") && view3.W > view3.H) {
+      const p = proj(ball.x, ball.y, ball.z);
+      const arcade = view3.theme === "B";
+      if (p.y < (arcade ? 99 : 72) && Math.abs(p.x - view3.W / 2) < (arcade ? 250 : Math.min(190, view3.W * 0.24)))
+        clearAfter = timeNow + 0.14;
+    }
+    document.body.classList.toggle("ball-high", rally && timeNow < clearAfter);
+    const age = pointAt < 0 ? -1 : timeNow - pointAt;
+    reactCrowd(view3.arena?.crowdMesh, live && settings.arenaLive && !reducedMotion ? age : -1, cheer);
   }
   function buildLighting(scene) {
     scene.add(new THREE.HemisphereLight(14674687, 2759534, 0.95));
@@ -21788,6 +22435,7 @@ body:has(#battleMenu.viewing)
     var dt2 = clamp$1((nowMs - _lastDrawTs) / 1e3 || 0.016, 1e-3, 0.05);
     _lastDrawTs = nowMs;
     updateCamera3(gameState.paused ? 0 : dt2);
+    updateLive();
     drawScoreBoard3();
     animateStar3(view3.starYou, player, true);
     animateStar3(view3.starCpu, cpu, false);
@@ -21840,8 +22488,8 @@ body:has(#battleMenu.viewing)
     if (showLand) {
       view3.landRing.position.set(gameState.shot.toX, 0.025, gameState.shot.toY);
       view3.landBeam.position.set(gameState.shot.toX, 0.8, gameState.shot.toY);
-      var pulse = 1 + Math.sin(gameState.timeNow * 9) * 0.14;
-      view3.landRing.scale.set(pulse, pulse, 1);
+      var pulse2 = 1 + Math.sin(gameState.timeNow * 9) * 0.14;
+      view3.landRing.scale.set(pulse2, pulse2, 1);
       var col = gameState.shot.fault === "net" ? 16726112 : gameState.shot.hitter === "cpu" ? 16765503 : 3662079;
       if (!gameState.shot.fault && gameState.shot.type === "net" && gameState.shot.netQuality !== null && gameState.shot.netQuality !== void 0)
         col = gameState.shot.netRoll ? 9306032 : gameState.shot.netDanger === 2 ? 16726112 : gameState.shot.netDanger === 1 ? 16765503 : 5373854;
@@ -21902,120 +22550,6 @@ body:has(#battleMenu.viewing)
     frameTiming.triangles = view3.renderer3.info.render.triangles;
     drawFxOverlay();
   }
-  function initClassicOptions() {
-    const legacy = document.getElementById("legacyTraining");
-    legacy.onclick = () => {
-      classicSettings.legacyTraining = !classicSettings.legacyTraining;
-      legacy.setAttribute("aria-pressed", String(classicSettings.legacyTraining));
-    };
-    const toggle = document.getElementById("showClassicAim");
-    classicSettings.showAim = readPreference("classicAim", true);
-    function showAim() {
-      toggle.setAttribute("aria-pressed", String(classicSettings.showAim));
-    }
-    toggle.onclick = () => {
-      classicSettings.showAim = !classicSettings.showAim;
-      savePreference("classicAim", classicSettings.showAim);
-      showAim();
-    };
-    showAim();
-    const controls = document.querySelectorAll("#classicOptions input");
-    for (const slider of controls) {
-      let apply = function() {
-        classicSettings[key2] = slider.valueAsNumber;
-        slider.nextElementSibling.value = slider.value + (key2 === "sensitivity" ? "%" : " px");
-      };
-      const key2 = slider.name;
-      try {
-        const saved = localStorage.getItem("star.classic." + key2);
-        if (saved !== null && +saved >= +slider.min && +saved <= +slider.max) slider.value = saved;
-      } catch {
-      }
-      slider.oninput = () => {
-        apply();
-        try {
-          localStorage.setItem("star.classic." + key2, slider.value);
-        } catch {
-        }
-      };
-      apply();
-    }
-    document.getElementById("resetClassic").onclick = () => {
-      for (const slider of controls) {
-        slider.value = slider.defaultValue;
-        slider.oninput();
-      }
-      if (!classicSettings.showAim) toggle.click();
-      if (classicSettings.legacyTraining) legacy.click();
-    };
-  }
-  function readPreference(name, fallback) {
-    try {
-      const value = localStorage.getItem("star.options." + name);
-      if (value === "true" || value === "false") return value === "true";
-    } catch {
-    }
-    return fallback;
-  }
-  function savePreference(name, enabled) {
-    try {
-      localStorage.setItem("star.options." + name, String(enabled));
-    } catch {
-    }
-  }
-  function initScheme(setShotScheme2) {
-    const change = document.getElementById("switch26");
-    const schemes = document.querySelectorAll("[data-scheme]");
-    initClassicOptions();
-    const names2 = { classic: "经典", dynamic: "动感", modern: "现代", 3: "三键", 6: "六键" };
-    const modern = readPreference("modern", readPreference("sixKeys", null) === null);
-    let primary = readPreference("dynamic", false) ? "dynamic" : modern ? "modern" : "3";
-    let six = readPreference("classic", false) ? "classic" : "6";
-    let selected;
-    function select(mode, save = true) {
-      if (mode === selected) return;
-      selected = mode;
-      const isSix = mode === "6" || mode === "classic";
-      if (isSix) six = mode;
-      else primary = mode;
-      document.getElementById("classicOptions").hidden = mode !== "classic";
-      document.getElementById("showClassicAim").hidden = mode !== "classic";
-      document.getElementById("legacyTraining").hidden = mode !== "classic";
-      document.getElementById("footBtn").hidden = mode === "classic";
-      change.dataset.schemeName = mode;
-      change.textContent = names2[mode] + " · 换" + names2[isSix ? primary : six];
-      document.getElementById("schemeName").textContent = names2[mode];
-      for (const button2 of schemes)
-        button2.setAttribute("aria-pressed", String(button2.dataset.scheme === mode));
-      const touch2 = matchMedia("(pointer: coarse)").matches;
-      document.getElementById("schemeGuide").textContent = {
-        classic: touch2 ? "手动跑位，拖动球键瞄准。高远轻点就能打深，上滑微调，下滑收短。" : "WASD 跑位，UIO / JKL 选球。按住球键点 A / D 选边、W / S 调深浅，松开球键出拍。",
-        dynamic: touch2 ? "自动跑位和回中。每拍点一次击球，左右选边，上滑打深，下滑放网。" : "AI 跑位和选球，点空格击球。按住空格点 A / D 选边、W / S 调深浅。WASD 可接管跑位。",
-        modern: touch2 ? "短按打前一种，长按打后一种。左右选边，上滑加深，下滑收短，松手出拍。" : "JKL 短按平高、快吊、点杀，长按高远、慢吊、重杀。按住球键点 A/D 选边，W/S 调深浅。",
-        3: "轻点打快球，长按换球路或蓄力，滑动瞄准。",
-        6: "每个键对应一种球路，按住滑动瞄准，松手出拍。"
-      }[mode];
-      document.getElementById("tips").textContent = document.getElementById("schemeGuide").textContent;
-      for (const item of document.querySelectorAll("#hot [data-modern]")) {
-        const hint = item.dataset[mode] || item.dataset.original;
-        const split = hint.lastIndexOf(" ");
-        const key2 = document.createElement("kbd");
-        key2.textContent = hint.slice(0, split);
-        item.replaceChildren(key2, hint.slice(split));
-      }
-      setShotScheme2(mode);
-      if (save) {
-        savePreference("sixKeys", isSix);
-        savePreference("classic", six === "classic");
-        savePreference("dynamic", primary === "dynamic");
-        savePreference("modern", primary === "modern");
-      }
-      change.dispatchEvent(new Event("schemechange"));
-    }
-    for (const button2 of schemes) button2.onclick = () => select(button2.dataset.scheme);
-    change.onclick = () => select(selected === six ? primary : six);
-    select(readPreference("sixKeys", false) ? six : primary, false);
-  }
   var footBtn = document.getElementById("footBtn");
   var soundBtn = document.getElementById("soundBtn");
   var shadowBtn = document.getElementById("shadowBtn");
@@ -22067,6 +22601,7 @@ body:has(#battleMenu.viewing)
       if (view3.keyLight3) view3.keyLight3.castShadow = enabled;
     });
     toggle(soundBtn, "比赛音效", soundSettings, "soundOn", (enabled) => {
+      syncMaster();
       const button2 = document.getElementById("lobbySound");
       button2.setAttribute("aria-pressed", String(enabled));
       button2.title = enabled ? "关闭音效" : "开启音效";
@@ -22657,14 +23192,14 @@ body:has(#battleMenu.viewing)
   function createMatchReport() {
     const report2 = {};
     let strokes2, lastShot;
-    function reset() {
+    function reset2() {
       Object.assign(report2, { you: side(), cpu: side(), points: [], longest: 0 });
       strokes2 = 0;
       lastShot = null;
     }
-    reset();
+    reset2();
     const subscriptions = [
-      onMatchEvent("match:start", reset),
+      onMatchEvent("match:start", reset2),
       onMatchEvent("shot", ({ hitter: hitter2, type, name, kmh }) => {
         const player2 = report2[hitter2];
         strokes2++;
@@ -22892,8 +23427,8 @@ body:has(#battleMenu.viewing)
           if (id == null) row.classList.add("unknown");
           if (pair || tour.checkpoint && !scores && players[i] === 0) {
             const n = document.createElement("b");
-            const point = tour.checkpoint?.points.at(-1);
-            n.textContent = pair ? pair[side2] : side2 ? point.cpu : point.you;
+            const point2 = tour.checkpoint?.points.at(-1);
+            n.textContent = pair ? pair[side2] : side2 ? point2.cpu : point2.you;
             row.append(n);
             if (pair?.[side2] === WIN_SCORE) row.classList.add("won");
           }
@@ -22940,14 +23475,14 @@ body:has(#battleMenu.viewing)
       const round = t.rounds.length;
       const done = round === stages.length;
       const opponent = entrants[field(t)[done ? 0 : 1]];
-      const point = t.checkpoint?.points.at(-1);
+      const point2 = t.checkpoint?.points.at(-1);
       const difficulty = AI_STRENGTHS[t.level].name;
       dialog.classList.toggle("champion", done && placement(t) === "冠军");
       get$2("tourTitles").textContent = "夺冠 " + t.titles + " 次";
       get$2("tourStage").textContent = done ? "本届" + placement(t) : stages[round] + "　·　" + difficulty;
       get$2("tourRival").textContent = done ? opponent === entrants[0] ? "恭喜夺冠！" : "冠军　" + opponent.name : "你　VS　" + opponent.name;
-      get$2("tourInfo").textContent = done ? difficulty + "组　·　" + tourWins(t) + " 胜" : AI_STYLES[opponent.style].name + "　·　" + (point ? point.you + " ∶ " + point.cpu : "抢 " + WIN_SCORE + " 分");
-      get$2("tourPlay").textContent = done ? "下一届" : point ? "继续比赛" : draft ? "报名参赛" : "开始" + stages[round];
+      get$2("tourInfo").textContent = done ? difficulty + "组　·　" + tourWins(t) + " 胜" : AI_STYLES[opponent.style].name + "　·　" + (point2 ? point2.you + " ∶ " + point2.cpu : "抢 " + WIN_SCORE + " 分");
+      get$2("tourPlay").textContent = done ? "下一届" : point2 ? "继续比赛" : draft ? "报名参赛" : "开始" + stages[round];
       get$2("tourMedals").hidden = !done;
       get$2("tourReel").hidden = !!draft || !reel.length;
       get$2("tourReel").textContent = "▷ 本届集锦 · " + reel.length;
@@ -23215,7 +23750,7 @@ body:has(#battleMenu.viewing)
       };
       button2.onclick = () => select(key2);
     }
-    function load(reset = false) {
+    function load(reset2 = false) {
       for (const { node } of keys) Object.assign(node.style, { translate: "", scale: "", opacity: "" });
       targets.replaceChildren();
       keys = [];
@@ -23233,17 +23768,17 @@ body:has(#battleMenu.viewing)
         opacity: 1,
         name: i === 0 ? "摇杆" : node.id === "dynamicHit" ? "击球" : i === nodes.length - 1 ? "步法" : "击球 " + i
       }));
-      if (mode === "classic" && (reset || !layouts[mode])) {
+      if (mode === "classic" && (reset2 || !layouts[mode])) {
         const right = keys[3].rect;
-        const room = innerWidth - (right.x + right.width / 2);
-        if (room < classicEdgeRoom) {
+        const room2 = innerWidth - (right.x + right.width / 2);
+        if (room2 < classicEdgeRoom) {
           for (const key2 of keys.slice(1)) {
-            key2.x = room - classicEdgeRoom;
+            key2.x = room2 - classicEdgeRoom;
             paint(key2);
           }
         }
       }
-      if (!reset)
+      if (!reset2)
         keys.forEach((key2, i) => {
           const saved = layouts[mode]?.[i];
           if (!Array.isArray(saved) || saved.length !== 4 || !saved.every(Number.isFinite)) return;
@@ -23252,7 +23787,7 @@ body:has(#battleMenu.viewing)
           Object.assign(key2, { x: x * innerWidth, y: y * innerHeight, scale: clamp(s, 0.8, 1.35) });
           paint(key2);
         });
-      if (!reset && layouts[mode] && keys.some((k) => !place(k, k.x, k.y, k.scale))) return load(true);
+      if (!reset2 && layouts[mode] && keys.some((k) => !place(k, k.x, k.y, k.scale))) return load(true);
       if (editing) {
         keys.forEach(addTarget);
         select(keys[1]);
@@ -23754,6 +24289,7 @@ body:has(#battleMenu.viewing)
   initOptions();
   initStart(report);
   initFeedback();
+  initLive();
   initPanel();
   initCamera();
   onProfileChanged(() => {

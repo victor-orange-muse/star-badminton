@@ -156,6 +156,7 @@ function syncCamUI() {
   });
   var active = activeCamPreset();
 
+  view3.matchLens = active === "match";
   view3.frameClears = ["match", "low", "overhead", "corner"].includes(active);
   view3.followMode = CAM_PRESETS[active]?.follow ? active : null;
   get("camPanel").classList.toggle("tracking", !!view3.followMode);

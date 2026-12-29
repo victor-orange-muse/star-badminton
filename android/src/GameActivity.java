@@ -1,6 +1,13 @@
 package io.github.victororangemuse.starbadminton;
 
 import android.app.Activity;
+import android.os.VibrationEffect;
+import android.os.Vibrator;
+import android.speech.tts.TextToSpeech;
+import android.speech.tts.Voice;
+import android.webkit.JavascriptInterface;
+import java.util.Locale;
+import java.util.Set;
 import android.os.Build;
 import android.os.Bundle;
 import android.view.View;
@@ -17,6 +24,53 @@ import android.window.OnBackInvokedDispatcher;
 public final class GameActivity extends Activity {
     private static final String GAME = "file:///android_asset/index.html";
     private WebView game;
+    private TextToSpeech tts;
+    private volatile boolean voiceReady;
+    private Vibrator motor;
+
+    // Only the bundled page is loaded. Expose bounded scores and short taps, no arbitrary speech.
+    private final class CourtOutput {
+        @JavascriptInterface public boolean hasVoice() { return voiceReady; }
+        @JavascriptInterface public boolean hasMotor() { return motor != null && motor.hasVibrator(); }
+        @JavascriptInterface public void pulse(int ms) {
+            if (hasMotor() && ms > 0 && ms <= 35)
+                motor.vibrate(VibrationEffect.createOneShot(ms, VibrationEffect.DEFAULT_AMPLITUDE));
+        }
+        @JavascriptInterface public void score(int a, int b) {
+            if (a < 0 || a > 7 || b < 0 || b > 7) return;
+            final String numbers = "零一二三四五六七";
+            runOnUiThread(() -> {
+                if (voiceReady && hasWindowFocus())
+                    tts.speak(numbers.charAt(a) + "比" + numbers.charAt(b), TextToSpeech.QUEUE_FLUSH, null, "score");
+            });
+        }
+        @JavascriptInterface public void stopCall() {
+            runOnUiThread(() -> { if (tts != null) tts.stop(); });
+        }
+    }
+
+    private void initCourtAudio() {
+        motor = (Vibrator) getSystemService(VIBRATOR_SERVICE);
+        tts = new TextToSpeech(this, status -> runOnUiThread(() -> {
+            if (status != TextToSpeech.SUCCESS || tts == null) return;
+            Set<Voice> voices = tts.getVoices();
+            if (voices == null) return;
+            for (Voice v : voices) {
+                Locale locale = v.getLocale();
+                boolean mandarin = "zh".equals(locale.getLanguage())
+                    && ("CN".equals(locale.getCountry()) || "Hans".equals(locale.getScript()));
+                if (mandarin && !v.isNetworkConnectionRequired()
+                        && !v.getFeatures().contains(TextToSpeech.Engine.KEY_FEATURE_NOT_INSTALLED)
+                        && tts.setVoice(v) == TextToSpeech.SUCCESS) {
+                    tts.setSpeechRate(1.12f);
+                    voiceReady = true;
+                    game.evaluateJavascript("window.dispatchEvent(new Event('courtvoicechange'))", null);
+                    break;
+                }
+            }
+        }));
+        game.addJavascriptInterface(new CourtOutput(), "StarCourt");
+    }
 
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
@@ -41,6 +95,7 @@ public final class GameActivity extends Activity {
             getOnBackInvokedDispatcher().registerOnBackInvokedCallback(
                 OnBackInvokedDispatcher.PRIORITY_DEFAULT, this::handleBack);
         }
+        initCourtAudio();
         game.loadUrl(GAME);
     }
 
@@ -80,6 +135,7 @@ public final class GameActivity extends Activity {
     }
 
     @Override protected void onPause() {
+        if (tts != null) tts.stop();
         game.onPause();
         super.onPause();
     }
@@ -91,6 +147,8 @@ public final class GameActivity extends Activity {
 
     @Override protected void onDestroy() {
         ((ViewGroup) game.getParent()).removeView(game);
+        voiceReady = false;
+        if (tts != null) { tts.shutdown(); tts = null; }
         game.destroy();
         super.onDestroy();
     }

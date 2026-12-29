@@ -19,6 +19,7 @@ import { initLessons } from "./ui/battle/lessons.js";
 import { replay37 } from "./ui/battle/replay.js";
 import { initReview } from "./ui/battle/review.js";
 import { initTheme } from "./ui/settings/theme.js";
+import { initLive } from "./ui/battle/live.js";
 import { initFeedback } from "./ui/battle/feedback.js";
 import { initDifficulty, syncDifficulty } from "./ui/lobby/difficulty.js";
 import { createMatchReport } from "./game/report.js";
@@ -111,6 +112,7 @@ initControls();
 initOptions();
 initStart(report);
 initFeedback();
+initLive();
 initPanel();
 initCamera();
 onProfileChanged(() => {

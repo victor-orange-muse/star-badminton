@@ -1,5 +1,5 @@
 import { readPreference, savePreference } from "./preferences.js";
-import { ensureAudio, soundSettings, tone } from "../../audio/sound.js";
+import { syncMaster, ensureAudio, soundSettings, tone } from "../../audio/sound.js";
 import { TUNING, motionConfig } from "../../game/config/defaults.js";
 import { gameState } from "../../game/state.js";
 import { view3 } from "../../render/state.js";
@@ -69,6 +69,7 @@ function initOptions() {
     if (view3.keyLight3) view3.keyLight3.castShadow = enabled;
   });
   toggle(soundBtn, "比赛音效", soundSettings, "soundOn", (enabled) => {
+    syncMaster();
     const button = document.getElementById("lobbySound");
     button.setAttribute("aria-pressed", String(enabled));
     button.title = enabled ? "关闭音效" : "开启音效";

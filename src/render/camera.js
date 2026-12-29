@@ -235,7 +235,10 @@ function updateTrackingCamera(dt) {
 }
 function updateCamera3(dt = 1 / 60) {
   if (!view3.camera3) return;
-  if (view3.followMode) return updateTrackingCamera(dt);
+  if (view3.followMode) {
+    push = pan = 0;
+    return updateTrackingCamera(dt);
+  }
   lastMode = null;
   view3.shuttleCue = null;
   var c = camSetup();
@@ -271,9 +274,50 @@ function updateCamera3(dt = 1 / 60) {
   if (view3.frameClears && !reducedMotion && ball.visible && gameState.state === "rally") {
     frameHighShuttle(view3.camera3);
   }
+  directMatch(view3.camera3, dt);
   view3.camera3.projectionMatrixInverse.copy(view3.camera3.projectionMatrix).invert();
   if (reducedMotion && view3.frameClears) trackCue(view3.camera3, false);
 }
+// Optical push for the rear broadcast preset. Keep the same perspective and
+// picking matrix, and limit movement against the actual projected subjects.
+let push = 0, pan = 0;
+function directMatch(camera, dt) {
+  const { state, scenario, ground, timeNow } = gameState;
+  const ended = state === "pointEnd" || state === "over";
+  if (!view3.liveLens || !view3.matchLens || reducedMotion || scenario ||
+      (!ended && state !== "rally") || !ball.visible) {
+    push = pan = 0;
+    return;
+  }
+  _pv ??= new THREE.Vector3();
+  _pv.set(ball.x, ball.z, ball.y).project(camera);
+  const x = _pv.x, y = _pv.y;
+  const age = ended && ground ? timeNow - ground.start : 0;
+  const nearNet = 1 - sstep(2.2, 4.8, Math.max(player.y, -cpu.y));
+  const finish = sstep(0, 0.46, age) * (1 - sstep(0.58, 1, age));
+  const demand = ended ? finish * 0.18 : (0.018 + nearNet * 0.074) * (1 - sstep(0.42, 0.70, y));
+  const alpha = 1 - Math.exp(-dt * (ended ? 11 : 4.6));
+  push += (demand - push) * alpha;
+  const direction = ended ? x * finish * 0.28 : (player.x + cpu.x) * 0.009;
+  pan += (clamp(direction, -0.095, 0.095) - pan) * alpha;
+  if (ended && age > 0.8) {
+    push = Math.min(push, 0.17 * (1 - sstep(0.8, 1.04, age)));
+    pan = clamp(pan, -push, push);
+  }
+  const feet = _pv.set(player.x, 0, player.y).project(camera).y;
+  const head = _pv.set(cpu.x, 2.1 + jumpHeightOf(cpu), cpu.y).project(camera).y;
+  const shift = ended ? clamp(y * finish * 0.22, -0.14, 0.12) : 0;
+  const scale = Math.max(1, Math.min(1 + push,
+    (0.93 - Math.abs(pan)) / Math.max(0.01, Math.abs(x)),
+    (0.83 + shift) / Math.max(0.01, head, y),
+    (0.92 - shift) / Math.max(0.01, -feet, -y)));
+  const m = camera.projectionMatrix.elements;
+  m[0] *= scale;
+  m[5] *= scale;
+  m[8] += clamp(pan, -Math.max(0, 0.93 - x * scale), Math.max(0, 0.93 + x * scale));
+  m[9] += clamp(shift, Math.min(0, scale * Math.max(head, y) - 0.83), Math.max(0, scale * Math.min(feet, y) + 0.92));
+}
+
 // Fit the shuttle and both players into the usable vertical span. The offset
 // moves the frame only as far as necessary. Expand immediately to avoid clipping,
 // then ease back to avoid a sudden jump after a return or an unplayed smash.

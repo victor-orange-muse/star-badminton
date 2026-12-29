@@ -10,6 +10,12 @@ import { el } from "../components/elements.js";
 function showBanner(text, color) {
   el.banner.textContent = text;
   el.banner.style.color = color || "#ffd23f";
+  if (!gameState.scenario && (document.body.classList.contains("point-live") ||
+      (text === "完美！" && document.body.classList.contains("focus-live")))) {
+    el.banner._anim?.cancel();
+    el.banner.classList.remove("show");
+    return;
+  }
   if (el.banner.animate) {
     // WAAPI 重启动画，不强制重排（旧 void offsetWidth 会卡帧）
     if (el.banner._anim) el.banner._anim.cancel();
@@ -65,7 +71,8 @@ function updateHud() {
   updateFeedback();
   setTxt(el.scoreYou, String(gameState.scoreYou));
   setTxt(el.scoreCpu, String(gameState.scoreCpu));
-  setTxt(el.chipRally, gameState.rally + " 拍");
+  const served = !gameState.scenario && ["rally","pointEnd","over"].includes(gameState.state);
+  setTxt(el.chipRally, (gameState.rally + Number(served)) + " 拍");
   /* 斗网危险牌：只看击球质量。来球放网质量高=贴网难接，你危险；
    你放的质量低=回高/下网风险。黄=小心，红=建议挑球脱离。 */
   if (el.chipDuel) {

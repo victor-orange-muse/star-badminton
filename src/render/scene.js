@@ -7,6 +7,7 @@ import { playerReachFor } from "../game/movement.js";
 import { trajectoryPoint } from "../game/physics/trajectory.js";
 import { ball, cpu, gameState, player, trail } from "../game/state.js";
 import { refresh26 } from "../input/shotPad.js";
+import { updateLive } from "../ui/battle/live.js";
 import { updateCamera3 } from "./camera.js";
 import { animateStar3, makeStar3 } from "./character.js";
 import { buildLighting, drawScoreBoard3 } from "./arena.js";
@@ -112,6 +113,7 @@ function draw() {
   var dt = clamp((nowMs - _lastDrawTs) / 1000 || 0.016, 0.001, 0.05);
   _lastDrawTs = nowMs;
   updateCamera3(gameState.paused ? 0 : dt);
+  updateLive();
   drawScoreBoard3();
   animateStar3(view3.starYou, player, true, dt);
   animateStar3(view3.starCpu, cpu, false, dt);

@@ -51,18 +51,27 @@ export function drawFlight(c) {
   const shot = gameState.shot;
   if (ball.visible && gameState.ground && (gameState.state === "pointEnd" || gameState.state === "over")) {
     const { track, start } = gameState.ground;
-    const age = (gameState.timeNow - start) / 0.16;
+    const age = (gameState.timeNow - start) / (gameState.scenario ? 0.16 : 0.76);
     if (!reducedMotion && gameState.landingOn && age < 1) {
       // Fade at the original mark even when the shuttle slides across a line.
       const mark = proj(ball.x, ball.y, 0.018);
-      const r = (4 + age * 11) * (0.66 + 0.62 * track.strength);
+      const r = (4 + Math.min(age * 3, 1) * 11) * (0.66 + 0.62 * track.strength);
       c.save();
-      c.globalAlpha = 0.85 * (1 - age);
+      c.globalAlpha = 0.9 * (1 - age * age);
       c.strokeStyle = "#fff5c2";
       c.lineWidth = 1.6;
       c.beginPath();
       c.ellipse(mark.x, mark.y, r, r * 0.45, 0, 0, 2 * Math.PI);
       c.stroke();
+      if (!gameState.scenario) {
+        c.fillStyle = "#fff";
+        c.fillRect(mark.x - 1.5, mark.y - 1, 3, 2);
+        c.strokeStyle = "#052541";
+        c.lineWidth = 1;
+        c.beginPath();
+        c.ellipse(mark.x, mark.y, r + 1.3, r * 0.45 + 1.3, 0, 0, 2 * Math.PI);
+        c.stroke();
+      }
       c.restore();
     }
     if (gameState.shuttleAssist && view3.followMode !== "first") {
@@ -107,7 +116,34 @@ export function drawFlight(c) {
     }
   }
   const elapsed = shot.t * shot.dur;
-  if (smash && elapsed < 0.16 && !reducedMotion) {
+  if (view3.focus && elapsed < 0.16 && !reducedMotion && view3.followMode !== "first" && !shot.type.startsWith("serve")) {
+    // The open half of the contact arc always faces the departing cork.
+    const p = proj(shot.fromX, shot.fromY, shot.fromZ);
+    const exit = Math.atan2(head.y - p.y, head.x - p.x);
+    const t = elapsed / 0.16;
+    const energy = clamp(shot.speedKmh / 370, 0, 1);
+    const radius = 4 + (1 - (1 - t) ** 3) * (6 + energy * 15);
+    c.translate(p.x, p.y);
+    c.rotate(exit);
+    c.globalAlpha = (1 - t * t) * (shot.quality === "weak" ? 0.45 : 0.93);
+    c.strokeStyle = smash ? "#ffba55" : shot.quality === "perfect" ? "#ffec97" : "#bcfff0";
+    c.lineWidth = 1.35 + energy * 1.8;
+    c.beginPath();
+    c.arc(0, 0, radius, 1.08, Math.PI * 2 - 1.08);
+    c.stroke();
+    if (smash || shot.quality === "perfect") {
+      c.lineWidth = 1.4;
+      for (let i = -2; i <= 2; i++) {
+        const a = Math.PI + i * 0.73;
+        const x = Math.cos(a), y = Math.sin(a);
+        const outer = radius + (i % 2 === 0 ? 11 : 6) * energy;
+        c.beginPath();
+        c.moveTo(x * (radius + 2), y * (radius + 2));
+        c.lineTo(x * outer, y * outer);
+        c.stroke();
+      }
+    }
+  } else if (smash && elapsed < 0.16 && !reducedMotion) {
     const origin = trajectoryPoint(shot, 0);
     const p = proj(origin.x, origin.y, origin.z);
     c.globalAlpha = 1 - elapsed / 0.16;

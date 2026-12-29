@@ -9,6 +9,7 @@ import { proj } from "./camera.js";
 import { view3 } from "./state.js";
 
 function addFloat(x, y, z, text, color, size) {
+  if (view3.focus && ["完美", "好球", "勉强"].includes(text)) return;
   var p = proj(x, y, z);
   floats.push({ x: p.x, y: p.y, text: text, color: color, size: size || 28, life: 0, max: 1.0 });
 }
@@ -35,7 +36,7 @@ function drawFxOverlay() {
   c.clearRect(0, 0, view3.W, view3.H);
   chargeFX29(c);
   // 击球窗口提示（头顶亮字）
-  if (gameState.state === "rally" && gameState.shot && gameState.shot.hitter === "cpu" && ball.y > -0.05) {
+  if (!view3.focus && gameState.state === "rally" && gameState.shot && gameState.shot.hitter === "cpu" && ball.y > -0.05) {
     var wc = evaluateContact(player, true);
     if (
       wc.dxy <= playerReachFor(wc, gameState.shot.type) &&
@@ -74,7 +75,7 @@ function drawFxOverlay() {
       c.fillText(wTxt, wp.x, wp.y);
     }
   }
-  particles.forEach(function (p) {
+  if (!view3.focus) particles.forEach(function (p) {
     c.globalAlpha = 1 - p.life / p.max;
     c.fillStyle = p.color;
     c.beginPath();
