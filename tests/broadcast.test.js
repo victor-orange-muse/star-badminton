@@ -55,7 +55,8 @@ test("救球和扑杀机位、集锦去重、长回合四拍与归档淘汰", ()
   assert.equal(replayCuts(kill)[0].angle, "net");
   const archive = createPointArchive();
   for (const p of [kill,save,save,save,point(2.58,-5)]) archive.add(p);
-  assert.deepEqual(archive.reel().map(p => p.moment.label), ["网前扑杀","极限救球","压线得分"]);
+  assert.equal(archive.reel().length, 5);
+  assert.deepEqual(archive.reel(3).map(p => p.moment.label), ["网前扑杀","极限救球","压线得分"]);
   const tiny = createPointArchive(100);
   for (const p of [kill,save,point(1,4)]) tiny.add(p);
   assert.equal(tiny.reel().length, 1);

@@ -34,7 +34,35 @@
   padding:6px 11px;font:700 clamp(11px,2vh,16px) system-ui;font-variant-numeric:tabular-nums;
   background:#051a2ae6;color:#a6ffe6;border-right:3px solid #65e5c1;border-radius:3px;
 }
-.report .point-heading {flex-wrap:wrap}
+.report .point-heading {flex-wrap:wrap;column-gap:5px}
+#pointStrip .reel-pick:not(.featured) {position:relative}
+#pointStrip .reel-pick:not(.featured)::after {
+  content:""; position:absolute; top:4px; right:4px; width:5px; height:5px;
+  border-radius:50%; background:#7dffdf;
+}
+#point37 #reelControls:not([hidden]) {
+  position:absolute; z-index:3; right:calc(max(16px,env(safe-area-inset-right)) + 99px);
+  top:max(12px,env(safe-area-inset-top)); display:flex; align-items:center; gap:3px;
+  height:44px; padding-inline:3px; border-radius:22px; background:#081a2ef2;
+  border:1px solid #a7dce353; font:750 13px system-ui; font-variant-numeric:tabular-nums;
+}
+#point37 #reelControls button {
+  width:38px;height:38px;min-width:0;padding:0; border:none; border-radius:20px; background:transparent;
+  font:700 24px/1 system-ui; touch-action:manipulation;
+}
+#point37 #reelControls #reelPause {font:750 13px system-ui;color:#91f6dd;width:47px;border-radius:16px}
+#point37 #reelControls button:disabled {opacity:.32;cursor:default}
+#point37 #reelControls button:enabled:is(:hover,:focus-visible) {background:#234560}
+#point37 #reelCount {min-width:36px;text-align:center}
+#point37.cinema.match-recap #close37 {margin-left:auto}
+#point37.cinema.match-recap:has(#reelControls:not([hidden])) header strong {
+  max-width:calc(100% - 287px);text-wrap:balance;
+}
+@media(max-width:520px) {
+  #point37 #reelControls:not([hidden]) {top:auto;right:50%;transform:translateX(50%);bottom:max(12px,env(safe-area-inset-bottom))}
+  #point37.cinema.match-recap:has(#reelControls:not([hidden])) summary {bottom:calc(54px + max(12px,env(safe-area-inset-bottom)))}
+  #point37.cinema.match-recap:has(#reelControls:not([hidden])) header strong {max-width:calc(100% - 92px)}
+}
 @media(max-width:560px) {
   #lineLive {width:min(65%,280px);top:24%}
   #lineReplay {width:65vw;top:21%}

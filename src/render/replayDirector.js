@@ -106,8 +106,13 @@ export function matchReplayWindow(clip, moment) {
   const focus = moment ? clip.list[moment.focus] : clip.list.at(-1);
   const next = moment && clip.list[moment.through + 1];
   const lead = moment?.label === "多拍相持" ? clip.list[Math.max(0, moment.focus - 2)] : focus;
-  const start = Math.max(0, lead.start - (moment ? 0.65 : 1.25));
-  const end = next ? next.start : clip.duration;
+  const approach = Math.max(0, lead.start - (moment ? 0.65 : 1.25));
+  // Include the serve on a short exchange. If a finish is only one response
+  // away, show it instead of cutting on the wind-up of that response.
+  const start = moment && clip.ground && approach < 0.58 ? 0 : approach;
+  const finish = next && next === clip.list.at(-1) && clip.ground && clip.flightEnd > next.start &&
+    clip.duration - next.start < 1.9 && clip.duration - start <= 6;
+  const end = next && !finish ? Math.min(clip.duration, next.start) : clip.duration;
   const speed = Math.min(1, Math.max(0.25, (end - start) / 4.8));
   return { start, end, speed };
 }

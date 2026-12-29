@@ -2,6 +2,7 @@
 // Integrate once in match time, then invert by wall time, independent of FPS.
 export function replayClock({ start, end, speed }, contacts) {
   const span = end - start, duration = span / speed;
+  if (!(span > 0 && speed > 0)) return () => ({ pos: end, speed: 1 });
   const count = Math.max(1, Math.ceil(span * 120));
   const dt = span / count;
   const times = new Float64Array(count + 1);
@@ -25,4 +26,16 @@ export function replayClock({ start, end, speed }, contacts) {
     const rate = dt / (times[hi] - times[lo]);
     return { pos: start + lo * dt + (seconds - times[lo]) * rate, speed: rate };
   };
+}
+
+// Discard browser stalls instead of fast-forwarding. Land on the exact contact
+// or ground frame before advancing. Do not turn missed time into a second jump.
+export function advanceReplay({ pos, elapsed, delta, clock, rate, boundary, end }) {
+  const dt = Math.min(0.1, Math.max(0, delta));
+  const frame = clock ? clock(elapsed + dt) : { pos: Math.min(end, pos + dt * rate), speed: rate };
+  if (boundary > pos && boundary < frame.pos && boundary < end) {
+    const fraction = (boundary - pos) / (frame.pos - pos);
+    return { pos: boundary, speed: frame.speed, elapsed: elapsed + dt * fraction };
+  }
+  return { pos: Math.max(pos, frame.pos), speed: frame.speed, elapsed: elapsed + dt };
 }

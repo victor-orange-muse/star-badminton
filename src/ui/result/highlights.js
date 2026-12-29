@@ -1,4 +1,5 @@
 import { COURT } from "../../game/config/defaults.js";
+import { lineReview } from "../../render/lineReview.js";
 
 // Rank actual exchanges, not predicted shots. A return proves the preceding
 // shot was playable. The final hit counts only if its hitter won the point.
@@ -54,4 +55,23 @@ export function findHighlight({ list, winner }) {
     offer(48 + Math.min(17, (valid - 5) * 2), "多拍相持", through - 1, through);
   }
   return pick;
+}
+
+// A useful point for a reel need not be the match's star play. Keep these
+// labels factual, particularly when the final stroke was a fault.
+export function supportingMoment(clip) {
+  const { list, winner } = clip;
+  const last = list.length - 1, shot = list[last];
+  if (!winner || !shot?.hitter) return null;
+  const won = winner === shot.hitter;
+  const call = lineReview(clip);
+  if (call?.near) return { score: 38, label: won ? "近线得分" : "近线出界", focus: last, through: last };
+  if (last === 0) {
+    if (!won || !shot.type.startsWith("serve")) return null;
+    return { score: 8, label: shot.type === "serveShort" ? "短发得分" : "长发得分", focus: 0, through: 0 };
+  }
+  if (!won && last < 2) return null;
+  const finish = { drive: "平抽得分", push: "推球得分", clear: "高远得分", flatClear: "平高得分", lift: "挑球得分" };
+  const label = won ? finish[shot.type] ?? "回球得分" : shot.netFault ? "回球下网" : "回球出界";
+  return { score: (won ? 24 : 16) + Math.min(last, 10), label, focus: Math.max(1, last - 1), through: last };
 }

@@ -1,4 +1,4 @@
-import { findHighlight } from "./highlights.js";
+import { findHighlight, supportingMoment } from "./highlights.js";
 
 // Choose a related drill from observed strokes. A practice feed is never the recorded shot.
 export const drills = {
@@ -37,16 +37,20 @@ export function createPointArchive(budget = 24 * 1024 * 1024) {
     featured() {
       return featured;
     },
-    reel(limit = 3) {
-      const candidates = points.filter(p => p.clip && p.moment)
-        .sort((a,b) => b.moment.score - a.moment.score);
+    reel(limit = 5) {
+      // Pick one passage per retained point. Real exchanges outrank a run of
+      // unreturned serves, even if several exchanges have the same label.
+      const candidates = points.filter(p => p.clip && p.pick)
+        .sort((a,b) => b.pick.score - a.pick.score || Number(b === featured) - Number(a === featured) || b.index - a.index);
       const selected = [];
       while (selected.length < limit && candidates.length) {
-        const i = candidates.findIndex(p => !selected.some(s => s.moment.label === p.moment.label));
+        const best = candidates[0];
+        const i = candidates.findIndex(p => !!p.moment === !!best.moment &&
+          p.pick.score >= best.pick.score - 24 && !selected.some(s => s.pick.label === p.pick.label));
         selected.push(candidates.splice(Math.max(0, i), 1)[0]);
       }
       return selected.sort((a,b) => a.index - b.index)
-        .map(({ index, clip, moment }) => ({ stage: "第 " + (index + 1) + " 分", clip, moment }));
+        .map(({ index, clip, pick }) => ({ stage: "第 " + (index + 1) + " 分", index, clip, moment: pick }));
     },
     get(index) {
       return points[index];
@@ -57,11 +61,15 @@ export function createPointArchive(budget = 24 * 1024 * 1024) {
           clip.list.reduce((sum, shot) => sum + shot.frames.length * 128, 0)
         : 0;
       const moment = clip && findHighlight(clip);
-      const point = { clip, size, drill: clip && relatedDrill(clip.list), index: points.length, moment };
+      const pick = moment ?? (clip && supportingMoment(clip));
+      const point = { clip, size, drill: clip && relatedDrill(clip.list), index: points.length, moment, pick };
       points.push(point);
       if (moment && (!featured || moment.score > featured.moment.score)) featured = point;
       bytes += size;
-      for (const point of points) {
+      if (bytes <= budget) return;
+      const evict = points.filter(p => p.clip)
+        .sort((a,b) => (a.pick?.score ?? 0) - (b.pick?.score ?? 0));
+      for (const point of evict) {
         if (bytes <= budget) break;
         if (!point.clip || point.clip === clip || point.clip === highlight || point === featured) continue;
         bytes -= point.size;

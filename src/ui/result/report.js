@@ -18,12 +18,21 @@ function renderPoints({ points, longest }) {
   const detail = byId("overText");
   detail.textContent = "本局暂无逐分记录";
   const featured = replay37.featured();
+  const reel = replay37.matchReel();
+  const play = byId("matchReel");
+  play.hidden = !reel.length;
+  play.textContent = "本局集锦 · " + reel.length;
   points.forEach(({ winner, you, cpu, strokes, reason, lastShot }, i) => {
     const button = document.createElement("button");
     button.type = "button";
     button.className = winner;
     button.textContent = i + 1;
     button.setAttribute("aria-label", "第 " + (i + 1) + " 分，" + (winner === "you" ? "你" : "AI") + "得分");
+    const entry = reel.find(item => item.index === i);
+    if (entry) {
+      button.classList.add("reel-pick");
+      button.title = "集锦 · " + entry.moment.label;
+    }
     const tag = i === featured?.index ? featured.moment.label : "";
     if (tag) {
       button.classList.add("featured");
