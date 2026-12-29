@@ -101,10 +101,10 @@ export function initMotionViewer(stream,studio,demo=false) {
     (f[side].metrics?.grip??0)>(rows[best][side].metrics?.grip??0)?i:best,0));
   by("Clear").onclick=()=>{stream.clear();load()};
   by("Save").onclick=()=>{
-    const url=URL.createObjectURL(new Blob([JSON.stringify({version:clip?.version||"40.1",demo,units:"m,s; Y up",frames:rows})],
+    const url=URL.createObjectURL(new Blob([JSON.stringify({version:clip?.version||"40.2",demo,units:"m,s; Y up",frames:rows})],
       {type:"application/json"}));
     const a=document.createElement("a");
-    a.download="Star"+(clip?.version||"40.1").replace(".","")+"-"+(demo?"sample":"rally")+".json";
+    a.download="Star"+(clip?.version||"40.2").replace(".","")+"-"+(demo?"sample":"rally")+".json";
     a.href=url;a.click();setTimeout(()=>URL.revokeObjectURL(url),2000);
   };
   if(demo) {

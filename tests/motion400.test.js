@@ -154,7 +154,7 @@ test("诊断只读取实战，能查看两方、切角度和清空，暂停不�
   assert.ok(result[4].every(Number.isFinite));
   const downloaded=p.waitForEvent("download");await p.click("#mSave");
   const download=await downloaded;
-  assert.equal(download.suggestedFilename(),"Star401-rally.json");
+  assert.equal(download.suggestedFilename(),"Star402-rally.json");
   const data=JSON.parse((await import("node:fs")).readFileSync(await download.path(),"utf8"));
   assert.equal(data.frames.length,size);
   assert.ok(data.frames.at(-1).shot.ball.every(Number.isFinite));

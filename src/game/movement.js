@@ -250,7 +250,10 @@ function smashJumpReady(a, isPlayer) {
   if (gameState.shot.actualDepth !== undefined && gameState.shot.actualDepth > 6.45) return false; // 到位挑球落深约6.3m也给原地跳杀(旧5.85把好挑全挡在门外，是跳杀难打的主因)；真压线外才先退到位
   return ball.z >= 1.7;
 }
-// First press starts moving immediately. A second press is a jump request, independent of sprint recovery.
+// A neutral keyboard press in the front half may be the first half of
+// Shift + direction. Hold reserves sprint, a tap without movement jumps.
+// Briefly allow both orders of the chord, even across two simulation ticks.
+const frontShiftGrace=.09;
 function resetStep36(a) {
   a.arm36 = a.dash36 = a.cool36 = 0;
   a.step36 = "";
@@ -266,8 +269,14 @@ function step361(a, src) {
     a.stunT > 0.05
   )
     return;
+  const neutral=Math.hypot(movementAxis27(0), movementAxis27(1)) < .22;
+  if(gameState.state==="rally" && src==="keyboard" && neutral && a.y<3.35){
+    a.tap361={src,neutralTime:0};
+    a.held361=true;
+    return;
+  }
   if (gameState.state === "rally" &&
-      (Math.hypot(movementAxis27(0), movementAxis27(1)) < 0.22 || (shotInput.classic && a.dash36 > 0))) {
+      (neutral || (shotInput.classic && a.dash36 > 0))) {
     playerJumpInput();
     return;
   }
@@ -277,13 +286,28 @@ function step361(a, src) {
 }
 function release361(a, src) {
   if (a.tap361?.src === src) {
-    a.tap361 = null;
+    if(a.tap361.neutralTime==null || a.tap361.neutralTime>.25 || gameState.paused)a.tap361=null;
     a.held361 = false;
   }
 }
 function run36(a, x, y, dt) {
   a.cool36 = Math.max(0, (a.cool36 || 0) - dt);
   const mag = Math.hypot(x, y);
+  if(a.tap361?.neutralTime!=null){
+    a.tap361.neutralTime+=dt;
+    if(gameState.state!=="rally" || gameState.paused || a.jumpT>=0){
+      a.tap361=null;
+      a.held361=false;
+    } else if(mag>=.22){
+      a.tap361={src:a.tap361.src};
+      if(a.cool36<=0)a.arm36=.265;
+      if(!a.held361)a.tap361=null;
+    } else if(!a.held361 && a.tap361.neutralTime>=frontShiftGrace){
+      a.tap361=null;
+      a.held361=false;
+      playerJumpInput();
+    }
+  }
   if (a.arm36 > 0) {
     a.arm36 = Math.max(0, a.arm36 - dt);
     if (mag > 0.18 && a.jumpT < 0 && a.stunT <= 0.05 && !planted374(a)) {

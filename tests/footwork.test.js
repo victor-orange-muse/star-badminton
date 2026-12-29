@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { planAiDefense, canDefend, read35, track32 } from "../src/game/ai/defense.js";
 import { applyAiProfile } from "../src/game/ai/profile.js";
 import { player, cpu, input, gameState } from "../src/game/state.js";
-import { step361, resetStep36, run36, tryRushJump } from "../src/game/movement.js";
+import { step361, release361, resetStep36, run36, tryRushJump } from "../src/game/movement.js";
 import { evaluateContact } from "../src/game/contact.js";
 import { computeShot } from "../src/game/shots.js";
 import { measureTrajectory } from "../src/game/physics/trajectory.js";
@@ -33,6 +33,41 @@ test("五档均先观察，快球不缩短反应，押边只覆盖该侧", () =>
       }
     }
   }
+});
+
+test("前场 Shift 等方向，单点仍跳，长按取消和失效输入不会补跳", () => {
+  const press=()=>{
+    resetStep36(player);
+    Object.assign(gameState,{state:"rally",paused:false,pendingHit:null,shot:null});
+    Object.assign(input,{keys:{},joyX:0,joyY:0});
+    Object.assign(player,{x:0,y:1.6,vx:0,vy:0,jumpT:-1,hopCd:0,stunT:0,recover:0});
+    step361(player,"keyboard");
+  };
+  for(const hz of [30,60,120,144])for(const wait of [.018,.15,.35]){
+    press();
+    for(let i=0;i<wait*hz;i++)run36(player,0,0,1/hz);
+    run36(player,0,1,1/hz);
+    assert.equal(player.jumpT,-1);
+    assert.ok(player.dash36>0);
+    release361(player,"keyboard");
+  }
+  press();
+  release361(player,"keyboard");
+  run36(player,0,0,.04);
+  run36(player,0,1,.02);
+  assert.ok(player.dash36>0);
+  assert.equal(player.jumpT,-1);
+  press();
+  run36(player,0,0,.32);
+  release361(player,"keyboard");
+  run36(player,0,0,.02);
+  assert.equal(player.jumpT,-1);
+  press();
+  release361(player,"keyboard");
+  run36(player,0,0,.10);
+  assert.ok(player.jumpT>=0);
+  resetStep36(player);
+  Object.assign(player,{jumpT:-1,hopCd:0});
 });
 
 test("Shift 原地跳，跑动时只有选择杀球且有可达高点才辅助起跳", () => {
