@@ -1040,7 +1040,7 @@ canvas { display: block; width: 100%; aspect-ratio: 4 / 5.15; touch-action: none
   }
 }
 
-.report #bestSmash {
+.report :is(#bestSmash,#matchReel) {
   font-size: 12px;
   font-weight: 700;
   color: #ffe18a;
@@ -3605,6 +3605,58 @@ body:has(#battleMenu.viewing) :is(#contactTag,#pointSlate) { visibility:hidden; 
 @media(max-width:535px){#motion400 .mrow{flex-direction:column}#motion400 .mplot,#motion400 .mdata{width:100%}#motion400 header small{display:none}}
 @media(max-height:470px){#motion400 .mplot{width:43%}#motion400 svg{max-height:51dvh}#motion400{padding:9px}}
 
+/* Score and line graphics live in the court's safe area and never catch input. */
+#airIntro, .line-card, #airLens {
+  position:absolute; z-index:4; pointer-events:none; color:white;
+  box-shadow:0 7px 18px #02132548;
+}
+:is(#airIntro,.line-card,#airLens,#airPhase,#point37 #reviewLine37)[hidden] {display:none}
+#airIntro {
+  --accent:#75f5d5; left:50%; bottom:16%; transform:translateX(-50%); width:min(80%,360px);
+  background:linear-gradient(111deg,#081729fa,#0f3146f7); border-left:4px solid var(--accent);
+  border-radius:4px; overflow:hidden; font:700 16px/1.3 system-ui; text-align:center;
+}
+#airIntro.decider {--accent:#ffda69;width:min(64%,240px)}
+#airStage {
+  display:block; padding:5px 10px; font-size:11px; letter-spacing:.09em; color:var(--accent);
+  background:#010f214f; white-space:pre;
+}
+#airIntro div {display:grid;grid-template-columns:1fr auto 1fr;align-items:center;padding:6px 0}
+#airIntro b {overflow:hidden;white-space:nowrap;text-overflow:ellipsis;color:#ffda69}
+#airIntro #airAway {color:#b2ddff}
+#airIntro i {font:italic 900 12px system-ui;color:#a2bbca}
+#airPhase {
+  display:grid; place-items:center; padding:0 11px; background:#113955;
+  color:#a5f4e0; font:800 12px system-ui;
+}
+#pointSlate:is([data-stage=key],[data-stage=final]) #airPhase {background:#ffda69;color:#12233a}
+.line-card {aspect-ratio:980/416;height:auto;border-radius:6px;border:1px solid #ddeaff3d}
+#lineLive {right:3%;top:28%;width:min(45%,310px,66vh)}
+#lineReplay {right:2.5%;top:32%;width:min(40vw,360px,63vh);z-index:1}
+#lineLive.on-left, #lineReplay.on-left {left:2.5%;right:auto}
+#point37 #lenses37 {max-height:63dvh;overflow:auto}
+#point37 #angles #lenses37 #reviewLine37, .report #matchReel {background:#164646;color:#89ffe3}
+#airLens {
+  right:max(16px,env(safe-area-inset-right));bottom:max(16px,env(safe-area-inset-bottom));
+  padding:6px 11px;font:700 clamp(11px,2vh,16px) system-ui;font-variant-numeric:tabular-nums;
+  background:#051a2ae6;color:#a6ffe6;border-right:3px solid #65e5c1;border-radius:3px;
+}
+.report .point-heading {flex-wrap:wrap}
+@media(max-width:560px) {
+  #lineLive {width:min(65%,280px);top:24%}
+  #lineReplay {width:65vw;top:21%}
+  #airLens {bottom:auto;top:70px}
+}
+@media(prefers-reduced-motion:no-preference) {
+  #airIntro:not([hidden]), #point37.match-recap[open] #airLens {
+    animation:air-reveal .22s ease-out both;
+  }
+  .line-card:not([hidden]) {animation:air-score .14s ease-out both}
+  #pointSlate:not([hidden]) #pointScore {animation:air-score .28s ease-out both}
+  @keyframes air-reveal {from {clip-path:inset(0 100% 0 0)} to {clip-path:inset(0)}}
+  @keyframes air-score {from {opacity:0;transform:translateY(30%)} to {opacity:1;transform:none}}
+}
+
 </style>
 </head>
 <body>
@@ -3912,12 +3964,14 @@ body:has(#battleMenu.viewing) :is(#contactTag,#pointSlate) { visibility:hidden; 
   <div id="lenses37" hidden>
     <button data-angle="left">左底线</button><button data-angle="right">右底线</button>
     <button data-angle="court">场边</button><button data-angle="net">网前</button>
-    <button data-angle="line">落点</button><button data-angle="reverse">反向高位</button>
+    <button data-angle="save">防守低机位</button><button data-angle="line">沿线</button><button id="reviewLine37" type="button">鹰眼回看</button><button data-angle="reverse">反向高位</button>
     <button data-angle="chart">数据图</button><button data-angle="ground">落地特写</button>
   </div>
 </div>
+<div id="airLens" hidden></div>
 <div id="recapProgress" aria-hidden="true"></div>
 <output></output><section><canvas width="1440" height="540"></canvas>
+<img id="lineReplay" class="line-card" hidden alt="鹰眼回看">
 <summary></summary><div class="timeline"><div id="contacts37" aria-hidden="true"></div><input type="range" min="0" step=".001" aria-label="回放进度"></div>
 <footer><button id="prevFrame37" aria-label="上一帧" title="上一帧（←）">‹</button><button id="toggle37">播放</button><button id="nextFrame37" aria-label="下一帧" title="下一帧（→）">›</button><button id="start37">从头播放</button><select aria-label="倍速"><option value=".125">0.125 ×</option><option value=".25" selected>0.25 ×</option><option value=".5">0.5 ×</option><option value="1">1 ×</option></select><span></span><select id="jumpShot" aria-label="选择击球"></select></footer><nav></nav></section></dialog>
 
@@ -3937,8 +3991,10 @@ body:has(#battleMenu.viewing) :is(#contactTag,#pointSlate) { visibility:hidden; 
 <canvas id="game" aria-label="3D 羽毛球对打游戏画面"></canvas>
 <canvas id="fx" aria-hidden="true"></canvas>
 <div hidden id="tip34"></div><div class="serve-tip" id="serveTip"></div>
+<div id="airIntro" hidden aria-live="polite"><small id="airStage"></small><div><b id="airHome"></b><i>VS</i><b id="airAway"></b></div></div>
+<canvas id="lineLive" class="line-card" width="980" height="416" hidden role="img"></canvas>
 <div id="pointSlate" role="status" hidden>
-  <div class="point-body"><b id="pointTitle"></b><span id="pointDetail"></span></div>
+  <small id="airPhase"></small><div class="point-body"><b id="pointTitle"></b><span id="pointDetail"></span></div>
   <strong id="pointScore"></strong>
 </div>
 <div id="contactTag" aria-hidden="true" hidden></div>
@@ -3967,7 +4023,7 @@ body:has(#battleMenu.viewing) :is(#contactTag,#pointSlate) { visibility:hidden; 
     <div class="report-details">
       <div class="stat-lines" id="statLines"></div>
       <section class="point-review" aria-label="逐分回顾">
-        <div class="point-heading"><b>逐分回顾</b><button id="bestSmash" type="button" hidden>精彩杀球</button><span id="longest"></span></div>
+        <div class="point-heading"><b>逐分回顾</b><button id="bestSmash" type="button" hidden>精彩杀球</button><button id="matchReel" type="button" hidden>本局集锦</button><span id="longest"></span></div>
         <div id="pointStrip" aria-label="选择一分查看详情"></div>
         <p id="overText" aria-live="polite"></p>
       </section>
@@ -4195,6 +4251,8 @@ body:has(#battleMenu.viewing) :is(#contactTag,#pointSlate) { visibility:hidden; 
     <button id="arenaLive">球馆氛围</button>
     <button id="cameraLive">正后运镜</button>
     <button id="focusMode">精简提示</button>
+    <button id="broadcastLive" title="稳住正后主机位，展示对阵和近线判罚">赛事导播</button>
+    <button id="replaySound">慢放音效</button>
   </div>
   <label class="crowdMix" for="crowdLevel">
     <span>观众音量</span>
@@ -4411,8 +4469,10 @@ body:has(#battleMenu.viewing) :is(#contactTag,#pointSlate) { visibility:hidden; 
       } else gain.connect(bus);
       const when = ac.currentTime + wait;
       const voice2 = { src, gain, bus, loop };
-      voices2.add(voice2);
-      src.onended = () => voices2.delete(voice2);
+      if (bus === crowd || bus === feet) {
+        voices2.add(voice2);
+        src.onended = () => voices2.delete(voice2);
+      }
       if (loop) {
         src.loop = true;
         src.loopStart = start + delay;
@@ -4535,7 +4595,11 @@ body:has(#battleMenu.viewing) :is(#contactTag,#pointSlate) { visibility:hidden; 
         });
       }
     }
-    return { setPhase, hit: hit2, point: point2, move, quiet, get active() {
+    function replayAudience(bus, level, reaction) {
+      const key2 = reaction ?? "stands";
+      return play(key2, level * (reaction ? 0.16 : 0.028), { bus, rate: reaction ? 0.87 : 0.82 }).src;
+    }
+    return { setPhase, hit: hit2, point: point2, move, quiet, replayAudience, get active() {
       return !!phase;
     } };
   }
@@ -4680,7 +4744,7 @@ body:has(#battleMenu.viewing) :is(#contactTag,#pointSlate) { visibility:hidden; 
     }
     for (const voice2 of Object.keys(voices))
       for (const grade of ["good", "perfect", "weak"]) bufferFor(voice2, grade);
-    return (feel, x, variation) => {
+    return (feel, x, variation, replay2) => {
       const { kind, clean, weak, energy, far } = feel;
       const source = ac.createBufferSource(), gain = ac.createGain();
       source.buffer = bufferFor(voiceFor(kind), weak ? "weak" : clean ? "perfect" : "good");
@@ -4698,7 +4762,8 @@ body:has(#battleMenu.viewing) :is(#contactTag,#pointSlate) { visibility:hidden; 
         pan2.pan.value = Math.max(-0.56, Math.min(0.56, x * 0.17));
         tail2 = tail2.connect(pan2);
       }
-      tail2.connect(output);
+      if (replay2) source.playbackRate.value *= replay2.rate;
+      tail2.connect(replay2?.bus ?? output);
       source.start();
     };
   }
@@ -4770,6 +4835,46 @@ body:has(#battleMenu.viewing) :is(#contactTag,#pointSlate) { visibility:hidden; 
     } catch (e) {
       return null;
     }
+  }
+  let replayMix;
+  function endReplaySound() {
+    if (!replayMix) return;
+    const now = audioCtx.currentTime;
+    replayMix.out.gain.setTargetAtTime(0, now, 4e-3);
+    for (const source of replayMix.audience) source.stop(now + 0.025);
+    replayMix = null;
+  }
+  function startReplaySound() {
+    endReplaySound();
+    if (document.hidden || !soundSettings.replaySound) return;
+    const ac = ensureAudio();
+    if (!ac || !playStrike) return;
+    const bus = ac.createGain(), out = ac.createGain();
+    out.gain.value = 0.84;
+    bus.connect(out).connect(master);
+    const damp = ac.createBiquadFilter();
+    damp.frequency.value = 3100;
+    bus.connect(damp);
+    for (const [lag, level] of [[0.084, 0.24], [0.163, 0.105]]) {
+      const delay = ac.createDelay(0.2), send = ac.createGain();
+      delay.delayTime.value = lag;
+      send.gain.value = level;
+      damp.connect(delay).connect(send).connect(out);
+    }
+    const audience2 = [];
+    const crowd = soundSettings.arenaLive && venue ? soundSettings.crowdLevel : 0;
+    if (crowd) audience2.push(venue.replayAudience(out, crowd));
+    replayMix = { bus, out, audience: audience2, crowd };
+  }
+  function replayContact(s, speed) {
+    if (!replayMix || !s.hitter) return;
+    const feel = impactOf({ ...s, speedKmh: s.speed });
+    playStrike(feel, s.frames[0][6], 0.5, { bus: replayMix.bus, rate: 0.64 + 0.36 * speed });
+  }
+  function replayReaction(inside) {
+    if (!replayMix?.crowd) return;
+    const { audience: audience2, out, crowd } = replayMix;
+    audience2.push(venue.replayAudience(out, crowd, inside ? "claps" : "sigh"));
   }
   function noiseBurst(dur, filterType, freq, q, vol, sweepTo) {
     var ac = ensureAudio();
@@ -10085,12 +10190,17 @@ body:has(#battleMenu.viewing) :is(#contactTag,#pointSlate) { visibility:hidden; 
     _pv.set(ball.x, ball.z, ball.y).project(camera);
     const x = _pv.x, y = _pv.y;
     const age = ended && ground ? timeNow - ground.start : 0;
+    if (view3.broadcast && !ended) {
+      push = pan = 0;
+      return;
+    }
     const nearNet = 1 - sstep(2.2, 4.8, Math.max(player.y, -cpu.y));
     const finish2 = sstep(0, 0.46, age) * (1 - sstep(0.58, 1, age));
-    const demand = ended ? finish2 * 0.18 : (0.018 + nearNet * 0.074) * (1 - sstep(0.42, 0.7, y));
+    const review = view3.broadcast && view3.nearLine;
+    const demand = ended ? finish2 * (review ? 0.27 : 0.18) : (0.018 + nearNet * 0.074) * (1 - sstep(0.42, 0.7, y));
     const alpha = 1 - Math.exp(-dt2 * (ended ? 11 : 4.6));
     push += (demand - push) * alpha;
-    const direction2 = ended ? x * finish2 * 0.28 : (player.x + cpu.x) * 9e-3;
+    const direction2 = ended ? x * finish2 * (review ? 0.4 : 0.28) : (player.x + cpu.x) * 9e-3;
     pan += (clamp$1(direction2, -0.095, 0.095) - pan) * alpha;
     if (ended && age > 0.8) {
       push = Math.min(push, 0.17 * (1 - sstep(0.8, 1.04, age)));
@@ -14451,6 +14561,9 @@ body:has(#battleMenu.viewing) :is(#contactTag,#pointSlate) { visibility:hidden; 
       const previous2 = list[i - 1];
       const reply = i < valid2 ? list[i + 1] : null;
       const speedBonus = Math.min(10, (s.speed || 0) / 40);
+      if (s.type === "netKill" && reply) {
+        offer(reply.diving || reply.z < 0.55 ? 94 : 77, "扑杀救险", i, i + 1);
+      }
       if (s.smash && reply) {
         const counter = reply.type === "drive" || reply.smash || i + 1 === last;
         const save = reply.diving || reply.z < 0.55;
@@ -14471,14 +14584,24 @@ body:has(#battleMenu.viewing) :is(#contactTag,#pointSlate) { visibility:hidden; 
       if (i !== last) continue;
       const frame2 = s.frames.at(-1);
       const margin2 = Math.min(COURT.singlesHalf - Math.abs(frame2[6]), COURT.halfLen - Math.abs(frame2[1]));
-      if (margin2 >= 0 && margin2 <= 0.12) offer(62, margin2 <= 0.023 ? "压线得分" : "近线得分", i);
+      if (margin2 >= 0 && margin2 <= 0.12) offer(62, margin2 <= 0.04 + 1e-8 ? "压线得分" : "近线得分", i);
       if (s.smash) offer((s.jumping ? 64 : 51) + speedBonus, s.jumping ? "跳杀得分" : "杀球得分", i);
-      if (s.type === "netKill") offer(52, "网前扑杀", i);
+      if (s.type === "netKill") offer(72 + speedBonus, "网前扑杀", i);
       if (s.type === "net" || s.type === "drop") {
         offer(s.netRoll || s.crossNet ? 63 : 40, s.netRoll ? "滚网得分" : s.crossNet ? "勾对角" : "轻放得分", i);
       }
     }
-    if (valid2 >= 5) offer(48, "多拍相持", valid2 - 1, valid2);
+    if (valid2 >= 5) {
+      let through = valid2, interval = Infinity;
+      for (let i = 4; i <= valid2; i++) {
+        const span2 = list[i].start - list[i - 3].start;
+        if (span2 <= interval) {
+          through = i;
+          interval = span2;
+        }
+      }
+      offer(48 + Math.min(17, (valid2 - 5) * 2), "多拍相持", through - 1, through);
+    }
     return pick;
   }
   const drills = {
@@ -14522,6 +14645,15 @@ body:has(#battleMenu.viewing) :is(#contactTag,#pointSlate) { visibility:hidden; 
       featured() {
         return featured;
       },
+      reel(limit2 = 3) {
+        const candidates = points.filter((p) => p.clip && p.moment).sort((a, b) => b.moment.score - a.moment.score);
+        const selected = [];
+        while (selected.length < limit2 && candidates.length) {
+          const i = candidates.findIndex((p) => !selected.some((s) => s.moment.label === p.moment.label));
+          selected.push(candidates.splice(Math.max(0, i), 1)[0]);
+        }
+        return selected.sort((a, b) => a.index - b.index).map(({ index, clip, moment }) => ({ stage: "第 " + (index + 1) + " 分", clip, moment }));
+      },
       get(index) {
         return points[index];
       },
@@ -14541,13 +14673,117 @@ body:has(#battleMenu.viewing) :is(#contactTag,#pointSlate) { visibility:hidden; 
       }
     };
   }
+  const stripe = 0.04;
+  function lineReview(clip) {
+    const shot = clip?.list.at(-1);
+    const f = shot?.frames.at(-1);
+    if (!clip?.ground || !shot?.hitter || !clip.winner || shot.netFault || !f || !Number.isFinite(f[6]) || !Number.isFinite(f[1]) || !Number.isFinite(f[2]) || Math.abs(f[2]) > 1e-3) return null;
+    const x = f[6], y = f[1];
+    const side2 = COURT.singlesHalf - Math.abs(x);
+    const back = COURT.halfLen - Math.abs(y);
+    const inside = shot.hitter === clip.winner;
+    const depth = Math.min(side2, back);
+    if (inside !== depth >= 0) return null;
+    const painted = inside && depth <= stripe + 1e-8;
+    const mm = Math.round(Math.abs(depth) * 1e3);
+    const offset = mm ? mm + " mm" : depth === 0 ? "0 mm" : "<1 mm";
+    return {
+      x,
+      y,
+      inside,
+      painted,
+      depth,
+      near: Math.abs(depth) <= 0.12 + 1e-8,
+      edge: back < side2 ? "底线" : "单打边线",
+      verdict: !inside ? "出界" : painted ? "压线 · 界内" : "界内",
+      detail: depth === 0 ? "正在线外沿" : (inside ? "外沿以内 " : "外沿以外 ") + offset
+    };
+  }
+  function drawReview(canvas2, call) {
+    const c = canvas2.getContext("2d");
+    const { x, y, depth, inside } = call;
+    const accent = inside ? "#65f1cb" : "#ff977d";
+    const scale2 = 75 / Math.max(0.13, Math.abs(depth));
+    const sx = (u) => 106 + (u - x) * scale2;
+    const sy = (v) => 104 + (v - y) * scale2;
+    c.setTransform(2, 0, 0, 2, 0, 0);
+    c.fillStyle = "#081b30";
+    c.fillRect(0, 0, 490, 208);
+    c.save();
+    c.beginPath();
+    c.rect(0, 0, 212, 208);
+    c.clip();
+    c.fillStyle = "#1b4866";
+    c.fillRect(0, 0, 212, 208);
+    const { singlesHalf: w, halfLen: l } = COURT;
+    for (const inset of [0, stripe]) {
+      c.fillStyle = inset ? "#158069" : "#f6fff9";
+      c.fillRect(sx(-w + inset), sy(-l + inset), 2 * (w - inset) * scale2, 2 * (l - inset) * scale2);
+    }
+    c.strokeStyle = "#c4ffef30";
+    c.lineWidth = 1;
+    for (let i = -5; i <= 5; i++) {
+      c.beginPath();
+      c.moveTo(106 + i * 23, 0);
+      c.lineTo(106 + i * 23, 208);
+      c.moveTo(0, 104 + i * 23);
+      c.lineTo(212, 104 + i * 23);
+      c.stroke();
+    }
+    for (const [r, ink2] of [[23, "#092742"], [20, "#f9cd55"], [16, "#062238"], [4, "#fff4b2"]]) {
+      c.fillStyle = ink2;
+      c.beginPath();
+      c.arc(106, 104, r, 0, Math.PI * 2);
+      c.fill();
+    }
+    c.restore();
+    c.fillStyle = accent;
+    c.fillRect(212, 0, 4, 208);
+    c.font = "bold 18px system-ui";
+    c.fillText("鹰眼回看   /   " + call.edge, 236, 36);
+    c.font = "900 37px system-ui";
+    c.fillText(call.verdict, 234, 95);
+    c.fillStyle = "#fff";
+    c.font = "bold 24px system-ui";
+    c.fillText(call.detail, 236, 137);
+    c.fillStyle = "#a4c6d8";
+    c.font = "18px system-ui";
+    c.fillText("中心点为首次触地位置", 236, 181);
+    canvas2.setAttribute("aria-label", [call.edge, call.verdict, call.detail].join("，"));
+  }
+  function replayClock({ start, end, speed }, contacts) {
+    const span2 = end - start, duration = span2 / speed;
+    const count = Math.max(1, Math.ceil(span2 * 120));
+    const dt2 = span2 / count;
+    const times = new Float64Array(count + 1);
+    const peaks = contacts.filter((t) => start <= t && t <= end);
+    for (let i = 1; i <= count; i++) {
+      const t = start + (i - 0.5) * dt2;
+      let weight = 1;
+      for (const hit2 of peaks) weight = Math.max(weight, 1 + 2.6 * Math.exp(-(((t - hit2) / 0.155) ** 2)));
+      times[i] = times[i - 1] + weight;
+    }
+    const extra = (duration - span2) / times[count];
+    for (let i = 1; i <= count; i++) times[i] = i * dt2 + times[i] * extra;
+    return (seconds) => {
+      if (seconds >= duration) return { pos: end, speed };
+      let lo = 0, hi = count;
+      while (hi - lo > 1) {
+        const mid = lo + hi >> 1;
+        if (times[mid] <= seconds) lo = mid;
+        else hi = mid;
+      }
+      const rate = dt2 / (times[hi] - times[lo]);
+      return { pos: start + lo * dt2 + (seconds - times[lo]) * rate, speed: rate };
+    };
+  }
   function landingView(clip) {
     const f = clip.list.at(-1).frames.at(-1);
-    const side2 = Math.abs(Math.abs(f[6]) - COURT.singlesHalf);
-    const back = Math.abs(Math.abs(f[1]) - COURT.halfLen);
+    const side2 = COURT.singlesHalf - Math.abs(f[6]);
+    const back = COURT.halfLen - Math.abs(f[1]);
     const x = Math.sign(f[6]) || 1, z = Math.sign(f[1]) || 1;
     return {
-      close: f[2] < 0.12 && Math.min(side2, back) <= 0.35,
+      close: f[2] < 0.12 && Math.abs(Math.min(side2, back)) <= 0.35,
       // Look along the nearest painted line, slightly outside it so the cork
       // and the stripe stay distinguishable. Keep the lens beyond the court.
       position: back < side2 ? [7.2 * x, 1.1, z * (COURT.halfLen + 0.65)] : [x * (COURT.singlesHalf + 0.62), 1.05, z * 10.4]
@@ -14555,7 +14791,8 @@ body:has(#battleMenu.viewing) :is(#contactTag,#pointSlate) { visibility:hidden; 
   }
   function actionAngle(shot) {
     const hit2 = shot.frames[0], end = shot.frames.at(-1);
-    if (shot.netFault) return "net";
+    if (shot.netFault || shot.type === "netKill") return "net";
+    if (shot.diving || shot.z < 0.48 && shot.stretch > 0.7) return "save";
     if (shot.smash) return "court";
     if (Math.abs(end[1]) < 1.65 || Math.abs(hit2[1]) < 1.85 && hit2[2] < 1.8 && Math.abs(end[1]) < 3) return "net";
     if (shot.hitter === "you" && Math.abs(hit2[6]) > 1.2) return hit2[6] < 0 ? "right" : "left";
@@ -14620,7 +14857,8 @@ body:has(#battleMenu.viewing) :is(#contactTag,#pointSlate) { visibility:hidden; 
   function matchReplayWindow(clip, moment) {
     const focus = moment ? clip.list[moment.focus] : clip.list.at(-1);
     const next = moment && clip.list[moment.through + 1];
-    const start = Math.max(0, focus.start - (moment ? 0.65 : 1.25));
+    const lead = moment?.label === "多拍相持" ? clip.list[Math.max(0, moment.focus - 2)] : focus;
+    const start = Math.max(0, lead.start - (moment ? 0.65 : 1.25));
     const end = next ? next.start : clip.duration;
     const speed = Math.min(1, Math.max(0.25, (end - start) / 4.8));
     return { start, end, speed };
@@ -17852,7 +18090,7 @@ body:has(#battleMenu.viewing) :is(#contactTag,#pointSlate) { visibility:hidden; 
       }
     }
   }
-  const tracked = /* @__PURE__ */ new Set(["follow", "left", "right", "net", "court", "line"]);
+  const tracked = /* @__PURE__ */ new Set(["follow", "left", "right", "net", "court", "line", "save"]);
   function frame$1(camera, left, right, bottom, top, padding) {
     const zoom = Math.min(1.84 / (right - left), (2 - padding.top - padding.bottom) / (top - bottom));
     camera.zoom = zoom;
@@ -17873,7 +18111,10 @@ body:has(#battleMenu.viewing) :is(#contactTag,#pointSlate) { visibility:hidden; 
     else if (angle === "side") camera.position.set(15, 4.4, 0);
     else if (angle === "reverse") camera.position.set(0, 7.4, -15.8);
     else if (angle === "left" || angle === "right") camera.position.set(angle === "left" ? -4.5 : 4.5, 1.65, 10.8);
-    else if (angle === "court") {
+    else if (angle === "save") {
+      camera.position.set(-9.1, 1.28, 2.15);
+      camera.near = 3.1;
+    } else if (angle === "court") {
       camera.position.set(9.4, directed ? 2.45 : 1.5, directed ? 2.55 : 3.4);
       camera.near = 3.2;
     } else if (angle === "net") camera.position.set(7.25, directed ? 3.1 : 2.18, directed ? 1.55 : 0.38);
@@ -18292,10 +18533,15 @@ body:has(#battleMenu.viewing) :is(#contactTag,#pointSlate) { visibility:hidden; 
       const scale2 = pixelsPerMeter(camera, shuttle.position, ctx.canvas.clientHeight);
       drawTrail(ctx, r, shot, t, SKIRT_DIAMETER * scale2);
     }
+    if (grounded) {
+      const first = clip.ground.frames[0];
+      return r.v.set(first.x, first.h, first.y).project(camera).x;
+    }
   }
   const replay37 = (() => {
     let poses2 = [], recent, best, cuts, angle = "auto";
     const archive = createPointArchive();
+    const reelButton = document.getElementById("matchReel");
     const highlight = document.getElementById("bestSmash");
     const replayButton = document.getElementById("lastReplay");
     let selectedPoint = null;
@@ -18325,7 +18571,7 @@ body:has(#battleMenu.viewing) :is(#contactTag,#pointSlate) { visibility:hidden; 
       selectedPoint = null;
       replayButton.disabled = false;
       best = recent = last = null;
-      highlight.hidden = true;
+      reelButton.hidden = highlight.hidden = true;
       reset2();
     }
     onMatchEvent("match:start", clearMatch);
@@ -18350,6 +18596,10 @@ body:has(#battleMenu.viewing) :is(#contactTag,#pointSlate) { visibility:hidden; 
         netRoll: !!s.netRoll,
         netFault: s.fault === "net",
         speed: s.speedKmh,
+        quality: s.quality,
+        variant: s.variant,
+        smashClass: s.smashClass,
+        slice38: !!s.slice38,
         brace: a.brace374?.hold,
         start: elapsed,
         name: (feed ? "喂球" : s.hitter === "you" ? "我方" : "对手") + " · " + (r?.label36 || s.name || s.type),
@@ -18382,6 +18632,7 @@ body:has(#battleMenu.viewing) :is(#contactTag,#pointSlate) { visibility:hidden; 
           result: (gameState.scenario ? "练习 · " : gameState.scoreYou + " ∶ " + gameState.scoreCpu + "　") + (w === "you" ? "我方得分" : "对手得分") + "　" + gameState.lastVerdict
         };
       if (live.length) {
+        if (gameState.shot?.fault === "net") part.netFault = true;
         recent = last;
         if (!gameState.scenario) {
           for (const s of live) {
@@ -18392,13 +18643,18 @@ body:has(#battleMenu.viewing) :is(#contactTag,#pointSlate) { visibility:hidden; 
           }
         }
       }
-      if (!gameState.scenario) archive.add(live.length ? last : null, best?.clip);
+      if (!gameState.scenario) {
+        archive.add(live.length ? last : null, best?.clip);
+        reelButton.hidden = !archive.featured();
+      }
       reset2();
     }
     const d = document.getElementById("point37"), get2 = (s) => d.querySelector(s), bar = get2("input"), close = get2("#close37"), progress = get2("#recapProgress"), toggle = get2("#toggle37"), assist = get2("#assist37"), nav = get2("nav"), lenses = get2("#lenses37"), more = get2("#more37"), onAir = get2("#onAir37"), buttons = [...d.querySelectorAll("[data-angle]")], labels = Object.fromEntries(buttons.map((button2) => [button2.dataset.angle, button2.textContent])), ctx = get2("canvas").getContext("2d");
-    let recap = null;
+    const reviewButton = get2("#reviewLine37"), review = get2("#lineReplay"), airLens = get2("#airLens");
+    let recap = null, call, elapsedRecap, clock, currentRate, firstCue;
     let raf = 0, stamp, pos, index, top;
     function stop() {
+      endReplaySound();
       cancelAnimationFrame(raf);
       raf = 0;
       toggle.textContent = "播放";
@@ -18426,6 +18682,7 @@ body:has(#battleMenu.viewing) :is(#contactTag,#pointSlate) { visibility:hidden; 
       const a = f[j - 1], b = f[j] || a, u = clamp$1((pos - a[0]) / (b[0] - a[0] || 1), 0, 1), v = (k) => lerp(a[k], b[k], u);
       get2("span").textContent = pos.toFixed(2) + " / " + last.duration.toFixed(2) + " s";
       const ground = last.ground && pos >= last.flightEnd ? groundPose(last.ground, pos - last.flightEnd) : null;
+      review.hidden = !(ground && call && (angle === "line" || call.near && (angle === "auto" || angle === "ground")));
       if (angle !== "chart") {
         const label = recap && s.type.startsWith("serve") ? (s.hitter === "you" ? "我方" : "对手") + (s.type === "serveShort" ? "短发球" : "长发球") : s.name;
         get2("summary").textContent = ground ? label + "　触地 " + Math.round(v(3)) + " km/h　位移 " + Math.round(Math.hypot(ground.x - v(6), ground.y - v(1)) * 100) + " cm" : label + "　初速 " + Math.round(s.speed) + " km/h";
@@ -18435,7 +18692,12 @@ body:has(#battleMenu.viewing) :is(#contactTag,#pointSlate) { visibility:hidden; 
           onAir.dataset.lens = lens;
           onAir.textContent = labels[lens];
         }
-        renderReplay(ctx, last, pos, v, a, b, lens, assist.getAttribute("aria-pressed") === "true", s, shot);
+        if (recap) {
+          const tag = labels[lens] + "　" + currentRate.toFixed(2) + " ×";
+          if (airLens.textContent !== tag) airLens.textContent = tag;
+        }
+        const mark = renderReplay(ctx, last, pos, v, a, b, lens, assist.getAttribute("aria-pressed") === "true", s, shot);
+        if (!review.hidden) review.classList.toggle("on-left", mark > 0.06);
         return;
       }
       const side2 = s.rel == null ? "无站位数据" : Math.abs(s.rel) < 5e-3 ? "身侧" : (s.rel > 0 ? "身前 " : "身后 ") + Math.abs(s.rel).toFixed(2) + " m";
@@ -18495,7 +18757,10 @@ body:has(#battleMenu.viewing) :is(#contactTag,#pointSlate) { visibility:hidden; 
       d.close();
     }
     document.addEventListener("visibilitychange", () => {
-      if (d.open) stamp = performance.now();
+      if (!d.open) return;
+      stamp = performance.now();
+      if (document.hidden) endReplaySound();
+      else if (raf && angle !== "chart") startReplaySound();
     });
     function tick(now) {
       if (!d.open) return stop();
@@ -18503,9 +18768,21 @@ body:has(#battleMenu.viewing) :is(#contactTag,#pointSlate) { visibility:hidden; 
         raf = requestAnimationFrame(tick);
         return;
       }
-      const speed = recap?.speed ?? Number(get2("select").value);
+      const dt2 = Math.max(0, now - stamp) * 1e-3;
       const end = recap?.end ?? last.duration;
-      paint(Math.min(end, pos + Math.max(0, now - stamp) * 1e-3 * speed));
+      const frame2 = clock?.(elapsedRecap += dt2);
+      currentRate = frame2?.speed ?? Number(get2("select").value);
+      const nextPos = frame2?.pos ?? Math.min(end, pos + dt2 * currentRate);
+      if (angle !== "chart") {
+        for (const s of last.list) {
+          if ((s.start > pos || firstCue && s.start === pos) && s.start <= nextPos && s.start < end)
+            replayContact(s, currentRate);
+        }
+        if (last.ground && pos < last.flightEnd && nextPos >= last.flightEnd)
+          replayReaction(last.winner === last.list.at(-1).hitter);
+      }
+      firstCue = false;
+      paint(nextPos);
       stamp = now;
       if (pos >= end) {
         if (recap?.next) recap.next();
@@ -18516,6 +18793,8 @@ body:has(#battleMenu.viewing) :is(#contactTag,#pointSlate) { visibility:hidden; 
     function play() {
       stop();
       if (pos >= last.duration) paint(0);
+      firstCue = pos === (recap?.start ?? 0);
+      if (angle !== "chart") startReplaySound();
       stamp = performance.now();
       toggle.textContent = "暂停";
       raf = requestAnimationFrame(tick);
@@ -18580,6 +18859,8 @@ body:has(#battleMenu.viewing) :is(#contactTag,#pointSlate) { visibility:hidden; 
     });
     function setAngle(value) {
       showLenses(false);
+      if (value === "chart") endReplaySound();
+      else if (angle === "chart" && raf) startReplaySound();
       angle = value;
       const chart = value === "chart";
       d.classList.toggle("cinema", !chart);
@@ -18596,6 +18877,13 @@ body:has(#battleMenu.viewing) :is(#contactTag,#pointSlate) { visibility:hidden; 
         button2.setAttribute("aria-pressed", String(active));
       }
     }
+    reviewButton.onclick = () => {
+      if (!call) return;
+      stop();
+      setAngle("line");
+      paint(last.flightEnd);
+      more.focus({ preventScroll: true });
+    };
     for (const button2 of buttons)
       button2.onclick = () => {
         setAngle(button2.dataset.angle);
@@ -18622,6 +18910,21 @@ body:has(#battleMenu.viewing) :is(#contactTag,#pointSlate) { visibility:hidden; 
       stop();
       last = clip;
       recap = recapWindow;
+      call = lineReview(clip);
+      review.hidden = true;
+      reviewButton.hidden = !call;
+      if (call) {
+        const canvas2 = document.createElement("canvas");
+        canvas2.width = 980;
+        canvas2.height = 416;
+        drawReview(canvas2, call);
+        review.src = canvas2.toDataURL();
+        review.alt = canvas2.getAttribute("aria-label");
+      }
+      airLens.hidden = !recap;
+      elapsedRecap = 0;
+      currentRate = recap?.speed ?? 1;
+      clock = recap && replayClock(recap, [focus.start, recap.reply, call?.near ? clip.flightEnd : null].filter(Number.isFinite));
       d.classList.toggle("match-recap", !!recap);
       close.textContent = recap ? "跳过" : "返回";
       bindDrill(get2("#practice37"), drill);
@@ -18672,7 +18975,7 @@ body:has(#battleMenu.viewing) :is(#contactTag,#pointSlate) { visibility:hidden; 
     function playMatchHighlight({ you, cpu: cpu2 }) {
       const featured = archive.featured();
       const clip = featured?.clip ?? archive.get(selectedPoint)?.clip;
-      if (!clip?.duration || d.open || gameState.scenario) return;
+      if (!clip?.duration || d.open || gameState.scenario || document.getElementById("broadcastLive").getAttribute("aria-pressed") === "false") return;
       const moment = featured?.moment;
       const title = moment ? "第 " + (featured.index + 1) + " 分　" + moment.label : "赛点回放　" + you + " ∶ " + cpu2;
       playMoment(clip, title, moment);
@@ -18681,7 +18984,11 @@ body:has(#battleMenu.viewing) :is(#contactTag,#pointSlate) { visibility:hidden; 
       openClip(clip, title, {
         view: "auto",
         focus: moment ? clip.list[moment.focus] : clip.list.at(-1),
-        recapWindow: { ...matchReplayWindow(clip, moment), next }
+        recapWindow: {
+          ...matchReplayWindow(clip, moment),
+          next,
+          reply: moment ? clip.list[moment.through].start : void 0
+        }
       });
     }
     function playReel(clips) {
@@ -18692,6 +18999,7 @@ body:has(#battleMenu.viewing) :is(#contactTag,#pointSlate) { visibility:hidden; 
       }
       show(0);
     }
+    reelButton.onclick = () => playReel(archive.reel());
     document.getElementById("pauseReplay").onclick = () => openClip(recent, "上一分慢放");
     document.getElementById("dev37").onclick = () => openClip(recent, "上一分复盘", { view: "chart" });
     replayButton.onclick = () => {
@@ -18731,6 +19039,7 @@ body:has(#battleMenu.viewing) :is(#contactTag,#pointSlate) { visibility:hidden; 
       playMatchHighlight,
       playReel,
       featured: archive.featured,
+      latest: () => recent,
       hasRecent: () => !!recent,
       clearMatch,
       showing: () => d.open,
@@ -22682,6 +22991,29 @@ body:has(#battleMenu.viewing) :is(#contactTag,#pointSlate) { visibility:hidden; 
   const settings = {};
   const audience = createAudience(WIN_SCORE);
   let crowdLevel = 0.8;
+  let openingUntil = 0;
+  let introKey = "";
+  function airServe() {
+    const { state, paused, scenario, scoreYou, scoreCpu, timeNow, server } = gameState;
+    const card = get$4("airIntro");
+    const key2 = Math.max(scoreYou, scoreCpu) === WIN_SCORE - 1;
+    const opening = scoreYou + scoreCpu === 0 && timeNow < openingUntil && !document.querySelector(".hud").dataset.round;
+    if (!view3.broadcast || paused || scenario || state !== "serveWait" || !opening && !key2) {
+      card.hidden = true;
+      introKey = "";
+      return;
+    }
+    const opponent = get$4("courtOpponent").textContent;
+    const identity = [scoreYou, scoreCpu, server, opponent].join("/");
+    if (identity === introKey) return;
+    introKey = identity;
+    card.hidden = false;
+    card.classList.toggle("decider", key2);
+    get$4("airStage").textContent = key2 ? (scoreYou === scoreCpu ? "双赛点" : scoreYou > scoreCpu ? "我方赛点" : "对手赛点") + "    /    " + (server === "you" ? "我方发球" : "对手发球") : "星星公开赛    /    单打  ·  抢 " + WIN_SCORE + " 分";
+    get$4("airHome").textContent = key2 ? scoreYou : "你";
+    get$4("airAway").textContent = key2 ? scoreCpu : opponent;
+    card.querySelector("i").textContent = key2 ? "∶" : "VS";
+  }
   function syncVenue() {
     if (!venue) return;
     const { state, scenario, paused, stateTimer } = gameState;
@@ -22698,6 +23030,7 @@ body:has(#battleMenu.viewing) :is(#contactTag,#pointSlate) { visibility:hidden; 
     }
     function apply() {
       crowdLevel = slider.valueAsNumber / 100;
+      soundSettings.crowdLevel = crowdLevel;
       label.textContent = slider.value + "%";
       syncVenue();
     }
@@ -22731,6 +23064,8 @@ body:has(#battleMenu.viewing) :is(#contactTag,#pointSlate) { visibility:hidden; 
   }
   function hidePoint(keepCall = false) {
     pointAt = -1;
+    view3.nearLine = false;
+    get$4("lineLive").hidden = true;
     get$4("pointSlate").hidden = true;
     document.body.classList.remove("point-live");
     if (!keepCall) stopCall();
@@ -22742,6 +23077,7 @@ body:has(#battleMenu.viewing) :is(#contactTag,#pointSlate) { visibility:hidden; 
     document.body.classList.remove("ball-high");
   }
   function hit({ hitter: hitter2, type }) {
+    get$4("airIntro").hidden = true;
     const s = gameState.shot;
     if (!s) return;
     if (type.startsWith("serve")) reset();
@@ -22776,6 +23112,17 @@ body:has(#battleMenu.viewing) :is(#contactTag,#pointSlate) { visibility:hidden; 
     const title = final ? home ? "本局获胜" : "本局告负" : first === second && first === WIN_SCORE - 1 ? "双赛点" : first === second ? home ? "追平比分" : "对手追平" : first === WIN_SCORE - 1 ? home ? "我方赛点" : "对手赛点" : home ? "我方得分" : "对手得分";
     const ruling = fault ? (home ? "对手" : "我方") + (fault === "net" ? "下网" : "出界") : shot?.type === "smash" ? "杀球得分" : shot?.type === "netKill" ? "网前扑杀" : "界内落地";
     const slate = get$4("pointSlate");
+    const call = lineReview(replay37.latest());
+    view3.nearLine = !!call?.near;
+    if (call?.near) {
+      const card = get$4("lineLive");
+      card.classList.toggle("on-left", call.x > 0.4);
+      drawReview(card, call);
+    }
+    const key2 = first === WIN_SCORE - 1 || second === WIN_SCORE - 1;
+    slate.dataset.stage = final ? "final" : key2 ? "key" : "point";
+    get$4("airPhase").textContent = final ? "终场" : key2 ? "赛点" : "第 " + (you + cpu2) + " 分";
+    get$4("airPhase").hidden = !view3.broadcast;
     pointAt = gameState.timeNow;
     cheer = finale.reaction === "sigh" ? 0.05 : finale.energy;
     get$4("pointTitle").textContent = title;
@@ -22801,6 +23148,12 @@ body:has(#battleMenu.viewing) :is(#contactTag,#pointSlate) { visibility:hidden; 
       view3.impactFx = on;
     });
     option("focusMode", "精简提示", true);
+    option("broadcastLive", "赛事导播", true, (on) => {
+      view3.broadcast = on;
+    });
+    option("replaySound", "慢放音效", true, (on) => {
+      soundSettings.replaySound = on;
+    });
     option("touchPulse", "击球震动", canPulse);
     option("scoreVoice", "裁判报分", true, (on) => {
       if (!on) stopCall();
@@ -22833,6 +23186,8 @@ body:has(#battleMenu.viewing) :is(#contactTag,#pointSlate) { visibility:hidden; 
     get$4("battlePause").addEventListener("click", stopCall);
     checkOutput();
     onMatchEvent("match:start", () => {
+      openingUntil = gameState.timeNow + 2.4;
+      introKey = "";
       reset();
       audience.reset();
       venue?.quiet();
@@ -22859,7 +23214,9 @@ body:has(#battleMenu.viewing) :is(#contactTag,#pointSlate) { visibility:hidden; 
     const { state, scenario, paused, timeNow } = gameState;
     syncVenue();
     venue?.move(player, cpu, timeNow);
+    airServe();
     const live = !scenario && state !== "menu";
+    get$4("lineLive").hidden = !(live && !paused && view3.broadcast && view3.nearLine && pointAt >= 0 && timeNow - pointAt >= 0.08 && (state === "pointEnd" || state === "over"));
     const rally = live && state === "rally";
     if (state === "over" && lastState !== "over" && live) get$4("serveTip").textContent = "";
     if (!live || state === "serveWait") {
@@ -23704,14 +24061,14 @@ body:has(#battleMenu.viewing) :is(#contactTag,#pointSlate) { visibility:hidden; 
     var g = new THREE.Group();
     const surface = buildFloor(g);
     var S = COURT.singlesHalf, D = COURT.doublesHalf, L = COURT.halfLen, SS = COURT.shortServe, DB = COURT.doublesBack;
-    const stripe = 0.04;
+    const stripe2 = 0.04;
     var lineSpecs = [];
     [-S, S, -D, D].forEach(function(x) {
-      const at = x - Math.sign(x) * stripe / 2;
+      const at = x - Math.sign(x) * stripe2 / 2;
       lineSpecs.push([at, -L, at, L]);
     });
     [-L, L, -DB, DB, -SS, SS].forEach(function(z) {
-      const at = z + Math.sign(z) * (Math.abs(z) === SS ? 1 : -1) * stripe / 2;
+      const at = z + Math.sign(z) * (Math.abs(z) === SS ? 1 : -1) * stripe2 / 2;
       lineSpecs.push([-D, at, D, at]);
     });
     lineSpecs.push([0, -L, 0, -SS]);
@@ -23724,7 +24081,7 @@ body:has(#battleMenu.viewing) :is(#contactTag,#pointSlate) { visibility:hidden; 
     lineMesh.name = "courtLines";
     var _ld = new THREE.Object3D();
     lineSpecs.forEach(function(ln, li) {
-      var lw = Math.abs(ln[2] - ln[0]) || stripe, ld2 = Math.abs(ln[3] - ln[1]) || stripe;
+      var lw = Math.abs(ln[2] - ln[0]) || stripe2, ld2 = Math.abs(ln[3] - ln[1]) || stripe2;
       _ld.position.set((ln[0] + ln[2]) / 2, 0.016, (ln[1] + ln[3]) / 2);
       _ld.rotation.set(-Math.PI / 2, 0, 0);
       _ld.scale.set(lw, ld2, 1);

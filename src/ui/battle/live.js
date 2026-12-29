@@ -1,4 +1,6 @@
 import { onMatchEvent } from "../../game/events.js";
+import { drawReview, lineReview } from "../../render/lineReview.js";
+import { replay37 } from "./replay.js";
 import { createAudience } from "../../audio/reactions.js";
 import { gameState, ball, player, cpu as opponent } from "../../game/state.js";
 import { WIN_SCORE } from "../../game/config/defaults.js";
@@ -14,6 +16,33 @@ const get = id => document.getElementById(id);
 const settings = {};
 const audience = createAudience(WIN_SCORE);
 let crowdLevel = 0.8;
+let openingUntil = 0;
+let introKey = "";
+
+function airServe() {
+  const { state, paused, scenario, scoreYou, scoreCpu, timeNow, server } = gameState;
+  const card = get("airIntro");
+  const key = Math.max(scoreYou, scoreCpu) === WIN_SCORE - 1;
+  const opening = scoreYou + scoreCpu === 0 && timeNow < openingUntil && !document.querySelector(".hud").dataset.round;
+  if (!view3.broadcast || paused || scenario || state !== "serveWait" || (!opening && !key)) {
+    card.hidden = true;
+    introKey = "";
+    return;
+  }
+  const opponent = get("courtOpponent").textContent;
+  const identity = [scoreYou, scoreCpu, server, opponent].join("/");
+  if (identity === introKey) return;
+  introKey = identity;
+  card.hidden = false;
+  card.classList.toggle("decider", key);
+  get("airStage").textContent = key
+    ? (scoreYou === scoreCpu ? "双赛点" : scoreYou > scoreCpu ? "我方赛点" : "对手赛点") +
+      "    /    " + (server === "you" ? "我方发球" : "对手发球")
+    : "星星公开赛    /    单打  ·  抢 " + WIN_SCORE + " 分";
+  get("airHome").textContent = key ? scoreYou : "你";
+  get("airAway").textContent = key ? scoreCpu : opponent;
+  card.querySelector("i").textContent = key ? "∶" : "VS";
+}
 
 function syncVenue() {
   if (!venue) return;
@@ -32,6 +61,7 @@ function initCrowdLevel() {
   } catch {}
   function apply() {
     crowdLevel = slider.valueAsNumber / 100;
+    soundSettings.crowdLevel = crowdLevel;
     label.textContent = slider.value + "%";
     syncVenue();
   }
@@ -64,6 +94,8 @@ function option(id, label, fallback, apply) {
 
 function hidePoint(keepCall = false) {
   pointAt = -1;
+  view3.nearLine = false;
+  get("lineLive").hidden = true;
   get("pointSlate").hidden = true;
   document.body.classList.remove("point-live");
   if (!keepCall) stopCall();
@@ -77,6 +109,7 @@ function reset(keepCall = false) {
 }
 
 function hit({ hitter, type }) {
+  get("airIntro").hidden = true;
   const s = gameState.shot;
   if (!s) return;
   if (type.startsWith("serve")) reset();
@@ -117,6 +150,17 @@ function point({ winner, you, cpu, fault }) {
   const ruling = fault ? (home ? "对手" : "我方") + (fault === "net" ? "下网" : "出界")
     : shot?.type === "smash" ? "杀球得分" : shot?.type === "netKill" ? "网前扑杀" : "界内落地";
   const slate = get("pointSlate");
+  const call = lineReview(replay37.latest());
+  view3.nearLine = !!call?.near;
+  if (call?.near) {
+    const card = get("lineLive");
+    card.classList.toggle("on-left", call.x > 0.4);
+    drawReview(card, call);
+  }
+  const key = first === WIN_SCORE - 1 || second === WIN_SCORE - 1;
+  slate.dataset.stage = final ? "final" : key ? "key" : "point";
+  get("airPhase").textContent = final ? "终场" : key ? "赛点" : "第 " + (you + cpu) + " 分";
+  get("airPhase").hidden = !view3.broadcast;
   pointAt = gameState.timeNow;
   cheer = finale.reaction === "sigh" ? 0.05 : finale.energy;
   get("pointTitle").textContent = title;
@@ -139,6 +183,8 @@ export function initLive() {
   option("cameraLive", "正后运镜", true, on => { view3.liveLens = on && !reducedMotion; });
   option("impactFx", "触球特效", true, on => { view3.impactFx = on; });
   option("focusMode", "精简提示", true);
+  option("broadcastLive", "赛事导播", true, on => { view3.broadcast = on; });
+  option("replaySound", "慢放音效", true, on => { soundSettings.replaySound = on; });
   option("touchPulse", "击球震动", canPulse);
   option("scoreVoice", "裁判报分", true, on => { if (!on) stopCall(); });
   function checkOutput() {
@@ -169,6 +215,8 @@ export function initLive() {
   get("battlePause").addEventListener("click", stopCall);
   checkOutput();
   onMatchEvent("match:start", () => {
+    openingUntil = gameState.timeNow + 2.4;
+    introKey = "";
     reset();
     audience.reset();
     venue?.quiet();
@@ -188,7 +236,10 @@ export function updateLive() {
   const { state, scenario, paused, timeNow } = gameState;
   syncVenue();
   venue?.move(player, opponent, timeNow);
+  airServe();
   const live = !scenario && state !== "menu";
+  get("lineLive").hidden = !(live && !paused && view3.broadcast && view3.nearLine &&
+    pointAt >= 0 && timeNow - pointAt >= 0.08 && (state === "pointEnd" || state === "over"));
   const rally = live && state === "rally";
   if (state === "over" && lastState !== "over" && live) get("serveTip").textContent = "";
   if (!live || state === "serveWait") {

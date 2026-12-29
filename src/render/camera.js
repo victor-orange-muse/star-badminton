@@ -301,12 +301,19 @@ function directMatch(camera, dt) {
   _pv.set(ball.x, ball.z, ball.y).project(camera);
   const x = _pv.x, y = _pv.y;
   const age = ended && ground ? timeNow - ground.start : 0;
+  // Fixed rear master between contacts. The high-clear safety frame and
+  // optional impact impulse are applied separately. Never cut a live serve.
+  if (view3.broadcast && !ended) {
+    push = pan = 0;
+    return;
+  }
   const nearNet = 1 - sstep(2.2, 4.8, Math.max(player.y, -cpu.y));
   const finish = sstep(0, 0.46, age) * (1 - sstep(0.58, 1, age));
-  const demand = ended ? finish * 0.18 : (0.018 + nearNet * 0.074) * (1 - sstep(0.42, 0.70, y));
+  const review = view3.broadcast && view3.nearLine;
+  const demand = ended ? finish * (review ? 0.27 : 0.18) : (0.018 + nearNet * 0.074) * (1 - sstep(0.42, 0.70, y));
   const alpha = 1 - Math.exp(-dt * (ended ? 11 : 4.6));
   push += (demand - push) * alpha;
-  const direction = ended ? x * finish * 0.28 : (player.x + cpu.x) * 0.009;
+  const direction = ended ? x * finish * (review ? 0.4 : 0.28) : (player.x + cpu.x) * 0.009;
   pan += (clamp(direction, -0.095, 0.095) - pan) * alpha;
   if (ended && age > 0.8) {
     push = Math.min(push, 0.17 * (1 - sstep(0.8, 1.04, age)));

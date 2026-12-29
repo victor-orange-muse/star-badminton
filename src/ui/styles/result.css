@@ -223,7 +223,7 @@
   }
 }
 
-.report #bestSmash {
+.report :is(#bestSmash,#matchReel) {
   font-size: 12px;
   font-weight: 700;
   color: #ffe18a;

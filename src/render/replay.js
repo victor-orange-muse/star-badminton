@@ -253,4 +253,9 @@ export function renderReplay(ctx, clip, t, v, a, b, angle, assist, shot, cut) {
     const scale = pixelsPerMeter(camera, shuttle.position, ctx.canvas.clientHeight);
     drawTrail(ctx, r, shot, t, SKIRT_DIAMETER * scale);
   }
+  // Place the review graphic opposite the first mark, even on a reverse angle.
+  if (grounded) {
+    const first = clip.ground.frames[0];
+    return r.v.set(first.x, first.h, first.y).project(camera).x;
+  }
 }

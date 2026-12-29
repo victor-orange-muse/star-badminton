@@ -77,6 +77,48 @@ function ensureAudio() {
     return null;
   }
 }
+// One disposable mix per forward playback. A seek closes even delayed echoes.
+// No live hit event, haptic, or gameplay random number is consumed here.
+let replayMix;
+export function endReplaySound() {
+  if (!replayMix) return;
+  const now = audioCtx.currentTime;
+  replayMix.out.gain.setTargetAtTime(0, now, 0.004);
+  for (const source of replayMix.audience) source.stop(now + 0.025);
+  replayMix = null;
+}
+export function startReplaySound() {
+  endReplaySound();
+  if (document.hidden || !soundSettings.replaySound) return;
+  const ac = ensureAudio();
+  if (!ac || !playStrike) return;
+  const bus = ac.createGain(), out = ac.createGain();
+  out.gain.value = 0.84;
+  bus.connect(out).connect(master);
+  const damp = ac.createBiquadFilter();
+  damp.frequency.value = 3100;
+  bus.connect(damp);
+  for (const [lag, level] of [[0.084, 0.24], [0.163, 0.105]]) {
+    const delay = ac.createDelay(0.2), send = ac.createGain();
+    delay.delayTime.value = lag;
+    send.gain.value = level;
+    damp.connect(delay).connect(send).connect(out);
+  }
+  const audience = [];
+  const crowd = soundSettings.arenaLive && venue ? soundSettings.crowdLevel : 0;
+  if (crowd) audience.push(venue.replayAudience(out, crowd));
+  replayMix = { bus, out, audience, crowd };
+}
+export function replayContact(s, speed) {
+  if (!replayMix || !s.hitter) return;
+  const feel = impactOf({ ...s, speedKmh: s.speed });
+  playStrike(feel, s.frames[0][6], 0.5, { bus: replayMix.bus, rate: 0.64 + 0.36 * speed });
+}
+export function replayReaction(inside) {
+  if (!replayMix?.crowd) return;
+  const { audience, out, crowd } = replayMix;
+  audience.push(venue.replayAudience(out, crowd, inside ? "claps" : "sigh"));
+}
 function noiseBurst(dur, filterType, freq, q, vol, sweepTo) {
   var ac = ensureAudio();
   if (!ac) return;

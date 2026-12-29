@@ -1,6 +1,6 @@
 import { landingView } from "./replayDirector.js";
 
-const tracked = new Set(["follow", "left", "right", "net", "court", "line"]);
+const tracked = new Set(["follow", "left", "right", "net", "court", "line", "save"]);
 
 // An off-axis crop keeps the camera level and makes seeking order independent.
 function frame(camera, left, right, bottom, top, padding) {
@@ -24,7 +24,10 @@ function setup(camera, angle, clip, directed = false) {
   else if (angle === "side") camera.position.set(15, 4.4, 0);
   else if (angle === "reverse") camera.position.set(0, 7.4, -15.8);
   else if (angle === "left" || angle === "right") camera.position.set(angle === "left" ? -4.5 : 4.5, 1.65, 10.8);
-  else if (angle === "court") {
+  else if (angle === "save") {
+    camera.position.set(-9.1, 1.28, 2.15);
+    camera.near = 3.1;
+  } else if (angle === "court") {
     camera.position.set(9.4, directed ? 2.45 : 1.5, directed ? 2.55 : 3.4);
     camera.near = 3.2; // Shoot over the front rows without clipping the near sideline.
   } else if (angle === "net") camera.position.set(7.25, directed ? 3.1 : 2.18, directed ? 1.55 : 0.38);

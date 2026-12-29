@@ -84,7 +84,7 @@ export function buildStrikes(ac, output) {
   for (const voice of Object.keys(voices))
     for (const grade of ["good", "perfect", "weak"]) bufferFor(voice, grade);
 
-  return (feel, x, variation) => {
+  return (feel, x, variation, replay) => {
     const { kind, clean, weak, energy, far } = feel;
     const source = ac.createBufferSource(), gain = ac.createGain();
     source.buffer = bufferFor(voiceFor(kind), weak ? "weak" : clean ? "perfect" : "good");
@@ -102,7 +102,8 @@ export function buildStrikes(ac, output) {
       pan.pan.value = Math.max(-0.56, Math.min(0.56, x * 0.17));
       tail = tail.connect(pan);
     }
-    tail.connect(output);
+    if (replay) source.playbackRate.value *= replay.rate;
+    tail.connect(replay?.bus ?? output);
     source.start();
   };
 }

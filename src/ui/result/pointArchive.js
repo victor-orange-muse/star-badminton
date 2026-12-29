@@ -37,6 +37,17 @@ export function createPointArchive(budget = 24 * 1024 * 1024) {
     featured() {
       return featured;
     },
+    reel(limit = 3) {
+      const candidates = points.filter(p => p.clip && p.moment)
+        .sort((a,b) => b.moment.score - a.moment.score);
+      const selected = [];
+      while (selected.length < limit && candidates.length) {
+        const i = candidates.findIndex(p => !selected.some(s => s.moment.label === p.moment.label));
+        selected.push(candidates.splice(Math.max(0, i), 1)[0]);
+      }
+      return selected.sort((a,b) => a.index - b.index)
+        .map(({ index, clip, moment }) => ({ stage: "第 " + (index + 1) + " 分", clip, moment }));
+    },
     get(index) {
       return points[index];
     },

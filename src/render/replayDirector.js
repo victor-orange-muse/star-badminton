@@ -3,11 +3,11 @@ import { COURT } from "../game/config/defaults.js";
 // Replay frames store [time, court depth, height, speed, player depths..., x, player x...].
 export function landingView(clip) {
   const f = clip.list.at(-1).frames.at(-1);
-  const side = Math.abs(Math.abs(f[6]) - COURT.singlesHalf);
-  const back = Math.abs(Math.abs(f[1]) - COURT.halfLen);
+  const side = COURT.singlesHalf - Math.abs(f[6]);
+  const back = COURT.halfLen - Math.abs(f[1]);
   const x = Math.sign(f[6]) || 1, z = Math.sign(f[1]) || 1;
   return {
-    close: f[2] < 0.12 && Math.min(side, back) <= 0.35,
+    close: f[2] < 0.12 && Math.abs(Math.min(side, back)) <= 0.35,
     // Look along the nearest painted line, slightly outside it so the cork
     // and the stripe stay distinguishable. Keep the lens beyond the court.
     position: back < side
@@ -18,7 +18,8 @@ export function landingView(clip) {
 
 function actionAngle(shot) {
   const hit = shot.frames[0], end = shot.frames.at(-1);
-  if (shot.netFault) return "net";
+  if (shot.netFault || shot.type === "netKill") return "net";
+  if (shot.diving || (shot.z < 0.48 && shot.stretch > 0.7)) return "save";
   if (shot.smash) return "court";
   if (Math.abs(end[1]) < 1.65 ||
       (Math.abs(hit[1]) < 1.85 && hit[2] < 1.8 && Math.abs(end[1]) < 3)) return "net";
@@ -104,7 +105,8 @@ export function directReplay(clip, focus, window, reducedMotion) {
 export function matchReplayWindow(clip, moment) {
   const focus = moment ? clip.list[moment.focus] : clip.list.at(-1);
   const next = moment && clip.list[moment.through + 1];
-  const start = Math.max(0, focus.start - (moment ? 0.65 : 1.25));
+  const lead = moment?.label === "多拍相持" ? clip.list[Math.max(0, moment.focus - 2)] : focus;
+  const start = Math.max(0, lead.start - (moment ? 0.65 : 1.25));
   const end = next ? next.start : clip.duration;
   const speed = Math.min(1, Math.max(0.25, (end - start) / 4.8));
   return { start, end, speed };

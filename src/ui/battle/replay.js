@@ -1,4 +1,7 @@
 import { createPointArchive, drills, relatedDrill } from "../result/pointArchive.js";
+import { lineReview, drawReview } from "../../render/lineReview.js";
+import { replayClock } from "../../render/replayTime.js";
+import { startReplaySound, endReplaySound, replayContact, replayReaction } from "../../audio/sound.js";
 import { reducedMotion } from "../../render/state.js";
 import { directReplay, matchReplayWindow, replayShot } from "../../render/replayDirector.js";
 import { recordContact, recordPose, renderReplay } from "../../render/replay.js";
@@ -19,6 +22,7 @@ const replay37 = (() => {
     cuts,
     angle = "auto";
   const archive = createPointArchive();
+  const reelButton = document.getElementById("matchReel");
   const highlight = document.getElementById("bestSmash");
   const replayButton = document.getElementById("lastReplay");
   let selectedPoint = null;
@@ -49,7 +53,7 @@ const replay37 = (() => {
     selectedPoint = null;
     replayButton.disabled = false;
     best = recent = last = null;
-    highlight.hidden = true;
+    reelButton.hidden = highlight.hidden = true;
     reset();
   }
   onMatchEvent("match:start", clearMatch);
@@ -79,6 +83,10 @@ const replay37 = (() => {
       netRoll: !!s.netRoll,
       netFault: s.fault === "net",
       speed: s.speedKmh,
+      quality: s.quality,
+      variant: s.variant,
+      smashClass: s.smashClass,
+      slice38: !!s.slice38,
       brace: a.brace374?.hold,
       start: elapsed,
       name: (feed ? "喂球" : s.hitter === "you" ? "我方" : "对手") + " · " + (r?.label36 || s.name || s.type),
@@ -128,6 +136,7 @@ const replay37 = (() => {
           gameState.lastVerdict,
       };
     if (live.length) {
+      if (gameState.shot?.fault === "net") part.netFault = true;
       recent = last;
       if (!gameState.scenario) {
         for (const s of live) {
@@ -138,7 +147,10 @@ const replay37 = (() => {
         }
       }
     }
-    if (!gameState.scenario) archive.add(live.length ? last : null, best?.clip);
+    if (!gameState.scenario) {
+      archive.add(live.length ? last : null, best?.clip);
+      reelButton.hidden = !archive.featured();
+    }
     reset();
   }
   const d = document.getElementById("point37"),
@@ -155,13 +167,15 @@ const replay37 = (() => {
     buttons = [...d.querySelectorAll("[data-angle]")],
     labels = Object.fromEntries(buttons.map((button) => [button.dataset.angle, button.textContent])),
     ctx = get("canvas").getContext("2d");
-  let recap = null;
+  const reviewButton = get("#reviewLine37"), review = get("#lineReplay"), airLens = get("#airLens");
+  let recap = null, call, elapsedRecap, clock, currentRate, firstCue;
   let raf = 0,
     stamp,
     pos,
     index,
     top;
   function stop() {
+    endReplaySound();
     cancelAnimationFrame(raf);
     raf = 0;
     toggle.textContent = "播放";
@@ -193,6 +207,8 @@ const replay37 = (() => {
       v = (k) => lerp(a[k], b[k], u);
     get("span").textContent = pos.toFixed(2) + " / " + last.duration.toFixed(2) + " s";
     const ground = last.ground && pos >= last.flightEnd ? groundPose(last.ground, pos - last.flightEnd) : null;
+    review.hidden = !(ground && call && (angle === "line" ||
+      (call.near && (angle === "auto" || angle === "ground"))));
     if (angle !== "chart") {
       const label = recap && s.type.startsWith("serve")
         ? (s.hitter === "you" ? "我方" : "对手") + (s.type === "serveShort" ? "短发球" : "长发球")
@@ -207,7 +223,12 @@ const replay37 = (() => {
         onAir.dataset.lens = lens;
         onAir.textContent = labels[lens];
       }
-      renderReplay(ctx, last, pos, v, a, b, lens, assist.getAttribute("aria-pressed") === "true", s, shot);
+      if (recap) {
+        const tag = labels[lens] + "　" + currentRate.toFixed(2) + " ×";
+        if (airLens.textContent !== tag) airLens.textContent = tag;
+      }
+      const mark = renderReplay(ctx, last, pos, v, a, b, lens, assist.getAttribute("aria-pressed") === "true", s, shot);
+      if (!review.hidden) review.classList.toggle("on-left", mark > 0.06);
       return;
     }
     const side =
@@ -309,7 +330,10 @@ const replay37 = (() => {
   }
   // Time spent in the background must not skip the rally or consume a reel.
   document.addEventListener("visibilitychange", () => {
-    if (d.open) stamp = performance.now();
+    if (!d.open) return;
+    stamp = performance.now();
+    if (document.hidden) endReplaySound();
+    else if (raf && angle !== "chart") startReplaySound();
   });
   function tick(now) {
     if (!d.open) return stop();
@@ -317,9 +341,22 @@ const replay37 = (() => {
       raf = requestAnimationFrame(tick);
       return;
     }
-    const speed = recap?.speed ?? Number(get("select").value);
+    const dt = Math.max(0, now - stamp) * 0.001;
     const end = recap?.end ?? last.duration;
-    paint(Math.min(end, pos + Math.max(0, now - stamp) * 0.001 * speed));
+    const frame = clock?.(elapsedRecap += dt);
+    currentRate = frame?.speed ?? Number(get("select").value);
+    const nextPos = frame?.pos ?? Math.min(end, pos + dt * currentRate);
+    if (angle !== "chart") {
+      // A live return at the exclusive end belongs to the following passage.
+      for (const s of last.list) {
+        if ((s.start > pos || (firstCue && s.start === pos)) && s.start <= nextPos && s.start < end)
+          replayContact(s, currentRate);
+      }
+      if (last.ground && pos < last.flightEnd && nextPos >= last.flightEnd)
+        replayReaction(last.winner === last.list.at(-1).hitter);
+    }
+    firstCue = false;
+    paint(nextPos);
     stamp = now;
     if (pos >= end) {
       if (recap?.next) recap.next();
@@ -330,6 +367,8 @@ const replay37 = (() => {
   function play() {
     stop();
     if (pos >= last.duration) paint(0);
+    firstCue = pos === (recap?.start ?? 0);
+    if (angle !== "chart") startReplaySound();
     stamp = performance.now();
     toggle.textContent = "暂停";
     raf = requestAnimationFrame(tick);
@@ -394,6 +433,8 @@ const replay37 = (() => {
   });
   function setAngle(value) {
     showLenses(false);
+    if (value === "chart") endReplaySound();
+    else if (angle === "chart" && raf) startReplaySound();
     angle = value;
     const chart = value === "chart";
     d.classList.toggle("cinema", !chart);
@@ -410,6 +451,13 @@ const replay37 = (() => {
       button.setAttribute("aria-pressed", String(active));
     }
   }
+  reviewButton.onclick = () => {
+    if (!call) return;
+    stop();
+    setAngle("line");
+    paint(last.flightEnd);
+    more.focus({ preventScroll: true });
+  };
   for (const button of buttons)
     button.onclick = () => {
       setAngle(button.dataset.angle);
@@ -436,6 +484,22 @@ const replay37 = (() => {
     stop();
     last = clip;
     recap = recapWindow;
+    call = lineReview(clip);
+    review.hidden = true;
+    reviewButton.hidden = !call;
+    if (call) {
+      const canvas = document.createElement("canvas");
+      canvas.width = 980;
+      canvas.height = 416;
+      drawReview(canvas, call);
+      review.src = canvas.toDataURL();
+      review.alt = canvas.getAttribute("aria-label");
+    }
+    airLens.hidden = !recap;
+    elapsedRecap = 0;
+    currentRate = recap?.speed ?? 1;
+    clock = recap && replayClock(recap, [focus.start, recap.reply, call?.near ? clip.flightEnd : null]
+      .filter(Number.isFinite));
     d.classList.toggle("match-recap", !!recap);
     close.textContent = recap ? "跳过" : "返回";
     bindDrill(get("#practice37"), drill);
@@ -486,7 +550,8 @@ const replay37 = (() => {
   function playMatchHighlight({ you, cpu }) {
     const featured = archive.featured();
     const clip = featured?.clip ?? archive.get(selectedPoint)?.clip;
-    if (!clip?.duration || d.open || gameState.scenario) return;
+    if (!clip?.duration || d.open || gameState.scenario ||
+        document.getElementById("broadcastLive").getAttribute("aria-pressed") === "false") return;
     const moment = featured?.moment;
     const title = moment
       ? "第 " + (featured.index + 1) + " 分　" + moment.label
@@ -497,7 +562,8 @@ const replay37 = (() => {
     openClip(clip, title, {
       view: "auto",
       focus: moment ? clip.list[moment.focus] : clip.list.at(-1),
-      recapWindow: { ...matchReplayWindow(clip, moment), next },
+      recapWindow: { ...matchReplayWindow(clip, moment), next,
+        reply: moment ? clip.list[moment.through].start : undefined },
     });
   }
   function playReel(clips) {
@@ -508,6 +574,7 @@ const replay37 = (() => {
     }
     show(0);
   }
+  reelButton.onclick = () => playReel(archive.reel());
   document.getElementById("pauseReplay").onclick = () => openClip(recent, "上一分慢放");
   document.getElementById("dev37").onclick = () => openClip(recent, "上一分复盘", { view: "chart" });
   replayButton.onclick = () => {
@@ -550,6 +617,7 @@ const replay37 = (() => {
     playMatchHighlight,
     playReel,
     featured: archive.featured,
+    latest: () => recent,
     hasRecent: () => !!recent,
     clearMatch,
     showing: () => d.open,
