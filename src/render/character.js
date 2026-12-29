@@ -1,3 +1,4 @@
+import { makeContactShade } from "./environment/contact.js";
 import { flightLeg386, landing386, overhead386 } from "./overhead386.js";
 import { solveRig39 } from "./rig39.js";
 import { reach395, swing395 } from "./transition395.js";
@@ -129,12 +130,7 @@ function makeStar3(team, trim, band) {
   }
   const racket = makeRacket3(trim);
   armG.add(racket);
-  const blob = new T.Mesh(
-    new T.CircleGeometry(0.38, 18),
-    new T.MeshBasicMaterial({ color: 0x071226, transparent: true, opacity: 0.34, depthWrite: false }),
-  );
-  blob.rotation.x = -Math.PI / 2;
-  blob.position.y = 0.018;
+  const blob = makeContactShade();
   root.add(blob);
   return attachStudio({ root, bodyG, armG, limbs, torso, shorts, head, neck, racket, blob }, team, trim, band);
 }
