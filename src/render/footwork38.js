@@ -7,6 +7,13 @@ import { balance394 } from "./balance394.js";
 // sequence of landings. The clock and destination of a committed stride
 // are independent of later changes in the gameplay root's speed.
 const lever=pitch=>.166*Math.cos(pitch)-.085*Math.sin(pitch);
+// Transfer the same planted toe back to normal locomotion.
+export function adoptFoot(g,i,p,yaw,pitch,lift) {
+  const d=lever(pitch), dx=p.x+Math.sin(yaw)*d, dz=p.z+Math.cos(yaw)*d;
+  g.feet[i]={x:g.x+dx*g.sx,z:g.y+dz*g.sz,contact:lift<.002,
+    height:lift,yaw,pitch,vx:0,vz:0,prev:g.feet[i]?.prev,
+    rest:{x:p.x,z:p.z,angle:yaw,pitch,tx:dx,tz:dz}};
+}
 // Reconstruct the ankle from the planted toe, including heel roll.
 export function previousAnkle(g,i) {
   const f=g.feet[i]?.prev;

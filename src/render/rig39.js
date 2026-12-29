@@ -221,7 +221,7 @@ function support(m,r,base,q) {
 }
 
 export function solveRig39(m,{time,state,mirror,air,transfer,service,windUp,guide,across,reach,drive,
-  lunge, direction, travel, guard, opening, net=0, stretch=0, releasePose,impact,age,backStroke,trackingPush,continuous}) {
+  lunge, direction, travel, guard, opening, net=0, stretch=0, releasePose,impact,age,backStroke,trackingPush,continuous,gripTarget}) {
   const r=m.rig;
   const elapsed=time-r.time;
   const dt=elapsed>=0 && elapsed<.13 && r.state===state && r.mirror===mirror &&
@@ -383,10 +383,11 @@ export function solveRig39(m,{time,state,mirror,air,transfer,service,windUp,guid
       goal.sub(sh).setLength(span).add(sh);
     }
     const pole=l.elbow.position.clone().sub(sh);
-    if(s<0 && releasePose) grip396(releasePose,sh,l,m.racket,pole);
+    if(s<0 && gripTarget)gripTarget(sh,l,m.racket,pole);
+    else if(s<0 && releasePose)grip396(releasePose,sh,l,m.racket,pole);
     // Bound the final return arc after all grip blends, keeping palm
     // and handle together when two recovery poses oppose each other.
-    if(s<0 && (backStroke || releasePose?.follow || m.return395)) {
+    if(s<0 && !gripTarget && (backStroke || releasePose?.follow || m.return395)) {
       const before=m.racket.quaternion.clone();
       recover395(m,impact,time,age,backStroke || (releasePose?.follow && releasePose.p.back));
       l.hand.quaternion.premultiply(m.racket.quaternion.clone().multiply(before.invert()));

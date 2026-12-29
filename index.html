@@ -3899,6 +3899,7 @@ body:has(#battleMenu.viewing) :is(#contactTag,#pointSlate) { visibility:hidden; 
   </section>
   <section id="practiceList" hidden>
     <button data-practice="deep-clear">后场高远<small>退到底线附近，回高远球</small></button>
+    <button data-practice="rear-transfer">反手过渡<small>先站稳，等球过肩下降时再松开吊球键</small></button>
     <button data-practice="net-shot">网前小球<small>提前上网，轻放到网前</small></button>
     <button data-practice="short-high">高点击杀<small>抢到球下方，在高点击球</small></button>
     <button data-practice="serve-short">短发接球<small>提前上网，把短发挡回去</small></button>
@@ -15006,488 +15007,14 @@ body:has(#battleMenu.viewing) :is(#contactTag,#pointSlate) { visibility:hidden; 
       }
     };
   }
-  function overhead386(phase, air, movingJump, setup2, hit2, age, drive, drop, release) {
-    const lift = sstep(0.025, 0.32, phase);
-    const rise2 = lift * (1 - sstep(0.49, 0.84, phase));
-    const carry = hit2 ? sstep(0, 0.082, age) : 0;
-    const exchange = hit2 ? 0.23 + 0.77 * carry : 0.1 * drive + 0.13 * release;
-    const open = rise2 * (1 - 0.15 * drive) * (1 - 0.54 * release);
-    const jump = air * clamp$1(Math.max(setup2, hit2), 0, 1);
-    const tuck = open * (movingJump ? 0.52 : 1) * (hit2 ? 0.39 * (1 - sstep(0, 0.09, age)) : 1);
-    const rotation2 = jump * lift * (1 - sstep(0.66, 0.98, phase));
-    const swing = hit2 ? 1 : 0.18 * drive + 0.5 * drop + 0.32 * release;
-    return {
-      jump,
-      tuck,
-      exchange,
-      windUp: jump * tuck,
-      hipLead: rotation2 * (movingJump ? 0.13 : 0.25) * (1 - release),
-      guide: setup2 * (1 - swing),
-      across: hit2 * sstep(0, 0.046, age) * (1 - sstep(0.065, 0.18, age)),
-      compress: hit2 * sstep(0, 0.082, age) * (1 - sstep(0.13, 0.3, age))
-    };
-  }
-  function flightLeg386(foot, hip, axis, side2, motion, phase) {
-    const { tuck, exchange, jump } = motion;
-    const spread = lerp(0.26, 0.238, tuck) + 0.17 * motion.across;
-    const sweep = lerp(0.22, -0.32, exchange) * side2 * (1 - 0.65 * tuck);
-    const knee = hip.clone().addScaledVector(axis, side2 * spread * 0.43);
-    knee.z += 0.43 * (0.19 + sweep - 0.16 * tuck);
-    knee.y -= Math.sqrt(Math.max(1e-3, 0.43 ** 2 - knee.distanceToSquared(hip)));
-    const ankle = knee.clone().addScaledVector(axis, side2 * spread * 0.38);
-    const flexion = 0.39 + 1.13 * tuck + 0.115 * side2 * tuck;
-    const reach2 = sstep(0.52, 0.76, phase) * (1 - sstep(0.86, 1, phase));
-    const angle = flexion - 0.62 * sweep + 0.34 * side2 * reach2 * exchange;
-    const turn2 = Math.atan2(-axis.z, axis.x) * tuck * 0.46;
-    ankle.z -= 0.43 * Math.sin(angle) * Math.cos(turn2);
-    ankle.x -= 0.43 * Math.sin(angle) * Math.sin(turn2);
-    ankle.y -= 0.43 * Math.cos(angle);
-    ankle.sub(knee).setLength(0.43).add(knee);
-    foot.lerp(ankle, jump);
-    return knee.sub(hip).normalize();
-  }
-  function landing386(remaining) {
-    const elapsed = 0.24 - (remaining || 0);
-    const t = clamp$1(elapsed / 0.24, 0, 1);
-    return 6.75 * t * (1 - t) ** 2;
-  }
-  function kit39(rig, team, trim2) {
-    const T = THREE, xyz = [], colors = [], joints = [], weights = [], indices = [];
-    const skin = 15838848, shorts = 1451328, white = 16186111, edge = 3229292;
-    const base = new T.Color(team);
-    const dark = base.clone().multiplyScalar(0.52);
-    const light = base.clone().lerp(new T.Color(white), 0.13);
-    const color = new T.Color();
-    function surface(x, rows, n = 12, panel) {
-      let last;
-      for (const [y, rx, rz, col, a, b = a, w2 = 0, z = 0] of rows) {
-        const row = xyz.length / 3;
-        for (let i = 0; i < n; i++) {
-          const t = 2 * Math.PI * i / n, u = Math.cos(t), v = Math.sin(t);
-          xyz.push(x + rx * u, y, z + rz * v);
-          color.set(panel?.(u, v, y, col) ?? col);
-          colors.push(color.r, color.g, color.b);
-          joints.push(a.index, b.index, 0, 0);
-          weights.push(1 - w2, w2, 0, 0);
-          if (last !== void 0) {
-            const j = (i + 1) % n;
-            indices.push(last + i, row + i, last + j, last + j, row + i, row + j);
-          }
-        }
-        last = row;
-      }
-    }
-    const { pelvis: p, waist: w, chest: c, collar: k, neck: h } = rig;
-    surface(0, [
-      [-0.105, 0.015, 0.018, shorts, p],
-      [-0.072, 0.152, 0.118, shorts, p],
-      [5e-3, 0.187, 0.143, shorts, p],
-      [0.08, 0.167, 0.119, shorts, p, w, 0.25],
-      [0.086, 0.168, 0.119, edge, p, w, 0.25],
-      [0.1, 0.163, 0.114, edge, p, w, 0.3]
-    ], 16);
-    surface(0, [
-      [0.066, 0.169, 0.122, dark, p, w, 0.16],
-      [0.084, 0.171, 0.124, dark, p, w, 0.25],
-      [0.087, 0.171, 0.124, team, p, w, 0.25],
-      [0.17, 0.153, 0.111, team, p, w, 0.8],
-      [0.26, 0.173, 0.119, team, w, c, 0.56, 6e-3],
-      [0.33, 0.194, 0.132, team, w, c, 0.92, 0.012],
-      [0.391, 0.205, 0.133, team, c, k, 0.32, 0.012],
-      [0.395, 0.205, 0.133, trim2, c, k, 0.34, 0.012],
-      [0.416, 0.207, 0.13, trim2, c, k, 0.48, 0.011],
-      [0.42, 0.208, 0.129, team, c, k, 0.51, 0.01],
-      [0.465, 0.219, 0.113, team, c, k, 0.88],
-      [0.491, 0.207, 0.099, light, k],
-      [0.516, 0.158, 0.081, team, k],
-      [0.531, 0.095, 0.075, dark, k],
-      [0.535, 0.079, 0.069, trim2, k],
-      [0.532, 0.055, 0.055, trim2, k]
-    ], 20, (u, v, y, col) => Math.abs(u) > 0.95 && y < 0.39 ? dark : col);
-    surface(0, [
-      [0.495, 0.068, 0.063, skin, k],
-      [0.535, 0.068, 0.064, skin, k, h, 0.36],
-      [0.606, 0.06, 0.062, skin, h],
-      [0.652, 0.062, 0.063, skin, h]
-    ]);
-    for (const { side: side2, scap, upper: a, fore: f, wrist: r, thigh: t, shin: s, ankle: b } of rig.sides) {
-      const x = 0.195 * side2;
-      const start = xyz.length / 3;
-      surface(x, [
-        [0.384, 0.025, 0.028, team, scap],
-        [0.405, 0.073, 0.064, team, scap],
-        [0.441, 0.105, 0.089, team, scap],
-        [0.478, 0.103, 0.091, team, scap],
-        [0.509, 0.087, 0.078, team, scap],
-        [0.531, 0.06, 0.051, team, scap],
-        [0.54, 0.018, 0.019, team, scap],
-        [0.541, 0, 0, team, scap]
-      ], 16);
-      for (let j = start; j < xyz.length / 3; j++) {
-        const inner = Math.max(0, (0.195 - side2 * xyz[j * 3]) / 0.105);
-        xyz[j * 3] -= side2 * (0.015 + 0.044 * inner);
-        joints[j * 4 + 1] = k.index;
-        weights[j * 4 + 1] = 0.85 * inner;
-        weights[j * 4] = 1 - weights[j * 4 + 1];
-      }
-      surface(x, [
-        [-0.169, 0.039, 0.038, skin, r],
-        [-0.11, 0.037, 0.036, skin, f, r, 0.55],
-        [-0.105, 0.044, 0.043, trim2, f, r, 0.44],
-        [-0.056, 0.046, 0.046, trim2, f, r, 0.15],
-        [-0.053, 0.042, 0.042, skin, f, r, 0.15],
-        [0.041, 0.056, 0.054, skin, f],
-        [0.092, 0.056, 0.055, skin, f],
-        [0.127, 0.05, 0.05, skin, a, f, 0.8],
-        [0.145, 0.057, 0.056, skin, a, f, 0.5],
-        [0.164, 0.051, 0.049, skin, a, f, 0.18],
-        [0.213, 0.054, 0.053, skin, a],
-        [0.279, 0.064, 0.063, skin, a],
-        [0.31, 0.062, 0.065, skin, a],
-        [0.313, 0.076, 0.075, trim2, a],
-        [0.329, 0.076, 0.076, trim2, a],
-        [0.332, 0.077, 0.077, dark, a],
-        [0.341, 0.079, 0.078, team, a],
-        [0.406, 0.085, 0.082, team, a],
-        [0.45, 0.083, 0.082, team, a],
-        [0.483, 0.074, 0.072, team, a],
-        [0.515, 0.055, 0.054, team, a],
-        [0.536, 0.03, 0.031, team, a],
-        [0.54, 0, 0, team, a]
-      ]);
-      surface(side2 * 0.103, [
-        [-0.913, 0.045, 0.046, white, b],
-        [-0.863, 0.049, 0.05, white, s, b, 0.45],
-        [-0.799, 0.05, 0.053, white, s],
-        [-0.791, 0.052, 0.056, edge, s],
-        [-0.782, 0.052, 0.056, edge, s],
-        [-0.778, 0.052, 0.056, white, s],
-        [-0.743, 0.055, 0.059, white, s],
-        [-0.74, 0.051, 0.056, skin, s],
-        [-0.625, 0.069, 0.079, skin, s, s, 0, -0.012],
-        [-0.555, 0.067, 0.075, skin, s, s, 0, -9e-3],
-        [-0.485, 0.059, 0.066, skin, t, s, 0.91],
-        [-0.44, 0.076, 0.081, skin, t, s, 0.5, 6e-3],
-        [-0.404, 0.069, 0.073, skin, t, s, 0.15],
-        [-0.323, 0.081, 0.089, skin, t],
-        [-0.244, 0.093, 0.105, skin, t],
-        [-0.206, 0.096, 0.109, skin, t],
-        [-0.204, 0.105, 0.117, edge, t],
-        [-0.191, 0.106, 0.118, edge, t],
-        [-0.188, 0.106, 0.119, shorts, t],
-        [-0.095, 0.108, 0.128, shorts, t],
-        [-0.039, 0.111, 0.132, shorts, p, t, 0.86],
-        [0.019, 0.105, 0.129, shorts, p, t, 0.4],
-        [0.065, 0.072, 0.096, shorts, p, t, 0.19],
-        [0.067, 0, 0, shorts, p]
-      ], 12, (u, v, y, col) => y > -0.19 && u * side2 > 0.86 ? edge : col);
-    }
-    const g = new T.BufferGeometry();
-    g.setAttribute("position", new T.Float32BufferAttribute(xyz, 3));
-    g.setAttribute("color", new T.Float32BufferAttribute(colors, 3));
-    g.setAttribute("skinIndex", new T.Uint16BufferAttribute(joints, 4));
-    g.setAttribute("skinWeight", new T.Float32BufferAttribute(weights, 4));
-    g.setIndex(indices);
-    g.computeVertexNormals();
-    const mesh = new T.SkinnedMesh(g, new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.8 }));
-    mesh.name = "V39.Kit";
-    mesh.frustumCulled = false;
-    return mesh;
-  }
-  const smash = [
-    [-540, -0.08173, -0.31745, -0.37411, 0.6748, -0.54728, -0.49511, 0.202, 0.02253, 0.43746, 0.87596, 0],
-    [-460, -0.1242, -0.19245, -0.38331, 0.62318, -0.59402, -0.50871, 0.3607, 0.04184, 0.26246, 0.89402, 0],
-    [-420, -0.15423, -0.07946, -0.37379, 0.49855, -0.65428, -0.56865, 0.36173, 0.0705, 0.05939, 0.92772, 0],
-    [-380, -0.17622, 0.06101, -0.34099, 0.23271, -0.66723, -0.70756, 0.31115, 0.19229, -0.16105, 0.91666, 0],
-    [-260, -0.03264, 0.33357, -0.34319, -0.84968, 0.31479, -0.42302, -0.2534, 0.37072, -0.60708, 0.65559, 0],
-    [-220, -51e-5, 0.30297, -0.38043, -0.73174, 0.63421, -0.24966, -0.54887, 0.37355, -0.53846, 0.51891, 0],
-    [-160, -0.03126, 0.39902, -0.32832, -0.73961, 0.65553, -0.1525, -0.63364, -0.10866, 0.19916, 0.73961, -9],
-    [-110, -0.09657, 0.50541, -0.23156, -0.7413, 0.67118, 0, -0.59681, -0.12401, 0.29448, 0.73601, -19],
-    [-70, -0.11269, 0.52971, -0.13171, -0.65944, 0.68941, 0.29975, -0.55969, -0.14176, 0.3753, 0.72513, -29],
-    [-45, -0.10553, 0.58271, -0.05349, -0.51543, 0.74341, 0.42622, -0.48857, -0.14935, 0.40265, 0.75952, -32],
-    [-25, -0.15327, 0.64527, 0.07059, -0.4569, 0.77475, 0.43704, -0.60837, -0.31359, 0.21403, 0.69695, -23],
-    [-20, -0.1736, 0.64884, 0.10967, -0.45565, 0.77053, 0.44572, -0.5699, -0.30468, 0.16498, 0.7451, -18.575],
-    [-15, -0.19689, 0.64995, 0.15353, -0.45126, 0.77362, 0.44483, -0.49558, -0.27838, 0.08844, 0.81797, -12.38009],
-    [-10, -0.21518, 0.64746, 0.19727, -0.43753, 0.78557, 0.43753, -0.36034, -0.21402, -0.01174, 0.90786, -5],
-    [-6, -0.2257, 0.64059, 0.23119, -0.42936, 0.79091, 0.43601, -0.19652, -0.12202, -0.08908, 0.96879, 2.616],
-    [-3, -0.23196, 0.63249, 0.25608, -0.42796, 0.7895, 0.43993, -0.04731, -0.03173, -0.12842, 0.99008, 9.357],
-    [0, -0.23468, 0.62379, 0.27903, -0.42755, 0.7855, 0.44743, 0.10941, 0.06614, -0.14229, 0.98153, 16],
-    [3, -0.23452, 0.61484, 0.30042, -0.42976, 0.78032, 0.45432, 0.25656, 0.15886, -0.13022, 0.94445, 22.643],
-    [6, -0.23359, 0.60534, 0.32065, -0.43278, 0.77564, 0.45943, 0.38112, 0.23672, -0.09916, 0.88819, 29.384],
-    [10, -0.23201, 0.5936, 0.34364, -0.43028, 0.7705, 0.47031, 0.50411, 0.31173, -0.04522, 0.80414, 37],
-    [15, -0.22709, 0.58164, 0.36627, -0.42502, 0.76136, 0.48959, 0.59776, 0.36626, 0.01767, 0.7129, 44.52318],
-    [20, -0.21795, 0.57087, 0.38523, -0.4292, 0.74707, 0.50761, 0.64753, 0.39352, 0.06285, 0.64953, 50.86118],
-    [25, -0.20821, 0.55977, 0.40219, -0.43838, 0.72731, 0.52805, 0.67332, 0.40686, 0.09106, 0.61058, 55],
-    [60, -0.13225, 0.46555, 0.49851, -0.47354, 0.51384, 0.71535, 0.82399, 0.35292, 0.2564, 0.36157, 66],
-    [110, -0.02016, 0.2576, 0.58184, -0.46153, 0.0704, 0.88433, 0.87967, 0.32188, 0.2504, 0.24468, 61],
-    [170, 0.27349, -0.05708, 0.58635, 0.11863, -0.49328, 0.86174, 0.91549, 0.33331, 0.17528, 0.14166, 51],
-    [260, 0.5459, -0.28621, 0.27429, 0.55316, -0.75398, 0.3543, 0.92774, 0.32467, 0.17237, -0.06453, 42]
-  ];
-  const backhand = [
-    [-540, -0.13115, -0.24095, 0.45676, -0.56426, -0.80097, 0.20014, 0.28418, 0.20013, 0.10485, 0.93177, 0],
-    [-380, 0.35158, -0.16985, 0.26997, -0.01278, -0.88702, 0.46155, 0.08596, 0.17903, -0.20898, 0.95754, 12],
-    [-230, 0.30335, -0.0636, -0.32975, 0.28484, -0.9137, -0.28985, -0.27297, 0.30863, 0.046, 0.91001, 32],
-    [-130, 0.18532, 0.13774, -0.43721, 0.12421, -0.57013, -0.81211, -0.5818, 0.38865, 0.02163, 0.71414, 49],
-    [-80, 0.33438, 0.27565, -0.38613, 0.59032, -0.21618, -0.77768, -0.57813, 0.5078, -0.38232, 0.5116, 52],
-    [-45, 0.44231, 0.41737, -0.21314, 0.92595, 0.18031, -0.33181, -0.44438, 0.39561, -0.52329, 0.61006, 42],
-    [-25, 0.4722, 0.49077, 94e-5, 0.90849, 0.40535, 0.1017, -0.3445, 0.31251, -0.47857, 0.74474, 25],
-    [-10, 0.44756, 0.53266, 0.14691, 0.75593, 0.57414, 0.31455, -0.2053, 0.17976, -0.3479, 0.89694, 3],
-    [0, 0.41847, 0.54067, 0.21252, 0.68191, 0.60974, 0.404, -0.0186, -0.02153, -0.26733, 0.96319, -20],
-    [10, 0.39621, 0.53013, 0.25848, 0.64881, 0.56983, 0.50432, 0.18174, -0.22409, -0.25633, 0.92252, -42],
-    [30, 0.39828, 0.46875, 0.31441, 0.63983, 0.39968, 0.65641, 0.40969, -0.44511, -0.44811, 0.6582, -61],
-    [90, 0.34946, 0.2968, 0.43631, 0.39421, -0.01568, 0.91888, -0.3875, 0.47586, 0.66075, -0.43223, -60],
-    [240, 669e-5, -0.05468, 0.55971, -0.42862, -0.6019, 0.67379, 0.42554, -0.37074, -0.44616, 0.69456, -28]
-  ];
-  const V$3 = (x, y, z) => new THREE.Vector3(x, y, z);
-  const Q$1 = () => new THREE.Quaternion();
-  const up$1 = () => V$3(0, 1, 0);
-  const rad$1 = Math.PI / 180;
-  function frame383(shaft, lateral2, roll) {
-    const y = shaft.clone().normalize();
-    const x = lateral2.clone().addScaledVector(y, -lateral2.dot(y)).normalize().applyAxisAngle(y, roll);
-    return Q$1().setFromRotationMatrix(new THREE.Matrix4().makeBasis(x, y, x.clone().cross(y)));
-  }
-  function sample383(clip, ms) {
-    let i = 1;
-    while (i < clip.length - 1 && clip[i][0] < ms) i++;
-    const a = clip[i - 1], b = clip[i];
-    const u = clamp$1((ms - a[0]) / (b[0] - a[0]), 0, 1);
-    const vec = (k) => V$3().fromArray(a, k).lerp(V$3().fromArray(b, k), u);
-    return { hand: vec(1), pole: vec(4), q: Q$1().fromArray(a, 7).normalize().slerp(Q$1().fromArray(b, 7).normalize(), u), twist: lerp(a[11], b[11], u) * rad$1 };
-  }
-  function chain383(shoulder, point2, shaft, back, age) {
-    const reach2 = point2.clone().sub(shoulder);
-    const d = reach2.length(), upper = 0.335, fore = 0.335, bat2 = 0.6;
-    if (d < 0.72 || age > 0.1) return null;
-    const n = reach2.clone().normalize();
-    const angle = lerp(38, 18, sstep(0.84, 1.24, d)) * rad$1;
-    const span2 = clamp$1(
-      Math.sqrt(fore ** 2 + bat2 ** 2 + 2 * fore * bat2 * Math.cos(angle)),
-      d - upper + 2e-4,
-      Math.min(fore + bat2, d + upper - 2e-4)
-    );
-    const along2 = clamp$1((d * d + upper ** 2 - span2 ** 2) / (2 * d), -upper, upper);
-    const pole = V$3(back ? 0.78 : -0.55, -0.38, -0.94);
-    pole.addScaledVector(n, -pole.dot(n)).normalize();
-    const elbow = n.clone().multiplyScalar(along2).addScaledVector(pole, Math.sqrt(Math.max(0, upper ** 2 - along2 ** 2)));
-    const line = point2.clone().sub(shoulder).sub(elbow);
-    const len = line.length();
-    line.normalize();
-    const c = clamp$1((len * len + bat2 * bat2 - fore * fore) / (2 * bat2 * len), -1, 1);
-    const lateral2 = V$3(back ? -0.85 : 0.85, 0.22, -0.28);
-    lateral2.addScaledVector(line, -lateral2.dot(line)).normalize();
-    const rod = line.multiplyScalar(c).addScaledVector(lateral2, Math.sqrt(1 - c * c));
-    const w = sstep(0.72, 0.91, d) * sstep(1.56, 1.95, point2.y) * (1 - sstep(0.03, 0.1, age));
-    shaft.lerp(rod, w).normalize();
-    const extend = back ? 0 : sstep(0.88, 1.055, d) * sstep(1.78, 2.04, point2.y) * (1 - sstep(0.018, 0.085, age));
-    if (extend > 0) {
-      const flex = lerp(63, 12, sstep(0.91, 1.18, d)) * rad$1;
-      const arm = 2 * upper * Math.cos(0.5 * flex);
-      const cosine = clamp$1((d * d + bat2 * bat2 - arm * arm) / (2 * d * bat2), -1, 1);
-      const plane = V$3(0.94, 0.08, 0.21);
-      plane.addScaledVector(n, -plane.dot(n)).normalize();
-      const highRod = n.clone().multiplyScalar(cosine).addScaledVector(plane, Math.sqrt(1 - cosine * cosine));
-      shaft.lerp(highRod, extend).normalize();
-      const grip = reach2.addScaledVector(shaft, -bat2);
-      const out = V$3(-0.54, -0.1, -0.88);
-      out.addScaledVector(grip, -out.dot(grip) / grip.lengthSq()).normalize();
-      const rise2 = Math.sqrt(Math.max(0, upper ** 2 - 0.25 * grip.lengthSq()));
-      elbow.lerp(grip.multiplyScalar(0.5).addScaledVector(out, rise2), extend);
-    }
-    return w > 0.01 ? elbow.normalize() : null;
-  }
-  function aim384(type, lane, depth) {
-    const rise2 = { smash: -0.26, netKill: -0.36, clear: 0.42, lift: 0.52, net: 0.29, drop: -0.06 };
-    return V$3(clamp$1(lane / Math.max(1, depth), -0.68, 0.68), rise2[type] ?? 0.09, 1).normalize();
-  }
-  function lowAxis384(axis, dir, d, type, lane, depth, weight) {
-    if (d < 0.09 || d >= 1.27) return;
-    const aim = aim384(type, lane, depth);
-    const target2 = dir.clone().addScaledVector(aim, -dir.dot(aim));
-    if (target2.lengthSq() < 6e-3) target2.set(dir.x < 0 ? -1 : 1, -0.26, 0);
-    target2.normalize();
-    const cos = clamp$1((d * d + 0.6 ** 2 - 0.665 ** 2) / (1.2 * d), -1, 1);
-    if (target2.dot(dir) < cos) {
-      target2.addScaledVector(dir, -target2.dot(dir)).normalize().multiplyScalar(Math.sqrt(1 - cos * cos)).addScaledVector(dir, cos);
-    }
-    axis.lerp(target2, weight).normalize();
-  }
-  function service385(sh, point2, waiting, age, flick, lane) {
-    const carry = waiting ? 0 : sstep(0, flick ? 0.125 : 0.085, age);
-    const tip = point2.clone().add(waiting ? V$3(0, -0.026, -0.102) : V$3(0.055, flick ? 0.3 : 0.095, flick ? 0.325 : 0.17).multiplyScalar(carry));
-    const normal = V$3(lane, 0.24 + carry * (flick ? 0.58 : 0.23), 1);
-    const down = 0.155 - (flick ? 0.195 : 0.075) * carry;
-    const rod = V$3(0.92, -down, -0.92 * lane + down * normal.y).normalize();
-    const hand = tip.clone().addScaledVector(rod, -0.6).sub(sh).clampLength(0.14, 0.653).add(sh);
-    rod.subVectors(tip, hand).normalize();
-    return { hand, pole: V$3(-1, 0.015, -0.21), q: frame383(rod, rod.clone().cross(normal), 0) };
-  }
-  function compact385(sh, tip, bend, normal, guide) {
-    const line = tip.clone().sub(sh);
-    const d = clamp$1(line.length(), 0.02, 1.265);
-    line.normalize();
-    tip.copy(sh).addScaledVector(line, d);
-    guide.addScaledVector(line, -guide.dot(line)).normalize();
-    const elbowSpan = clamp$1(0.755, Math.abs(d - 0.335) + 2e-3, d + 0.333);
-    const x = clamp$1((d * d + 0.335 ** 2 - elbowSpan ** 2) / (2 * d), -0.335, 0.335);
-    const elbow = line.multiplyScalar(x).addScaledVector(guide, Math.sqrt(0.335 ** 2 - x * x));
-    const toTip = tip.clone().sub(sh).sub(elbow).normalize();
-    bend.addScaledVector(toTip, -bend.dot(toTip)).normalize();
-    const c = clamp$1((elbowSpan ** 2 + 0.36 - 0.335 ** 2) / (1.2 * elbowSpan), -1, 1);
-    const rod = toTip.multiplyScalar(c).addScaledVector(bend, Math.sqrt(1 - c * c));
-    return {
-      hand: tip.addScaledVector(rod, -0.6),
-      pole: elbow.normalize(),
-      q: frame383(rod, rod.clone().cross(normal), 0)
-    };
-  }
-  function net385(sh, point2, age, follow2, track) {
-    const tip = point2.clone();
-    if (follow2) tip.add(V$3(0, 0.054, 0.095).multiplyScalar(sstep(0, 0.089, age)));
-    else tip.add(V$3(0, 0.035 * (1 - track), -0.085));
-    const bend = V$3(1 - 2 * sstep(-0.47, -0.87, point2.x), 0.18, 0);
-    return compact385(sh, tip, bend, V$3(0, 0.72, 1), V$3(-0.65, -0.8, -0.46));
-  }
-  function stroke383({
-    hand,
-    sh,
-    pole,
-    racket,
-    stored,
-    ready: ready2,
-    guard,
-    release,
-    back,
-    follow: follow2,
-    age,
-    high,
-    strike,
-    axis,
-    hit: hit2,
-    type,
-    lunge,
-    lane,
-    depth,
-    attackLoad = 0,
-    lead = 0.04,
-    slice = false,
-    shortLoad = 0
-  }) {
-    const q = racket.quaternion;
-    const neutral = frame383(V$3(-0.24, 0.62, 0.74), V$3(-1, 0, 0), -78 * rad$1);
-    const guardRod = V$3(0.68, -0.55, 0.21).normalize();
-    const block = frame383(guardRod, guardRod.clone().cross(V$3(0, 0.24, 1)), 0);
-    q.copy(neutral).slerp(block, guard);
-    let twist = 0;
-    if (!follow2) {
-      hand.lerp(sh.clone().add(V$3(0.035, -0.345, 0.36)), guard);
-      pole.lerp(V$3(-0.64, -0.34, -0.93), guard);
-      if (stored) {
-        const arm = stored.arm(-1);
-        const orient = frame383(stored.rod, stored.lateral, stored.roll);
-        const load = ready2 * (1 - back);
-        hand.lerp(sh.clone().add(arm.offset), load);
-        pole.lerp(arm.pole, load);
-        q.slerp(orient, load);
-        const draw2 = V$3(0.31, 0.935, -0.21).normalize();
-        const face = draw2.clone().cross(V$3(0.16, 0.07, 1));
-        const w = load * stored.raise;
-        hand.lerp(sh.clone().add(V$3(-0.265, 0.208, -0.284)), w);
-        pole.lerp(V$3(-0.84, -0.64, -0.68), w);
-        q.slerp(frame383(draw2, face, 0), w);
-        const lag = attackLoad * (1 - back);
-        hand.lerp(sh.clone().add(V$3(-0.267, 0.235, -0.239)), lag);
-        pole.lerp(V$3(-0.285, 0.815, 0.78), lag);
-        const trail2 = V$3(-0.105, -0.965, -0.24).normalize();
-        q.slerp(frame383(trail2, trail2.clone().cross(V$3(1, 0, 0)), 0), lag);
-        twist = -0.44 * lag;
-      }
-      if (stored && !back && release > 0) {
-        const w = ready2 * release;
-        hand.lerp(hit2, w * (1.28 - 0.28 * w));
-        const right = axis.clone().cross(V$3(0, 0, 1));
-        const square = frame383(axis, right.lengthSq() > 1e-3 ? right : V$3(1, 0, 0), 0);
-        const snap = sample383(smash, -Math.max(0, lead) * 1e3 * (1.52 - 0.25 * sstep(0, 0.018, lead)));
-        snap.q.premultiply(square.clone().multiply(sample383(smash, 0).q.invert()));
-        const rod = up$1().applyQuaternion(snap.q);
-        const aligned = Q$1().setFromUnitVectors(axis.clone().normalize(), rod).multiply(square);
-        const inward = frame383(rod, rod.clone().cross(V$3(1, 0, 0)), 0);
-        snap.q.copy(aligned).slerp(inward, sstep(1e-3, 0.024, lead));
-        const out = sstep(0.054, 0.024, lead) * sstep(2e-3, 0.019, lead) * ready2 * attackLoad;
-        hand.x -= 0.064 * out;
-        pole.lerp(V$3(-0.94, 0.13, 0.65), out);
-        const arc = ready2 * sstep(0.041, 0.016, lead);
-        q.slerp(snap.q, arc);
-        twist = lerp(twist, snap.twist, arc);
-      } else if (back || release) {
-        const pose2 = sample383(back ? backhand : smash, lerp(-130, -14, release));
-        const weight = Math.max(back, release);
-        hand.lerp(sh.clone().add(pose2.hand), weight);
-        pole.lerp(pose2.pole, weight);
-        q.slerp(pose2.q, back ? weight : weight * weight);
-        twist = pose2.twist * weight;
-      }
-    }
-    const aim = aim384(type, lane, depth);
-    const across = axis.clone().cross(aim);
-    const contact = frame383(axis, across.lengthSq() > 0.01 ? across : V$3(-1, 0, 0), 0);
-    if (strike > 0) {
-      const w = follow2 ? follow2 * (1 - sstep(0.08, 0.25, age)) : strike * (1 - ready2);
-      const compact = type === "net" ? 0.24 : type === "push" ? 0.52 : type === "lift" ? 1 : 0.43;
-      const carry = follow2 ? sstep(0, 0.085, age) * (1 - 0.45 * lunge) * compact : 0;
-      hand.lerp(hit2.clone().add(V$3(0, 0.07, 0.1).multiplyScalar(carry)), w);
-      const flick = follow2 ? carry : -shortLoad * 0.62;
-      const hinge2 = axis.clone().cross(aim);
-      if (hinge2.lengthSq() > 1e-3)
-        contact.premultiply(Q$1().setFromAxisAngle(hinge2.normalize(), flick * 0.48));
-      q.slerp(contact, w);
-      twist += flick * 0.38;
-      pole.lerp(V$3(back ? -0.35 : -0.72, -0.65, -0.42), w);
-    }
-    if (follow2 && high > 0) {
-      const clip = back ? backhand : smash;
-      const ms = age * 1e3;
-      const frame2 = sample383(clip, ms + (back ? 0.14 : 0.45) * Math.min(ms, 76) + (back ? 0 : 32 * sstep(9e-3, 0.089, age)));
-      const ref = sample383(clip, 0);
-      const adapt = 1 - sstep(0, 0.094, age);
-      const weight = high * (1 - sstep(0.15, 0.3, age));
-      const lateral2 = axis.clone().cross(aim);
-      const delta2 = lateral2.lengthSq() > 0.01 ? frame383(axis, lateral2, slice ? 0.36 : 0).multiply(ref.q.clone().invert()) : Q$1().setFromUnitVectors(up$1().applyQuaternion(ref.q), axis);
-      frame2.q.premultiply(Q$1().slerp(delta2, 1 - sstep(0.031, 0.145, age)));
-      if (!back && age < 0.13) {
-        const rod = up$1().applyQuaternion(frame2.q);
-        const roll = Q$1().setFromUnitVectors(axis.clone().normalize(), rod).multiply(delta2.clone().multiply(ref.q)).multiply(Q$1().setFromAxisAngle(up$1(), ref.twist - frame2.twist));
-        frame2.q.slerp(roll, 1 - sstep(0.042, 0.13, age));
-      }
-      frame2.hand.add(sh).addScaledVector(hit2.clone().sub(sh).sub(ref.hand), adapt);
-      if (back) {
-        const fold = sstep(0.055, 0.14, age);
-        frame2.hand.lerp(sh.clone().add(V$3(-0.2, 0.02, 0.46)), fold);
-        frame2.q.slerp(frame383(V$3(-0.68, -0.34, 0.64), V$3(-1, 0, 0), -0.48), fold);
-      }
-      hand.lerp(frame2.hand, weight);
-      q.slerp(frame2.q, weight);
-      pole.lerp(frame2.pole, weight);
-      twist = frame2.twist * weight;
-    }
-    hand.sub(sh).clampLength(0.14, 0.67).add(sh);
-    racket.position.copy(hand);
-    return twist;
-  }
-  function wrist383(limb, racket, elbow, grip, free2, guard, load = 0) {
-    const fore = grip.clone().sub(elbow).normalize();
-    const rod = up$1().applyQuaternion(racket.quaternion);
-    const angle = fore.angleTo(rod);
-    const limit2 = lerp(68, 82, guard) * rad$1 + load * 12 * rad$1;
-    if (angle > limit2 && free2 > 0) {
-      const correction = Q$1().setFromUnitVectors(rod, fore);
-      racket.quaternion.premultiply(Q$1().slerp(correction, free2 * (angle - limit2) / angle));
-      rod.copy(up$1()).applyQuaternion(racket.quaternion);
-    }
-    const palm = fore.clone().lerp(rod, 0.21).normalize();
-    const wrist = grip.clone().addScaledVector(palm, -0.052);
-    limb.hand.quaternion.copy(racket.quaternion).premultiply(Q$1().setFromUnitVectors(rod, palm));
-    return wrist;
+  function follow$1(state, key2, target2, rate, dt2) {
+    const channel = state[key2] ?? (state[key2] = { value: target2, speed: 0 });
+    const error = channel.value - target2;
+    const slope = channel.speed + rate * error;
+    const decay = Math.exp(-rate * dt2);
+    channel.value = target2 + (error + slope * dt2) * decay;
+    channel.speed = (channel.speed - rate * slope * dt2) * decay;
+    return channel.value;
   }
   function laneWidth(bat2, free2, yaw) {
     return (free2.x - bat2.x) * Math.cos(yaw) - (free2.z - bat2.z) * Math.sin(yaw);
@@ -15548,761 +15075,6 @@ body:has(#battleMenu.viewing) :is(#contactTag,#pointSlate) { visibility:hidden; 
       load: w * sstep(0, 0.082, time) * hold,
       push: w * sstep(0.09, 0.155, time) * (1 - sstep(0.155, 0.255, time))
     };
-  }
-  const V$2 = (...p) => new THREE.Vector3(...p);
-  function release396(p, at, follow2, age, lead, commit, track, forecourt, type, brace) {
-    if (!p || !p.load) return null;
-    const net = !p.deep && (follow2 ? type === "net" : forecourt > 0.01);
-    const side2 = p.deep ? 1 : at.x > 0.035 ? 1 : -1;
-    const settle = brace ? clamp$1(brace.hold, 0.09, 0.17) : 0.106;
-    const returnAt = brace ? brace.release + 0.034 : 0.278;
-    const compact = p.deep ? sstep(1.05, 0.6, Math.hypot(at.x, at.z)) * sstep(1.73, 2, at.y) : 0;
-    const unload = follow2 ? lerp(sstep(settle - 0.012, returnAt, age), sstep(0.022, 0.136, age), compact) : 0;
-    const send = follow2 ? sstep(0, settle * 0.8, age) : 0;
-    const ready2 = net ? Math.max(track, forecourt * sstep(0.3, 0.11, lead) * sstep(1.85, 1.25, Math.hypot(at.x, at.z))) : p.load;
-    const weight = follow2 ? 1 - unload : Math.max(sstep(0.1, 0.86, ready2), commit);
-    const wind = follow2 ? 0 : commit * sstep(0.1, 0.05, lead) * (1 - sstep(0.046, 1e-3, lead));
-    const power = net ? 0.16 : type === "push" ? 0.48 : type === "drive" ? 0.6 : 1;
-    const hold = follow2 ? 0 : 1 - commit * sstep(p.deep ? 0.064 : 0.052, 2e-3, lead);
-    const strength = weight * (follow2 ? 1 - sstep(1.53, 2.05, at.y) * (p.deep ? 0 : 1) : 1);
-    return {
-      p,
-      at,
-      side: side2,
-      net,
-      follow: follow2,
-      age,
-      power,
-      hold,
-      wind,
-      send,
-      unload,
-      strength,
-      reach: p.wide * strength,
-      track
-    };
-  }
-  function shaft396(delta2, arm, pitch, side2) {
-    const d = Math.max(1e-3, delta2.length());
-    const n = delta2.clone().divideScalar(d);
-    const cos = clamp$1((d * d + 0.36 - arm * arm) / (1.2 * d), -1, 1);
-    const sin = Math.sqrt(Math.max(0, 1 - cos * cos));
-    const tangent = V$2(n.z, 0, -n.x);
-    if (tangent.lengthSq() < 1e-7) tangent.set(1, 0, 0);
-    tangent.normalize();
-    const rise2 = n.clone().cross(tangent);
-    const v = clamp$1((pitch - n.y * cos) / Math.max(1e-4, rise2.y), -sin, sin);
-    return n.multiplyScalar(cos).addScaledVector(rise2, v).addScaledVector(tangent, side2 * Math.sqrt(Math.max(0, sin * sin - v * v))).normalize();
-  }
-  function grip396(c, sh, limb, racket, pole) {
-    const { p, net, side: side2, hold, wind, power, strength: w, send } = c;
-    if (!w) return;
-    const goal = limb.hand.position;
-    const tip = c.at.clone();
-    tip.x -= side2 * 0.055 * send * power;
-    tip.y += send * (net ? 0.035 : p.deep ? 0.06 : 0.115 * power) - hold * (net ? 0.035 : 0.085);
-    tip.z += send * (net ? 0.072 : 0.115 * power) - hold * (net ? 0.115 : 0.14);
-    if (net && hold) tip.y += hold * Math.max(0, 0.16 - tip.y);
-    const delta2 = tip.clone().sub(sh), d = delta2.length();
-    if (d < 0.12) return;
-    const extension = lerp(0.465, 0.657, p.wide);
-    const arm = clamp$1(extension + 9e-3 * send - 0.055 * wind - 0.09 * sstep(1.03, 0.62, d), 0.29, 0.666);
-    const pitch = net ? -0.055 - 0.14 * p.low : p.deep ? lerp(0.81, 0.1 - 0.24 * p.low, (c.base397?.w || 0) * (1 - sstep(1.15, 1.8, c.at.y))) : 0.09 - 0.42 * p.low + 0.22 * send * power;
-    const elevation2 = lerp(pitch, -0.055 - 0.14 * p.low, c.fromNet || 0);
-    const rod = shaft396(delta2, arm, elevation2, side2);
-    const grip = tip.addScaledVector(rod, -0.6).sub(sh).clampLength(0.13, 0.669).add(sh);
-    const normal = net ? V$2(0, 1, 0.14) : V$2(0, 0.16 + (c.power > 0.8 ? 0.25 : 0), 1);
-    const across = rod.clone().cross(normal);
-    if (across.lengthSq() < 1e-4) across.set(1, 0, 0);
-    const frame2 = frame383(rod, across, side2 * (send * power * 0.55 - wind * 0.32));
-    const arcBase = c.base397 || (c.edge ? { w: 0.52 * w, high: true } : null);
-    const contact = arcBase ? frame2.clone() : null;
-    if (p.deep && !c.follow) {
-      const load = sh.clone().add(V$2(0.38, 0.06, -0.3));
-      const trail2 = c.base397 ? V$2(0.3, -0.55, -0.78).normalize() : V$2(0.22, -0.49, 0.84).normalize();
-      const drop = frame383(trail2, V$2(-1, 0, 0), 0.25);
-      const prep = frame383(V$2(0.2, 0.88, 0.37), V$2(-1, 0, 0), 0.34);
-      grip.lerp(load, hold);
-      frame2.slerp(prep, hold).slerp(drop, c.base397 ? 0.43 * wind : wind);
-    } else if (!net && !c.follow) {
-      grip.addScaledVector(V$2(-0.08 * side2, -0.038, -0.055), wind);
-      frame2.premultiply(new THREE.Quaternion().setFromAxisAngle(V$2(1, 0, 0), 0.4 * wind));
-    }
-    let axial = 0;
-    if (arcBase && (c.follow || c.commit > 0 && c.leadTime > 0)) {
-      const b = arcBase, dt2 = 100 * (c.follow ? c.age : -c.leadTime);
-      const drive = b.w * power * (c.follow ? 1 - sstep(4, 14, dt2) : c.commit);
-      const tangent = V$2(b.high ? -0.57 : 0, b.high ? 0.45 : 0.56, 1);
-      const axis = rod.clone().cross(tangent);
-      if (axis.lengthSq() > 0.01 && drive) {
-        const a = whipArc(dt2, b.high, !p.back);
-        contact.premultiply(new THREE.Quaternion().setFromAxisAngle(axis.normalize(), a.angle));
-        contact.multiply(new THREE.Quaternion().setFromAxisAngle(V$2(0, 1, 0), a.twist));
-        frame2.slerp(contact, drive);
-        axial = a.twist * drive * 0.8;
-      }
-    }
-    const prev = racket.quaternion.clone();
-    goal.lerp(grip, w);
-    racket.quaternion.slerp(frame2, w);
-    limb.hand.quaternion.premultiply(racket.quaternion.clone().multiply(prev.invert()));
-    const guide = p.deep ? V$2(0.2, 0.22 + 0.42 * wind, -0.82) : V$2(-0.21, -0.58, -0.29).addScaledVector(rod, -0.84);
-    pole.lerp(guide, w);
-    limb.roll39 = lerp(limb.roll39, side2 * power * (0.93 * send - 0.66 * wind) + axial, w);
-  }
-  const V$1 = (...v) => new THREE.Vector3(...v);
-  function reach395(at, hand, court, amount, age, follow2, speed) {
-    const span2 = Math.hypot(at.x, at.z);
-    const deep = hand === "反手" && court > 2.55;
-    const back = deep || hand === "反手挡接";
-    const net = 1 - sstep(1.75, 2.95, court - at.z);
-    const wide = sstep(0.42, 1.29, span2);
-    const low = 1 - sstep(0.35, 1.63, at.y);
-    const late = sstep(0.07, 0.98, -at.z);
-    const high = deep ? 0 : sstep(1.53, 2.05, at.y);
-    const load = amount * (1 - high);
-    const step2 = load * wide * clamp$1(0.69 + 0.32 * low + 0.18 * net + 0.1 * speed, 0.6, 1);
-    const turn2 = deep ? amount * (follow2 ? 1 - sstep(0.045 + 0.03 * wide, 0.235 + 0.05 * wide, age) : 1) : 0;
-    const front = net * sstep(0.02, 0.54, at.z);
-    const angle = Math.atan2(at.x, at.z);
-    const aim = deep ? lerp(2.32, 2.78, late) : clamp$1(angle * 0.69 + front * 0.55 + (back ? 0.22 : 0), -1.35, 1.55);
-    return {
-      back,
-      deep,
-      wide,
-      front,
-      turn: turn2,
-      aim,
-      load,
-      step: step2,
-      low,
-      late,
-      reach: load * (0.37 + 0.63 * wide),
-      plant: clamp$1(0.4 + 0.28 * wide + 0.09 * low, 0.4, 0.77)
-    };
-  }
-  function swing395(p, sh, at, hand, pole, racket, roll, follow2, age, lead, commit, type) {
-    const w = p.load * (follow2 ? 1 - sstep(0.064, 0.2, age) : 1);
-    if (!w) return roll;
-    const side2 = p.back ? 1 : -1;
-    const snap = follow2 ? sstep(0, 0.059, age) : 0;
-    const lag = follow2 ? 0 : commit * sstep(0.092, 0.036, lead) * (1 - sstep(0.034, 0, lead));
-    const power = type === "net" ? 0.17 : type === "push" ? 0.52 : type === "drive" ? 0.62 : 1;
-    const depth = p.deep ? -0.1 : 0.04;
-    if (!follow2) {
-      const u = at.clone().sub(sh).normalize();
-      const take = sh.clone().addScaledVector(u, 0.44 + 0.18 * p.wide);
-      take.y -= 0.08;
-      if (p.deep) {
-        const send = commit * sstep(0.074, 2e-3, lead);
-        take.copy(sh).add(V$1(0.32, 0.04 - 0.09 * lag, -0.23));
-        take.lerp(sh.clone().addScaledVector(u, 0.62), send);
-        const theta = 0.65 * lag;
-        const cock = V$1(0.12, Math.cos(theta), Math.sin(theta)).normalize();
-        cock.lerp(u, send).normalize();
-        racket.quaternion.slerp(frame383(cock, V$1(-1, 0, 0), 0.56 * (1 - send)), w);
-      }
-      take.z -= 0.13 * lag;
-      hand.lerp(take, w * (p.deep ? 1 : 1 - commit * sstep(0.05, 0, lead)));
-    } else {
-      hand.addScaledVector(V$1(0.075 * side2, 0.085, depth), w * snap * power);
-      racket.rotateY(side2 * w * power * snap * 0.63);
-    }
-    const extend = p.deep ? follow2 ? 1 : commit * sstep(0.09, 0.02, lead) : 0;
-    pole.lerp(p.deep ? V$1(0.28, 0.61 - 0.37 * extend, -1) : V$1(0.35 * side2, -0.88, -0.47), w);
-    racket.position.copy(hand);
-    return lerp(roll, side2 * (snap * power * 0.92 - 0.38 * lag), w);
-  }
-  function recover395(m, impact, time, age, back) {
-    const q = m.racket.quaternion;
-    let r = m.return395;
-    if (!impact || age < 0 || age > 0.39) {
-      m.return395 = null;
-      return;
-    }
-    if (r?.impact !== impact || time < r.time || time - r.time > 0.1) {
-      m.return395 = back ? { impact, time, q: q.clone() } : null;
-      return;
-    }
-    if (time > r.time) {
-      r.previous = r.q.clone();
-      r.dt = time - r.time;
-      r.time = time;
-    }
-    if (age > 0.048 && r.previous) q.copy(r.previous.clone().rotateTowards(q, 22 * r.dt));
-    r.q.copy(q);
-  }
-  const V = (...v) => new THREE.Vector3(...v);
-  const Q = () => new THREE.Quaternion();
-  const vertical = () => V(0, 1, 0);
-  const rotation = (x, y, z) => Q().setFromRotationMatrix(new THREE.Matrix4().makeBasis(x, y, z));
-  const perpendicular = (v, n) => v.addScaledVector(n, -v.dot(n));
-  const LEG = 0.44, ARM = 0.335;
-  function createRig39(m, team, trim2) {
-    const bones = [];
-    function bone(name, parent, x, y, z) {
-      const node = new THREE.Bone();
-      node.name = name;
-      node.position.set(x, y, z);
-      if (parent) parent.node.add(node);
-      const b = { node, parent, index: bones.length, p: V(), q: Q() };
-      bones.push(node);
-      return b;
-    }
-    const pelvis = bone("pelvis", null, 0, 0, 0);
-    const waist = bone("lumbar", pelvis, 0, 0.105, 0);
-    const chest = bone("thorax", waist, 0, 0.17, 0);
-    const collar = bone("shoulderLine", chest, 0, 0.205, 0);
-    const neck = bone("neck", collar, 0, 0.035, 0);
-    const head2 = bone("head", neck, 0, 0.151, 0.034);
-    const sides = m.limbs.map(({ side: side2 }) => {
-      const suffix = side2 < 0 ? ".bat" : ".free";
-      const clav = bone("clavicle" + suffix, collar, 0, 0, 0);
-      const scap = bone("scapula" + suffix, clav, side2 * 0.145, 0, 0);
-      const upper = bone("upper" + suffix, scap, side2 * 0.05, 0, 0);
-      const fore = bone("elbow" + suffix, upper, 0, -ARM, 0);
-      const wrist = bone("wrist" + suffix, fore, 0, -0.283, 0);
-      const palm = bone("palm" + suffix, wrist, 0, -0.052, 0);
-      const thigh = bone("hip" + suffix, pelvis, side2 * 0.103, 0, 0);
-      const shin = bone("knee" + suffix, thigh, 0, -LEG, 0);
-      const ankle = bone("ankle" + suffix, shin, 0, -LEG, 0);
-      const toe = bone("toe" + suffix, ankle, 0, -0.067, 0.145);
-      return { side: side2, clav, scap, upper, fore, wrist, palm, thigh, shin, ankle, toe };
-    });
-    const grip = bone("racket", sides[0].palm, 0, 0, 0);
-    bone("sweetSpot", grip, 0, 0.6, 0);
-    const rig = { pelvis, waist, chest, collar, neck, head: head2, sides, grip };
-    const mesh = kit39(rig, team, trim2);
-    mesh.add(pelvis.node);
-    mesh.updateMatrixWorld(true);
-    mesh.bind(new THREE.Skeleton(bones));
-    m.bodyG.add(mesh);
-    rig.mesh = mesh;
-    const old = [m.torso, m.shorts, m.neck, m.stripe];
-    for (const l of m.limbs)
-      old.push(l.upper, l.fore, l.sleeve, l.wrist, l.joint, l.elbow, l.thigh, l.shin, l.sock, l.knee, l.hem);
-    rig.old = old;
-    return rig;
-  }
-  function turn(b, q) {
-    b.q.copy(q);
-    if (!b.parent) {
-      b.node.quaternion.copy(q);
-      b.p.copy(b.node.position);
-    } else {
-      b.node.quaternion.copy(b.parent.q).invert().multiply(q);
-      b.p.copy(b.node.position).applyQuaternion(b.parent.q).add(b.parent.p);
-    }
-  }
-  function lineUp(dir, heading) {
-    const x = perpendicular(V(1, 0, 0).applyQuaternion(heading), dir);
-    if (x.lengthSq() < 1e-4) x.crossVectors(dir, V(0, 0, 1));
-    x.normalize();
-    return rotation(x, dir, x.clone().cross(dir));
-  }
-  function bendPlane(chain, axis, pole, dt2, arm) {
-    const next = perpendicular(pole, axis);
-    if (dt2 !== 0) {
-      chain.previous = dt2 === null ? null : chain.bend;
-      chain.interval = dt2;
-    }
-    const prev = chain.previous ? perpendicular(chain.previous.clone(), axis) : null;
-    if (next.lengthSq() < 1e-7) {
-      if (prev?.lengthSq() > 0.01) next.copy(prev);
-      else next.crossVectors(axis, Math.abs(axis.x) < 0.8 ? V(1, 0, 0) : vertical());
-    }
-    next.normalize();
-    if (prev?.lengthSq() > 5e-3) {
-      prev.normalize();
-      const angle = Math.atan2(axis.dot(prev.clone().cross(next)), prev.dot(next));
-      const max = (arm ? chain.fast ? 109 : 30 : 21) * chain.interval;
-      next.copy(prev).applyAxisAngle(axis, clamp$1(angle, -max, max));
-    }
-    chain.bend = next.clone();
-    return next;
-  }
-  function hinge(a, b, start, goal, pole, length, dt2, twist = 0, rate = 0) {
-    const axis = goal.clone().sub(start);
-    const d = clamp$1(axis.length(), 0.065, 2 * length);
-    if (axis.lengthSq() < 1e-8) axis.set(0, -1, 0);
-    axis.normalize();
-    const bend = bendPlane(a, axis, pole, dt2, length === ARM);
-    const mid = axis.clone().multiplyScalar(0.5 * d).addScaledVector(bend, Math.sqrt(Math.max(0, length * length - 0.25 * d * d)));
-    const x = bend.clone().cross(axis).normalize();
-    const y1 = mid.clone().normalize().negate();
-    const y2 = mid.addScaledVector(axis, -d).normalize();
-    const upper = rotation(x, y1, x.clone().cross(y1));
-    if (length === ARM && dt2 !== 0) a.lastAxis = dt2 === null ? null : vertical().applyQuaternion(a.q);
-    if (rate && a.lastAxis) {
-      const delta2 = Q().setFromUnitVectors(y1, a.lastAxis);
-      const angle = delta2.angleTo(Q());
-      if (angle > rate * a.interval) {
-        upper.premultiply(Q().slerp(delta2, 1 - rate * a.interval / angle));
-        const elbow = vertical().applyQuaternion(upper).multiplyScalar(-length).add(start);
-        const dir = elbow.sub(goal);
-        if (dir.lengthSq() > 1e-3) {
-          dir.normalize();
-          x.applyQuaternion(Q().setFromUnitVectors(y2, dir));
-          y2.copy(dir);
-        }
-      }
-    }
-    turn(a, upper);
-    const q = rotation(x, y2, x.clone().cross(y2));
-    if (twist) q.multiply(Q().setFromAxisAngle(vertical(), -twist));
-    turn(b, q);
-  }
-  function socket(parent, bone) {
-    return bone.node.position.clone().applyQuaternion(parent.q).add(parent.p);
-  }
-  function limitTurn(bone, target2, dt2, speed) {
-    if (dt2 !== 0) {
-      bone.previousQ = dt2 === null ? null : bone.q.clone();
-      bone.turnDt = dt2;
-    }
-    return speed && bone.previousQ ? bone.previousQ.clone().rotateTowards(target2, speed * bone.turnDt) : target2;
-  }
-  function shoulderGirdle(chain, rib, socketDir, upperDir, aim, base, goal, dt2, speed) {
-    const { clav, scap, upper, side: side2 } = chain;
-    const local = upperDir.applyQuaternion(rib.clone().invert()).normalize();
-    const lift = sstep(-0.67, 0.78, local.y);
-    const roll = clamp$1(local.z, -1, 1);
-    const sideAxis = V(side2, 0, 0).applyQuaternion(rib);
-    const neutralQ = Q().setFromUnitVectors(sideAxis, socketDir).multiply(rib);
-    const slack = 0.67 - aim.clone().addScaledVector(socketDir, -0.195).length();
-    const room2 = sstep(1e-3, 0.046, slack);
-    const blade = Q().setFromEuler(new THREE.Euler(
-      -0.21 * lift,
-      -side2 * (0.34 * roll - 0.09 * lift),
-      side2 * 0.59 * lift,
-      "ZYX"
-    ));
-    const collar = Q().setFromEuler(new THREE.Euler(
-      -0.1 * lift,
-      side2 * (0.125 * lift - 0.085 * roll),
-      side2 * 0.085 * lift,
-      "ZYX"
-    ));
-    const cq = neutralQ.clone().multiply(collar);
-    const sq = cq.clone().multiply(blade);
-    const end = base.clone().add(clavOffset(scap, cq)).add(clavOffset(upper, sq));
-    const extra = end.distanceTo(goal) - 0.67;
-    const mix = slack <= 0 ? 0 : extra > 0 ? Math.min(room2, 0.95 * slack / (slack + extra)) : room2;
-    turn(clav, limitTurn(clav, neutralQ.clone().slerp(cq, mix), dt2, speed));
-    turn(scap, limitTurn(scap, neutralQ.clone().slerp(sq, mix), dt2, speed));
-    return socket(scap, upper);
-  }
-  function clavOffset(bone, q) {
-    return bone.node.position.clone().applyQuaternion(q);
-  }
-  function extendNet(shoulder, hand, racket, weight) {
-    const grip = hand.position;
-    const old = vertical().applyQuaternion(racket.quaternion);
-    const tip = grip.clone().addScaledVector(old, 0.6);
-    const axis = tip.clone().sub(shoulder);
-    const d = axis.length(), span2 = grip.distanceTo(shoulder);
-    if (d < 0.65 || span2 >= 0.649) return;
-    const len = lerp(span2, 0.649, weight * sstep(0.65, 0.92, d));
-    axis.normalize();
-    const radial = perpendicular(grip.clone().sub(shoulder), axis);
-    if (radial.lengthSq() < 1e-8) return;
-    const along2 = (d * d + len * len - 0.36) / (2 * d);
-    grip.copy(shoulder).addScaledVector(axis, along2).addScaledVector(radial.normalize(), Math.sqrt(Math.max(0, len * len - along2 * along2)));
-    const align = Q().setFromUnitVectors(old, tip.sub(grip).normalize());
-    racket.quaternion.premultiply(align);
-    hand.quaternion.premultiply(align);
-  }
-  function support(m, r, base, q) {
-    const root2 = base.clone();
-    for (let n = 0; n < 3; n++) for (let i = 0; i < 2; i++) {
-      const l = m.limbs[i];
-      if (!l.bearing) continue;
-      const hip = r.sides[i].thigh.node.position.clone().applyQuaternion(q).add(root2);
-      const to = l.ankleGoal.clone().sub(hip);
-      const error = to.length() - 2 * LEG + 3e-3;
-      if (error > 0) root2.add(to.setLength(error));
-    }
-    return root2;
-  }
-  function solveRig39(m, {
-    time,
-    state,
-    mirror,
-    air,
-    transfer,
-    service,
-    windUp,
-    guide,
-    across,
-    reach: reach2,
-    drive,
-    lunge,
-    direction: direction2,
-    travel,
-    guard,
-    opening,
-    net = 0,
-    stretch = 0,
-    releasePose,
-    impact,
-    age,
-    backStroke,
-    trackingPush,
-    continuous
-  }) {
-    const r = m.rig;
-    const elapsed = time - r.time;
-    const dt2 = elapsed >= 0 && elapsed < 0.13 && r.state === state && r.mirror === mirror && r.origin.distanceToSquared(m.root.position) < 1 ? elapsed : null;
-    r.time = time;
-    r.state = state;
-    r.mirror = mirror;
-    r.origin = m.root.position.clone();
-    const strike = impact && age >= 0 && age < 0.04;
-    const rate = continuous && !strike ? drive > 0 || reach2 > 0.4 ? 32 : 13 : 0;
-    const hips = m.shorts.quaternion.clone();
-    const roll = 0.068 * transfer + 0.045 * direction2.x * lunge;
-    hips.multiply(Q().setFromAxisAngle(V(0, 0, 1), roll));
-    hips.copy(limitTurn(r.pelvis, hips, dt2, rate));
-    const weight = m.shorts.position.clone().addScaledVector(direction2, 0.058 * lunge * (1 - stretch));
-    const base397 = releasePose?.base397;
-    const load = Math.min(m.limbs[0].load, m.limbs[1].load);
-    const goal = weight.clone();
-    if (base397 && load) settleBase(goal, m.limbs[0].ankleGoal, m.limbs[1].ankleGoal, base397.w * load);
-    const offset = goal.sub(weight);
-    if (dt2 == null || air || service || r.balanceGait !== m.gait) {
-      r.balanceGait = m.gait;
-      r.balance = offset;
-    } else if (dt2 > 0) {
-      r.balance.lerp(offset, 1 - Math.exp(-dt2 / 0.038));
-    }
-    weight.add(r.balance);
-    if (dt2 !== 0) {
-      r.previousHip = dt2 === null ? null : r.pelvis.p.clone();
-      r.interval = dt2;
-    }
-    if (r.previousHip && !service) {
-      const delta2 = weight.clone().sub(r.previousHip);
-      weight.copy(r.previousHip).add(delta2.clampLength(0, 4.1 * r.interval));
-    }
-    const root2 = support(m, r, weight, hips);
-    r.pelvis.node.position.copy(root2);
-    turn(r.pelvis, hips);
-    const sockets = m.limbs.map((l) => l.joint.position.clone());
-    const center = sockets[0].clone().lerp(sockets[1], 0.5);
-    const mid = center.clone();
-    mid.addScaledVector(travel, 0.055).addScaledVector(direction2, 0.074 * lunge);
-    mid.x -= 0.018 * transfer;
-    const axis = mid.clone().sub(root2).normalize();
-    const rib = limitTurn(r.collar, lineUp(axis, m.torso.quaternion), dt2, rate);
-    const bow = 0.086 * windUp - 0.052 * across;
-    const lower = hips.clone().slerp(rib, 0.49).multiply(Q().setFromAxisAngle(V(1, 0, 0), bow));
-    turn(r.waist, limitTurn(r.waist, lower, dt2, rate));
-    const chestBase = socket(r.waist, r.chest);
-    const thorax = lineUp(mid.clone().sub(chestBase).normalize(), rib);
-    const bend = lower.angleTo(thorax);
-    if (bend > 0.78) thorax.slerp(lower, 1 - 0.78 / bend);
-    turn(r.chest, limitTurn(r.chest, thorax, dt2, rate));
-    turn(r.collar, rib);
-    const look = m.head.quaternion.clone();
-    const neckDir = m.head.position.clone().sub(socket(r.collar, r.neck)).normalize();
-    turn(r.neck, lineUp(neckDir, look).multiply(Q().setFromAxisAngle(V(1, 0, 0), -0.22)));
-    turn(r.head, look);
-    m.head.position.copy(r.head.p);
-    for (let i = 0; i < 2; i++) {
-      const chain = r.sides[i], l = m.limbs[i], s = chain.side;
-      const hip = socket(r.pelvis, chain.thigh);
-      const knee = l.knee.position.clone().sub(hip);
-      const heading = V(0.28 * s, 0, 1).applyQuaternion(hips);
-      knee.addScaledVector(heading, 0.035 * (1 - air));
-      if (base397) {
-        const axis2 = l.ankleGoal.clone().sub(hip).normalize();
-        const toe = perpendicular(V(0, 0, 1).applyQuaternion(l.shoe.quaternion), axis2);
-        const thigh = perpendicular(heading, axis2);
-        if (toe.lengthSq() > 5e-3 && thigh.lengthSq() > 5e-3) {
-          const angle = Math.atan2(axis2.dot(toe.clone().cross(thigh)), toe.dot(thigh));
-          toe.normalize().applyAxisAngle(axis2, clamp$1(0.39 * angle, -0.29, 0.29));
-          knee.lerp(toe, base397.w);
-        }
-      }
-      if (dt2 !== 0) chain.lastAnkle = dt2 === null ? null : chain.ankle.p.clone();
-      const target2 = l.ankleGoal.clone();
-      if (continuous && !l.bearing && chain.lastAnkle) {
-        target2.sub(chain.lastAnkle).clampLength(0, 12 * r.interval).add(chain.lastAnkle);
-      }
-      hinge(chain.thigh, chain.shin, hip, target2, knee, LEG, dt2);
-      turn(chain.ankle, l.shoe.quaternion);
-      turn(chain.toe, l.shoe.quaternion);
-      const correction = chain.ankle.p.clone().sub(l.ankleGoal);
-      if (correction.lengthSq() > 1e-14)
-        for (const part of [l.shoe, l.sole, l.panel]) part.position.add(correction);
-      l.knee.position.copy(chain.shin.p);
-      const goal2 = l.hand.position;
-      const base = r.collar.p;
-      const socketDir = sockets[i].clone().sub(center).normalize();
-      if (s > 0) {
-        const balance = base.clone().add(V(0.53, -0.1, -0.23).applyQuaternion(hips)).addScaledVector(direction2, -0.24);
-        goal2.lerp(balance, 0.86 * lunge * (1 - service));
-        const wing2 = base.clone().add(V(0.67, -0.31, -0.27).applyQuaternion(hips)).addScaledVector(direction2, -0.14);
-        if (stretch) wing2.lerp(base.clone().add(V(0.33, -0.13, -0.07).applyQuaternion(hips)).addScaledVector(direction2, -0.65), stretch);
-        const counter = releasePose?.reach || 0;
-        if (counter) {
-          wing2.addScaledVector(direction2, -counter * 0.055 * (1 - releasePose.send));
-          wing2.y += 0.085 * counter * (1 - releasePose.send);
-        }
-        goal2.lerp(wing2, Math.max(lunge, net, stretch, counter) * (1 - service));
-        goal2.lerp(base.clone().add(V(0.38, -0.07, 0.46).applyQuaternion(rib)), guard * 0.46);
-        goal2.addScaledVector(V(0.04, 0.035, 0.078).applyQuaternion(hips), windUp * guide);
-        goal2.addScaledVector(travel, -0.082);
-      } else {
-        goal2.addScaledVector(travel, 0.044 * opening);
-      }
-      const aim = goal2.clone().sub(base);
-      const loading2 = sstep(0.66, 0.86, aim.length());
-      const assist = s < 0 ? Math.max(reach2, loading2) : loading2;
-      socketDir.lerp(aim.clone().normalize(), 0.14 * assist * (1 - net)).normalize();
-      if (s < 0 && releasePose?.edge) {
-        const toward = releasePose.at.clone().sub(base).normalize();
-        const delta2 = Q().setFromUnitVectors(socketDir, toward);
-        socketDir.applyQuaternion(Q().slerp(delta2, sstep(0.18, 1, releasePose.strength)));
-      }
-      const length = aim.length();
-      if (length > 0.475) {
-        const alpha = socketDir.angleTo(aim);
-        const max = Math.acos(clamp$1((length * length + 0.195 ** 2 - 0.6698 ** 2) / (0.39 * length), -1, 1));
-        if (alpha > max) {
-          const delta2 = Q().setFromUnitVectors(socketDir, aim.clone().normalize());
-          socketDir.applyQuaternion(Q().slerp(delta2, 1 - max / alpha));
-        }
-      }
-      const upperDir = l.elbow.position.clone().sub(sockets[i]);
-      const sh = shoulderGirdle(chain, rib, socketDir, upperDir, aim, base, goal2, dt2, rate * 1.45);
-      if (s < 0 && net && !releasePose) extendNet(sh, l.hand, m.racket, net);
-      if (s > 0 && (net || lunge)) {
-        const length2 = goal2.distanceTo(sh);
-        const span2 = lerp(length2, 0.645, Math.max(net, lunge) * (1 - service));
-        goal2.sub(sh).setLength(span2).add(sh);
-      }
-      const pole = l.elbow.position.clone().sub(sh);
-      if (s < 0 && releasePose) grip396(releasePose, sh, l, m.racket, pole);
-      if (s < 0 && (backStroke || releasePose?.follow || m.return395)) {
-        const before = m.racket.quaternion.clone();
-        recover395(m, impact, time, age, backStroke || releasePose?.follow && releasePose.p.back);
-        l.hand.quaternion.premultiply(m.racket.quaternion.clone().multiply(before.invert()));
-      }
-      if (dt2 !== 0) {
-        chain.lastHand = dt2 === null ? null : chain.palm.p.clone();
-        if (s < 0) r.lastGrip = dt2 === null ? null : r.grip.q.clone();
-      }
-      if (continuous && !(s < 0 && strike) && chain.lastHand) {
-        const offset2 = goal2.clone().sub(chain.lastHand);
-        goal2.copy(chain.lastHand).add(offset2.clampLength(0, (s < 0 ? trackingPush ? 12 : 14 : 9) * r.interval));
-        if (s < 0) {
-          const before = m.racket.quaternion.clone();
-          m.racket.quaternion.copy(r.lastGrip).rotateTowards(before, (drive > 0 ? 110 : 46) * r.interval);
-          l.hand.quaternion.premultiply(m.racket.quaternion.clone().multiply(before.invert()));
-        }
-      }
-      if (s > 0 && !service)
-        pole.addScaledVector(V(0.22, -0.75, 0.12).applyQuaternion(rib), 0.09 + 0.075 * across + 0.12 * lunge);
-      chain.upper.fast = s < 0 && (drive > 0 || strike || !continuous && reach2 > 0);
-      hinge(chain.upper, chain.fore, sh, goal2, pole, ARM, dt2, l.roll39, rate ? 42 : 0);
-      turn(chain.wrist, chain.fore.q);
-      turn(chain.palm, l.hand.quaternion);
-      goal2.copy(chain.palm.p);
-      l.joint.position.copy(sh);
-      l.elbow.position.copy(chain.fore.p);
-      if (s < 0) {
-        turn(r.grip, m.racket.quaternion);
-        m.racket.position.copy(goal2);
-      }
-    }
-  }
-  const poses$1 = {
-    "low": {
-      "hip": 109.7,
-      "yaw": -16,
-      "lean": -0.726631,
-      "side": 8.192144,
-      "Lhx": -0.367296,
-      "Lhy": 0.312258,
-      "Lhz": -0.083899,
-      "Le": -22.631077,
-      "Rhx": 0.377859,
-      "Rhy": -0.246016,
-      "Rhz": 0.052523,
-      "Re": -20.749556,
-      "az": -33.698251,
-      "el": 27.442562,
-      "face": -42.9,
-      "grip": -78
-    },
-    "side": {
-      "hip": 27,
-      "yaw": 0,
-      "lean": 9,
-      "side": 0,
-      "Lhx": -0.27,
-      "Lhy": -0.18,
-      "Lhz": 0.32,
-      "Le": 0,
-      "Rhx": 0.135,
-      "Rhy": -0.18,
-      "Rhz": 0.43,
-      "Re": 0,
-      "az": -13,
-      "el": 57,
-      "face": 6,
-      "grip": -78
-    }
-  };
-  const rad = Math.PI / 180;
-  function ready38(mode, seconds, weight, yaw, raise) {
-    const mix = mode === "low" ? 1 : mode === "side" ? 0 : sstep(0.85, 1.4, seconds);
-    const channel = (k) => lerp(poses$1.side[k], poses$1.low[k], mix);
-    const spine = new THREE.Quaternion().setFromEuler(
-      new THREE.Euler(channel("lean") * rad, yaw, channel("side") * rad, "YXZ")
-    );
-    const az = channel("az") * rad, el2 = channel("el") * rad;
-    const rod = new THREE.Vector3(0, Math.sin(el2), Math.cos(el2)).applyAxisAngle(new THREE.Vector3(0, 1, 0), -az).applyQuaternion(spine);
-    return {
-      weight,
-      rod,
-      yaw,
-      raise,
-      lateral: new THREE.Vector3(-1, 0, 0).applyAxisAngle(new THREE.Vector3(0, 1, 0), -az).applyQuaternion(spine),
-      roll: (channel("face") + channel("grip")) * rad,
-      arm(s) {
-        const id = s < 0 ? "R" : "L";
-        const offset = new THREE.Vector3(-channel(id + "hx"), channel(id + "hy"), channel(id + "hz")).applyQuaternion(spine);
-        const pole = new THREE.Vector3(0.72 * s, -1, -0.84).applyQuaternion(spine).applyAxisAngle(offset.clone().normalize(), channel(id + "e") * rad);
-        return { offset, pole };
-      }
-    };
-  }
-  const motion38 = { enabled: true, pose: "auto" };
-  const key$2 = "star.motion38";
-  function initMotion38() {
-    const button2 = document.getElementById("motion38");
-    try {
-      motion38.enabled = localStorage.getItem(key$2) !== "classic";
-    } catch {
-    }
-    const pose2 = document.getElementById("pose38");
-    const choices = { auto: "自动", low: "林丹式低架拍", side: "剪刀步侧身" };
-    try {
-      const saved = localStorage.getItem(key$2 + ".pose");
-      if (Object.hasOwn(choices, saved)) motion38.pose = saved;
-    } catch {
-    }
-    pose2.onclick = () => {
-      const modes = Object.keys(choices);
-      motion38.pose = modes[(modes.indexOf(motion38.pose) + 1) % modes.length];
-      try {
-        localStorage.setItem(key$2 + ".pose", motion38.pose);
-      } catch {
-      }
-      sync();
-    };
-    function sync() {
-      pose2.disabled = !motion38.enabled;
-      pose2.textContent = "架拍 · " + choices[motion38.pose];
-      button2.textContent = motion38.enabled ? "人偶 · Studio 40.2" : "人偶 · 经典";
-      button2.setAttribute("aria-pressed", String(motion38.enabled));
-    }
-    button2.onclick = () => {
-      motion38.enabled = !motion38.enabled;
-      try {
-        localStorage.setItem(key$2, motion38.enabled ? "studio" : "classic");
-      } catch {
-      }
-      sync();
-    };
-    sync();
-  }
-  function attachStudio(m, team, accent, band) {
-    const T = THREE, skin = 15838848, navy = 1582402;
-    const sphere = new T.SphereGeometry(1, 12, 9);
-    const elbowMesh = new T.SphereGeometry(1, 8, 7);
-    const gripMesh = new T.SphereGeometry(1, 8, 5);
-    const changes = [];
-    function shape(node, x, y, z, extra = false) {
-      const old = extra ? new T.Vector3() : node.scale.clone();
-      changes.push([node, old, new T.Vector3(x, y, z)]);
-      return node;
-    }
-    function oval(parent, color, x, y, z, geometry = sphere) {
-      const obj = new T.Mesh(geometry, mat3(color));
-      parent.add(obj);
-      return shape(obj, x, y, z, true);
-    }
-    const classic = new T.Group();
-    classic.add(...m.head.children.slice());
-    m.head.add(classic);
-    shape(classic, 0, 0, 0);
-    const studio = new T.Group();
-    m.head.add(studio);
-    shape(studio, 1, 1, 1, true);
-    oval(studio, skin, 0.108, 0.135, 0.112);
-    oval(studio, 1449267, 0.116, 0.096, 0.121).position.set(0, 0.064, -0.015);
-    oval(studio, band, 0.116, 0.027, 0.125).position.y = 0.043;
-    oval(studio, skin, 0.015, 0.022, 0.019).position.set(0, -0.026, 0.107);
-    for (const sign of [-1, 1]) {
-      oval(studio, navy, 0.012, 0.013, 9e-3).position.set(0.041 * sign, 3e-3, 0.105);
-      oval(studio, skin, 0.018, 0.034, 0.017).position.set(0.107 * sign, -8e-3, 0);
-    }
-    shape(m.shorts, 0.188, 0.132, 0.137);
-    shape(m.torso, 0.85, 1, 0.58);
-    shape(m.neck, 0.91, 1, 0.91);
-    m.stripe = new T.Mesh(new T.CylinderGeometry(0.198, 0.194, 1, 16), mat3(accent));
-    m.bodyG.add(m.stripe);
-    shape(m.stripe, 1, 0.025, 0.68, true);
-    for (const l of m.limbs) {
-      const arm = l.hand.parent;
-      l.knee = oval(m.bodyG, skin, 0.085, 0.092, 0.085);
-      l.joint = oval(arm, team, 0.084, 0.081, 0.083);
-      l.elbow = oval(arm, skin, 0.053, 0.055, 0.053, elbowMesh);
-      l.panel = oval(m.bodyG, accent, 0.068, 0.026, 0.075);
-      shape(l.hand, 0.047, 0.067, 0.043);
-      if (l.side < 0) {
-        const thumb = oval(m.racket, skin, 0.018, 0.039, 0.017, gripMesh);
-        thumb.position.set(0.032, 0.012, 0.025);
-        thumb.rotation.z = -0.49;
-        const finger = oval(m.racket, skin, 0.032, 0.017, 0.025, gripMesh);
-        finger.position.set(-0.017, 0.051, 0.024);
-        const butt = oval(m.racket, navy, 0.024, 0.052, 0.024, gripMesh);
-        butt.position.y = -0.04;
-      }
-      shape(l.shoe, 0.067, 0.064, 0.154);
-      shape(l.sole, 0.071, 0.025, 0.16);
-      shape(l.thigh, 1.11, 1, 1.11);
-      shape(l.shin, 1.08, 1, 1.08);
-      shape(l.sleeve, 0.94, 1, 0.94);
-    }
-    m.rig = createRig39(m, team, accent);
-    m.rig.shapes = changes;
-    m.useStudio = (enabled) => {
-      if (enabled === m.studio) return;
-      m.studio = enabled;
-      m.rig.time = void 0;
-      m.rig.mesh.visible = enabled;
-      for (const part of m.rig.old) part.visible = !enabled;
-      m.gait = null;
-      for (const [node, old, next] of changes) node.scale.copy(enabled ? next : old);
-      for (const l of m.limbs) {
-        l.hand.quaternion.identity();
-        l.shoe.rotation.set(0, 0, 0);
-        l.sole.rotation.set(0, 0, 0);
-      }
-    };
-    return m;
-  }
-  function dressFoot(l, ankle, angle, pitch) {
-    const shoe = l.shoe;
-    shoe.rotation.set(pitch, angle, 0, "YXZ");
-    for (const [part, y, z] of [[shoe, -0.019, 0.044], [l.sole, -0.06, 0.045], [l.panel, -0.031, 0.018]]) {
-      part.quaternion.copy(shoe.quaternion);
-      part.position.set(0, y, z).applyQuaternion(shoe.quaternion).add(ankle);
-    }
   }
   const foreNet = [
     [-820, 0.865, 0, 0, 10, 0, -0.245, 0, 0, -12, -0.14, -0.18, 0.43, 0.245, 0, 0, 12, 0.36, -0.19, 0.07],
@@ -16642,6 +15414,21 @@ body:has(#battleMenu.viewing) :is(#contactTag,#pointSlate) { visibility:hidden; 
     }, ctx);
   }
   const lever = (pitch) => 0.166 * Math.cos(pitch) - 0.085 * Math.sin(pitch);
+  function adoptFoot(g, i, p, yaw, pitch, lift) {
+    const d = lever(pitch), dx = p.x + Math.sin(yaw) * d, dz = p.z + Math.cos(yaw) * d;
+    g.feet[i] = {
+      x: g.x + dx * g.sx,
+      z: g.y + dz * g.sz,
+      contact: lift < 2e-3,
+      height: lift,
+      yaw,
+      pitch,
+      vx: 0,
+      vz: 0,
+      prev: g.feet[i]?.prev,
+      rest: { x: p.x, z: p.z, angle: yaw, pitch, tx: dx, tz: dz }
+    };
+  }
   function previousAnkle(g, i) {
     const f = g.feet[i]?.prev;
     if (!f) return null;
@@ -16750,9 +15537,9 @@ body:has(#battleMenu.viewing) :is(#contactTag,#pointSlate) { visibility:hidden; 
   }
   function advanceFeet(g, dt2, active) {
     const turning = active && g.moving && g.headingX * g.dx + g.headingZ * g.dz < 0.42;
-    const begin = active && (!g.moving || turning);
+    const begin2 = active && (!g.moving || turning);
     const releasing = !active && g.moving;
-    if (begin) {
+    if (begin2) {
       g.distance = 0;
       g.headingX = g.dx;
       g.headingZ = g.dz;
@@ -16785,9 +15572,9 @@ body:has(#battleMenu.viewing) :is(#contactTag,#pointSlate) { visibility:hidden; 
     for (let i = 0; i < 2; i++) {
       const f = g.feet[i];
       if (f.swing) continue;
-      const arm = lever(f.pitch);
-      const x = (f.x - g.x) / g.sx - Math.sin(f.yaw) * arm;
-      const z = (f.z - g.y) / g.sz - Math.cos(f.yaw) * arm;
+      const arm2 = lever(f.pitch);
+      const x = (f.x - g.x) / g.sx - Math.sin(f.yaw) * arm2;
+      const z = (f.z - g.y) / g.sz - Math.cos(f.yaw) * arm2;
       const range = Math.hypot(x - 0.08 * sideOf(i), z);
       if (active && i === g.next && range > lerp(0.475, 0.44, sstep(0.6, 0.98, Math.abs(g.dx))) && x * g.dx + z * g.dz < 0) stride(g, i);
       else if (!active && range > 0.508) brake(g, i);
@@ -16800,7 +15587,7 @@ body:has(#battleMenu.viewing) :is(#contactTag,#pointSlate) { visibility:hidden; 
       if (k) {
         const over = Math.max(0, k.t + dt2 - k.duration);
         k.t = Math.min(k.duration, k.t + dt2);
-        const u = k.t / k.duration, w = u * u * (3 - 2 * u), arc = Math.sin(Math.PI * u);
+        const u = k.t / k.duration, w = u * u * (3 - 2 * u), arc2 = Math.sin(Math.PI * u);
         const t0 = u * (1 - u) ** 2 * k.duration, t1 = u * u * (1 - u) * k.duration;
         const open = k.kind === "settle" || k.kind === "catch" ? 0 : k.kind === "gather" ? u : 1 - u;
         if (i === 1 && k.kind === "gather" && u < 0.38 && g.phrase?.rear && g.facing < 0 && g.dx < -0.5 && g.dz < -0.51 && g.distance > 0.47 && g.speed > 3.15) {
@@ -16817,19 +15604,19 @@ body:has(#battleMenu.viewing) :is(#contactTag,#pointSlate) { visibility:hidden; 
           k.height = lerp(k.height, 0.129, fast * ease(dt2, 0.028));
           if (g.next === 1 - i) g.nextLand = Math.min(g.nextLand, g.time + k.duration - k.t + lerp(0.31, 0.189 + 0.03 * carry, fast));
         }
-        const clearance = (k.kind === "gather" ? 0.25 : 0.53) * sideOf(i) * lateral2 * arc * arc * open ** 2;
+        const clearance = (k.kind === "gather" ? 0.25 : 0.53) * sideOf(i) * lateral2 * arc2 * arc2 * open ** 2;
         const excess = k.opening ? lerp(over, Math.min(over, 7e-3), lateral2) : over;
         let x = lerp(k.fromX, k.x, w) + t0 * k.vx + t1 * k.dx + clearance - excess * g.vx;
         if (k.kind === "gather") {
           const margin2 = 0.088 * sstep(0.45, 0.9, k.lateral) * sstep(0.44, 0.74, u) * (1 - sstep(0.83, 0.99, u));
           x += sideOf(i) * margin2;
         }
-        const behind = k.kind === "cross" ? -0.07 * arc * arc : 0;
+        const behind = k.kind === "cross" ? -0.07 * arc2 * arc2 : 0;
         const z = lerp(k.fromZ, k.z, w) + t0 * k.vz + t1 * k.dz - over * g.vz - behind;
         f.yaw = lerp(k.yaw, k.angle, w);
         const edgeLift = k.kind === "reach" || k.kind === "gather" ? lateral2 : 0;
-        f.height = k.h * (1 - w) + k.height * arc * lerp(1 + 0.42 * (1 - arc) ** 4, 1 + 0.65 * (1 - arc) ** 4, edgeLift);
-        f.pitch = lerp(k.pitch, 0.075, w) + (k.kind === "catch" ? 0 : k.kind === "settle" ? 0.065 : 0.235) * arc * arc;
+        f.height = k.h * (1 - w) + k.height * arc2 * lerp(1 + 0.42 * (1 - arc2) ** 4, 1 + 0.65 * (1 - arc2) ** 4, edgeLift);
+        f.pitch = lerp(k.pitch, 0.075, w) + (k.kind === "catch" ? 0 : k.kind === "settle" ? 0.065 : 0.235) * arc2 * arc2;
         f.x = g.x + g.sx * x;
         f.z = g.y + g.sz * z;
         if (k.t >= k.duration - 1e-7) {
@@ -17028,6 +15815,1447 @@ body:has(#battleMenu.viewing) :is(#contactTag,#pointSlate) { visibility:hidden; 
     const sin = Math.sin(pitch), cos = Math.cos(pitch);
     foot.y += 0.06 * cos + 0.045 * sin + Math.hypot(0.025 * cos, 0.16 * sin) - 0.078;
     return { angle: f.yaw, pitch, lift: f.height, planned: !free2 && (g.moving || !!f.swing), planted: !free2 && f.contact };
+  }
+  function kit39(rig, team, trim2) {
+    const T = THREE, xyz = [], colors = [], joints = [], weights = [], indices = [];
+    const skin = 15838848, shorts = 1451328, white = 16186111, edge = 3229292;
+    const base = new T.Color(team);
+    const dark = base.clone().multiplyScalar(0.52);
+    const light = base.clone().lerp(new T.Color(white), 0.13);
+    const color = new T.Color();
+    function surface(x, rows, n = 12, panel) {
+      let last;
+      for (const [y, rx, rz, col, a, b = a, w2 = 0, z = 0] of rows) {
+        const row = xyz.length / 3;
+        for (let i = 0; i < n; i++) {
+          const t = 2 * Math.PI * i / n, u = Math.cos(t), v = Math.sin(t);
+          xyz.push(x + rx * u, y, z + rz * v);
+          color.set(panel?.(u, v, y, col) ?? col);
+          colors.push(color.r, color.g, color.b);
+          joints.push(a.index, b.index, 0, 0);
+          weights.push(1 - w2, w2, 0, 0);
+          if (last !== void 0) {
+            const j = (i + 1) % n;
+            indices.push(last + i, row + i, last + j, last + j, row + i, row + j);
+          }
+        }
+        last = row;
+      }
+    }
+    const { pelvis: p, waist: w, chest: c, collar: k, neck: h } = rig;
+    surface(0, [
+      [-0.105, 0.015, 0.018, shorts, p],
+      [-0.072, 0.152, 0.118, shorts, p],
+      [5e-3, 0.187, 0.143, shorts, p],
+      [0.08, 0.167, 0.119, shorts, p, w, 0.25],
+      [0.086, 0.168, 0.119, edge, p, w, 0.25],
+      [0.1, 0.163, 0.114, edge, p, w, 0.3]
+    ], 16);
+    surface(0, [
+      [0.066, 0.169, 0.122, dark, p, w, 0.16],
+      [0.084, 0.171, 0.124, dark, p, w, 0.25],
+      [0.087, 0.171, 0.124, team, p, w, 0.25],
+      [0.17, 0.153, 0.111, team, p, w, 0.8],
+      [0.26, 0.173, 0.119, team, w, c, 0.56, 6e-3],
+      [0.33, 0.194, 0.132, team, w, c, 0.92, 0.012],
+      [0.391, 0.205, 0.133, team, c, k, 0.32, 0.012],
+      [0.395, 0.205, 0.133, trim2, c, k, 0.34, 0.012],
+      [0.416, 0.207, 0.13, trim2, c, k, 0.48, 0.011],
+      [0.42, 0.208, 0.129, team, c, k, 0.51, 0.01],
+      [0.465, 0.219, 0.113, team, c, k, 0.88],
+      [0.491, 0.207, 0.099, light, k],
+      [0.516, 0.158, 0.081, team, k],
+      [0.531, 0.095, 0.075, dark, k],
+      [0.535, 0.079, 0.069, trim2, k],
+      [0.532, 0.055, 0.055, trim2, k]
+    ], 20, (u, v, y, col) => Math.abs(u) > 0.95 && y < 0.39 ? dark : col);
+    surface(0, [
+      [0.495, 0.068, 0.063, skin, k],
+      [0.535, 0.068, 0.064, skin, k, h, 0.36],
+      [0.606, 0.06, 0.062, skin, h],
+      [0.652, 0.062, 0.063, skin, h]
+    ]);
+    for (const { side: side2, scap, upper: a, fore: f, wrist: r, thigh: t, shin: s, ankle: b } of rig.sides) {
+      const x = 0.195 * side2;
+      const start = xyz.length / 3;
+      surface(x, [
+        [0.384, 0.025, 0.028, team, scap],
+        [0.405, 0.073, 0.064, team, scap],
+        [0.441, 0.105, 0.089, team, scap],
+        [0.478, 0.103, 0.091, team, scap],
+        [0.509, 0.087, 0.078, team, scap],
+        [0.531, 0.06, 0.051, team, scap],
+        [0.54, 0.018, 0.019, team, scap],
+        [0.541, 0, 0, team, scap]
+      ], 16);
+      for (let j = start; j < xyz.length / 3; j++) {
+        const inner = Math.max(0, (0.195 - side2 * xyz[j * 3]) / 0.105);
+        xyz[j * 3] -= side2 * (0.015 + 0.044 * inner);
+        joints[j * 4 + 1] = k.index;
+        weights[j * 4 + 1] = 0.85 * inner;
+        weights[j * 4] = 1 - weights[j * 4 + 1];
+      }
+      surface(x, [
+        [-0.169, 0.039, 0.038, skin, r],
+        [-0.11, 0.037, 0.036, skin, f, r, 0.55],
+        [-0.105, 0.044, 0.043, trim2, f, r, 0.44],
+        [-0.056, 0.046, 0.046, trim2, f, r, 0.15],
+        [-0.053, 0.042, 0.042, skin, f, r, 0.15],
+        [0.041, 0.056, 0.054, skin, f],
+        [0.092, 0.056, 0.055, skin, f],
+        [0.127, 0.05, 0.05, skin, a, f, 0.8],
+        [0.145, 0.057, 0.056, skin, a, f, 0.5],
+        [0.164, 0.051, 0.049, skin, a, f, 0.18],
+        [0.213, 0.054, 0.053, skin, a],
+        [0.279, 0.064, 0.063, skin, a],
+        [0.31, 0.062, 0.065, skin, a],
+        [0.313, 0.076, 0.075, trim2, a],
+        [0.329, 0.076, 0.076, trim2, a],
+        [0.332, 0.077, 0.077, dark, a],
+        [0.341, 0.079, 0.078, team, a],
+        [0.406, 0.085, 0.082, team, a],
+        [0.45, 0.083, 0.082, team, a],
+        [0.483, 0.074, 0.072, team, a],
+        [0.515, 0.055, 0.054, team, a],
+        [0.536, 0.03, 0.031, team, a],
+        [0.54, 0, 0, team, a]
+      ]);
+      surface(side2 * 0.103, [
+        [-0.913, 0.045, 0.046, white, b],
+        [-0.863, 0.049, 0.05, white, s, b, 0.45],
+        [-0.799, 0.05, 0.053, white, s],
+        [-0.791, 0.052, 0.056, edge, s],
+        [-0.782, 0.052, 0.056, edge, s],
+        [-0.778, 0.052, 0.056, white, s],
+        [-0.743, 0.055, 0.059, white, s],
+        [-0.74, 0.051, 0.056, skin, s],
+        [-0.625, 0.069, 0.079, skin, s, s, 0, -0.012],
+        [-0.555, 0.067, 0.075, skin, s, s, 0, -9e-3],
+        [-0.485, 0.059, 0.066, skin, t, s, 0.91],
+        [-0.44, 0.076, 0.081, skin, t, s, 0.5, 6e-3],
+        [-0.404, 0.069, 0.073, skin, t, s, 0.15],
+        [-0.323, 0.081, 0.089, skin, t],
+        [-0.244, 0.093, 0.105, skin, t],
+        [-0.206, 0.096, 0.109, skin, t],
+        [-0.204, 0.105, 0.117, edge, t],
+        [-0.191, 0.106, 0.118, edge, t],
+        [-0.188, 0.106, 0.119, shorts, t],
+        [-0.095, 0.108, 0.128, shorts, t],
+        [-0.039, 0.111, 0.132, shorts, p, t, 0.86],
+        [0.019, 0.105, 0.129, shorts, p, t, 0.4],
+        [0.065, 0.072, 0.096, shorts, p, t, 0.19],
+        [0.067, 0, 0, shorts, p]
+      ], 12, (u, v, y, col) => y > -0.19 && u * side2 > 0.86 ? edge : col);
+    }
+    const g = new T.BufferGeometry();
+    g.setAttribute("position", new T.Float32BufferAttribute(xyz, 3));
+    g.setAttribute("color", new T.Float32BufferAttribute(colors, 3));
+    g.setAttribute("skinIndex", new T.Uint16BufferAttribute(joints, 4));
+    g.setAttribute("skinWeight", new T.Float32BufferAttribute(weights, 4));
+    g.setIndex(indices);
+    g.computeVertexNormals();
+    const mesh = new T.SkinnedMesh(g, new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.8 }));
+    mesh.name = "V39.Kit";
+    mesh.frustumCulled = false;
+    return mesh;
+  }
+  const smash = [
+    [-540, -0.08173, -0.31745, -0.37411, 0.6748, -0.54728, -0.49511, 0.202, 0.02253, 0.43746, 0.87596, 0],
+    [-460, -0.1242, -0.19245, -0.38331, 0.62318, -0.59402, -0.50871, 0.3607, 0.04184, 0.26246, 0.89402, 0],
+    [-420, -0.15423, -0.07946, -0.37379, 0.49855, -0.65428, -0.56865, 0.36173, 0.0705, 0.05939, 0.92772, 0],
+    [-380, -0.17622, 0.06101, -0.34099, 0.23271, -0.66723, -0.70756, 0.31115, 0.19229, -0.16105, 0.91666, 0],
+    [-260, -0.03264, 0.33357, -0.34319, -0.84968, 0.31479, -0.42302, -0.2534, 0.37072, -0.60708, 0.65559, 0],
+    [-220, -51e-5, 0.30297, -0.38043, -0.73174, 0.63421, -0.24966, -0.54887, 0.37355, -0.53846, 0.51891, 0],
+    [-160, -0.03126, 0.39902, -0.32832, -0.73961, 0.65553, -0.1525, -0.63364, -0.10866, 0.19916, 0.73961, -9],
+    [-110, -0.09657, 0.50541, -0.23156, -0.7413, 0.67118, 0, -0.59681, -0.12401, 0.29448, 0.73601, -19],
+    [-70, -0.11269, 0.52971, -0.13171, -0.65944, 0.68941, 0.29975, -0.55969, -0.14176, 0.3753, 0.72513, -29],
+    [-45, -0.10553, 0.58271, -0.05349, -0.51543, 0.74341, 0.42622, -0.48857, -0.14935, 0.40265, 0.75952, -32],
+    [-25, -0.15327, 0.64527, 0.07059, -0.4569, 0.77475, 0.43704, -0.60837, -0.31359, 0.21403, 0.69695, -23],
+    [-20, -0.1736, 0.64884, 0.10967, -0.45565, 0.77053, 0.44572, -0.5699, -0.30468, 0.16498, 0.7451, -18.575],
+    [-15, -0.19689, 0.64995, 0.15353, -0.45126, 0.77362, 0.44483, -0.49558, -0.27838, 0.08844, 0.81797, -12.38009],
+    [-10, -0.21518, 0.64746, 0.19727, -0.43753, 0.78557, 0.43753, -0.36034, -0.21402, -0.01174, 0.90786, -5],
+    [-6, -0.2257, 0.64059, 0.23119, -0.42936, 0.79091, 0.43601, -0.19652, -0.12202, -0.08908, 0.96879, 2.616],
+    [-3, -0.23196, 0.63249, 0.25608, -0.42796, 0.7895, 0.43993, -0.04731, -0.03173, -0.12842, 0.99008, 9.357],
+    [0, -0.23468, 0.62379, 0.27903, -0.42755, 0.7855, 0.44743, 0.10941, 0.06614, -0.14229, 0.98153, 16],
+    [3, -0.23452, 0.61484, 0.30042, -0.42976, 0.78032, 0.45432, 0.25656, 0.15886, -0.13022, 0.94445, 22.643],
+    [6, -0.23359, 0.60534, 0.32065, -0.43278, 0.77564, 0.45943, 0.38112, 0.23672, -0.09916, 0.88819, 29.384],
+    [10, -0.23201, 0.5936, 0.34364, -0.43028, 0.7705, 0.47031, 0.50411, 0.31173, -0.04522, 0.80414, 37],
+    [15, -0.22709, 0.58164, 0.36627, -0.42502, 0.76136, 0.48959, 0.59776, 0.36626, 0.01767, 0.7129, 44.52318],
+    [20, -0.21795, 0.57087, 0.38523, -0.4292, 0.74707, 0.50761, 0.64753, 0.39352, 0.06285, 0.64953, 50.86118],
+    [25, -0.20821, 0.55977, 0.40219, -0.43838, 0.72731, 0.52805, 0.67332, 0.40686, 0.09106, 0.61058, 55],
+    [60, -0.13225, 0.46555, 0.49851, -0.47354, 0.51384, 0.71535, 0.82399, 0.35292, 0.2564, 0.36157, 66],
+    [110, -0.02016, 0.2576, 0.58184, -0.46153, 0.0704, 0.88433, 0.87967, 0.32188, 0.2504, 0.24468, 61],
+    [170, 0.27349, -0.05708, 0.58635, 0.11863, -0.49328, 0.86174, 0.91549, 0.33331, 0.17528, 0.14166, 51],
+    [260, 0.5459, -0.28621, 0.27429, 0.55316, -0.75398, 0.3543, 0.92774, 0.32467, 0.17237, -0.06453, 42]
+  ];
+  const backhand = [
+    [-540, -0.13115, -0.24095, 0.45676, -0.56426, -0.80097, 0.20014, 0.28418, 0.20013, 0.10485, 0.93177, 0],
+    [-380, 0.35158, -0.16985, 0.26997, -0.01278, -0.88702, 0.46155, 0.08596, 0.17903, -0.20898, 0.95754, 12],
+    [-230, 0.30335, -0.0636, -0.32975, 0.28484, -0.9137, -0.28985, -0.27297, 0.30863, 0.046, 0.91001, 32],
+    [-130, 0.18532, 0.13774, -0.43721, 0.12421, -0.57013, -0.81211, -0.5818, 0.38865, 0.02163, 0.71414, 49],
+    [-80, 0.33438, 0.27565, -0.38613, 0.59032, -0.21618, -0.77768, -0.57813, 0.5078, -0.38232, 0.5116, 52],
+    [-45, 0.44231, 0.41737, -0.21314, 0.92595, 0.18031, -0.33181, -0.44438, 0.39561, -0.52329, 0.61006, 42],
+    [-25, 0.4722, 0.49077, 94e-5, 0.90849, 0.40535, 0.1017, -0.3445, 0.31251, -0.47857, 0.74474, 25],
+    [-10, 0.44756, 0.53266, 0.14691, 0.75593, 0.57414, 0.31455, -0.2053, 0.17976, -0.3479, 0.89694, 3],
+    [0, 0.41847, 0.54067, 0.21252, 0.68191, 0.60974, 0.404, -0.0186, -0.02153, -0.26733, 0.96319, -20],
+    [10, 0.39621, 0.53013, 0.25848, 0.64881, 0.56983, 0.50432, 0.18174, -0.22409, -0.25633, 0.92252, -42],
+    [30, 0.39828, 0.46875, 0.31441, 0.63983, 0.39968, 0.65641, 0.40969, -0.44511, -0.44811, 0.6582, -61],
+    [90, 0.34946, 0.2968, 0.43631, 0.39421, -0.01568, 0.91888, -0.3875, 0.47586, 0.66075, -0.43223, -60],
+    [240, 669e-5, -0.05468, 0.55971, -0.42862, -0.6019, 0.67379, 0.42554, -0.37074, -0.44616, 0.69456, -28]
+  ];
+  const V$4 = (x, y, z) => new THREE.Vector3(x, y, z);
+  const Q$2 = () => new THREE.Quaternion();
+  const up$1 = () => V$4(0, 1, 0);
+  const rad$1 = Math.PI / 180;
+  function frame383(shaft, lateral2, roll) {
+    const y = shaft.clone().normalize();
+    const x = lateral2.clone().addScaledVector(y, -lateral2.dot(y)).normalize().applyAxisAngle(y, roll);
+    return Q$2().setFromRotationMatrix(new THREE.Matrix4().makeBasis(x, y, x.clone().cross(y)));
+  }
+  function sample383(clip, ms) {
+    let i = 1;
+    while (i < clip.length - 1 && clip[i][0] < ms) i++;
+    const a = clip[i - 1], b = clip[i];
+    const u = clamp$1((ms - a[0]) / (b[0] - a[0]), 0, 1);
+    const vec = (k) => V$4().fromArray(a, k).lerp(V$4().fromArray(b, k), u);
+    return { hand: vec(1), pole: vec(4), q: Q$2().fromArray(a, 7).normalize().slerp(Q$2().fromArray(b, 7).normalize(), u), twist: lerp(a[11], b[11], u) * rad$1 };
+  }
+  function chain383(shoulder, point2, shaft, back, age) {
+    const reach2 = point2.clone().sub(shoulder);
+    const d = reach2.length(), upper = 0.335, fore = 0.335, bat2 = 0.6;
+    if (d < 0.72 || age > 0.1) return null;
+    const n = reach2.clone().normalize();
+    const angle = lerp(38, 18, sstep(0.84, 1.24, d)) * rad$1;
+    const span2 = clamp$1(
+      Math.sqrt(fore ** 2 + bat2 ** 2 + 2 * fore * bat2 * Math.cos(angle)),
+      d - upper + 2e-4,
+      Math.min(fore + bat2, d + upper - 2e-4)
+    );
+    const along2 = clamp$1((d * d + upper ** 2 - span2 ** 2) / (2 * d), -upper, upper);
+    const pole = V$4(back ? 0.78 : -0.55, -0.38, -0.94);
+    pole.addScaledVector(n, -pole.dot(n)).normalize();
+    const elbow = n.clone().multiplyScalar(along2).addScaledVector(pole, Math.sqrt(Math.max(0, upper ** 2 - along2 ** 2)));
+    const line = point2.clone().sub(shoulder).sub(elbow);
+    const len = line.length();
+    line.normalize();
+    const c = clamp$1((len * len + bat2 * bat2 - fore * fore) / (2 * bat2 * len), -1, 1);
+    const lateral2 = V$4(back ? -0.85 : 0.85, 0.22, -0.28);
+    lateral2.addScaledVector(line, -lateral2.dot(line)).normalize();
+    const rod = line.multiplyScalar(c).addScaledVector(lateral2, Math.sqrt(1 - c * c));
+    const w = sstep(0.72, 0.91, d) * sstep(1.56, 1.95, point2.y) * (1 - sstep(0.03, 0.1, age));
+    shaft.lerp(rod, w).normalize();
+    const extend = back ? 0 : sstep(0.88, 1.055, d) * sstep(1.78, 2.04, point2.y) * (1 - sstep(0.018, 0.085, age));
+    if (extend > 0) {
+      const flex = lerp(63, 12, sstep(0.91, 1.18, d)) * rad$1;
+      const arm2 = 2 * upper * Math.cos(0.5 * flex);
+      const cosine = clamp$1((d * d + bat2 * bat2 - arm2 * arm2) / (2 * d * bat2), -1, 1);
+      const plane = V$4(0.94, 0.08, 0.21);
+      plane.addScaledVector(n, -plane.dot(n)).normalize();
+      const highRod = n.clone().multiplyScalar(cosine).addScaledVector(plane, Math.sqrt(1 - cosine * cosine));
+      shaft.lerp(highRod, extend).normalize();
+      const grip = reach2.addScaledVector(shaft, -bat2);
+      const out = V$4(-0.54, -0.1, -0.88);
+      out.addScaledVector(grip, -out.dot(grip) / grip.lengthSq()).normalize();
+      const rise2 = Math.sqrt(Math.max(0, upper ** 2 - 0.25 * grip.lengthSq()));
+      elbow.lerp(grip.multiplyScalar(0.5).addScaledVector(out, rise2), extend);
+    }
+    return w > 0.01 ? elbow.normalize() : null;
+  }
+  function aim384(type, lane, depth) {
+    const rise2 = { smash: -0.26, netKill: -0.36, clear: 0.42, lift: 0.52, net: 0.29, drop: -0.06 };
+    return V$4(clamp$1(lane / Math.max(1, depth), -0.68, 0.68), rise2[type] ?? 0.09, 1).normalize();
+  }
+  function lowAxis384(axis, dir, d, type, lane, depth, weight) {
+    if (d < 0.09 || d >= 1.27) return;
+    const aim = aim384(type, lane, depth);
+    const target2 = dir.clone().addScaledVector(aim, -dir.dot(aim));
+    if (target2.lengthSq() < 6e-3) target2.set(dir.x < 0 ? -1 : 1, -0.26, 0);
+    target2.normalize();
+    const cos = clamp$1((d * d + 0.6 ** 2 - 0.665 ** 2) / (1.2 * d), -1, 1);
+    if (target2.dot(dir) < cos) {
+      target2.addScaledVector(dir, -target2.dot(dir)).normalize().multiplyScalar(Math.sqrt(1 - cos * cos)).addScaledVector(dir, cos);
+    }
+    axis.lerp(target2, weight).normalize();
+  }
+  function service385(sh, point2, waiting, age, flick, lane) {
+    const carry = waiting ? 0 : sstep(0, flick ? 0.125 : 0.085, age);
+    const tip = point2.clone().add(waiting ? V$4(0, -0.026, -0.102) : V$4(0.055, flick ? 0.3 : 0.095, flick ? 0.325 : 0.17).multiplyScalar(carry));
+    const normal = V$4(lane, 0.24 + carry * (flick ? 0.58 : 0.23), 1);
+    const down = 0.155 - (flick ? 0.195 : 0.075) * carry;
+    const rod = V$4(0.92, -down, -0.92 * lane + down * normal.y).normalize();
+    const hand = tip.clone().addScaledVector(rod, -0.6).sub(sh).clampLength(0.14, 0.653).add(sh);
+    rod.subVectors(tip, hand).normalize();
+    return { hand, pole: V$4(-1, 0.015, -0.21), q: frame383(rod, rod.clone().cross(normal), 0) };
+  }
+  function compact385(sh, tip, bend, normal, guide) {
+    const line = tip.clone().sub(sh);
+    const d = clamp$1(line.length(), 0.02, 1.265);
+    line.normalize();
+    tip.copy(sh).addScaledVector(line, d);
+    guide.addScaledVector(line, -guide.dot(line)).normalize();
+    const elbowSpan = clamp$1(0.755, Math.abs(d - 0.335) + 2e-3, d + 0.333);
+    const x = clamp$1((d * d + 0.335 ** 2 - elbowSpan ** 2) / (2 * d), -0.335, 0.335);
+    const elbow = line.multiplyScalar(x).addScaledVector(guide, Math.sqrt(0.335 ** 2 - x * x));
+    const toTip = tip.clone().sub(sh).sub(elbow).normalize();
+    bend.addScaledVector(toTip, -bend.dot(toTip)).normalize();
+    const c = clamp$1((elbowSpan ** 2 + 0.36 - 0.335 ** 2) / (1.2 * elbowSpan), -1, 1);
+    const rod = toTip.multiplyScalar(c).addScaledVector(bend, Math.sqrt(1 - c * c));
+    return {
+      hand: tip.addScaledVector(rod, -0.6),
+      pole: elbow.normalize(),
+      q: frame383(rod, rod.clone().cross(normal), 0)
+    };
+  }
+  function net385(sh, point2, age, follow2, track) {
+    const tip = point2.clone();
+    if (follow2) tip.add(V$4(0, 0.054, 0.095).multiplyScalar(sstep(0, 0.089, age)));
+    else tip.add(V$4(0, 0.035 * (1 - track), -0.085));
+    const bend = V$4(1 - 2 * sstep(-0.47, -0.87, point2.x), 0.18, 0);
+    return compact385(sh, tip, bend, V$4(0, 0.72, 1), V$4(-0.65, -0.8, -0.46));
+  }
+  function stroke383({
+    hand,
+    sh,
+    pole,
+    racket,
+    stored,
+    ready: ready2,
+    guard,
+    release,
+    back,
+    follow: follow2,
+    age,
+    high,
+    strike,
+    axis,
+    hit: hit2,
+    type,
+    lunge,
+    lane,
+    depth,
+    attackLoad = 0,
+    lead = 0.04,
+    slice = false,
+    shortLoad = 0
+  }) {
+    const q = racket.quaternion;
+    const neutral = frame383(V$4(-0.24, 0.62, 0.74), V$4(-1, 0, 0), -78 * rad$1);
+    const guardRod = V$4(0.68, -0.55, 0.21).normalize();
+    const block = frame383(guardRod, guardRod.clone().cross(V$4(0, 0.24, 1)), 0);
+    q.copy(neutral).slerp(block, guard);
+    let twist = 0;
+    if (!follow2) {
+      hand.lerp(sh.clone().add(V$4(0.035, -0.345, 0.36)), guard);
+      pole.lerp(V$4(-0.64, -0.34, -0.93), guard);
+      if (stored) {
+        const arm2 = stored.arm(-1);
+        const orient2 = frame383(stored.rod, stored.lateral, stored.roll);
+        const load = ready2 * (1 - back);
+        hand.lerp(sh.clone().add(arm2.offset), load);
+        pole.lerp(arm2.pole, load);
+        q.slerp(orient2, load);
+        const draw2 = V$4(0.31, 0.935, -0.21).normalize();
+        const face = draw2.clone().cross(V$4(0.16, 0.07, 1));
+        const w = load * stored.raise;
+        hand.lerp(sh.clone().add(V$4(-0.265, 0.208, -0.284)), w);
+        pole.lerp(V$4(-0.84, -0.64, -0.68), w);
+        q.slerp(frame383(draw2, face, 0), w);
+        const lag = attackLoad * (1 - back);
+        hand.lerp(sh.clone().add(V$4(-0.267, 0.235, -0.239)), lag);
+        pole.lerp(V$4(-0.285, 0.815, 0.78), lag);
+        const trail2 = V$4(-0.105, -0.965, -0.24).normalize();
+        q.slerp(frame383(trail2, trail2.clone().cross(V$4(1, 0, 0)), 0), lag);
+        twist = -0.44 * lag;
+      }
+      if (stored && !back && release > 0) {
+        const w = ready2 * release;
+        hand.lerp(hit2, w * (1.28 - 0.28 * w));
+        const right = axis.clone().cross(V$4(0, 0, 1));
+        const square = frame383(axis, right.lengthSq() > 1e-3 ? right : V$4(1, 0, 0), 0);
+        const snap = sample383(smash, -Math.max(0, lead) * 1e3 * (1.52 - 0.25 * sstep(0, 0.018, lead)));
+        snap.q.premultiply(square.clone().multiply(sample383(smash, 0).q.invert()));
+        const rod = up$1().applyQuaternion(snap.q);
+        const aligned = Q$2().setFromUnitVectors(axis.clone().normalize(), rod).multiply(square);
+        const inward = frame383(rod, rod.clone().cross(V$4(1, 0, 0)), 0);
+        snap.q.copy(aligned).slerp(inward, sstep(1e-3, 0.024, lead));
+        const out = sstep(0.054, 0.024, lead) * sstep(2e-3, 0.019, lead) * ready2 * attackLoad;
+        hand.x -= 0.064 * out;
+        pole.lerp(V$4(-0.94, 0.13, 0.65), out);
+        const arc2 = ready2 * sstep(0.041, 0.016, lead);
+        q.slerp(snap.q, arc2);
+        twist = lerp(twist, snap.twist, arc2);
+      } else if (back || release) {
+        const pose2 = sample383(back ? backhand : smash, lerp(-130, -14, release));
+        const weight = Math.max(back, release);
+        hand.lerp(sh.clone().add(pose2.hand), weight);
+        pole.lerp(pose2.pole, weight);
+        q.slerp(pose2.q, back ? weight : weight * weight);
+        twist = pose2.twist * weight;
+      }
+    }
+    const aim = aim384(type, lane, depth);
+    const across = axis.clone().cross(aim);
+    const contact = frame383(axis, across.lengthSq() > 0.01 ? across : V$4(-1, 0, 0), 0);
+    if (strike > 0) {
+      const w = follow2 ? follow2 * (1 - sstep(0.08, 0.25, age)) : strike * (1 - ready2);
+      const compact = type === "net" ? 0.24 : type === "push" ? 0.52 : type === "lift" ? 1 : 0.43;
+      const carry = follow2 ? sstep(0, 0.085, age) * (1 - 0.45 * lunge) * compact : 0;
+      hand.lerp(hit2.clone().add(V$4(0, 0.07, 0.1).multiplyScalar(carry)), w);
+      const flick = follow2 ? carry : -shortLoad * 0.62;
+      const hinge2 = axis.clone().cross(aim);
+      if (hinge2.lengthSq() > 1e-3)
+        contact.premultiply(Q$2().setFromAxisAngle(hinge2.normalize(), flick * 0.48));
+      q.slerp(contact, w);
+      twist += flick * 0.38;
+      pole.lerp(V$4(back ? -0.35 : -0.72, -0.65, -0.42), w);
+    }
+    if (follow2 && high > 0) {
+      const clip = back ? backhand : smash;
+      const ms = age * 1e3;
+      const frame2 = sample383(clip, ms + (back ? 0.14 : 0.45) * Math.min(ms, 76) + (back ? 0 : 32 * sstep(9e-3, 0.089, age)));
+      const ref = sample383(clip, 0);
+      const adapt = 1 - sstep(0, 0.094, age);
+      const weight = high * (1 - sstep(0.15, 0.3, age));
+      const lateral2 = axis.clone().cross(aim);
+      const delta2 = lateral2.lengthSq() > 0.01 ? frame383(axis, lateral2, slice ? 0.36 : 0).multiply(ref.q.clone().invert()) : Q$2().setFromUnitVectors(up$1().applyQuaternion(ref.q), axis);
+      frame2.q.premultiply(Q$2().slerp(delta2, 1 - sstep(0.031, 0.145, age)));
+      if (!back && age < 0.13) {
+        const rod = up$1().applyQuaternion(frame2.q);
+        const roll = Q$2().setFromUnitVectors(axis.clone().normalize(), rod).multiply(delta2.clone().multiply(ref.q)).multiply(Q$2().setFromAxisAngle(up$1(), ref.twist - frame2.twist));
+        frame2.q.slerp(roll, 1 - sstep(0.042, 0.13, age));
+      }
+      frame2.hand.add(sh).addScaledVector(hit2.clone().sub(sh).sub(ref.hand), adapt);
+      if (back) {
+        const fold = sstep(0.055, 0.14, age);
+        frame2.hand.lerp(sh.clone().add(V$4(-0.2, 0.02, 0.46)), fold);
+        frame2.q.slerp(frame383(V$4(-0.68, -0.34, 0.64), V$4(-1, 0, 0), -0.48), fold);
+      }
+      hand.lerp(frame2.hand, weight);
+      q.slerp(frame2.q, weight);
+      pole.lerp(frame2.pole, weight);
+      twist = frame2.twist * weight;
+    }
+    hand.sub(sh).clampLength(0.14, 0.67).add(sh);
+    racket.position.copy(hand);
+    return twist;
+  }
+  function wrist383(limb, racket, elbow, grip, free2, guard, load = 0) {
+    const fore = grip.clone().sub(elbow).normalize();
+    const rod = up$1().applyQuaternion(racket.quaternion);
+    const angle = fore.angleTo(rod);
+    const limit2 = lerp(68, 82, guard) * rad$1 + load * 12 * rad$1;
+    if (angle > limit2 && free2 > 0) {
+      const correction = Q$2().setFromUnitVectors(rod, fore);
+      racket.quaternion.premultiply(Q$2().slerp(correction, free2 * (angle - limit2) / angle));
+      rod.copy(up$1()).applyQuaternion(racket.quaternion);
+    }
+    const palm = fore.clone().lerp(rod, 0.21).normalize();
+    const wrist = grip.clone().addScaledVector(palm, -0.052);
+    limb.hand.quaternion.copy(racket.quaternion).premultiply(Q$2().setFromUnitVectors(rod, palm));
+    return wrist;
+  }
+  const V$3 = (...p) => new THREE.Vector3(...p);
+  function release396(p, at, follow2, age, lead, commit, track, forecourt, type, brace) {
+    if (!p || !p.load) return null;
+    const net = !p.deep && (follow2 ? type === "net" : forecourt > 0.01);
+    const side2 = p.deep ? 1 : at.x > 0.035 ? 1 : -1;
+    const settle = brace ? clamp$1(brace.hold, 0.09, 0.17) : 0.106;
+    const returnAt = brace ? brace.release + 0.034 : 0.278;
+    const compact = p.deep ? sstep(1.05, 0.6, Math.hypot(at.x, at.z)) * sstep(1.73, 2, at.y) : 0;
+    const unload = follow2 ? lerp(sstep(settle - 0.012, returnAt, age), sstep(0.022, 0.136, age), compact) : 0;
+    const send = follow2 ? sstep(0, settle * 0.8, age) : 0;
+    const ready2 = net ? Math.max(track, forecourt * sstep(0.3, 0.11, lead) * sstep(1.85, 1.25, Math.hypot(at.x, at.z))) : p.load;
+    const weight = follow2 ? 1 - unload : Math.max(sstep(0.1, 0.86, ready2), commit);
+    const wind = follow2 ? 0 : commit * sstep(0.1, 0.05, lead) * (1 - sstep(0.046, 1e-3, lead));
+    const power = net ? 0.16 : type === "push" ? 0.48 : type === "drive" ? 0.6 : 1;
+    const hold = follow2 ? 0 : 1 - commit * sstep(p.deep ? 0.064 : 0.052, 2e-3, lead);
+    const strength = weight * (follow2 ? 1 - sstep(1.53, 2.05, at.y) * (p.deep ? 0 : 1) : 1);
+    return {
+      p,
+      at,
+      side: side2,
+      net,
+      follow: follow2,
+      age,
+      power,
+      hold,
+      wind,
+      send,
+      unload,
+      strength,
+      reach: p.wide * strength,
+      track
+    };
+  }
+  function shaft396(delta2, arm2, pitch, side2) {
+    const d = Math.max(1e-3, delta2.length());
+    const n = delta2.clone().divideScalar(d);
+    const cos = clamp$1((d * d + 0.36 - arm2 * arm2) / (1.2 * d), -1, 1);
+    const sin = Math.sqrt(Math.max(0, 1 - cos * cos));
+    const tangent = V$3(n.z, 0, -n.x);
+    if (tangent.lengthSq() < 1e-7) tangent.set(1, 0, 0);
+    tangent.normalize();
+    const rise2 = n.clone().cross(tangent);
+    const v = clamp$1((pitch - n.y * cos) / Math.max(1e-4, rise2.y), -sin, sin);
+    return n.multiplyScalar(cos).addScaledVector(rise2, v).addScaledVector(tangent, side2 * Math.sqrt(Math.max(0, sin * sin - v * v))).normalize();
+  }
+  function grip396(c, sh, limb, racket, pole) {
+    const { p, net, side: side2, hold, wind, power, strength: w, send } = c;
+    if (!w) return;
+    const goal = limb.hand.position;
+    const tip = c.at.clone();
+    tip.x -= side2 * 0.055 * send * power;
+    tip.y += send * (net ? 0.035 : p.deep ? 0.06 : 0.115 * power) - hold * (net ? 0.035 : 0.085);
+    tip.z += send * (net ? 0.072 : 0.115 * power) - hold * (net ? 0.115 : 0.14);
+    if (net && hold) tip.y += hold * Math.max(0, 0.16 - tip.y);
+    const delta2 = tip.clone().sub(sh), d = delta2.length();
+    if (d < 0.12) return;
+    const extension = lerp(0.465, 0.657, p.wide);
+    const arm2 = clamp$1(extension + 9e-3 * send - 0.055 * wind - 0.09 * sstep(1.03, 0.62, d), 0.29, 0.666);
+    const pitch = net ? -0.055 - 0.14 * p.low : p.deep ? lerp(0.81, 0.1 - 0.24 * p.low, (c.base397?.w || 0) * (1 - sstep(1.15, 1.8, c.at.y))) : 0.09 - 0.42 * p.low + 0.22 * send * power;
+    const elevation2 = lerp(pitch, -0.055 - 0.14 * p.low, c.fromNet || 0);
+    const rod = shaft396(delta2, arm2, elevation2, side2);
+    const grip = tip.addScaledVector(rod, -0.6).sub(sh).clampLength(0.13, 0.669).add(sh);
+    const normal = net ? V$3(0, 1, 0.14) : V$3(0, 0.16 + (c.power > 0.8 ? 0.25 : 0), 1);
+    const across = rod.clone().cross(normal);
+    if (across.lengthSq() < 1e-4) across.set(1, 0, 0);
+    const frame2 = frame383(rod, across, side2 * (send * power * 0.55 - wind * 0.32));
+    const arcBase = c.base397 || (c.edge ? { w: 0.52 * w, high: true } : null);
+    const contact = arcBase ? frame2.clone() : null;
+    if (p.deep && !c.follow) {
+      const load = sh.clone().add(V$3(0.38, 0.06, -0.3));
+      const trail2 = c.base397 ? V$3(0.3, -0.55, -0.78).normalize() : V$3(0.22, -0.49, 0.84).normalize();
+      const drop = frame383(trail2, V$3(-1, 0, 0), 0.25);
+      const prep = frame383(V$3(0.2, 0.88, 0.37), V$3(-1, 0, 0), 0.34);
+      grip.lerp(load, hold);
+      frame2.slerp(prep, hold).slerp(drop, c.base397 ? 0.43 * wind : wind);
+    } else if (!net && !c.follow) {
+      grip.addScaledVector(V$3(-0.08 * side2, -0.038, -0.055), wind);
+      frame2.premultiply(new THREE.Quaternion().setFromAxisAngle(V$3(1, 0, 0), 0.4 * wind));
+    }
+    let axial = 0;
+    if (arcBase && (c.follow || c.commit > 0 && c.leadTime > 0)) {
+      const b = arcBase, dt2 = 100 * (c.follow ? c.age : -c.leadTime);
+      const drive = b.w * power * (c.follow ? 1 - sstep(4, 14, dt2) : c.commit);
+      const tangent = V$3(b.high ? -0.57 : 0, b.high ? 0.45 : 0.56, 1);
+      const axis = rod.clone().cross(tangent);
+      if (axis.lengthSq() > 0.01 && drive) {
+        const a = whipArc(dt2, b.high, !p.back);
+        contact.premultiply(new THREE.Quaternion().setFromAxisAngle(axis.normalize(), a.angle));
+        contact.multiply(new THREE.Quaternion().setFromAxisAngle(V$3(0, 1, 0), a.twist));
+        frame2.slerp(contact, drive);
+        axial = a.twist * drive * 0.8;
+      }
+    }
+    const prev = racket.quaternion.clone();
+    goal.lerp(grip, w);
+    racket.quaternion.slerp(frame2, w);
+    limb.hand.quaternion.premultiply(racket.quaternion.clone().multiply(prev.invert()));
+    const guide = p.deep ? V$3(0.2, 0.22 + 0.42 * wind, -0.82) : V$3(-0.21, -0.58, -0.29).addScaledVector(rod, -0.84);
+    pole.lerp(guide, w);
+    limb.roll39 = lerp(limb.roll39, side2 * power * (0.93 * send - 0.66 * wind) + axial, w);
+  }
+  const V$2 = (...v) => new THREE.Vector3(...v);
+  function reach395(at, hand, court, amount, age, follow2, speed) {
+    const span2 = Math.hypot(at.x, at.z);
+    const deep = hand === "反手" && court > 2.55;
+    const back = deep || hand === "反手挡接";
+    const net = 1 - sstep(1.75, 2.95, court - at.z);
+    const wide = sstep(0.42, 1.29, span2);
+    const low = 1 - sstep(0.35, 1.63, at.y);
+    const late = sstep(0.07, 0.98, -at.z);
+    const high = deep ? 0 : sstep(1.53, 2.05, at.y);
+    const load = amount * (1 - high);
+    const step2 = load * wide * clamp$1(0.69 + 0.32 * low + 0.18 * net + 0.1 * speed, 0.6, 1);
+    const turn2 = deep ? amount * (follow2 ? 1 - sstep(0.045 + 0.03 * wide, 0.235 + 0.05 * wide, age) : 1) : 0;
+    const front = net * sstep(0.02, 0.54, at.z);
+    const angle = Math.atan2(at.x, at.z);
+    const aim = deep ? lerp(2.32, 2.78, late) : clamp$1(angle * 0.69 + front * 0.55 + (back ? 0.22 : 0), -1.35, 1.55);
+    return {
+      back,
+      deep,
+      wide,
+      front,
+      turn: turn2,
+      aim,
+      load,
+      step: step2,
+      low,
+      late,
+      reach: load * (0.37 + 0.63 * wide),
+      plant: clamp$1(0.4 + 0.28 * wide + 0.09 * low, 0.4, 0.77)
+    };
+  }
+  function swing395(p, sh, at, hand, pole, racket, roll, follow2, age, lead, commit, type) {
+    const w = p.load * (follow2 ? 1 - sstep(0.064, 0.2, age) : 1);
+    if (!w) return roll;
+    const side2 = p.back ? 1 : -1;
+    const snap = follow2 ? sstep(0, 0.059, age) : 0;
+    const lag = follow2 ? 0 : commit * sstep(0.092, 0.036, lead) * (1 - sstep(0.034, 0, lead));
+    const power = type === "net" ? 0.17 : type === "push" ? 0.52 : type === "drive" ? 0.62 : 1;
+    const depth = p.deep ? -0.1 : 0.04;
+    if (!follow2) {
+      const u = at.clone().sub(sh).normalize();
+      const take = sh.clone().addScaledVector(u, 0.44 + 0.18 * p.wide);
+      take.y -= 0.08;
+      if (p.deep) {
+        const send = commit * sstep(0.074, 2e-3, lead);
+        take.copy(sh).add(V$2(0.32, 0.04 - 0.09 * lag, -0.23));
+        take.lerp(sh.clone().addScaledVector(u, 0.62), send);
+        const theta = 0.65 * lag;
+        const cock = V$2(0.12, Math.cos(theta), Math.sin(theta)).normalize();
+        cock.lerp(u, send).normalize();
+        racket.quaternion.slerp(frame383(cock, V$2(-1, 0, 0), 0.56 * (1 - send)), w);
+      }
+      take.z -= 0.13 * lag;
+      hand.lerp(take, w * (p.deep ? 1 : 1 - commit * sstep(0.05, 0, lead)));
+    } else {
+      hand.addScaledVector(V$2(0.075 * side2, 0.085, depth), w * snap * power);
+      racket.rotateY(side2 * w * power * snap * 0.63);
+    }
+    const extend = p.deep ? follow2 ? 1 : commit * sstep(0.09, 0.02, lead) : 0;
+    pole.lerp(p.deep ? V$2(0.28, 0.61 - 0.37 * extend, -1) : V$2(0.35 * side2, -0.88, -0.47), w);
+    racket.position.copy(hand);
+    return lerp(roll, side2 * (snap * power * 0.92 - 0.38 * lag), w);
+  }
+  function recover395(m, impact, time, age, back) {
+    const q = m.racket.quaternion;
+    let r = m.return395;
+    if (!impact || age < 0 || age > 0.39) {
+      m.return395 = null;
+      return;
+    }
+    if (r?.impact !== impact || time < r.time || time - r.time > 0.1) {
+      m.return395 = back ? { impact, time, q: q.clone() } : null;
+      return;
+    }
+    if (time > r.time) {
+      r.previous = r.q.clone();
+      r.dt = time - r.time;
+      r.time = time;
+    }
+    if (age > 0.048 && r.previous) q.copy(r.previous.clone().rotateTowards(q, 22 * r.dt));
+    r.q.copy(q);
+  }
+  const V$1 = (...v) => new THREE.Vector3(...v);
+  const Q$1 = () => new THREE.Quaternion();
+  const vertical = () => V$1(0, 1, 0);
+  const rotation = (x, y, z) => Q$1().setFromRotationMatrix(new THREE.Matrix4().makeBasis(x, y, z));
+  const perpendicular = (v, n) => v.addScaledVector(n, -v.dot(n));
+  const LEG = 0.44, ARM = 0.335;
+  function createRig39(m, team, trim2) {
+    const bones = [];
+    function bone(name, parent, x, y, z) {
+      const node = new THREE.Bone();
+      node.name = name;
+      node.position.set(x, y, z);
+      if (parent) parent.node.add(node);
+      const b = { node, parent, index: bones.length, p: V$1(), q: Q$1() };
+      bones.push(node);
+      return b;
+    }
+    const pelvis = bone("pelvis", null, 0, 0, 0);
+    const waist = bone("lumbar", pelvis, 0, 0.105, 0);
+    const chest = bone("thorax", waist, 0, 0.17, 0);
+    const collar = bone("shoulderLine", chest, 0, 0.205, 0);
+    const neck = bone("neck", collar, 0, 0.035, 0);
+    const head2 = bone("head", neck, 0, 0.151, 0.034);
+    const sides = m.limbs.map(({ side: side2 }) => {
+      const suffix = side2 < 0 ? ".bat" : ".free";
+      const clav = bone("clavicle" + suffix, collar, 0, 0, 0);
+      const scap = bone("scapula" + suffix, clav, side2 * 0.145, 0, 0);
+      const upper = bone("upper" + suffix, scap, side2 * 0.05, 0, 0);
+      const fore = bone("elbow" + suffix, upper, 0, -ARM, 0);
+      const wrist = bone("wrist" + suffix, fore, 0, -0.283, 0);
+      const palm = bone("palm" + suffix, wrist, 0, -0.052, 0);
+      const thigh = bone("hip" + suffix, pelvis, side2 * 0.103, 0, 0);
+      const shin = bone("knee" + suffix, thigh, 0, -LEG, 0);
+      const ankle = bone("ankle" + suffix, shin, 0, -LEG, 0);
+      const toe = bone("toe" + suffix, ankle, 0, -0.067, 0.145);
+      return { side: side2, clav, scap, upper, fore, wrist, palm, thigh, shin, ankle, toe };
+    });
+    const grip = bone("racket", sides[0].palm, 0, 0, 0);
+    bone("sweetSpot", grip, 0, 0.6, 0);
+    const rig = { pelvis, waist, chest, collar, neck, head: head2, sides, grip };
+    const mesh = kit39(rig, team, trim2);
+    mesh.add(pelvis.node);
+    mesh.updateMatrixWorld(true);
+    mesh.bind(new THREE.Skeleton(bones));
+    m.bodyG.add(mesh);
+    rig.mesh = mesh;
+    const old = [m.torso, m.shorts, m.neck, m.stripe];
+    for (const l of m.limbs)
+      old.push(l.upper, l.fore, l.sleeve, l.wrist, l.joint, l.elbow, l.thigh, l.shin, l.sock, l.knee, l.hem);
+    rig.old = old;
+    return rig;
+  }
+  function turn(b, q) {
+    b.q.copy(q);
+    if (!b.parent) {
+      b.node.quaternion.copy(q);
+      b.p.copy(b.node.position);
+    } else {
+      b.node.quaternion.copy(b.parent.q).invert().multiply(q);
+      b.p.copy(b.node.position).applyQuaternion(b.parent.q).add(b.parent.p);
+    }
+  }
+  function lineUp(dir, heading) {
+    const x = perpendicular(V$1(1, 0, 0).applyQuaternion(heading), dir);
+    if (x.lengthSq() < 1e-4) x.crossVectors(dir, V$1(0, 0, 1));
+    x.normalize();
+    return rotation(x, dir, x.clone().cross(dir));
+  }
+  function bendPlane(chain, axis, pole, dt2, arm2) {
+    const next = perpendicular(pole, axis);
+    if (dt2 !== 0) {
+      chain.previous = dt2 === null ? null : chain.bend;
+      chain.interval = dt2;
+    }
+    const prev = chain.previous ? perpendicular(chain.previous.clone(), axis) : null;
+    if (next.lengthSq() < 1e-7) {
+      if (prev?.lengthSq() > 0.01) next.copy(prev);
+      else next.crossVectors(axis, Math.abs(axis.x) < 0.8 ? V$1(1, 0, 0) : vertical());
+    }
+    next.normalize();
+    if (prev?.lengthSq() > 5e-3) {
+      prev.normalize();
+      const angle = Math.atan2(axis.dot(prev.clone().cross(next)), prev.dot(next));
+      const max = (arm2 ? chain.fast ? 109 : 30 : 21) * chain.interval;
+      next.copy(prev).applyAxisAngle(axis, clamp$1(angle, -max, max));
+    }
+    chain.bend = next.clone();
+    return next;
+  }
+  function hinge(a, b, start, goal, pole, length, dt2, twist = 0, rate = 0) {
+    const axis = goal.clone().sub(start);
+    const d = clamp$1(axis.length(), 0.065, 2 * length);
+    if (axis.lengthSq() < 1e-8) axis.set(0, -1, 0);
+    axis.normalize();
+    const bend = bendPlane(a, axis, pole, dt2, length === ARM);
+    const mid = axis.clone().multiplyScalar(0.5 * d).addScaledVector(bend, Math.sqrt(Math.max(0, length * length - 0.25 * d * d)));
+    const x = bend.clone().cross(axis).normalize();
+    const y1 = mid.clone().normalize().negate();
+    const y2 = mid.addScaledVector(axis, -d).normalize();
+    const upper = rotation(x, y1, x.clone().cross(y1));
+    if (length === ARM && dt2 !== 0) a.lastAxis = dt2 === null ? null : vertical().applyQuaternion(a.q);
+    if (rate && a.lastAxis) {
+      const delta2 = Q$1().setFromUnitVectors(y1, a.lastAxis);
+      const angle = delta2.angleTo(Q$1());
+      if (angle > rate * a.interval) {
+        upper.premultiply(Q$1().slerp(delta2, 1 - rate * a.interval / angle));
+        const elbow = vertical().applyQuaternion(upper).multiplyScalar(-length).add(start);
+        const dir = elbow.sub(goal);
+        if (dir.lengthSq() > 1e-3) {
+          dir.normalize();
+          x.applyQuaternion(Q$1().setFromUnitVectors(y2, dir));
+          y2.copy(dir);
+        }
+      }
+    }
+    turn(a, upper);
+    const q = rotation(x, y2, x.clone().cross(y2));
+    if (twist) q.multiply(Q$1().setFromAxisAngle(vertical(), -twist));
+    turn(b, q);
+  }
+  function socket(parent, bone) {
+    return bone.node.position.clone().applyQuaternion(parent.q).add(parent.p);
+  }
+  function limitTurn(bone, target2, dt2, speed) {
+    if (dt2 !== 0) {
+      bone.previousQ = dt2 === null ? null : bone.q.clone();
+      bone.turnDt = dt2;
+    }
+    return speed && bone.previousQ ? bone.previousQ.clone().rotateTowards(target2, speed * bone.turnDt) : target2;
+  }
+  function shoulderGirdle(chain, rib, socketDir, upperDir, aim, base, goal, dt2, speed) {
+    const { clav, scap, upper, side: side2 } = chain;
+    const local2 = upperDir.applyQuaternion(rib.clone().invert()).normalize();
+    const lift = sstep(-0.67, 0.78, local2.y);
+    const roll = clamp$1(local2.z, -1, 1);
+    const sideAxis = V$1(side2, 0, 0).applyQuaternion(rib);
+    const neutralQ = Q$1().setFromUnitVectors(sideAxis, socketDir).multiply(rib);
+    const slack = 0.67 - aim.clone().addScaledVector(socketDir, -0.195).length();
+    const room2 = sstep(1e-3, 0.046, slack);
+    const blade = Q$1().setFromEuler(new THREE.Euler(
+      -0.21 * lift,
+      -side2 * (0.34 * roll - 0.09 * lift),
+      side2 * 0.59 * lift,
+      "ZYX"
+    ));
+    const collar = Q$1().setFromEuler(new THREE.Euler(
+      -0.1 * lift,
+      side2 * (0.125 * lift - 0.085 * roll),
+      side2 * 0.085 * lift,
+      "ZYX"
+    ));
+    const cq = neutralQ.clone().multiply(collar);
+    const sq = cq.clone().multiply(blade);
+    const end = base.clone().add(clavOffset(scap, cq)).add(clavOffset(upper, sq));
+    const extra = end.distanceTo(goal) - 0.67;
+    const mix = slack <= 0 ? 0 : extra > 0 ? Math.min(room2, 0.95 * slack / (slack + extra)) : room2;
+    turn(clav, limitTurn(clav, neutralQ.clone().slerp(cq, mix), dt2, speed));
+    turn(scap, limitTurn(scap, neutralQ.clone().slerp(sq, mix), dt2, speed));
+    return socket(scap, upper);
+  }
+  function clavOffset(bone, q) {
+    return bone.node.position.clone().applyQuaternion(q);
+  }
+  function extendNet(shoulder, hand, racket, weight) {
+    const grip = hand.position;
+    const old = vertical().applyQuaternion(racket.quaternion);
+    const tip = grip.clone().addScaledVector(old, 0.6);
+    const axis = tip.clone().sub(shoulder);
+    const d = axis.length(), span2 = grip.distanceTo(shoulder);
+    if (d < 0.65 || span2 >= 0.649) return;
+    const len = lerp(span2, 0.649, weight * sstep(0.65, 0.92, d));
+    axis.normalize();
+    const radial = perpendicular(grip.clone().sub(shoulder), axis);
+    if (radial.lengthSq() < 1e-8) return;
+    const along2 = (d * d + len * len - 0.36) / (2 * d);
+    grip.copy(shoulder).addScaledVector(axis, along2).addScaledVector(radial.normalize(), Math.sqrt(Math.max(0, len * len - along2 * along2)));
+    const align = Q$1().setFromUnitVectors(old, tip.sub(grip).normalize());
+    racket.quaternion.premultiply(align);
+    hand.quaternion.premultiply(align);
+  }
+  function support(m, r, base, q) {
+    const root2 = base.clone();
+    for (let n = 0; n < 3; n++) for (let i = 0; i < 2; i++) {
+      const l = m.limbs[i];
+      if (!l.bearing) continue;
+      const hip = r.sides[i].thigh.node.position.clone().applyQuaternion(q).add(root2);
+      const to = l.ankleGoal.clone().sub(hip);
+      const error = to.length() - 2 * LEG + 3e-3;
+      if (error > 0) root2.add(to.setLength(error));
+    }
+    return root2;
+  }
+  function solveRig39(m, {
+    time,
+    state,
+    mirror,
+    air,
+    transfer,
+    service,
+    windUp,
+    guide,
+    across,
+    reach: reach2,
+    drive,
+    lunge,
+    direction: direction2,
+    travel,
+    guard,
+    opening,
+    net = 0,
+    stretch = 0,
+    releasePose,
+    impact,
+    age,
+    backStroke,
+    trackingPush,
+    continuous,
+    gripTarget
+  }) {
+    const r = m.rig;
+    const elapsed = time - r.time;
+    const dt2 = elapsed >= 0 && elapsed < 0.13 && r.state === state && r.mirror === mirror && r.origin.distanceToSquared(m.root.position) < 1 ? elapsed : null;
+    r.time = time;
+    r.state = state;
+    r.mirror = mirror;
+    r.origin = m.root.position.clone();
+    const strike = impact && age >= 0 && age < 0.04;
+    const rate = continuous && !strike ? drive > 0 || reach2 > 0.4 ? 32 : 13 : 0;
+    const hips = m.shorts.quaternion.clone();
+    const roll = 0.068 * transfer + 0.045 * direction2.x * lunge;
+    hips.multiply(Q$1().setFromAxisAngle(V$1(0, 0, 1), roll));
+    hips.copy(limitTurn(r.pelvis, hips, dt2, rate));
+    const weight = m.shorts.position.clone().addScaledVector(direction2, 0.058 * lunge * (1 - stretch));
+    const base397 = releasePose?.base397;
+    const load = Math.min(m.limbs[0].load, m.limbs[1].load);
+    const goal = weight.clone();
+    if (base397 && load) settleBase(goal, m.limbs[0].ankleGoal, m.limbs[1].ankleGoal, base397.w * load);
+    const offset = goal.sub(weight);
+    if (dt2 == null || air || service || r.balanceGait !== m.gait) {
+      r.balanceGait = m.gait;
+      r.balance = offset;
+    } else if (dt2 > 0) {
+      r.balance.lerp(offset, 1 - Math.exp(-dt2 / 0.038));
+    }
+    weight.add(r.balance);
+    if (dt2 !== 0) {
+      r.previousHip = dt2 === null ? null : r.pelvis.p.clone();
+      r.interval = dt2;
+    }
+    if (r.previousHip && !service) {
+      const delta2 = weight.clone().sub(r.previousHip);
+      weight.copy(r.previousHip).add(delta2.clampLength(0, 4.1 * r.interval));
+    }
+    const root2 = support(m, r, weight, hips);
+    r.pelvis.node.position.copy(root2);
+    turn(r.pelvis, hips);
+    const sockets = m.limbs.map((l) => l.joint.position.clone());
+    const center = sockets[0].clone().lerp(sockets[1], 0.5);
+    const mid = center.clone();
+    mid.addScaledVector(travel, 0.055).addScaledVector(direction2, 0.074 * lunge);
+    mid.x -= 0.018 * transfer;
+    const axis = mid.clone().sub(root2).normalize();
+    const rib = limitTurn(r.collar, lineUp(axis, m.torso.quaternion), dt2, rate);
+    const bow = 0.086 * windUp - 0.052 * across;
+    const lower = hips.clone().slerp(rib, 0.49).multiply(Q$1().setFromAxisAngle(V$1(1, 0, 0), bow));
+    turn(r.waist, limitTurn(r.waist, lower, dt2, rate));
+    const chestBase = socket(r.waist, r.chest);
+    const thorax = lineUp(mid.clone().sub(chestBase).normalize(), rib);
+    const bend = lower.angleTo(thorax);
+    if (bend > 0.78) thorax.slerp(lower, 1 - 0.78 / bend);
+    turn(r.chest, limitTurn(r.chest, thorax, dt2, rate));
+    turn(r.collar, rib);
+    const look = m.head.quaternion.clone();
+    const neckDir = m.head.position.clone().sub(socket(r.collar, r.neck)).normalize();
+    turn(r.neck, lineUp(neckDir, look).multiply(Q$1().setFromAxisAngle(V$1(1, 0, 0), -0.22)));
+    turn(r.head, look);
+    m.head.position.copy(r.head.p);
+    for (let i = 0; i < 2; i++) {
+      const chain = r.sides[i], l = m.limbs[i], s = chain.side;
+      const hip = socket(r.pelvis, chain.thigh);
+      const knee = l.knee.position.clone().sub(hip);
+      const heading = V$1(0.28 * s, 0, 1).applyQuaternion(hips);
+      knee.addScaledVector(heading, 0.035 * (1 - air));
+      if (base397) {
+        const axis2 = l.ankleGoal.clone().sub(hip).normalize();
+        const toe = perpendicular(V$1(0, 0, 1).applyQuaternion(l.shoe.quaternion), axis2);
+        const thigh = perpendicular(heading, axis2);
+        if (toe.lengthSq() > 5e-3 && thigh.lengthSq() > 5e-3) {
+          const angle = Math.atan2(axis2.dot(toe.clone().cross(thigh)), toe.dot(thigh));
+          toe.normalize().applyAxisAngle(axis2, clamp$1(0.39 * angle, -0.29, 0.29));
+          knee.lerp(toe, base397.w);
+        }
+      }
+      if (dt2 !== 0) chain.lastAnkle = dt2 === null ? null : chain.ankle.p.clone();
+      const target2 = l.ankleGoal.clone();
+      if (continuous && !l.bearing && chain.lastAnkle) {
+        target2.sub(chain.lastAnkle).clampLength(0, 12 * r.interval).add(chain.lastAnkle);
+      }
+      hinge(chain.thigh, chain.shin, hip, target2, knee, LEG, dt2);
+      turn(chain.ankle, l.shoe.quaternion);
+      turn(chain.toe, l.shoe.quaternion);
+      const correction = chain.ankle.p.clone().sub(l.ankleGoal);
+      if (correction.lengthSq() > 1e-14)
+        for (const part of [l.shoe, l.sole, l.panel]) part.position.add(correction);
+      l.knee.position.copy(chain.shin.p);
+      const goal2 = l.hand.position;
+      const base = r.collar.p;
+      const socketDir = sockets[i].clone().sub(center).normalize();
+      if (s > 0) {
+        const balance = base.clone().add(V$1(0.53, -0.1, -0.23).applyQuaternion(hips)).addScaledVector(direction2, -0.24);
+        goal2.lerp(balance, 0.86 * lunge * (1 - service));
+        const wing2 = base.clone().add(V$1(0.67, -0.31, -0.27).applyQuaternion(hips)).addScaledVector(direction2, -0.14);
+        if (stretch) wing2.lerp(base.clone().add(V$1(0.33, -0.13, -0.07).applyQuaternion(hips)).addScaledVector(direction2, -0.65), stretch);
+        const counter = releasePose?.reach || 0;
+        if (counter) {
+          wing2.addScaledVector(direction2, -counter * 0.055 * (1 - releasePose.send));
+          wing2.y += 0.085 * counter * (1 - releasePose.send);
+        }
+        goal2.lerp(wing2, Math.max(lunge, net, stretch, counter) * (1 - service));
+        goal2.lerp(base.clone().add(V$1(0.38, -0.07, 0.46).applyQuaternion(rib)), guard * 0.46);
+        goal2.addScaledVector(V$1(0.04, 0.035, 0.078).applyQuaternion(hips), windUp * guide);
+        goal2.addScaledVector(travel, -0.082);
+      } else {
+        goal2.addScaledVector(travel, 0.044 * opening);
+      }
+      const aim = goal2.clone().sub(base);
+      const loading2 = sstep(0.66, 0.86, aim.length());
+      const assist = s < 0 ? Math.max(reach2, loading2) : loading2;
+      socketDir.lerp(aim.clone().normalize(), 0.14 * assist * (1 - net)).normalize();
+      if (s < 0 && releasePose?.edge) {
+        const toward = releasePose.at.clone().sub(base).normalize();
+        const delta2 = Q$1().setFromUnitVectors(socketDir, toward);
+        socketDir.applyQuaternion(Q$1().slerp(delta2, sstep(0.18, 1, releasePose.strength)));
+      }
+      const length = aim.length();
+      if (length > 0.475) {
+        const alpha = socketDir.angleTo(aim);
+        const max = Math.acos(clamp$1((length * length + 0.195 ** 2 - 0.6698 ** 2) / (0.39 * length), -1, 1));
+        if (alpha > max) {
+          const delta2 = Q$1().setFromUnitVectors(socketDir, aim.clone().normalize());
+          socketDir.applyQuaternion(Q$1().slerp(delta2, 1 - max / alpha));
+        }
+      }
+      const upperDir = l.elbow.position.clone().sub(sockets[i]);
+      const sh = shoulderGirdle(chain, rib, socketDir, upperDir, aim, base, goal2, dt2, rate * 1.45);
+      if (s < 0 && net && !releasePose) extendNet(sh, l.hand, m.racket, net);
+      if (s > 0 && (net || lunge)) {
+        const length2 = goal2.distanceTo(sh);
+        const span2 = lerp(length2, 0.645, Math.max(net, lunge) * (1 - service));
+        goal2.sub(sh).setLength(span2).add(sh);
+      }
+      const pole = l.elbow.position.clone().sub(sh);
+      if (s < 0 && gripTarget) gripTarget(sh, l, m.racket, pole);
+      else if (s < 0 && releasePose) grip396(releasePose, sh, l, m.racket, pole);
+      if (s < 0 && !gripTarget && (backStroke || releasePose?.follow || m.return395)) {
+        const before = m.racket.quaternion.clone();
+        recover395(m, impact, time, age, backStroke || releasePose?.follow && releasePose.p.back);
+        l.hand.quaternion.premultiply(m.racket.quaternion.clone().multiply(before.invert()));
+      }
+      if (dt2 !== 0) {
+        chain.lastHand = dt2 === null ? null : chain.palm.p.clone();
+        if (s < 0) r.lastGrip = dt2 === null ? null : r.grip.q.clone();
+      }
+      if (continuous && !(s < 0 && strike) && chain.lastHand) {
+        const offset2 = goal2.clone().sub(chain.lastHand);
+        goal2.copy(chain.lastHand).add(offset2.clampLength(0, (s < 0 ? trackingPush ? 12 : 14 : 9) * r.interval));
+        if (s < 0) {
+          const before = m.racket.quaternion.clone();
+          m.racket.quaternion.copy(r.lastGrip).rotateTowards(before, (drive > 0 ? 110 : 46) * r.interval);
+          l.hand.quaternion.premultiply(m.racket.quaternion.clone().multiply(before.invert()));
+        }
+      }
+      if (s > 0 && !service)
+        pole.addScaledVector(V$1(0.22, -0.75, 0.12).applyQuaternion(rib), 0.09 + 0.075 * across + 0.12 * lunge);
+      chain.upper.fast = s < 0 && (drive > 0 || strike || !continuous && reach2 > 0);
+      hinge(chain.upper, chain.fore, sh, goal2, pole, ARM, dt2, l.roll39, rate ? 42 : 0);
+      turn(chain.wrist, chain.fore.q);
+      turn(chain.palm, l.hand.quaternion);
+      goal2.copy(chain.palm.p);
+      l.joint.position.copy(sh);
+      l.elbow.position.copy(chain.fore.p);
+      if (s < 0) {
+        turn(r.grip, m.racket.quaternion);
+        m.racket.position.copy(goal2);
+      }
+    }
+  }
+  const motion38 = { enabled: true, pose: "auto" };
+  const key$2 = "star.motion38";
+  function initMotion38() {
+    const button2 = document.getElementById("motion38");
+    try {
+      motion38.enabled = localStorage.getItem(key$2) !== "classic";
+    } catch {
+    }
+    const pose2 = document.getElementById("pose38");
+    const choices = { auto: "自动", low: "林丹式低架拍", side: "剪刀步侧身" };
+    try {
+      const saved = localStorage.getItem(key$2 + ".pose");
+      if (Object.hasOwn(choices, saved)) motion38.pose = saved;
+    } catch {
+    }
+    pose2.onclick = () => {
+      const modes = Object.keys(choices);
+      motion38.pose = modes[(modes.indexOf(motion38.pose) + 1) % modes.length];
+      try {
+        localStorage.setItem(key$2 + ".pose", motion38.pose);
+      } catch {
+      }
+      sync();
+    };
+    function sync() {
+      pose2.disabled = !motion38.enabled;
+      pose2.textContent = "架拍 · " + choices[motion38.pose];
+      button2.textContent = motion38.enabled ? "人偶 · Studio 40.2" : "人偶 · 经典";
+      button2.setAttribute("aria-pressed", String(motion38.enabled));
+    }
+    button2.onclick = () => {
+      motion38.enabled = !motion38.enabled;
+      try {
+        localStorage.setItem(key$2, motion38.enabled ? "studio" : "classic");
+      } catch {
+      }
+      sync();
+    };
+    sync();
+  }
+  function attachStudio(m, team, accent, band) {
+    const T = THREE, skin = 15838848, navy = 1582402;
+    const sphere = new T.SphereGeometry(1, 12, 9);
+    const elbowMesh = new T.SphereGeometry(1, 8, 7);
+    const gripMesh = new T.SphereGeometry(1, 8, 5);
+    const changes = [];
+    function shape(node, x, y, z, extra = false) {
+      const old = extra ? new T.Vector3() : node.scale.clone();
+      changes.push([node, old, new T.Vector3(x, y, z)]);
+      return node;
+    }
+    function oval(parent, color, x, y, z, geometry = sphere) {
+      const obj = new T.Mesh(geometry, mat3(color));
+      parent.add(obj);
+      return shape(obj, x, y, z, true);
+    }
+    const classic = new T.Group();
+    classic.add(...m.head.children.slice());
+    m.head.add(classic);
+    shape(classic, 0, 0, 0);
+    const studio = new T.Group();
+    m.head.add(studio);
+    shape(studio, 1, 1, 1, true);
+    oval(studio, skin, 0.108, 0.135, 0.112);
+    oval(studio, 1449267, 0.116, 0.096, 0.121).position.set(0, 0.064, -0.015);
+    oval(studio, band, 0.116, 0.027, 0.125).position.y = 0.043;
+    oval(studio, skin, 0.015, 0.022, 0.019).position.set(0, -0.026, 0.107);
+    for (const sign of [-1, 1]) {
+      oval(studio, navy, 0.012, 0.013, 9e-3).position.set(0.041 * sign, 3e-3, 0.105);
+      oval(studio, skin, 0.018, 0.034, 0.017).position.set(0.107 * sign, -8e-3, 0);
+    }
+    shape(m.shorts, 0.188, 0.132, 0.137);
+    shape(m.torso, 0.85, 1, 0.58);
+    shape(m.neck, 0.91, 1, 0.91);
+    m.stripe = new T.Mesh(new T.CylinderGeometry(0.198, 0.194, 1, 16), mat3(accent));
+    m.bodyG.add(m.stripe);
+    shape(m.stripe, 1, 0.025, 0.68, true);
+    for (const l of m.limbs) {
+      const arm2 = l.hand.parent;
+      l.knee = oval(m.bodyG, skin, 0.085, 0.092, 0.085);
+      l.joint = oval(arm2, team, 0.084, 0.081, 0.083);
+      l.elbow = oval(arm2, skin, 0.053, 0.055, 0.053, elbowMesh);
+      l.panel = oval(m.bodyG, accent, 0.068, 0.026, 0.075);
+      shape(l.hand, 0.047, 0.067, 0.043);
+      if (l.side < 0) {
+        const thumb = oval(m.racket, skin, 0.018, 0.039, 0.017, gripMesh);
+        thumb.position.set(0.032, 0.012, 0.025);
+        thumb.rotation.z = -0.49;
+        const finger = oval(m.racket, skin, 0.032, 0.017, 0.025, gripMesh);
+        finger.position.set(-0.017, 0.051, 0.024);
+        const butt = oval(m.racket, navy, 0.024, 0.052, 0.024, gripMesh);
+        butt.position.y = -0.04;
+      }
+      shape(l.shoe, 0.067, 0.064, 0.154);
+      shape(l.sole, 0.071, 0.025, 0.16);
+      shape(l.thigh, 1.11, 1, 1.11);
+      shape(l.shin, 1.08, 1, 1.08);
+      shape(l.sleeve, 0.94, 1, 0.94);
+    }
+    m.rig = createRig39(m, team, accent);
+    m.rig.shapes = changes;
+    m.useStudio = (enabled) => {
+      if (enabled === m.studio) return;
+      m.studio = enabled;
+      m.rig.time = void 0;
+      m.rig.mesh.visible = enabled;
+      for (const part of m.rig.old) part.visible = !enabled;
+      m.gait = null;
+      m.rearAction = m.rearDone = null;
+      for (const [node, old, next] of changes) node.scale.copy(enabled ? next : old);
+      for (const l of m.limbs) {
+        l.hand.quaternion.identity();
+        l.shoe.rotation.set(0, 0, 0);
+        l.sole.rotation.set(0, 0, 0);
+      }
+    };
+    return m;
+  }
+  function dressFoot(l, ankle, angle, pitch) {
+    const shoe = l.shoe;
+    shoe.rotation.set(pitch, angle, 0, "YXZ");
+    for (const [part, y, z] of [[shoe, -0.019, 0.044], [l.sole, -0.06, 0.045], [l.panel, -0.031, 0.018]]) {
+      part.quaternion.copy(shoe.quaternion);
+      part.position.set(0, y, z).applyQuaternion(shoe.quaternion).add(ankle);
+    }
+  }
+  const V = (...v) => new THREE.Vector3(...v);
+  const Q = () => new THREE.Quaternion();
+  const orient = (yaw, lean = 0, roll = 0) => Q().setFromEuler(new THREE.Euler(lean, yaw, roll, "YXZ"));
+  const arc = (t) => Math.sin(Math.PI * t) ** 2;
+  const local = (p, a, c) => V((p.x - a.x) * c.sign * c.mirror, p.z, (p.y - a.y) * c.sign).multiplyScalar(1 / c.scale);
+  function begin(m, a, c) {
+    const { time, left, shot, reading: reading2, speed } = c;
+    if (!reading2 || shot.type !== "clear" || !shot.path?.length || !shot.pred || left > 0.32 || left < 0.12 || speed > 1.6 || a.y < 3.8 || !m.gait || time - m.rig.time > 0.08) return;
+    const p = trajectoryPoint(shot, (shot.pred.t + 0.11) / shot.dur);
+    if (handDetailOf(a, true, a.y - p.y, p.z, p.x) !== "反手") return;
+    const at = local(p, a, c);
+    if (at.x < 0.45 || at.z > -0.43 || Math.hypot(at.x, at.z) > 1.6) return;
+    const r = m.rig;
+    const old = r.sides.map((l, i) => ({
+      ankle: l.ankle.p.clone(),
+      shoe: l.ankle.q.clone(),
+      palm: l.palm.p.clone(),
+      pole: l.fore.p.clone(),
+      sh: l.upper.p.clone(),
+      hand: l.palm.q.clone(),
+      lift: Math.max(0, m.gait.feet[i]?.height || 0)
+    }));
+    const slot = V(clamp$1(at.x * 0.77 + 0.16, 0.58, 0.92), 0, clamp$1(at.z * 0.55, -0.69, -0.3));
+    const support2 = V(0.14, 0, 0.13);
+    openLane(slot, support2, -1, 2.59, 0.32);
+    const start = time, land2 = start + left + 0.045;
+    return {
+      source: shot,
+      start,
+      land: land2,
+      last: start,
+      old,
+      slot,
+      support: support2,
+      channels: {},
+      at,
+      x: a.x,
+      y: a.y,
+      mirror: c.mirror,
+      hips: r.pelvis.q.clone(),
+      center: r.pelvis.p.clone(),
+      chest: r.collar.q.clone(),
+      head: r.head.q.clone(),
+      grip: r.grip.q.clone(),
+      entrySpeed: clamp$1(Math.max(m.gait.speed, speed, 0.65), 0.65, 1.35)
+    };
+  }
+  function step$1(m, g, i, s, u, recover2, hips, center, offset) {
+    const bat2 = i === 0, prev = s.old[i];
+    const plant = bat2 ? sstep(0.23, 1, u) : sstep(0, 0.24, u);
+    const retract = bat2 ? clamp$1(recover2 / 0.92, 0, 1) : clamp$1((recover2 - 0.59) / 0.41, 0, 1);
+    const liftOff = sstep(0, 1, retract);
+    const weight = plant * (1 - liftOff), rise2 = arc(bat2 ? clamp$1((u - 0.23) / 0.77, 0, 1) : clamp$1(u / 0.24, 0, 1)), swing = rise2 + arc(retract);
+    const angle = bat2 ? 2.4 : 1.12 + 0.84 * sstep(0.25, 0.91, u) * (1 - recover2);
+    const pitch = bat2 ? 0.16 * swing : 0.35 * sstep(0.26, 0.83, u) * (1 - recover2);
+    const dest = (bat2 ? s.slot : s.support).clone().add(offset);
+    if (!bat2) dest.addScaledVector(V(Math.sin(angle), 0, Math.cos(angle)), -0.145 * Math.cos(pitch));
+    const foot = prev.ankle.clone().lerp(dest, plant);
+    foot.lerp(V(bat2 ? -0.406 : 0.405, 0, bat2 ? 0.107 : -0.108), liftOff);
+    if (bat2) {
+      foot.x += 0.12 * rise2 + 0.03 * arc(retract);
+      foot.z += 0.28 * rise2 - 0.145 * arc(retract);
+    }
+    const rot = prev.shoe.clone().slerp(orient(angle, pitch), plant).slerp(orient(bat2 ? -0.22 : 0.22, 0.14), liftOff);
+    const o = new THREE.Euler().setFromQuaternion(rot, "YXZ");
+    const lift = (1 - plant) * prev.lift + (bat2 ? 0.124 : 0.055) * swing;
+    const sin = Math.sin(o.x), cos = Math.cos(o.x);
+    foot.y = 0.06 * cos + 0.045 * sin + Math.hypot(0.025 * cos, 0.16 * sin) + lift;
+    const l = m.limbs[i];
+    dressFoot(l, foot, o.y, o.x);
+    l.ankleGoal = foot;
+    l.bearing = lift < 3e-3 && swing < 1e-3;
+    l.load = weight;
+    adoptFoot(g, i, foot, o.y, o.x, lift);
+    const heading = V(0, 0, 1).applyQuaternion(hips);
+    const outward = V(bat2 ? -1 : 1, 0, 0).applyQuaternion(hips);
+    const knee = V(0, 0, 1).applyQuaternion(rot).lerp(heading, 0.33).addScaledVector(outward, 0.7 * arc(recover2));
+    l.knee.position.copy(center).lerp(foot, 0.5).addScaledVector(knee, 0.35);
+  }
+  function arm(s, at, reach2, recover2, age, hit2, sh, l, racket, pole) {
+    const delta2 = at.clone().sub(sh), d = Math.max(1e-3, delta2.length()), axis = delta2.divideScalar(d);
+    const along2 = clamp$1((d * d + 0.63 ** 2 - 0.6 ** 2) / (2 * d), -0.63, 0.63);
+    const radial = V(-0.18, -1, 0.45);
+    radial.addScaledVector(axis, -axis.dot(radial)).normalize();
+    const grip = sh.clone().addScaledVector(axis, along2).addScaledVector(radial, Math.sqrt(Math.max(0, 0.63 ** 2 - along2 ** 2)));
+    const rod = at.clone().sub(grip).normalize();
+    const across = rod.clone().cross(V(0, 0.4, 1)).normalize();
+    const face = frame383(rod, across, 0);
+    const wind = hit2 ? 0 : 1;
+    const whip = whipArc(hit2 ? 100 * age : -0.65, false, false);
+    const carry = hit2 ? sstep(0, 0.11, age) : 0;
+    const normal = rod.clone().cross(V(0, 0.56, 1)).normalize();
+    face.premultiply(Q().setFromAxisAngle(normal, whip.angle * (hit2 ? 0.78 : 1))).multiply(Q().setFromAxisAngle(V(0, 1, 0), whip.twist));
+    grip.addScaledVector(axis, -0.021 * wind).add(V(0.056, 0.145, 0.075).multiplyScalar(carry));
+    const prep = sh.clone().add(V(0.3, -0.045, -0.43));
+    l.hand.position.copy(s.old[0].palm).lerp(prep, sstep(0, 0.54, s.progress)).lerp(grip, reach2).lerp(sh.clone().add(V(-0.11, -0.16, 0.32)), recover2).addScaledVector(V(0.17, -0.1, 0.15), arc(recover2));
+    pole.copy(s.old[0].pole).sub(s.old[0].sh).lerp(V(0.21, -0.32, 0.08), sstep(0, 0.75, s.progress)).lerp(V(-0.16, -0.4, -0.13), recover2);
+    const guard = frame383(V(0.32, 0.87, -0.25), V(-1, 0, 0), 0.12);
+    const ready2 = frame383(V(0.02, 0.48, 0.88), V(-1, 0, 0), 0.2);
+    racket.quaternion.copy(s.grip).slerp(guard, sstep(0, 0.52, s.progress)).slerp(face, reach2).slerp(ready2, recover2);
+    l.hand.quaternion.copy(racket.quaternion);
+    l.roll39 = whip.twist * 0.8 * reach2 * (1 - recover2);
+  }
+  function rearTransition(m, a, c) {
+    const { time, age, shot, ball: ball2, rally, scale: scale2, mirror, sign } = c;
+    if (m.rearDone !== shot || !rally) m.rearDone = null;
+    let s = m.rearAction;
+    if (!rally || a.jumpT >= 0 || !shot || !m.gait || s && (time < s.last || time - s.last > 0.12 || s.mirror !== mirror)) {
+      m.rearAction = null;
+      return false;
+    }
+    if (!s && c.reading) s = m.rearAction = begin(m, a, c);
+    if (!s) return false;
+    const hit2 = shot !== s.source;
+    if (hit2 && (shot.hitter !== "you" || !a.impact37 || a.strikeTime30 < s.start || a.stroke30 !== "反手" || a.step372?.diving || age > 0.34) || !hit2 && (Math.hypot(a.x - s.x, a.y - s.y) > 0.26 || time > s.land + 0.32)) {
+      m.rearAction = null;
+      return false;
+    }
+    if (s.lastShot === shot && s.last === time) return true;
+    const dt2 = time - s.last;
+    s.last = time;
+    s.lastShot = shot;
+    if (hit2 && !s.impact) {
+      s.impact = a.impact37;
+      m.rearDone = shot;
+    }
+    const u = s.progress = clamp$1((time - s.start) / (s.land - s.start || 1e-3), 0, 1);
+    const after = Math.max(0, time - s.land);
+    const recover2 = hit2 ? sstep(0.068, 0.336, age) : 0;
+    const reach2 = hit2 ? 1 : sstep(0.42, 1, u);
+    const weight = 1 - recover2;
+    s.phase = hit2 ? age < 0.03 ? "contact" : age < 0.09 ? "brake" : "return" : u < 0.23 ? "open" : u < 1 ? "cross" : "reach";
+    const offset = V((s.x - a.x) * mirror * sign / scale2, 0, (s.y - a.y) * sign / scale2);
+    const at = hit2 ? local(s.impact, a, c) : s.at.clone().add(offset);
+    if (!hit2) {
+      const live = local(ball2, a, c);
+      live.y = Math.min(1.85, live.y);
+      at.lerp(live, sstep(s.land - 0.15, s.land - 0.035, time));
+    }
+    const g = gait38(m, a, time, "rally", 0, sign, mirror, scale2, false, 1, 0, true).g;
+    const load = sstep(0.15, 1, u) * weight;
+    const spring = arc(sstep(0, 0.17, after));
+    const brake2 = brakeTravel(s.entrySpeed, 6, after) * weight;
+    const lag = (key2, target2, rate) => follow$1(s.channels, key2, target2, rate, dt2);
+    const yaw = lag("pelvis", 2.62 * sstep(0.04, 0.87, u) * weight, 48);
+    const ribs = lag("chest", (2.57 * sstep(0.1, 0.94, u) - 0.26 * spring) * weight, 42);
+    const blend = sstep(0, 0.47, u);
+    const hips = s.hips.clone().slerp(orient(yaw, 0.1 * load, 0.04 * load), blend);
+    const lean = 0.11 + (0.18 + 0.17 * clamp$1(1.4 - at.y, 0, 1)) * load + 0.09 * spring;
+    const rib = s.chest.clone().slerp(orient(ribs, lean), blend);
+    const center = s.center.clone().lerp(V(0.33 * load + brake2, 0.79 - 0.106 * load - 0.055 * spring - 0.075 * arc(u), -0.23 * load - brake2), blend);
+    center.addScaledVector(offset, weight);
+    m.bodyG.position.y = 0;
+    m.bodyG.scale.set(mirror * scale2, scale2, scale2);
+    m.blob.position.x = 0;
+    m.blob.material.opacity = 0.34;
+    m.shorts.position.copy(center);
+    m.shorts.quaternion.copy(hips);
+    m.torso.quaternion.copy(rib);
+    const collar = center.clone().add(V(0, 0.48, 0).applyQuaternion(rib));
+    m.head.quaternion.copy(s.head).slerp(orient(ribs * 0.85, 0.17 * load), blend);
+    m.head.position.copy(collar).add(V(0, 0.19, 0).applyQuaternion(m.head.quaternion));
+    for (const [i, l] of m.limbs.entries()) {
+      step$1(m, g, i, s, u, hit2 ? clamp$1((age - 0.055) / 0.275, 0, 1) : 0, hips, center, offset);
+      const sh = collar.clone().add(V(l.side * 0.195, 0, 0).applyQuaternion(rib));
+      l.joint.position.copy(s.old[i].sh).lerp(sh, blend);
+      l.elbow.position.copy(l.joint.position).add(V(l.side * 0.25, -0.19, 0.08).applyQuaternion(rib));
+      l.hand.position.copy(s.old[i].palm).lerp(sh.clone().add(i ? V(0.325, -0.21, -0.355).applyQuaternion(rib) : V(0.22, -0.08, -0.26)), blend);
+      if (i) {
+        l.hand.position.lerp(sh.clone().add(V(0.14, -0.33, 0.2)), recover2).addScaledVector(V(-0.16, 0, -0.22), arc(recover2));
+        l.hand.quaternion.copy(s.old[i].hand).slerp(rib, blend);
+        l.roll39 = 0;
+      }
+    }
+    m.lastCoil = null;
+    m.return395 = null;
+    solveRig39(m, {
+      time,
+      state: "rally",
+      mirror,
+      air: 0,
+      transfer: 0,
+      service: 0,
+      windUp: 0,
+      guide: 0,
+      across: 0,
+      reach: reach2,
+      drive: 0,
+      lunge: 0,
+      direction: V(0, 0, 1),
+      travel: V(0, 0, 0),
+      guard: 0,
+      opening: 0,
+      continuous: true,
+      age: hit2 ? age : -1,
+      impact: s.impact,
+      gripTarget: (...args) => arm(s, at, reach2, recover2, age, hit2, ...args)
+    });
+    return true;
+  }
+  function overhead386(phase, air, movingJump, setup2, hit2, age, drive, drop, release) {
+    const lift = sstep(0.025, 0.32, phase);
+    const rise2 = lift * (1 - sstep(0.49, 0.84, phase));
+    const carry = hit2 ? sstep(0, 0.082, age) : 0;
+    const exchange = hit2 ? 0.23 + 0.77 * carry : 0.1 * drive + 0.13 * release;
+    const open = rise2 * (1 - 0.15 * drive) * (1 - 0.54 * release);
+    const jump = air * clamp$1(Math.max(setup2, hit2), 0, 1);
+    const tuck = open * (movingJump ? 0.52 : 1) * (hit2 ? 0.39 * (1 - sstep(0, 0.09, age)) : 1);
+    const rotation2 = jump * lift * (1 - sstep(0.66, 0.98, phase));
+    const swing = hit2 ? 1 : 0.18 * drive + 0.5 * drop + 0.32 * release;
+    return {
+      jump,
+      tuck,
+      exchange,
+      windUp: jump * tuck,
+      hipLead: rotation2 * (movingJump ? 0.13 : 0.25) * (1 - release),
+      guide: setup2 * (1 - swing),
+      across: hit2 * sstep(0, 0.046, age) * (1 - sstep(0.065, 0.18, age)),
+      compress: hit2 * sstep(0, 0.082, age) * (1 - sstep(0.13, 0.3, age))
+    };
+  }
+  function flightLeg386(foot, hip, axis, side2, motion, phase) {
+    const { tuck, exchange, jump } = motion;
+    const spread = lerp(0.26, 0.238, tuck) + 0.17 * motion.across;
+    const sweep = lerp(0.22, -0.32, exchange) * side2 * (1 - 0.65 * tuck);
+    const knee = hip.clone().addScaledVector(axis, side2 * spread * 0.43);
+    knee.z += 0.43 * (0.19 + sweep - 0.16 * tuck);
+    knee.y -= Math.sqrt(Math.max(1e-3, 0.43 ** 2 - knee.distanceToSquared(hip)));
+    const ankle = knee.clone().addScaledVector(axis, side2 * spread * 0.38);
+    const flexion = 0.39 + 1.13 * tuck + 0.115 * side2 * tuck;
+    const reach2 = sstep(0.52, 0.76, phase) * (1 - sstep(0.86, 1, phase));
+    const angle = flexion - 0.62 * sweep + 0.34 * side2 * reach2 * exchange;
+    const turn2 = Math.atan2(-axis.z, axis.x) * tuck * 0.46;
+    ankle.z -= 0.43 * Math.sin(angle) * Math.cos(turn2);
+    ankle.x -= 0.43 * Math.sin(angle) * Math.sin(turn2);
+    ankle.y -= 0.43 * Math.cos(angle);
+    ankle.sub(knee).setLength(0.43).add(knee);
+    foot.lerp(ankle, jump);
+    return knee.sub(hip).normalize();
+  }
+  function landing386(remaining) {
+    const elapsed = 0.24 - (remaining || 0);
+    const t = clamp$1(elapsed / 0.24, 0, 1);
+    return 6.75 * t * (1 - t) ** 2;
+  }
+  const poses$1 = {
+    "low": {
+      "hip": 109.7,
+      "yaw": -16,
+      "lean": -0.726631,
+      "side": 8.192144,
+      "Lhx": -0.367296,
+      "Lhy": 0.312258,
+      "Lhz": -0.083899,
+      "Le": -22.631077,
+      "Rhx": 0.377859,
+      "Rhy": -0.246016,
+      "Rhz": 0.052523,
+      "Re": -20.749556,
+      "az": -33.698251,
+      "el": 27.442562,
+      "face": -42.9,
+      "grip": -78
+    },
+    "side": {
+      "hip": 27,
+      "yaw": 0,
+      "lean": 9,
+      "side": 0,
+      "Lhx": -0.27,
+      "Lhy": -0.18,
+      "Lhz": 0.32,
+      "Le": 0,
+      "Rhx": 0.135,
+      "Rhy": -0.18,
+      "Rhz": 0.43,
+      "Re": 0,
+      "az": -13,
+      "el": 57,
+      "face": 6,
+      "grip": -78
+    }
+  };
+  const rad = Math.PI / 180;
+  function ready38(mode, seconds, weight, yaw, raise) {
+    const mix = mode === "low" ? 1 : mode === "side" ? 0 : sstep(0.85, 1.4, seconds);
+    const channel = (k) => lerp(poses$1.side[k], poses$1.low[k], mix);
+    const spine = new THREE.Quaternion().setFromEuler(
+      new THREE.Euler(channel("lean") * rad, yaw, channel("side") * rad, "YXZ")
+    );
+    const az = channel("az") * rad, el2 = channel("el") * rad;
+    const rod = new THREE.Vector3(0, Math.sin(el2), Math.cos(el2)).applyAxisAngle(new THREE.Vector3(0, 1, 0), -az).applyQuaternion(spine);
+    return {
+      weight,
+      rod,
+      yaw,
+      raise,
+      lateral: new THREE.Vector3(-1, 0, 0).applyAxisAngle(new THREE.Vector3(0, 1, 0), -az).applyQuaternion(spine),
+      roll: (channel("face") + channel("grip")) * rad,
+      arm(s) {
+        const id = s < 0 ? "R" : "L";
+        const offset = new THREE.Vector3(-channel(id + "hx"), channel(id + "hy"), channel(id + "hz")).applyQuaternion(spine);
+        const pole = new THREE.Vector3(0.72 * s, -1, -0.84).applyQuaternion(spine).applyAxisAngle(offset.clone().normalize(), channel(id + "e") * rad);
+        return { offset, pole };
+      }
+    };
   }
   function makeRacket3(frameColor) {
     var g = new THREE.Group();
@@ -17229,9 +17457,23 @@ body:has(#battleMenu.viewing) :is(#contactTag,#pointSlate) { visibility:hidden; 
     const serving = studio && gameState.state === "serveWait" && gameState.server === (me ? "you" : "cpu");
     const served = studio && rally && !receiving && a.impact37 && (shot?.type === "serveShort" || shot?.type === "serveFlick") && age >= 0;
     const service = serving ? 1 : served ? 1 - sstep(0.105, 0.33, age) : 0;
-    const follow2 = serving || served || studio && receiving && !dive && (elapsed > 0.07 || shot.type === "push") ? 0 : brace && age >= 0 && age < poseEnd ? 1 - sstep(brace.hold, poseEnd, age) : a.impact37 && age >= 0 && age < release && !brace && (a.swing > 0 || a.plant373 > 0 || gameState.state === "rally" && pose2?.pose > 0.22) ? 1 - sstep(hold, release, age) : 0;
+    const recovered = studio && me && m.rearDone && m.rearDone === shot;
+    const follow2 = recovered || serving || served || studio && receiving && !dive && (elapsed > 0.07 || shot.type === "push") ? 0 : brace && age >= 0 && age < poseEnd ? 1 - sstep(brace.hold, poseEnd, age) : a.impact37 && age >= 0 && age < release && !brace && (a.swing > 0 || a.plant373 > 0 || gameState.state === "rally" && pose2?.pose > 0.22) ? 1 - sstep(hold, release, age) : 0;
     const reading2 = receiving && !follow2 && gameState.state === "rally" && (me || a.react <= 0);
     const windowHigh = studio && reading2 && !dive ? highWindow(a, shot, jump, sign, mirror, scale2) : null;
+    if (studio && me && rearTransition(m, a, {
+      shot,
+      ball,
+      rally,
+      reading: reading2,
+      scale: scale2,
+      mirror,
+      time: gameState.timeNow,
+      left,
+      age,
+      speed,
+      sign
+    })) return;
     const highTrack = windowHigh?.w || 0;
     const prep = reading2 ? prepPose33(a, me) : null;
     const rear = reading2 && shot.pred && !["smash", "netKill", "drive"].includes(shot.type) ? sstep(2.65, 4.4, Math.abs(shot.pred.y)) * sstep(1.56, 2.22, shot.pred.z) * sstep(0.02, 0.19, elapsed) * sstep(0.95, 1.85, ball.z) : 0;
@@ -17744,9 +17986,9 @@ body:has(#battleMenu.viewing) :is(#contactTag,#pointSlate) { visibility:hidden; 
         foot.x = lerp(foot.x, slot.x, w);
         foot.z = lerp(foot.z, slot.z, w);
         if (b.deep && r && !follow2) {
-          const arc = sstep(0.3, 0.14, left) * (1 - sstep(0.14, 0.015, left));
-          foot.z += 0.29 * arc * w;
-          foot.y += 0.09 * arc * w;
+          const arc2 = sstep(0.3, 0.14, left) * (1 - sstep(0.14, 0.015, left));
+          foot.z += 0.29 * arc2 * w;
+          foot.y += 0.09 * arc2 * w;
         }
       }
       let plantedAngle = null;
@@ -17846,7 +18088,7 @@ body:has(#battleMenu.viewing) :is(#contactTag,#pointSlate) { visibility:hidden; 
         l.sole.position.y -= 0.043;
       }
       const sh = shoulder.clone().add(shoulderOffset(s));
-      const arm = !r && stored?.arm(s);
+      const arm2 = !r && stored?.arm(s);
       const hand = sh.clone().add(V2(s * 0.235, -0.29 + 0.12 * high, 0.34 - 0.16 * step3));
       if (studio) {
         hand.z += s * 0.158 * transfer;
@@ -17925,12 +18167,12 @@ body:has(#battleMenu.viewing) :is(#contactTag,#pointSlate) { visibility:hidden; 
           }
           if (elbowGuide) pole.lerp(elbowGuide, follow2 ? 1 - sstep(6e-3, 0.085, age) : reaching);
           if (service || touch2) {
-            const arm2 = service ? service385(sh, feed, serving, age, shot?.type === "serveFlick", mirror * sign * (-2 * a.x - 0.22) / 4.8) : net385(sh, at, age, follow2, track);
+            const arm3 = service ? service385(sh, feed, serving, age, shot?.type === "serveFlick", mirror * sign * (-2 * a.x - 0.22) / 4.8) : net385(sh, at, age, follow2, track);
             const blend = service || touch2;
-            hand.lerp(arm2.hand, blend);
-            pole.lerp(arm2.pole, blend);
+            hand.lerp(arm3.hand, blend);
+            pole.lerp(arm3.pole, blend);
             m.racket.position.copy(hand);
-            m.racket.quaternion.slerp(arm2.q, blend);
+            m.racket.quaternion.slerp(arm3.q, blend);
           }
           if (reachPose && reachPose.load) {
             foreRoll = swing395(reachPose, sh, at, hand, pole, m.racket, foreRoll, follow2, age, left, commit395, type);
@@ -17972,8 +18214,8 @@ body:has(#battleMenu.viewing) :is(#contactTag,#pointSlate) { visibility:hidden; 
         hand.add((studio ? V2(-0.025, 0.56, 0.17) : V2(0.02, 0.52, 0.09)).multiplyScalar(ready2));
         hand.add(V2(0.17 * mix, 0.38 * high, -0.41 * mix)).addScaledVector(forward, -0.19 * lunge);
         if (stored) {
-          hand.lerp(sh.clone().add(arm.offset), stored.weight);
-          pole.lerp(arm.pole, stored.weight);
+          hand.lerp(sh.clone().add(arm2.offset), stored.weight);
+          pole.lerp(arm2.pole, stored.weight);
           const pointUp = V2(0.12, 0.29, 0.45).lerp(V2(0.305, 0.264, 0.51), action.windUp);
           hand.lerp(sh.clone().add(pointUp), raised * ready2);
           pole.lerp(V2(0.45, -0.85, 0.16), raised * ready2);
@@ -18433,14 +18675,14 @@ body:has(#battleMenu.viewing) :is(#contactTag,#pointSlate) { visibility:hidden; 
     shuttle.scale.setScalar(SKIRT_DIAMETER / MESH_DIAMETER);
     scene.add(shuttle);
     const arms = [view3.starYou, view3.starCpu].map((actor) => {
-      const arm = actor.limbs[0];
+      const arm2 = actor.limbs[0];
       return {
         racket: mapping.get(actor.racket),
-        hand: mapping.get(arm.hand),
-        upper: mapping.get(arm.upper),
-        sleeve: mapping.get(arm.sleeve),
-        fore: mapping.get(arm.fore),
-        wrist: mapping.get(arm.wrist)
+        hand: mapping.get(arm2.hand),
+        upper: mapping.get(arm2.upper),
+        sleeve: mapping.get(arm2.sleeve),
+        fore: mapping.get(arm2.fore),
+        wrist: mapping.get(arm2.wrist)
       };
     });
     return {
@@ -18503,18 +18745,18 @@ body:has(#battleMenu.viewing) :is(#contactTag,#pointSlate) { visibility:hidden; 
     node.scale.y = axis.length() + 0.024;
     node.quaternion.setFromUnitVectors(up, axis.normalize());
   }
-  function fitGrip(r, clip, shot, arm) {
+  function fitGrip(r, clip, shot, arm2) {
     poseAt(r, clip.poses, shot.start);
     const f = shot.frames[0];
     r.roots[0].position.set(f[7], 0, f[4]);
     r.roots[1].position.set(f[8], 0, f[5]);
-    const contact = arm.racket.parent.worldToLocal(new THREE.Vector3(f[6], f[2], f[1]));
-    const axis = up.clone().applyQuaternion(arm.racket.quaternion);
-    const offset = contact.sub(arm.hand.position).addScaledVector(axis, -0.532);
+    const contact = arm2.racket.parent.worldToLocal(new THREE.Vector3(f[6], f[2], f[1]));
+    const axis = up.clone().applyQuaternion(arm2.racket.quaternion);
+    const offset = contact.sub(arm2.hand.position).addScaledVector(axis, -0.532);
     return offset.setLength(Math.min(0.16, Math.max(0, offset.length() - 0.085)));
   }
-  function adjustGrip(arm, offset, weight) {
-    const { hand, racket, fore, upper, sleeve, wrist } = arm;
+  function adjustGrip(arm2, offset, weight) {
+    const { hand, racket, fore, upper, sleeve, wrist } = arm2;
     const elbow = fore.position.clone().multiplyScalar(2).sub(hand.position);
     const shoulder = upper.position.clone().multiplyScalar(2).sub(elbow);
     hand.position.addScaledVector(offset, weight);
@@ -18656,7 +18898,7 @@ body:has(#battleMenu.viewing) :is(#contactTag,#pointSlate) { visibility:hidden; 
       src = part = null;
       elapsed = 0;
     }
-    function begin(s, c, feed = false) {
+    function begin2(s, c, feed = false) {
       const a = s.hitter === "you" ? player : cpu, r = s.record32;
       src = s;
       part = {
@@ -18687,7 +18929,7 @@ body:has(#battleMenu.viewing) :is(#contactTag,#pointSlate) { visibility:hidden; 
       sample2(s, trajectoryPoint(s, 0), 0);
     }
     function sample2(s, p, t) {
-      if (s !== src) begin(s, null, true);
+      if (s !== src) begin2(s, null, true);
       elapsed = part.start + t * s.dur;
       const f = part.frames, n = f.length;
       const frame2 = [elapsed, p.y, p.z, speedKmhOf(p.speed), player.y, cpu.y, p.x, player.x, cpu.x];
@@ -19156,7 +19398,7 @@ body:has(#battleMenu.viewing) :is(#contactTag,#pointSlate) { visibility:hidden; 
     }
     return {
       reset: reset2,
-      begin,
+      begin: begin2,
       sample: sample2,
       finish: finish2,
       watch,
@@ -19267,6 +19509,7 @@ body:has(#battleMenu.viewing) :is(#contactTag,#pointSlate) { visibility:hidden; 
       note: "预期：自动跑模型采样统计，看同球种落点散布、完美/好/勉强失误率递增、AI 同样有波动。"
     },
     { id: "backhand", label: "头顶后场", note: "提前退到球后试头顶正手，再晚退对比反手。" },
+    { id: "rear-transfer", label: "反手过渡", note: "先原地等球，再试靠前站位后撤。落脚后上网接下一拍。" },
     {
       id: "defense-block",
       label: "挡远网防守",
@@ -19571,9 +19814,9 @@ body:has(#battleMenu.viewing) :is(#contactTag,#pointSlate) { visibility:hidden; 
       cpu.x = 0;
       cpu.y = -5.2;
       scenarioShot("clear", 0, -5.2, 2.5, 0.1, 5.9, motionConfig.params.clearDur, 4.7, { apexDepth: 2.5 });
-    } else if (id === "backhand") {
-      player.x = -1.2;
-      player.y = 6.14;
+    } else if (id === "backhand" || id === "rear-transfer") {
+      player.x = id === "rear-transfer" ? -1.16 : -1.2;
+      player.y = id === "rear-transfer" ? 4.95 : 6.14;
       cpu.x = 0.4;
       cpu.y = -5.2;
       aiTactic.intent = { kind: "针对反手", stepsLeft: 2 };
@@ -20664,7 +20907,7 @@ body:has(#battleMenu.viewing) :is(#contactTag,#pointSlate) { visibility:hidden; 
     if (button.lastElementChild.textContent !== hint) button.lastElementChild.textContent = hint;
   }
   function initDynamicPad(clear) {
-    function begin(token, e) {
+    function begin2(token, e) {
       if (!shotInput.dynamic || shotInput.held26 || gameState.paused || gameState.state !== "serveWait" && !(gameState.state === "rally" && gameState.shot?.hitter === "cpu")) return;
       ensureAudio();
       const serve = gameState.state === "serveWait" && gameState.server === "you";
@@ -20702,7 +20945,7 @@ body:has(#battleMenu.viewing) :is(#contactTag,#pointSlate) { visibility:hidden; 
       if (e.button !== 0) return;
       e.preventDefault();
       button.setPointerCapture(e.pointerId);
-      begin(e.pointerId, e);
+      begin2(e.pointerId, e);
     };
     function updateGesture(e) {
       const h = shotInput.held26;
@@ -20723,7 +20966,7 @@ body:has(#battleMenu.viewing) :is(#contactTag,#pointSlate) { visibility:hidden; 
     };
     window.addEventListener("keydown", (e) => {
       if (!shotInput.dynamic || gameState.paused || e.ctrlKey || e.metaKey || e.altKey || document.querySelector("dialog[open]") || /INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) return;
-      if (e.key === " " && !e.repeat) begin(" ");
+      if (e.key === " " && !e.repeat) begin2(" ");
     });
     window.addEventListener("keyup", (e) => {
       if (e.key === " ") finish2(" ");
@@ -22788,7 +23031,7 @@ body:has(#battleMenu.viewing) :is(#contactTag,#pointSlate) { visibility:hidden; 
       parent.add(mesh);
       return mesh;
     }
-    function arm(side2) {
+    function arm2(side2) {
       const hand = new THREE.Group();
       rig.add(hand);
       const forearm = piece(rig, new THREE.CylinderGeometry(0.046, 0.078, 1, 14), skin);
@@ -22827,7 +23070,7 @@ body:has(#battleMenu.viewing) :is(#contactTag,#pointSlate) { visibility:hidden; 
         }
       };
     }
-    const left = arm(-1), right = arm(1);
+    const left = arm2(-1), right = arm2(1);
     const racket = makeRacket3(15773237);
     racket.children[0].material = mat3(2107964);
     racket.scale.setScalar(0.71);
@@ -22935,21 +23178,21 @@ body:has(#battleMenu.viewing) :is(#contactTag,#pointSlate) { visibility:hidden; 
       body[base + 13] += lift;
       for (let j = 0; j < 2; j++) {
         head2[seat * 32 + j * 16 + 13] += lift;
-        const arm = base + 16 + j * 32;
+        const arm2 = base + 16 + j * 32;
         const side2 = j ? 1 : -1;
         const rx = body[base + 10] / 0.29, rz = -body[base + 8] / 0.29;
-        const shoulder = (body[arm + 12] - body[base + 12]) * rx + (body[arm + 14] - body[base + 14]) * rz;
+        const shoulder = (body[arm2 + 12] - body[base + 12]) * rx + (body[arm2 + 14] - body[base + 14]) * rz;
         const angle = (Math.sign(shoulder) || side2) * (0.16 + phase * (2.31 + 0.14 * Math.sin(t * 24)));
         const sin = Math.sin(angle), cos = Math.cos(angle);
         for (let axis = 0; axis <= 2; axis += 2) {
           const along2 = axis === 0 ? rx : rz;
-          body[arm + axis] = 0.115 * cos * along2;
-          body[arm + 4 + axis] = -0.41 * sin * along2;
-          body[arm + 12 + axis] += 0.18 * sin * along2;
+          body[arm2 + axis] = 0.115 * cos * along2;
+          body[arm2 + 4 + axis] = -0.41 * sin * along2;
+          body[arm2 + 12 + axis] += 0.18 * sin * along2;
         }
-        body[arm + 1] = 0.115 * sin;
-        body[arm + 5] = 0.41 * cos;
-        body[arm + 13] = body[base + 13] + 0.16 - 0.2 * cos;
+        body[arm2 + 1] = 0.115 * sin;
+        body[arm2 + 5] = 0.41 * cos;
+        body[arm2 + 13] = body[base + 13] + 0.16 - 0.2 * cos;
       }
     }
   }
