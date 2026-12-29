@@ -1,0 +1,42 @@
+<dialog id="tour" aria-labelledby="tourTitle">
+  <header>
+    <div><small>STAR OPEN　/　巡回赛</small><h2 id="tourTitle">星星国际公开赛</h2></div>
+    <span id="tourTitles"></span>
+    <button id="tourPlayers">选手</button>
+    <button id="tourClose" aria-label="返回大厅">×</button>
+  </header>
+  <div class="tour-body">
+    <section class="tour-card">
+      <svg viewBox="0 0 160 122" aria-hidden="true">
+        <defs>
+          <linearGradient id="cupGold">
+            <stop stop-color="#d28227"/><stop offset=".25" stop-color="#ffe183"/><stop offset=".42" stop-color="#fff7bd"/>
+            <stop offset=".68" stop-color="#f5ad32"/><stop offset="1" stop-color="#ae591a"/>
+          </linearGradient>
+        </defs>
+        <g id="openCup">
+        <g fill="#fff5b1">
+          <path d="m22 50 2 8 6 2-6 2-2 8-2-8-6-2 6-2zm108-46 2 7 6 2-6 2-2 7-2-7-6-2 6-2zM35 7l1 4 4 1-4 1-1 5-1-5-4-1 4-1z"/>
+        </g>
+        <path d="M49 24H29q1 33 33 34m49-34h20q-1 33-33 34" stroke="url(#cupGold)" stroke-width="7" fill="none"/>
+        <path d="M46 14h68q-1 48-27 58l-1 13q1 8 14 9v7H60v-7q13-1 14-9l-1-13Q47 62 46 14" fill="url(#cupGold)"/>
+        <path fill="#92551e" d="m80 24 5 11 12 1-9 9 2 12-10-6-11 6 2-12-8-9 12-1z"/>
+        <rect x="43" y="11" width="74" height="6" rx="3" fill="#ffeab0"/>
+        <path fill="#101932" stroke="#efa74b" d="M55 99h50l5 15H50z"/>
+        <path stroke="#ffe897" stroke-width="4" d="M66 106h28"/>
+        </g>
+      </svg>
+      <small id="tourStage"></small>
+      <h3 id="tourRival"></h3>
+      <p id="tourInfo"></p>
+      <button id="tourPlay"></button>
+    </section>
+    <div class="tour-bracket" aria-label="淘汰赛对阵表" id="tourDraw"></div>
+  </div>
+  <footer><span id="tourNote"></span><button id="tourMedals" hidden>颁奖</button><button id="tourReel" hidden>▷ 本届集锦</button><button id="tourRetire">退出赛事</button></footer>
+  <div id="tourConfirm" hidden>
+    <p>退出本届巡回赛？本届进度将清除，已获得的冠军保留。</p>
+    <button id="tourKeep">保留进度</button><button id="tourReset">确认退出</button>
+  </div>
+</dialog>
+<!-- include ui/lobby/ceremony.html -->

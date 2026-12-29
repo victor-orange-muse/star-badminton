@@ -61,7 +61,6 @@ function update(dt) {
     if (gameState.state === "pointEnd" || gameState.state === "over") SFX.groundTap(ground.tap);
     ground.tap = null;
   }
-  gameState.shake = Math.max(0, gameState.shake - dt * 30);
   player.height = motionConfig.params.playerHeight;
   cpu.height = motionConfig.params.aiHeight;
   [player, cpu].forEach(function (a) {
@@ -284,7 +283,7 @@ function update(dt) {
     gameState.shot.t += dt / gameState.shot.dur;
     if (gameState.shot.cue35 && gameState.shot.t * gameState.shot.dur >= gameState.shot.cue35) {
       gameState.shot.cue35 = 0;
-      cue34("原地 Shift → C 或 X");
+      cue34("原地 Shift → 点杀或吊球");
     }
     var t = clamp(gameState.shot.t, 0, 1);
     var p = trajectoryPoint(gameState.shot, t);

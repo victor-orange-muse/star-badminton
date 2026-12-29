@@ -31,6 +31,8 @@ view3.scoreCanvas = null;
 view3.lastScoreDrawn = "";
 var STAR_H = 1.78; // 星星标注身高1.78m与真实场地同比例：网高1.524在头顶以下，站立击球点约2.55m、方向弹跳约3.00m、垂直起跳约3.10m
 var MODEL_RAW_H = 1.729; // 几何原始高度(Box3实测1.729)：渲染时按标注身高/MODEL_RAW_H缩放，模型与标注对齐到1.78
-var reducedMotion = !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+export const motionPreference = window.matchMedia?.("(prefers-reduced-motion: reduce)");
+let reducedMotion = !!motionPreference?.matches;
+motionPreference?.addEventListener?.("change", event => { reducedMotion = event.matches; });
 
 export { MODEL_RAW_H, frameTiming, reducedMotion, trailSprites, view3 };

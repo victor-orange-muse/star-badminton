@@ -1,0 +1,25 @@
+<dialog id="motion400" aria-labelledby="mTitle">
+  <header><div><b id="mTitle">全身动作诊断</b>　<small>STUDIO　/　40.0</small></div>
+    <button id="mClose">返回设置</button></header>
+  <div class="mbar">
+    <button id="mArm" aria-pressed="false">开启记录</button>
+    <select id="mSide" aria-label="球员"><option value="you">我方</option><option value="cpu">对方</option></select>
+    <select id="mAngle" aria-label="观察方向"><option value="0">正面</option><option value="1">侧面</option><option value="2">俯视</option></select>
+    <button id="mSave">导出 JSON</button><button id="mClear">清空</button>
+  </div>
+  <p id="mInfo"></p>
+  <section id="mReview" hidden>
+    <div class="mrow">
+      <div class="mplot"><svg id="mPose" viewBox="0 0 360 272" role="img" aria-label="前一帧和本帧全身姿态"></svg>
+        <div><span>灰 · 前一帧</span>　<strong>青 · 当前帧</strong>　<em>黄 · 球拍</em></div></div>
+      <div class="mdata">
+        <strong id="mAlert"></strong><p id="mFrame"></p>
+        <div id="mMeasures"></div><small id="mChain"></small>
+      </div>
+    </div>
+    <input id="mSlider" aria-label="动作帧" type="range" min="0" step="1">
+    <div class="mbar"><button id="mPrev">上一帧</button><button id="mNext">下一帧</button>
+      <button id="mPeak">手部最大位移</button><button id="mFlag">下一处提示</button></div>
+    <p>俯视图中白点为估算重心，绿色区域为估算支撑面。位移按相邻渲染帧计算，速度为区间平均值。提示仅供逐帧复核。</p>
+  </section>
+</dialog>

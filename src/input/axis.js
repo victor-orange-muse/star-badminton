@@ -1,13 +1,12 @@
 import { input } from "../game/state.js";
 
-const shotInput = {};
-shotInput.held26 = null;
-shotInput.six26 = false;
-shotInput.modern = false;
-shotInput.dynamic = false;
-shotInput.classic = false;
-shotInput.start26 = 0;
-shotInput.strokes26 = 0;
+const shotInput = {
+  mode: "modern", held26: null, start26: 0, strokes26: 0,
+  get modern() { return this.mode === "modern"; },
+  get dynamic() { return this.mode === "dynamic"; },
+  get classic() { return this.mode === "classic"; },
+  get six26() { return this.classic || this.mode === "6"; },
+};
 const arrows26 = new Set();
 function axis26(i) {
   return i

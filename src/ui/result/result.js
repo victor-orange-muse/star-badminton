@@ -31,8 +31,8 @@ function showGameOver() {
 
 var adBusy = false;
 
-function initResult() {
-  const renderReport = initReport();
+function initResult(report) {
+  const renderReport = initReport(report);
   onMatchEvent("match:end", (score) => {
     renderReport(score);
     showGameOver();

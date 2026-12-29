@@ -339,7 +339,7 @@ test("离线单文件与 Vite 开发版行为一致", { timeout: 60000 }, async 
       ];
       document.querySelector('[data-drill=""]').click();
       const serveState = g.getState().state;
-      window.dispatchEvent(new KeyboardEvent("keydown", { key: "z" }));
+      window.dispatchEvent(new KeyboardEvent("keydown", { key: "j" }));
       const after = g.getState().state;
       g.setPaused(true);
       const cases = ["deep-clear", "flat-clear", "net-shot", "wing373", "dive373"].map((id) => {
@@ -791,7 +791,7 @@ test("大厅设置、三六键、战绩与暂停菜单在离线重启后保持�
   const errors = [];
   p.on("pageerror", (e) => errors.push(e.message));
   p.setDefaultTimeout(6000);
-  await p.goto(new URL("../index.html", import.meta.url).href);
+  await p.goto(new URL("../index.html?legacyControls=1", import.meta.url).href);
   for (const [width, height] of [[320, 568], [390, 844], [568, 320], [844, 390]]) {
     await p.setViewportSize({ width, height });
     assert.equal(await p.locator("#menuOverlay").evaluate((m) =>
@@ -799,7 +799,7 @@ test("大厅设置、三六键、战绩与暂停菜单在离线重启后保持�
       m.querySelector("#startBtn").getBoundingClientRect().bottom < m.querySelector("nav").getBoundingClientRect().top
     ), true);
   }
-  assert.equal(await p.locator(".mode-dock button:disabled").count(), 2);
+  assert.equal(await p.locator(".mode-dock button:disabled").count(), 1);
   await p.tap("#openSettings");
   await p.tap('[data-scheme="6"]');
   await p.tap("#footBtn");
@@ -888,7 +888,7 @@ test("现代模式实战选边、接杀三键、低点进攻和分开保存辅�
   const p = await browser.newPage({ viewport: { width: 844, height: 390 }, offline: true, isMobile: true, hasTouch: true });
   const errors = [];
   p.on("pageerror", e => errors.push(e.message));
-  await p.goto(new URL("../index.html", import.meta.url).href);
+  await p.goto(new URL("../index.html?legacyControls=1", import.meta.url).href);
   assert.equal(await p.textContent("#schemeName"), "现代");
   await p.tap("#openScheme");
   assert.equal(await p.locator(".schemes button:disabled").count(), 0);
@@ -943,7 +943,7 @@ test("现代模式实战选边、接杀三键、低点进攻和分开保存辅�
     pointer(2, "up", 20);
     const low = outcome();
     start("flat-clear");
-    key("keydown", "x");
+    key("keydown", "k");
     key("keydown", "ArrowRight");
     const before = g.getState().player.x;
     g.step(0.22);
@@ -952,7 +952,7 @@ test("现代模式实战选边、接杀三键、低点进攻和分开保存辅�
     g.step(0.06);
     const left = g.getState().player.x;
     key("keyup", "a");
-    key("keyup", "x");
+    key("keyup", "k");
     key("keyup", "ArrowRight");
     const opposite = outcome();
     g.setPaused(true);
@@ -967,7 +967,7 @@ test("现代模式实战选边、接杀三键、低点进攻和分开保存辅�
       g.step(g.getState().shot.dur * 0.52 - delay);
       if (keyboard) {
         key("keydown", "j");
-        const dir = depth > 0 ? "w" : "s";
+        const dir = depth > 0 ? "ArrowUp" : "ArrowDown";
         key("keydown", dir);
         key("keyup", dir);
         g.step(delay);
@@ -1268,7 +1268,7 @@ test("经典手机滑动在三种横屏下可选两侧，旧版只限训练，�
   assert.deepEqual(errors, []);
 });
 
-test("双手键盘操作：WASD 跑位和选向，右手三键、六键或空格均无需方向键", { timeout: 60000 }, async (t) => {
+test("键盘选向：现代独立方向键，经典和动感保留 WASD 选向", { timeout: 60000 }, async (t) => {
   const browser = await chromium.launch({ executablePath, args: ["--enable-unsafe-swiftshader"] });
   t.after(() => browser.close());
   const p = await browser.newPage({ viewport: { width: 1280, height: 720 }, offline: true });
@@ -1332,27 +1332,27 @@ test("双手键盘操作：WASD 跑位和选向，右手三键、六键或空格
     send("s", false);
     send("i", false);
     // Keep running left while selecting the opposite lane, then let go.
-    const cross = () => {
+    const cross = (direction) => {
       start();
       const x = state().player.x;
       send("a", true);
       send("k", true);
       const same = document.getElementById("feedback").textContent.includes("左");
-      send("d", true);
+      send(direction, true);
       g.step(0.065);
       const moving = state().player.x < x;
       send("a", false);
       send("k", false);
-      send("d", true, true);
+      send(direction, true, true);
       g.step(0.09);
       const noTurn = state().player.x <= x;
-      send("d", false);
+      send(direction, false);
       return [same, moving, noTurn, ...finish()];
     };
-    const crossClassic = cross();
+    const crossClassic = cross("d");
     mode("modern");
-    const crossModern = cross();
-    const modern = [aim("j", "a"), aim("k", "d"), aim("l", null)];
+    const crossModern = cross("ArrowRight");
+    const modern = [aim("j", "ArrowLeft"), aim("k", "ArrowRight"), aim("l", null)];
     const serve = (key, dir) => {
       g.forceServe(0, 0, "you");
       send(key, true);
@@ -1391,7 +1391,7 @@ test("经典手动六键、发球区、真实落点、手动起跳及偏好保�
   const errors = [];
   p.on("pageerror", e => errors.push(e.message));
   p.setDefaultTimeout(8000);
-  await p.goto(new URL("../index.html", import.meta.url).href);
+  await p.goto(new URL("../index.html?legacyControls=1", import.meta.url).href);
   await p.tap("#openScheme");
   await p.tap('[data-scheme="classic"]');
   assert.equal(await p.isVisible("#footBtn"), false);

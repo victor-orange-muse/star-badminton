@@ -1,3 +1,5 @@
+import { motionCapture } from "./dev/motionState.js";
+import { initMotionViewer } from "./dev/motionViewer.js";
 import { refreshInfo } from "./dev/monitor.js";
 import { initPanel, refreshProfileControls } from "./dev/panel.js";
 import { initPhysicsPanel } from "./dev/physicsPanel.js";
@@ -6,7 +8,7 @@ import { initTrainingPanel, syncTrainUI, trainingState } from "./dev/trainingPan
 import { onProfileChanged } from "./game/ai/profile.js";
 import { lerp } from "./game/math.js";
 import { prewarmTrajectories } from "./game/physics/trajectory.js";
-import { ball, gameState } from "./game/state.js";
+import { ball, gameState, player, cpu } from "./game/state.js";
 import { update } from "./game/update.js";
 import { initControls } from "./input/controls.js";
 import { initShotPad, refresh26, setShotScheme } from "./input/shotPad.js";
@@ -19,13 +21,17 @@ import { initLessons } from "./ui/battle/lessons.js";
 import { replay37 } from "./ui/battle/replay.js";
 import { initReview } from "./ui/battle/review.js";
 import { initTheme } from "./ui/settings/theme.js";
+import { initLive } from "./ui/battle/live.js";
 import { initFeedback } from "./ui/battle/feedback.js";
 import { initDifficulty, syncDifficulty } from "./ui/lobby/difficulty.js";
+import { createMatchReport } from "./game/report.js";
 import { initStart } from "./ui/lobby/start.js";
 import { initResult } from "./ui/result/result.js";
 import { initCamera } from "./ui/settings/camera.js";
 import { initScheme } from "./ui/settings/preferences.js";
 import { initOptions } from "./ui/settings/options.js";
+
+import { motion38 } from "./render/studio38.js";
 
 let infoTimer = 0;
 function frame(ts) {
@@ -71,6 +77,7 @@ function frame(ts) {
   updateChargeBar();
   var _t2 = performance.now();
   draw();
+  if (motionCapture.enabled) motionCapture.capture(gameState, view3, player, cpu);
   replay37.capture();
   var _t3 = performance.now();
   frameTiming.updateMs = lerp(frameTiming.updateMs, _t1 - _t0, 0.08);
@@ -104,11 +111,13 @@ function frame(ts) {
 
 window.addEventListener("resize", resize);
 
-initResult();
+const { report } = createMatchReport();
+initResult(report);
 initControls();
 initOptions();
-initStart();
+initStart(report);
 initFeedback();
+initLive();
 initPanel();
 initCamera();
 onProfileChanged(() => {
@@ -118,6 +127,7 @@ onProfileChanged(() => {
 });
 initTrainingPanel();
 initDifficulty();
+initMotionViewer(motionCapture, motion38);
 initTestApi();
 initShotPad();
 initScheme(setShotScheme);

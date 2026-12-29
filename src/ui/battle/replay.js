@@ -1,6 +1,6 @@
 import { createPointArchive, drills, relatedDrill } from "../result/pointArchive.js";
 import { reducedMotion } from "../../render/state.js";
-import { matchReplayWindow, replayAngle, replayCuts } from "../../render/replayDirector.js";
+import { directReplay, matchReplayWindow, replayShot } from "../../render/replayDirector.js";
 import { recordContact, recordPose, renderReplay } from "../../render/replay.js";
 import { onMatchEvent } from "../../game/events.js";
 import { COURT, speedKmhOf } from "../../game/config/defaults.js";
@@ -41,9 +41,11 @@ const replay37 = (() => {
     replayButton.setAttribute("aria-label", "第 " + (index + 1) + " 分" + (point?.clip ? "慢放" : "慢放未保留"));
     bindDrill(document.getElementById("practicePoint"), point?.drill);
   }
-  function clearMatch() {
+  function clearMatch({ previousPoints = 0 } = {}) {
     if (d.open) closeReplay();
     archive.reset();
+    // Resumed scores keep their point numbers even without the original motion frames.
+    for (let i = 0; i < previousPoints; i++) archive.add(null);
     selectedPoint = null;
     replayButton.disabled = false;
     best = recent = last = null;
@@ -199,12 +201,13 @@ const replay37 = (() => {
         ? label + "　触地 " + Math.round(v(3)) + " km/h　位移 " +
           Math.round(Math.hypot(ground.x - v(6), ground.y - v(1)) * 100) + " cm"
         : label + "　初速 " + Math.round(s.speed) + " km/h";
-      const lens = angle === "auto" ? replayAngle(cuts, pos) : angle;
+      const shot = angle === "auto" ? replayShot(cuts, pos) : null;
+      const lens = shot?.angle ?? angle;
       if (onAir.dataset.lens !== lens) {
         onAir.dataset.lens = lens;
         onAir.textContent = labels[lens];
       }
-      renderReplay(ctx, last, pos, v, a, b, lens, assist.getAttribute("aria-pressed") === "true", s);
+      renderReplay(ctx, last, pos, v, a, b, lens, assist.getAttribute("aria-pressed") === "true", s, shot);
       return;
     }
     const side =
@@ -304,14 +307,23 @@ const replay37 = (() => {
     stop();
     d.close();
   }
+  // Time spent in the background must not skip the rally or consume a reel.
+  document.addEventListener("visibilitychange", () => {
+    if (d.open) stamp = performance.now();
+  });
   function tick(now) {
     if (!d.open) return stop();
+    if (document.hidden) {
+      raf = requestAnimationFrame(tick);
+      return;
+    }
     const speed = recap?.speed ?? Number(get("select").value);
     const end = recap?.end ?? last.duration;
     paint(Math.min(end, pos + Math.max(0, now - stamp) * 0.001 * speed));
     stamp = now;
     if (pos >= end) {
-      if (recap) closeReplay();
+      if (recap?.next) recap.next();
+      else if (recap) closeReplay();
       else stop();
     } else raf = requestAnimationFrame(tick);
   }
@@ -360,7 +372,10 @@ const replay37 = (() => {
   };
   close.onclick = closeReplay;
   d.onclose = () => {
-    if (!d.open) stop();
+    if (!d.open) {
+      stop();
+      recap = null;
+    }
   };
   function showLenses(show) {
     lenses.hidden = !show;
@@ -424,14 +439,14 @@ const replay37 = (() => {
     d.classList.toggle("match-recap", !!recap);
     close.textContent = recap ? "跳过" : "返回";
     bindDrill(get("#practice37"), drill);
-    cuts = reducedMotion ? [{ at: 0, angle: "rear" }] : clip ? replayCuts(clip, focus) : [];
+    cuts = clip ? directReplay(clip, focus, recap, reducedMotion) : [];
     const start = recap?.start ?? (view === "chart" ? 0 : Math.max(0, (focus?.start || 0) - 0.65));
     get("strong").textContent = title;
     d.setAttribute("aria-label", title);
     get("#angles").hidden = !!recap || !last;
     setAngle(view);
     stop33();
-    d.showModal();
+    if (!d.open) d.showModal();
     d.scrollTop = 0;
     get("section").hidden = !last;
     get("output").textContent = last?.result || "还没有结束的分。请先完成一分，再来查看。";
@@ -476,11 +491,22 @@ const replay37 = (() => {
     const title = moment
       ? "第 " + (featured.index + 1) + " 分　" + moment.label
       : "赛点回放　" + you + " ∶ " + cpu;
+    playMoment(clip, title, moment);
+  }
+  function playMoment(clip, title, moment, next) {
     openClip(clip, title, {
       view: "auto",
       focus: moment ? clip.list[moment.focus] : clip.list.at(-1),
-      recapWindow: matchReplayWindow(clip, moment),
+      recapWindow: { ...matchReplayWindow(clip, moment), next },
     });
+  }
+  function playReel(clips) {
+    if (!clips.length || d.open) return;
+    function show(i) {
+      const { stage, clip, moment } = clips[i];
+      playMoment(clip, stage + "　" + moment.label, moment, i + 1 < clips.length ? () => show(i + 1) : null);
+    }
+    show(0);
   }
   document.getElementById("pauseReplay").onclick = () => openClip(recent, "上一分慢放");
   document.getElementById("dev37").onclick = () => openClip(recent, "上一分复盘", { view: "chart" });
@@ -522,6 +548,7 @@ const replay37 = (() => {
     watch,
     selectPoint,
     playMatchHighlight,
+    playReel,
     featured: archive.featured,
     hasRecent: () => !!recent,
     clearMatch,

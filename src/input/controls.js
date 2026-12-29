@@ -196,7 +196,7 @@ function initControls() {
         startMatch();
       }
       return;
-    } // 空格只在菜单开打，选球靠点按/长按 Z/X
+    } // 空格只在菜单开打，击球交给当前模式
     if (e.repeat) return;
   });
   window.addEventListener("blur", function () {

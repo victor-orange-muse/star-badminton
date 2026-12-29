@@ -330,12 +330,11 @@ function cpuHit() {
     lineRisk: aiLineRisk,
   });
   cpu.recover = cpu.recoverTotal = c.recover;
-  if (type === "smash" && c.smashClass === "heavy") gameState.shake = Math.max(gameState.shake, 4);
   const rec34 = gameState.shot.review33;
   var s = launchComputed("cpu", c, ball.x, ball.y, ball.z, contact);
   if (rec34) rec34.return34 = { type: s.name, depth: s.actualDepth, x: s.actualX, fault: s.fault };
   after34(s, rec34);
-  sfxHit(type, contact.quality, c.smashClass);
+  sfxHit(s);
   if (c.netHigh || c.punishable) addFloat(cpu.x, cpu.y, 1.65, "机会！扑它", "#8dffb0", 22); // 只报机会，不报球种名
   updateHud();
 }

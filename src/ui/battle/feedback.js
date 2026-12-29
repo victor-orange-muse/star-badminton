@@ -55,13 +55,14 @@ export function updateFeedback() {
   const matchPoint = !scenario && high === WIN_SCORE - 1;
   const label = scenario
     ? "练习模式"
+    : high >= WIN_SCORE ? "本局结束"
     : matchPoint
       ? scoreYou === scoreCpu
         ? "双赛点"
         : scoreYou > scoreCpu
           ? "我方赛点"
           : "AI 赛点"
-      : "抢 " + WIN_SCORE + " 分";
+      : hud.dataset.round || "抢 " + WIN_SCORE + " 分";
   if (el.matchGoal.textContent !== label) el.matchGoal.textContent = label;
   el.matchGoal.classList.toggle("match-point", matchPoint);
   const serving = !scenario && high < WIN_SCORE ? server : "";

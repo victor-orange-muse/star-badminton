@@ -1,3 +1,4 @@
+import { actionIds, shotBinding, sixKeys, sixSlots, threeKeys } from "./bindings.js";
 import { ensureAudio, tone } from "../audio/sound.js";
 import { COURT } from "../game/config/defaults.js";
 import { playerHit } from "../game/actions.js";
@@ -21,8 +22,6 @@ const laneTarget = document.getElementById("laneTarget");
 const data26 = [],
   pad26 = document.querySelector("#pad3"),
   split26 = document.querySelector("#sixpad");
-// Screen order to Z / X / C short-long pairs.
-const slots355 = [0, 2, 4, 1, 3, 5];
 const labels26 = {
   back: ["平高", "高远", "快吊", "慢吊", "点杀", "重杀"],
   net: ["推球", "挑球", "挡网", "放网", "点扑", "重扑"],
@@ -208,7 +207,7 @@ function refresh26() {
       (b, i) =>
         (b.innerHTML =
           "<small>" +
-          (shotInput.modern ? "JKL" : "ZXC")[i] +
+          threeKeys[i] +
           "</small>" +
           (shotInput.modern && !srv ? tactics[i] : labels[i * 2]) +
           "<small>" +
@@ -216,7 +215,7 @@ function refresh26() {
           "</small>"),
     );
     Array.from(split26.children).forEach(
-      (b, i) => (b.innerHTML = labels[slots355[i]] + "<small>" + "UIOJKL"[i] + "</small>"),
+      (b, i) => (b.innerHTML = labels[sixSlots[i]] + "<small>" + sixKeys[i] + "</small>"),
     );
   }
   if (!h) return;
@@ -336,14 +335,11 @@ function begin26(index, fixed, token, btn, e) {
     player.charge = 0;
   }
   btn.classList.add("down");
-  // A running player may hit down the same side with a quick tap. Never turn
-  // an approach or a retreat into a request to change the shot's depth.
-  const held = shotInput.held26;
-  if (!e && (held.classic || held.modern) && !arrows26.size) {
-    const { left, right } = input.keys;
-    const side = Number(!!right) - Number(!!left);
-    if (held.modern) return aim26(side, 0);
-    if (side) aimClassicKey(held, side < 0 ? "left" : "right");
+  // Keep the running same-side tap. Subsequent movement never changes aim.
+  if (!e && (shotInput.modern || shotInput.classic)) {
+    const side = Number(!!input.keys.right) - Number(!!input.keys.left);
+    if (shotInput.modern) return aim26(arrows26.size ? axis26(0) : side, axis26(1));
+    if (!arrows26.size && side) aimClassicKey(shotInput.held26, side < 0 ? "left" : "right");
   }
   if (shotInput.classic) return refresh26();
   if (e) aim26(0, 0);
@@ -353,17 +349,12 @@ function begin26(index, fixed, token, btn, e) {
     aimKeys33();
   }
 }
-// Only new keystrokes during a keyboard shot are routed to aim. Existing
-// movement keys still drive footwork until released. Pointer aim and the
-// optional independent arrow controls keep WASD available for movement.
+// Only Classic and Dynamic consume new movement keys to aim.
 export function aimWithMovementKey(direction) {
   const h = shotInput.held26;
   if (typeof h?.token !== "string" || arrows26.size || gameState.paused) return false;
   if (h.classic) {
     aimClassicKey(h, direction);
-  } else if (h.modern) {
-    if (direction === "up" || direction === "down") h.deep = direction === "up" ? 1 : -1;
-    else h.side = direction === "left" ? -1 : 1;
   } else if (shotInput.dynamic) {
     h.direction = { up: "deep", down: "short", left: "left", right: "right" }[direction];
   } else {
@@ -402,7 +393,7 @@ function finish26(token) {
     }
     const plan = classicPlan(h);
     feedback26.textContent = plan.name + " · 已锁定";
-    playerHit("zxc"[h.index], plan.wind29, {
+    playerHit(actionIds[h.index], plan.wind29, {
       ctx: h.ctx, plan, zMode: h.fixed === 0 ? "short" : "long",
       dropVariant: plan.fast ? "fast" : "slow",
     });
@@ -413,7 +404,7 @@ function finish26(token) {
     clear26();
     if (gameState.paused || (h.source && h.source !== gameState.shot)) return;
     feedback26.textContent = plan.name + " · " + lanes[h.side + 1];
-    playerHit("zxc"[h.index], 0, { ctx: h.ctx, plan, zMode: h.ctx === "net" ? "long" : "short" });
+    playerHit(actionIds[h.index], 0, { ctx: h.ctx, plan, zMode: h.ctx === "net" ? "long" : "short" });
     return;
   }
   const n = slot26(h),
@@ -445,7 +436,7 @@ function finish26(token) {
   if (h.source && h.source !== gameState.shot) return;
   feedback26.textContent = name + " · 已锁定 " + (plan.deep > 0 ? "深" : plan.deep < 0 ? "浅" : "标准");
   if (ch > 0.6) tone(305, 0.065, "sine", 0.07, 480);
-  playerHit("zxc"[h.index], ch, {
+  playerHit(actionIds[h.index], ch, {
     ctx,
     plan,
     zMode: n === 0 ? "short" : "long",
@@ -486,20 +477,17 @@ export function showServeControls() {
   }
   feedback26.textContent = shotInput.dynamic
     ? (touch ? "点按发短球 · 上滑发长球" : "空格短发 · 按住空格点 W 长发")
-    : (touch ? "点击发长或发短开始" : shotInput.modern ? "J 长发 · K 短发" : "Z 发长球 · X 发短球");
+    : (touch ? "点击发长或发短开始" : "J 长发 · K 短发");
 }
 
 export function setShotScheme(mode) {
   clear26();
   gameState.pendingHit = null;
   arrows26.clear();
-  shotInput.modern = mode === "modern";
-  shotInput.classic = mode === "classic";
-  shotInput.six26 = mode === "6" || shotInput.classic;
+  shotInput.mode = mode;
   split26.classList.toggle("classic", shotInput.classic);
   stepBtn36.dataset.state = "";
   updateStepButton(player);
-  shotInput.dynamic = mode === "dynamic";
   document.getElementById("dynamicHit").hidden = !shotInput.dynamic;
   document.getElementById("feet36").hidden = shotInput.dynamic;
   document.querySelector("#joy .joy-label").textContent = shotInput.dynamic ? "手动接管" : "移动";
@@ -527,7 +515,7 @@ function initShotPad() {
         if (e.button !== 0) return;
         e.preventDefault();
         b.setPointerCapture(e.pointerId);
-        begin26(len === 3 ? i : i % 3, len === 3 ? null : slots355[i], e.pointerId, b, e);
+        begin26(len === 3 ? i : i % 3, len === 3 ? null : sixSlots[i], e.pointerId, b, e);
       };
       b.onpointermove = (e) => {
         const h = shotInput.held26;
@@ -588,30 +576,34 @@ function initShotPad() {
   });
 
   window.addEventListener("keydown", (e) => {
-    if (/INPUT|TEXTAREA|SELECT/.test(e.target.tagName) || e.ctrlKey || e.metaKey || e.altKey) return;
+    if (/INPUT|TEXTAREA|SELECT/.test(e.target.tagName) || e.ctrlKey || e.metaKey || e.altKey ||
+        gameState.paused || document.querySelector("dialog[open]")) return;
     if (e.key.startsWith("Arrow")) {
       e.preventDefault();
       if (!e.repeat) {
         arrows26.add(e.key);
-        aimKeys33();
+        const h = shotInput.held26;
+        if (h?.modern && typeof h.token === "string") {
+          const vertical = e.key === "ArrowUp" || e.key === "ArrowDown";
+          aim26(vertical ? h.side : axis26(0), vertical ? axis26(1) : h.deep);
+        } else aimKeys33();
       }
       return;
     }
     if (e.repeat || shotInput.dynamic) return;
     const k = e.key.toLowerCase();
-    // Z/X/C remain aliases for existing modern players.
-    const i = shotInput.modern && "jkl".includes(k) ? "jkl".indexOf(k) : "zxc".indexOf(k);
-    const j = "uiojkl".indexOf(k);
-
-    if (i >= 0 && !shotInput.classic) begin26(i, null, k, pad26.children[i]);
-    else if (j >= 0 && !shotInput.modern) begin26(j % 3, slots355[j], k, split26.children[j]);
+    const binding = shotBinding(shotInput.mode, k);
+    if (!binding) return;
+    const {index, fixed, button} = binding;
+    const pad = fixed == null ? pad26 : split26;
+    begin26(index, fixed, k, pad.children[button]);
   });
   window.addEventListener("keyup", (e) => {
     if (e.key.startsWith("Arrow")) {
       if (shotInput.held26?.preMove361)
         shotInput.held26.preMove361["ArrowUp" === e.key || "ArrowDown" === e.key ? 1 : 0] = 0;
       arrows26.delete(e.key);
-      aimKeys33();
+      if (!shotInput.modern) aimKeys33();
       return;
     }
     finish26(e.key.toLowerCase());

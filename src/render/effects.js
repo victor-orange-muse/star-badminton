@@ -6,9 +6,10 @@ import { effReachOf, playerReachFor } from "../game/movement.js";
 import { ball, floats, gameState, particles, player } from "../game/state.js";
 import { shotInput } from "../input/axis.js";
 import { proj } from "./camera.js";
-import { view3 } from "./state.js";
+import { reducedMotion, view3 } from "./state.js";
 
 function addFloat(x, y, z, text, color, size) {
+  if (view3.focus && ["完美", "好球", "勉强"].includes(text)) return;
   var p = proj(x, y, z);
   floats.push({ x: p.x, y: p.y, text: text, color: color, size: size || 28, life: 0, max: 1.0 });
 }
@@ -35,7 +36,7 @@ function drawFxOverlay() {
   c.clearRect(0, 0, view3.W, view3.H);
   chargeFX29(c);
   // 击球窗口提示（头顶亮字）
-  if (gameState.state === "rally" && gameState.shot && gameState.shot.hitter === "cpu" && ball.y > -0.05) {
+  if (!view3.focus && gameState.state === "rally" && gameState.shot && gameState.shot.hitter === "cpu" && ball.y > -0.05) {
     var wc = evaluateContact(player, true);
     if (
       wc.dxy <= playerReachFor(wc, gameState.shot.type) &&
@@ -74,7 +75,7 @@ function drawFxOverlay() {
       c.fillText(wTxt, wp.x, wp.y);
     }
   }
-  particles.forEach(function (p) {
+  if (!view3.focus && (gameState.state !== "rally" || (view3.impactFx && !reducedMotion))) particles.forEach(function (p) {
     c.globalAlpha = 1 - p.life / p.max;
     c.fillStyle = p.color;
     c.beginPath();
@@ -96,8 +97,6 @@ function drawFxOverlay() {
   drawFlight(c);
 }
 
-const chargeEffect = {};
-chargeEffect.ring29 = null;
 function fill29(h) {
   return clamp(
     Math.max(gameState.timeNow - h.at, (performance.now() - h.ms) / 1000) / TUNING.chargeFull,
@@ -130,34 +129,7 @@ function chargeFX29(c) {
     c.lineTo(x - 27 + 54 * v, y);
     c.stroke();
   }
-  if (chargeEffect.ring29) {
-    const f = (gameState.timeNow - chargeEffect.ring29.t) / 0.17;
-    if (f >= 1 || f < 0) chargeEffect.ring29 = null;
-    else {
-      const p = proj(chargeEffect.ring29.x, chargeEffect.ring29.y, chargeEffect.ring29.z),
-        r = (9 + 42 * (1 - (1 - f) ** 2)) * chargeEffect.ring29.power;
-      c.globalAlpha = (1 - f) ** 1.6;
-      c.lineWidth = 3 * (1 - f) + 1;
-      c.strokeStyle = "#fff9c6";
-      c.shadowBlur = 8;
-      c.shadowColor = "#ff9f27";
-      c.beginPath();
-      c.arc(p.x, p.y, r, 0, Math.PI * 2);
-      c.stroke();
-      c.lineWidth = 2;
-      c.strokeStyle = "#ffce42";
-      for (let j = 0; j < 10; j++) {
-        const rad = (j * Math.PI) / 5 + 0.3,
-          dx = Math.cos(rad),
-          dy = Math.sin(rad);
-        c.beginPath();
-        c.moveTo(p.x + dx * r * 1.12, p.y + dy * r * 1.12);
-        c.lineTo(p.x + dx * r * 1.52, p.y + dy * r * 1.52);
-        c.stroke();
-      }
-    }
-  }
   c.restore();
 }
 
-export { addFloat, burst, chargeEffect, drawFxOverlay, fill29 };
+export { addFloat, burst, drawFxOverlay, fill29 };

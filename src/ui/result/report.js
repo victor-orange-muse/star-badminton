@@ -1,5 +1,4 @@
 import { replay37 } from "../battle/replay.js";
-import { createMatchReport } from "../../game/report.js";
 
 const byId = (id) => document.getElementById(id);
 const metrics = [
@@ -60,8 +59,7 @@ function expandReport(expanded) {
   byId("toggleReport").setAttribute("aria-expanded", String(expanded));
 }
 
-export function initReport() {
-  const { report } = createMatchReport();
+export function initReport(report) {
   byId("toggleReport").onclick = () => expandReport(byId("overOverlay").classList.contains("folded"));
 
   return ({ you, cpu }) => {

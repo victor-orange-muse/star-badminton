@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="zh-CN">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>反手转身 · Human Motion Lab 0.4</title>
+<style>/*CSS*/
+a{color:var(--mint);text-decoration:none}
+.headline p{margin-top:4px}.panel h2{margin-bottom:12px}
+.readout strong{font-size:20px}.readout{display:flex;gap:9px;align-items:center}
+#steps .bar{padding:7px 0;border-top:1px solid var(--edge)}
+#steps span{color:var(--faint)}.control{display:block;margin:14px 0}
+output{color:var(--mint)}#helpBox{width:min(540px,92vw);padding:23px;color:white}
+#helpBox p{margin-top:14px;line-height:1.85}::backdrop{background:#02060b99}
+#info{font-size:13px;line-height:1.8;color:#c9dae9;margin:10px 0}
+#current{font-size:17px;font-weight:600;color:var(--mint)}
+#marks button.hot, .warn{color:#ffba83}.tag{color:#9eb3c7;font-size:12px;letter-spacing:.07em}
+#seek:focus-visible{outline:1px solid #55e3bf}.views{height:clamp(340px,48vh,650px)}
+#play{min-width:64px}#steps b{font-weight:500}#export{width:100%}
+@media(max-width:585px){.views{height:265px}.brand svg,.tag,.readout span,.keys{display:none}.brand{font-size:13px}.readout strong{font-size:13px}.readout{bottom:6px}.actions{font-size:11px}.panel{padding:12px}.timebox{margin-bottom:10px}aside{display:flex}.headline p{font-size:12px}#reset{padding:4px 8px}}
+</style></head><body>
+<header><div class="wrap top"><div class="brand"><svg viewBox="0 0 36 36" width="33" height="33" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><circle cx="22" cy="6" r="3"/><path d="M6 16l9-6 6 4 10-4m-11 4-5 8 10 2-3 8m-7-10-6 8H3"/></svg>Human Motion Lab <small>0.4</small></div>
+<div class="actions"><a href="HumanMotionLab03.html">0.3 自由跑位 ↗</a><button id="help">怎么看</button></div></div></header>
+<main class="wrap">
+<div class="headline"><div><h1>反手过渡 · 转身与支撑</h1><p>右手持拍　/　左脚打开，右脚绕出，再蹬回场中</p></div><div class="keys"><kbd>空格</kbd> 播放　<kbd>←</kbd><kbd>→</kbd> 逐帧</div></div>
+<div class="layout"><div class="work">
+<nav id="tabs" aria-label="观察动作"></nav>
+<section class="stage">
+<div class="views" id="views"><canvas id="court" aria-label="反手过渡动作对照"></canvas><canvas id="overlay"></canvas>
+ <div class="title a"><b>A</b><span id="left">R3 原动作</span></div><div class="title b"><b>B</b>0.4 联动</div>
+ <div class="readout a" id="old"></div><div class="readout b" id="next"></div><div id="divider"></div></div>
+<div class="bar camera"><div id="camera" class="group"></div><div class="group" id="layers"></div></div>
+</section>
+<section class="timebox">
+<div class="bar"><div class="group"><button class="primary" id="play">播放</button><button id="prev" aria-label="上一帧">− 帧</button><button id="forward" aria-label="下一帧">＋ 帧</button><button id="restart">完整重播</button></div>
+ <div class="group"><span id="frame"></span><select id="speed" aria-label="速度"><option>0.1×</option><option selected>0.25×</option><option>0.5×</option><option>1×</option></select><button id="loop" aria-pressed="true">循环</button></div></div>
+<div class="track"><canvas id="plot"></canvas><input id="seek" type="range" min="1" max="105" value="29" aria-label="定位帧"></div>
+<div class="bar legend"><span><i></i>R3　<i></i>0.4　右膝弯曲与脚尖方向偏差</span><span id="range"></span></div>
+<div id="marks" class="group"></div>
+</section></div>
+<aside>
+<section class="panel"><div class="bar"><span id="current"></span><span class="tag" id="status"></span></div><div id="info"></div>
+ <div id="steps"></div></section>
+<section class="panel"><div class="bar"><h2>调整右侧来球</h2><button id="reset">复位</button></div>
+<div id="presets" class="group"></div>
+<div id="sliders"></div>
+<p>黄点是指定击球点。只改变试摆，实战与左侧 R3 的轨迹保持原样。</p></section>
+<section class="panel"><button id="export">导出本组数据 CSV</button></section>
+</aside></div></main>
+<dialog id="helpBox"><div class="bar"><h2>如何判断动作是否自然</h2><button id="close">关闭</button></div>
+<p>先看第 29 帧。橙线表示右膝弯曲的方向，蓝线表示右脚朝向。角度在垂直于髋踝连线的平面测量，是动画诊断值，不代表膝关节扭转角。</p>
+<p>拖动画面转机位，滚轮缩放。打开「双角度」时两个窗口同时播放新版。按「全程」看原速，按「转身」循环看右脚如何绕过左脚。黄色圆点是触球目标，F52 比较拍心距离。</p>
+<p>右侧使用 R3 的上肢参考和新的支撑、转体及击球约束。时间轴采样每帧 10 毫秒。前掌漂移取左脚支撑期间前掌参考点的水平偏移。地面接触按计划标注，不能代替实测足底压力。</p>
+<p>当前为独立实验，未接入正式比赛。自由跑位、录制和惯性测试可从顶部进入 0.3。</p></dialog>
+<div id="error" hidden></div>
+<script>/*THREE*/</script><script>/*APP*/</script></body></html>
