@@ -1,4 +1,5 @@
-import { autoPosition, preparationWindow, readyToSwing, wantsJump } from "./dynamic.js";
+import { dynamicStep } from "./footworkAssist.js";
+import { preparationWindow, readyToSwing, wantsJump } from "./dynamic.js";
 import { emitMatchEvent } from "./events.js";
 import { SFX } from "../audio/sound.js";
 import { launchScenario } from "../dev/scenarios.js";
@@ -145,22 +146,20 @@ function update(dt) {
     ky /= kmag;
     kmag = 1;
   }
-  // Manual input always wins. Auto positioning supplies a destination, never
-  // writes an actor position and uses the same dash and jump cooldowns as Shift.
   let auto;
-  if (shotInput.dynamic && gameState.state === "rally" && gameState.shot && kmag <= 0.08 && !input.dragTarget) {
+  gameState.dynamicHint = "";
+  if (shotInput.dynamic && gameState.state === "rally" && gameState.shot) {
     const shot = gameState.shot;
-    auto = autoPosition(shot, player, motionConfig.params.playerSpeed);
-    const dx = auto.x - player.x, dy = auto.y - player.y;
-    const distance = Math.hypot(dx, dy);
-    if (distance > 0.09) {
-      kx = dx / distance;
-      ky = dy / distance;
-      const time = auto.t == null ? Infinity : (auto.t - shot.t) * shot.dur;
-      if (distance > 1.35 && distance > (time - 0.1) * motionConfig.params.playerSpeed &&
-          player.cool36 <= 0 && player.jumpT < 0) player.arm36 = 0.12;
-    }
-    if (shot.hitter === "cpu" && wantsJump(shot, player, gameState.pendingHit?.plan) &&
+    const step = dynamicStep(shot, player, motionConfig.params.playerSpeed, gameState.dynamicAssist,
+      kx, ky, !!input.dragTarget, dt);
+    kx = step.x;
+    ky = step.y;
+    gameState.dynamicHint = step.hint;
+    gameState.dynamicBearing = step.bearing;
+    if (step.auto) auto = step;
+    if (step.dash) player.arm36 = 0.12;
+    if (kmag <= 0.08 && !input.dragTarget && shot.hitter === "cpu" &&
+        wantsJump(shot, player, gameState.pendingHit?.plan) &&
         smashJumpReady(player, true)) startJump(player, "smash");
   }
   run36(player, kx, ky, dt);
@@ -185,7 +184,7 @@ function update(dt) {
     player.vx = player.vy = 0;
     input.dragTarget = null; // 你发球锁定站位；接发可提前移动
   } else if (auto) {
-    moveActor(player, auto.x, auto.y, pSpeed * hopMultOf(player), dt, true);
+    moveActor(player, auto.target.x, auto.target.y, pSpeed * auto.pace * boost, dt, true);
   } else if (kmag > 0.08) {
     // 移动方向严格跟随按键/摇杆；辅助跑位只在按住方向且方向大体朝落点时
     // 轻微修正跑位（手动60%+落点方向40%），不抢方向、不自动跑、到位死区停稳
@@ -236,7 +235,7 @@ function update(dt) {
       player,
       player.x + mvx * 3,
       player.y + mvy * 3,
-      pSpeed * Math.min(cruise, Math.max(0.35, kmag)) * brake373 * boost,
+      pSpeed * Math.min(shotInput.dynamic ? 1 : cruise, Math.max(0.18, kmag)) * brake373 * boost,
       dt,
       true,
     );

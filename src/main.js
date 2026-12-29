@@ -14,6 +14,7 @@ import { ball, gameState, player, cpu } from "./game/state.js";
 import { update } from "./game/update.js";
 import { initControls } from "./input/controls.js";
 import { initShotPad, refresh26, setShotScheme } from "./input/shotPad.js";
+import { frameBudget } from "./render/frameBudget.js";
 import { frameClock } from "./platform/clock.js";
 import { draw, resize } from "./render/scene.js";
 import { frameTiming, view3 } from "./render/state.js";
@@ -35,6 +36,8 @@ import { initOptions } from "./ui/settings/options.js";
 
 import { motion38 } from "./render/studio38.js";
 
+const adapt = frameBudget();
+const touchScreen = matchMedia("(pointer: coarse)");
 let infoTimer = 0;
 function frame(ts) {
   var rawDt = Math.min(0.1, (ts - frameClock.lastTs) / 1000 || 0.016); // 掉帧也按真实时间推进（子步模拟），不慢动作跳变
@@ -94,17 +97,25 @@ function frame(ts) {
     infoTimer = 0.16;
     refreshInfo();
   }
-  /* dpr自适应：持续掉帧自动降像素比(1.5→1.25→1.0)，流畅后缓慢恢复；
-   渲染占帧时98%，降dpr是真机最有效的止卡手段。 */
-  frameTiming._dprTimer = (frameTiming._dprTimer || 0) + rawDt;
-  if (frameTiming._dprTimer > 2.0 && frameTiming.frames > 90) {
-    frameTiming._dprTimer = 0;
-    if (gameState.fps < 42 && view3.adaptiveDpr > 1.0) {
-      view3.adaptiveDpr = Math.max(1.0, view3.adaptiveDpr - 0.25);
+  if (touchScreen.matches) {
+    // Keep the UI at native CSS resolution. Only the court and FX buffers
+    // change size, and a resolution increase waits until play stops.
+    const active = !document.hidden && !gameState.paused && gameState.state !== "menu";
+    const next = adapt(active ? rawDt : 0, view3.adaptiveDpr, gameState.state !== "rally");
+    if (next !== view3.adaptiveDpr) {
+      view3.adaptiveDpr = next;
       resize();
-    } else if (gameState.fps > 57 && view3.adaptiveDpr < 1.5) {
-      view3.adaptiveDpr = Math.min(1.5, view3.adaptiveDpr + 0.25);
-      resize();
+    }
+  } else {
+    frameTiming._dprTimer = (frameTiming._dprTimer || 0) + rawDt;
+    if (frameTiming._dprTimer > 2 && frameTiming.frames > 90) {
+      frameTiming._dprTimer = 0;
+      const delta = gameState.fps < 42 ? -0.25 : gameState.fps > 57 ? 0.25 : 0;
+      const next = Math.max(1, Math.min(1.5, view3.adaptiveDpr + delta));
+      if (next !== view3.adaptiveDpr) {
+        view3.adaptiveDpr = next;
+        resize();
+      }
     }
   }
   frameTiming.dpr = view3.adaptiveDpr;

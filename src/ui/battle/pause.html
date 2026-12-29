@@ -19,11 +19,19 @@
 </div>
 <div data-pane="controls" hidden>
   <div class="schemes" role="group" aria-label="操作模式">
-    <button data-scheme="dynamic"><b>动感</b><small>一键击球 · 自动跑位</small></button>
+    <button data-scheme="dynamic"><b>动感</b><small>一键击球 · 跑位可调</small></button>
     <button data-scheme="modern"><b>现代</b><small>三键长短按 · 分档选向</small></button>
     <button data-scheme="classic"><b>经典</b><small>六键技巧 · 精准选向</small></button>
   </div>
   <div id="schemeGuide" aria-live="polite"></div>
+  <div id="dynamicOptions" hidden>
+    <div role="group" aria-label="动感跑位辅助">
+      <button data-assist="easy">轻松</button>
+      <button data-assist="balanced">均衡</button>
+      <button data-assist="manual">自主</button>
+    </div>
+    <p id="assistGuide" aria-live="polite"></p>
+  </div>
   <div id="classicOptions" hidden>
     <label>灵敏度<input type="range" name="sensitivity" min="60" max="160" step="5" value="100"><output>100%</output></label>
     <label>中心死区<input type="range" name="deadZone" min="0" max="12" value="5"><output>5 px</output></label>
@@ -56,6 +64,8 @@
     <button id="arenaLive">球馆氛围</button>
     <button id="cameraLive">正后运镜</button>
     <button id="focusMode">精简提示</button>
+    <button id="broadcastLive" title="稳住正后主机位，展示对阵和近线判罚">赛事导播</button>
+    <button id="replaySound">慢放音效</button>
   </div>
   <label class="crowdMix" for="crowdLevel">
     <span>观众音量</span>

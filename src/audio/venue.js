@@ -60,8 +60,12 @@ export function createVenue(ac, master, court, buffer) {
     } else gain.connect(bus);
     const when = ac.currentTime + wait;
     const voice = { src, gain, bus, loop };
-    voices.add(voice);
-    src.onended = () => voices.delete(voice);
+    // The replay owns its sources. Fading live applause must not fade a new
+    // replay, and starting a recap must not cut the final cheer short.
+    if (bus === crowd || bus === feet) {
+      voices.add(voice);
+      src.onended = () => voices.delete(voice);
+    }
     if (loop) {
       src.loop = true;
       src.loopStart = start + delay;
@@ -183,5 +187,9 @@ export function createVenue(ac, master, court, buffer) {
         rate:0.88 + random() * 0.22 });
     }
   }
-  return { setPhase, hit, point, move, quiet, get active() { return !!phase; } };
+  function replayAudience(bus, level, reaction) {
+    const key = reaction ?? "stands";
+    return play(key, level * (reaction ? 0.16 : 0.028), { bus, rate: reaction ? 0.87 : 0.82 }).src;
+  }
+  return { setPhase, hit, point, move, quiet, replayAudience, get active() { return !!phase; } };
 }

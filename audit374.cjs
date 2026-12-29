@@ -45,7 +45,10 @@ window.__a = {
 };
 window.__keys = ['d','a','w','s','x','z','c','Shift',' '];
 window.__resetKeys = function(){ window.__keys.forEach(function(k){ window.__k(k, false); }); };
-window.__k = function(k, d){ window.dispatchEvent(new KeyboardEvent(d === false ? 'keyup' : 'keydown', {key: k, code: k === 'Shift' ? 'ShiftLeft' : (k === ' ' ? 'Space' : 'Key' + k.toUpperCase()), bubbles: true})); };
+window.__k = function(k, d){
+  // Keep the historical action IDs in the reports, but send current keyboard bindings.
+  if (window.__installMotionAudit) k = ({z:'j', x:'k', c:'l'})[k] || k;
+  document.body.dispatchEvent(new KeyboardEvent(d === false ? 'keyup' : 'keydown', {key: k, code: k === 'Shift' ? 'ShiftLeft' : (k === ' ' ? 'Space' : 'Key' + k.toUpperCase()), bubbles: true})); };
 `;
 
 (async () => {
@@ -68,6 +71,8 @@ window.__k = function(k, d){ window.dispatchEvent(new KeyboardEvent(d === false 
     html = html.replace('window.__gameTest = {', INJECT + 'window.__gameTest = {');
   }
   await p.setContent(html); await p.waitForTimeout(350);
+  // Enter the court before releasing any keys in the first scenario.
+  if (html.includes('__installMotionAudit')) await p.evaluate(() => __gameTest.start());
   const out = {};
   const D3 = (a, b2) => Math.hypot(a[0] - b2[0], a[1] - b2[1], a[2] - b2[2]);
 

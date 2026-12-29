@@ -16,7 +16,10 @@ await p.setContent(html.replace('window.__gameTest = {', 'window.track374=()=>{a
 await p.waitForTimeout(200);
 console.log(ver,await p.evaluate(()=>{
  let g=__gameTest;g.start();
- const key=window.key=(k,d=true)=>window.dispatchEvent(new KeyboardEvent(d?'keydown':'keyup',{key:k,code:k==='Shift'?'ShiftLeft':'Key'+k.toUpperCase(),bubbles:true}));
+ const key=window.key=(k,d=true)=>{
+   if(window.__installMotionAudit && k==='x') k='k';
+   document.body.dispatchEvent(new KeyboardEvent(d?'keydown':'keyup',{key:k,code:k==='Shift'?'ShiftLeft':'Key'+k.toUpperCase(),bubbles:true}));
+ };
  const jump=(x,y)=>{g.scenario('deep-clear');if(x)key(x);key('Shift');g.step(.096);key('Shift',false);if(x!==y){if(x)key(x,false);if(y)key(y)}key('Shift');key('Shift',false);const lock=d373().lock;if(y)key(y,false);return lock&&[lock.kind,lock.amp,+(lock.airSp*lock.dur).toFixed(2)]};
  let j=[jump('d','d'),jump('d','a'),jump('d',null),jump(null,'d')];
  let srv=[];for(let side of ['you','cpu']){let n=0;for(let i=0;i<32;i++){g.forceServe(i%2,i%2,side);g.serve('short');if(side==='cpu'){g.step(.32);key('x');g.step(.055);key('x',false)}for(let k=0;k<160&&g.getState().shot?.hitter===side;k++)g.step(.01);

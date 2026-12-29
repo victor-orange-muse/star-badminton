@@ -1,3 +1,5 @@
+import { dynamicNetLead } from "../game/dynamic.js";
+import { rearTransition } from "./rearTransition.js";
 import { makeContactShade } from "./environment/contact.js";
 import { flightLeg386, landing386, overhead386 } from "./overhead386.js";
 import { solveRig39 } from "./rig39.js";
@@ -235,7 +237,11 @@ function animateStar3(m, a, me, dt) {
   const facing = V(mirror * sign * a.vx, 0, sign * a.vy).normalize(),
     phase = gameState.timeNow * 15;
   const receiving = gameState.shot && (gameState.shot.hitter === "cpu") === me;
-  const left = gameState.shot?.pred ? gameState.shot.pred.t - gameState.shot.t * gameState.shot.dur : Infinity;
+  const forecast = gameState.shot?.pred ? gameState.shot.pred.t - gameState.shot.t * gameState.shot.dur : Infinity;
+  const buffered = me && receiving && gameState.pendingHit?.forShot === gameState.shot &&
+    gameState.pendingHit.plan?.dynamic && gameState.pendingHit.decided !== false;
+  const left = buffered && ["drop", "net", "serveShort"].includes(gameState.shot.type)
+    ? Math.min(forecast, dynamicNetLead(gameState.shot)) : forecast;
   const classicSplit =
     !receiving && gameState.state === "rally" && left > 0 && left < 0.16
       ? Math.sin((Math.PI * left) / 0.16) * (1 - run)
@@ -271,7 +277,8 @@ function animateStar3(m, a, me, dt) {
   const served = studio && rally && !receiving && a.impact37 &&
     (shot?.type === "serveShort" || shot?.type === "serveFlick") && age >= 0;
   const service = serving ? 1 : served ? 1-sstep(.105,.33,age) : 0;
-  const follow = serving || served || (studio && receiving && !dive && (elapsed>.07 || shot.type==="push")) ? 0 :
+  const recovered = studio && me && m.rearDone && m.rearDone===shot;
+  const follow = recovered || serving || served || (studio && receiving && !dive && (elapsed>.07 || shot.type==="push")) ? 0 :
     brace && age >= 0 && age < poseEnd
       ? 1 - sstep(brace.hold, poseEnd, age)
       : a.impact37 &&
@@ -285,6 +292,10 @@ function animateStar3(m, a, me, dt) {
   // the predicted contact point, even if the player lets the shuttle pass.
   const reading = receiving && !follow && gameState.state === "rally" && (me || a.react <= 0);
   const windowHigh=studio && reading && !dive ? highWindow(a,shot,jump,sign,mirror,scale):null;
+  // The grounded rear transition owns the entire transfer, including
+  // recovery. Never run the older stroke, lunge and grip stack after it.
+  if (studio && me && rearTransition(m,a,{shot,ball,rally,reading,scale,mirror,
+    time:gameState.timeNow,left,age,speed,sign})) return;
   const highTrack=windowHigh?.w||0;
   const prep = reading ? prepPose33(a, me) : null;
   const rear = reading && shot.pred && !["smash", "netKill", "drive"].includes(shot.type)

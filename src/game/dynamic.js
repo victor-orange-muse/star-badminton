@@ -1,26 +1,35 @@
 import { clamp } from "./math.js";
 import { trajectoryPoint } from "./physics/trajectory.js";
 
-// Lock one interception point per flight. Movement, reach and contact are still
-// simulated on every tick, including while the user takes over with the stick.
+// Keep the target stable while tracking. Replan when the player takes control
+// or releases it, using the remaining flight and actual momentum.
 const routes = new WeakMap();
+const swingAdvance = 0.018;
 export const preparationWindow = 1.05;
 
-export function interceptRoute(shot, actor, speed) {
+export function interceptRoute(shot, actor, speed, { replan = false, coverNet = false } = {}) {
   const saved = routes.get(shot);
-  if (saved) return saved;
+  if (saved && !replan) return saved;
   const hand = actor.left372 ? -1 : 1;
-  const ceiling = actor.height + 0.7;
+  // Passive cover meets a short ball at the normal reception height.
+  // A player who steps in can still take it early above the net.
+  const ceiling = coverNet && shot.pred?.y < 2.5
+    ? Math.min(actor.height + 0.7, shot.pred.z)
+    : actor.height + 0.7;
   let best, lowest = Infinity;
   for (let i = 0; i <= 48; i++) {
     const t = shot.t + (1 - shot.t) * i / 48;
     const p = trajectoryPoint(shot, t);
     if (p.y < 0.12 || p.z > ceiling || p.z < 0.18 || p.vz > 0) continue;
-    const x = clamp(p.x - hand * 0.26, -2.72, 2.72);
+    const side = p.x - actor.x;
+    const reachSide = Math.abs(side) > 0.85 && p.z < 1.75 ? Math.sign(side) : hand;
+    const x = clamp(p.x - reachSide * 0.26, -2.72, 2.72);
     const y = clamp(p.y + (p.z < 1.6 ? 0.63 : 0.33), 0.7, 6.6);
     const distance = Math.hypot(x - actor.x, y - actor.y);
     const time = (t - shot.t) * shot.dur;
-    const shortfall = Math.max(0, distance - speed * Math.max(0, time - 0.065));
+    const along = ((actor.vx || 0) * (x - actor.x) + (actor.vy || 0) * (y - actor.y)) / (distance || 1);
+    const settle = 0.058 + clamp(-along / 78, -0.035, 0.085);
+    const shortfall = Math.max(0, distance - speed * Math.max(0, time - settle));
     const cost = shortfall * 1.5 + (ceiling - p.z) * 0.46 + distance * 0.1 + time * 0.16;
     if (cost < lowest) {
       lowest = cost;
@@ -36,7 +45,11 @@ export function autoPosition(shot, actor, speed) {
   if (shot.hitter === "you" || shot.fault === "net") {
     // Recover slightly towards the line of play. Stay forward after a tight net shot.
     const front = shot.type === "net" || shot.type === "drop";
-    return { x: clamp(shot.toX * 0.16, -0.42, 0.42), y: front ? 2.66 : 3.42 };
+    const attack = shot.type === "smash" || shot.type === "netKill";
+    const deep = shot.type === "lift" || shot.type === "clear";
+    const depth = front ? 2.58 : attack ? 2.94 : deep ? 3.62 : 3.32;
+    const lane = clamp(shot.toX * (front ? 0.28 : 0.18), -0.58, 0.58);
+    return { x: lane, y: depth };
   }
   return interceptRoute(shot, actor, speed);
 }
@@ -50,10 +63,17 @@ export function wantsJump(shot, actor, plan) {
     actor.y - p.y > 0.05 && actor.y - p.y < 0.88 && Math.abs(p.x - actor.x) < 0.72;
 }
 
+// For a committed early interception, start the wind-up on the same
+// clock used by the swing trigger. Do not alter the shared prediction.
+export function dynamicNetLead(shot) {
+  const route = routes.get(shot);
+  return route ? (route.t - shot.t) * shot.dur - swingAdvance : Infinity;
+}
+
 export function readyToSwing(shot, actor, point, contact, speed) {
   if (point.y < 0.025) return false;
   const remaining = (interceptRoute(shot, actor, speed).t - shot.t) * shot.dur;
-  return remaining <= 0.018 || contact.rel <= 0.08 || point.z < 0.86 ||
+  return remaining <= swingAdvance || contact.rel <= 0.08 || point.z < 0.86 ||
     (actor.jumpT > 0.12 && point.vz < 0 && point.z < actor.height + 1.25 && contact.dxy < 0.86);
 }
 

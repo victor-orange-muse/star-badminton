@@ -27,6 +27,7 @@ const labels26 = {
   net: ["推球", "挑球", "挡网", "放网", "点扑", "重扑"],
 };
 function updateStepButton(a) {
+  if (shotInput.dynamic) return;
   const label =
     a.jumpT >= 0
       ? a.jumpKind === "hop"
@@ -491,8 +492,10 @@ export function setShotScheme(mode) {
   stepBtn36.dataset.state = "";
   updateStepButton(player);
   document.getElementById("dynamicHit").hidden = !shotInput.dynamic;
+  document.getElementById("joyGuide").hidden = true;
+  gameState.dynamicHint = "";
   document.getElementById("feet36").hidden = shotInput.dynamic;
-  document.querySelector("#joy .joy-label").textContent = shotInput.dynamic ? "手动接管" : "移动";
+  document.querySelector("#joy .joy-label").textContent = shotInput.dynamic ? "抢位" : "移动";
   pad26.hidden = shotInput.six26 || shotInput.dynamic;
   split26.hidden = !shotInput.six26;
   pad26.classList.toggle("modern", shotInput.modern);

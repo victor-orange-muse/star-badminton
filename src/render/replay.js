@@ -99,10 +99,18 @@ function makeReplay() {
   };
 }
 
-function poseAt(r, poses, t) {
+// Seek by timestamp, including when jumping back to a previous clip.
+function poseIndex(poses, t) {
+  let lo = 0, hi = poses.length - 1;
+  while (lo < hi) {
+    const mid = (lo + hi) >> 1;
+    if (poses[mid].t < t) lo = mid + 1;
+    else hi = mid;
+  }
+  return lo;
+}
+function poseAt(r, poses, t, j = poseIndex(poses, t)) {
   const { nodes } = r;
-  let j = 0;
-  while (j < poses.length - 1 && poses[j].t < t) j++;
   if (poses.length) {
     const right = poses[j], previous = poses[Math.max(0,j-1)];
     // A pause-menu model change is a cut between two clip formats.
@@ -212,12 +220,13 @@ export function renderReplay(ctx, clip, t, v, a, b, angle, assist, shot, cut) {
   scene.fog.color.copy(scene.background);
   r.crowd.visible = r.stands.visible = view3.theme !== "C" && angle !== "side" && angle !== "top";
   // Studio records the grip and the fingers as one rigid assembly.
-  const studio = (poses.find(p => p.t >= t) ?? poses.at(-1))?.studio;
+  const sample = poseIndex(poses, t);
+  const studio = poses[sample]?.studio;
   const strokes = poses.length && !studio ? clip.list.filter((s) => s.hitter && Math.abs(s.start - t) < 0.09) : [];
   for (const shot of strokes) {
     shot.gripOffset ??= fitGrip(r, clip, shot, r.arms[shot.hitter === "you" ? 0 : 1]);
   }
-  poseAt(r, poses, t);
+  poseAt(r, poses, t, sample);
   if (!studio) r.arms.forEach(sizeRacket);
   for (const shot of strokes) {
     const w = 0.5 + 0.5 * Math.cos((Math.PI * (t - shot.start)) / 0.09);
@@ -252,5 +261,10 @@ export function renderReplay(ctx, clip, t, v, a, b, angle, assist, shot, cut) {
   if (assist && !grounded) {
     const scale = pixelsPerMeter(camera, shuttle.position, ctx.canvas.clientHeight);
     drawTrail(ctx, r, shot, t, SKIRT_DIAMETER * scale);
+  }
+  // Place the review graphic opposite the first mark, even on a reverse angle.
+  if (grounded) {
+    const first = clip.ground.frames[0];
+    return r.v.set(first.x, first.h, first.y).project(camera).x;
   }
 }

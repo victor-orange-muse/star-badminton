@@ -107,7 +107,7 @@ test("杀球回放保留击球人、真实比例和稳定的逐帧定位", { tim
       bar.oninput();
     };
     seek(atHit); // Range inputs quantize to 1 ms, unlike the exact contact bookmark.
-    for (const angle of ["court", "net", "line", "reverse", "left", "right", "follow", "side", "top", "rear"]) {
+    for (const angle of ["court", "net", "line", "reverse", "left", "right", "follow", "side", "save", "top", "rear"]) {
       $('[data-angle="' + angle + '"]').click();
       positions.push(camera.position.toArray().join(","));
       const initial = frame();
@@ -124,6 +124,7 @@ test("杀球回放保留击球人、真实比例和稳定的逐帧定位", { tim
       $("#assist37").click();
       sizes.push(diameter());
     }
+    $('[data-angle="rear"]').click();
     const fixed = camera.projectionMatrix.toArray();
     $("#nextFrame37").click();
     const stationary = camera.projectionMatrix.equals(new THREE.Matrix4().fromArray(fixed));
@@ -171,7 +172,7 @@ test("杀球回放保留击球人、真实比例和稳定的逐帧定位", { tim
   assert.deepEqual(errors, []);
   assert.equal(result.defaultLens, "follow");
   assert.equal(result.autoLens, "court");
-  assert.equal(new Set(result.positions).size, 10);
+  assert.equal(new Set(result.positions).size, 11);
   assert.deepEqual(result.failures, []);
   assert.ok(result.smash && result.stationary);
   assert.deepEqual(result.before, result.after);

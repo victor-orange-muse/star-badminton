@@ -10,12 +10,20 @@
   <div id="lenses37" hidden>
     <button data-angle="left">左底线</button><button data-angle="right">右底线</button>
     <button data-angle="court">场边</button><button data-angle="net">网前</button>
-    <button data-angle="line">落点</button><button data-angle="reverse">反向高位</button>
+    <button data-angle="save">防守低机位</button><button data-angle="line">沿线</button><button id="reviewLine37" type="button">鹰眼回看</button><button data-angle="reverse">反向高位</button>
     <button data-angle="chart">数据图</button><button data-angle="ground">落地特写</button>
   </div>
 </div>
+<div id="airLens" hidden></div>
+<div id="reelControls" role="group" aria-label="集锦控制" hidden>
+  <button id="reelPrev" aria-label="上一段" title="上一段（←）">‹</button>
+  <b id="reelCount" aria-live="polite"></b>
+  <button id="reelPause" title="暂停或继续（空格）">暂停</button>
+  <button id="reelNext" aria-label="下一段" title="下一段（→）">›</button>
+</div>
 <div id="recapProgress" aria-hidden="true"></div>
 <output></output><section><canvas width="1440" height="540"></canvas>
+<img id="lineReplay" class="line-card" hidden alt="鹰眼回看">
 <summary></summary><div class="timeline"><div id="contacts37" aria-hidden="true"></div><input type="range" min="0" step=".001" aria-label="回放进度"></div>
 <footer><button id="prevFrame37" aria-label="上一帧" title="上一帧（←）">‹</button><button id="toggle37">播放</button><button id="nextFrame37" aria-label="下一帧" title="下一帧（→）">›</button><button id="start37">从头播放</button><select aria-label="倍速"><option value=".125">0.125 ×</option><option value=".25" selected>0.25 ×</option><option value=".5">0.5 ×</option><option value="1">1 ×</option></select><span></span><select id="jumpShot" aria-label="选择击球"></select></footer><nav></nav></section></dialog>
 
