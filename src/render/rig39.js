@@ -209,9 +209,20 @@ export function solveRig39(m,{time,state,mirror,air,transfer,service,windUp,guid
   // collision root and both planted toes at their original coordinates.
   const weight=m.shorts.position.clone().addScaledVector(direction,.058*lunge*(1-stretch));
   const base397=releasePose?.base397;
-  if(base397 && m.limbs.every(l=>l.bearing)){
-    settleBase(weight,m.limbs[0].ankleGoal,m.limbs[1].ankleGoal,base397.w);
+  // Roll weight onto a descending foot instead of switching the pelvis
+  // correction on in full at a threshold. Pitch can lift the ankle even
+  // while the toe is planted, so use sole clearance in the foot planner.
+  const load=Math.min(m.limbs[0].load,m.limbs[1].load);
+  const goal=weight.clone();
+  if(base397 && load) settleBase(goal,m.limbs[0].ankleGoal,m.limbs[1].ankleGoal,base397.w*load);
+  const offset=goal.sub(weight);
+  if(dt==null || air || service || r.balanceGait!==m.gait){
+    r.balanceGait=m.gait;
+    r.balance=offset;
+  } else if(dt>0){
+    r.balance.lerp(offset,1-Math.exp(-dt/.038));
   }
+  weight.add(r.balance);
   const root=support(m,r,weight,hips);
   r.pelvis.node.position.copy(root);
   turn(r.pelvis,hips);
@@ -297,6 +308,12 @@ export function solveRig39(m,{time,state,mirror,air,transfer,service,windUp,guid
     const loading=sstep(.66,.86,aim.length());
     const assist=s<0 ? Math.max(reach,loading) : loading;
     socketDir.lerp(aim.clone().normalize(),.14*assist*(1-net)).normalize();
+    if(s<0 && releasePose?.edge) {
+      // Begin the collar rotation before the elbow uses up its reach.
+      const toward=releasePose.at.clone().sub(base).normalize();
+      const delta=Q().setFromUnitVectors(socketDir,toward);
+      socketDir.applyQuaternion(Q().slerp(delta,sstep(.18,1,releasePose.strength)));
+    }
     const length=aim.length();
     if(length>.475) {
       const alpha=socketDir.angleTo(aim);

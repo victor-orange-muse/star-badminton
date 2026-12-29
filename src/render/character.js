@@ -6,7 +6,7 @@ import { receive397, openLane } from "./support397.js";
 import { net385, service385, lowAxis384, stroke383, wrist383, chain383 } from "./swing383.js";
 import { ready38 } from "./ready38.js";
 import { attachStudio, dressFoot, motion38 } from "./studio38.js";
-import { gait38, placeFoot38, retreat392 } from "./footwork38.js";
+import { gait38, placeFoot38, previousAnkle, retreat392 } from "./footwork38.js";
 import { fullBody393 } from "./motion393.js";
 import { handDetailOf, prepPose33 } from "../game/contact.js";
 import { clamp, lerp, sstep } from "../game/math.js";
@@ -344,10 +344,12 @@ function animateStar3(m, a, me, dt) {
   // At the boundary between round-the-head and backhand the two preparations
   // used to put the hand on opposite sides of the head. Use the same reach
   // before the decision, without predicting which stroke will be played.
-  const outsideReach=studio && queued && pick && !follow && !dive && a.jumpT<0 && !service &&
-    detail==="极限头顶" && left>=0 && left<.135 && Math.abs(a.y)>2.55 ?
-    sstep(.135,.012,left)*sstep(.32,.64,sign*(a.y-pick.y))*
-    sstep(.5,1,mirror*sign*(pick.x-a.x)) : 0;
+  const edge=studio && me && pick && !follow && !dive && a.jumpT<0 && !service &&
+    detail==="极限头顶" && Math.abs(a.y)>2.55 ?
+    sstep(.235,.055,left)*sstep(.32,.64,sign*(a.y-pick.y))*
+    sstep(.5,1,mirror*sign*(pick.x-a.x))*sstep(-.08,0,left) : 0;
+  const outsideReach=edge*(.58+.42*(queued?sstep(.1,.024,left):0));
+  const outsideTarget=outsideReach ? V(mirror*sign*(pick.x-a.x),pick.z,sign*(pick.y-a.y)).multiplyScalar(1/scale) : null;
   const releasePose=release396(reachPose,at,follow,age,left,commit395,track,forecourt,
     follow && !receiving ? shot?.type ?? a.swingKind : null,brace);
   const stretch=reachPose?.reach || 0;
@@ -360,6 +362,8 @@ function animateStar3(m, a, me, dt) {
   const lastApproach = studio && follow && releasePose && !dive &&
     (m.lastCoil?.forecourt || m.lastCoil?.lunge>.28) && m.lastCoil.mirror===mirror &&
     Math.abs(a.strikeTime30-m.lastCoil.time)<.085 ? m.lastCoil : null;
+  if(lastApproach?.forecourt && !releasePose.net && !releasePose.p.deep)
+    releasePose.fromNet=lastApproach.forecourt*(1-sstep(0,.056,age+Math.max(0,a.strikeTime30-lastApproach.time)));
   const lunge = lastApproach ? lerp(lastApproach.lunge,clamp(step,0,1),sstep(0,.083,age)) : clamp(step, 0, 1),
     side = ux,
     front = uz;
@@ -421,8 +425,14 @@ function animateStar3(m, a, me, dt) {
   }
   const takeoff = previous
     ? Math.max(previous.drive,sstep(0,.044,age))*high*(1-sstep(.055,.17,age)) : drive;
+  // Reuse the same staggered release for a planted forecourt touch
+  // even if gameplay did not impose a braking lock. Never hold the root.
+  const netPlant=lastApproach?.forecourt && !brace && a.impact37?.pivot &&
+    lastApproach.lunge>.38 && age<.245;
+  const supportEnd=netPlant?.245:poseEnd;
+  const supportHold=netPlant?.087:brace?.hold;
   const gait = studio ? gait38(m, a, gameState.timeNow, gameState.state, run, sign, mirror,
-    scale, a.jumpT >= 0, lunge, split, !!(reachPose && brace && follow && age>brace.hold)) : null;
+    scale, a.jumpT >= 0, lunge, split, !!(reachPose && follow && age>supportHold)) : null;
   const base397=studio && rally && !diveMix && !service && !forecourt &&
     Math.abs(a.y)/scale-at.z>2.25
     ? receive397(m,gait,releasePose,age,a.impact37,speed,air) : null;
@@ -580,8 +590,10 @@ function animateStar3(m, a, me, dt) {
       pelvis.addScaledVector(forward,b.overrun-.037*b.push);
       pelvis.y+=.034*b.push-(.02+.046*b.pace)*b.load;
     }
-    if(late397 && m.lastCoil.pelvis)
-      pelvis.lerp(m.lastCoil.pelvis,1-sstep(0,.092,age+gap));
+    // A predicted touch can become a push or a lift. Carry the load
+    // into that contact even when the racket changes technique.
+    const entry=late397?m.lastCoil:lastApproach?.forecourt?lastApproach:null;
+    if(entry?.pelvis) pelvis.lerp(entry.pelvis,1-sstep(0,.092,age+gap));
     if(rally && !follow)m.lastCoil.pelvis=pelvis.clone();
   }
   const tilt = clamp(0.12 + 0.76 * lunge * low + 0.22 * lunge + 0.34 * diveMix, 0, 1.42)*(1-.47*checkReach);
@@ -625,6 +637,9 @@ function animateStar3(m, a, me, dt) {
         .add(V(0,.5*Math.cos(tilt),0)),stretch);
     }
     shoulder.sub(pelvis).setLength(.50).add(pelvis);
+    if(late397 && m.lastCoil.spine) {
+      shoulder.lerp(m.lastCoil.spine.clone().add(pelvis),1-sstep(0,.085,age+gap));
+    }
     if (previous?.spine) {
       shoulder.lerp(previous.spine.clone().add(pelvis),settle);
       shoulder.sub(pelvis).setLength(.50).add(pelvis);
@@ -811,20 +826,31 @@ function animateStar3(m, a, me, dt) {
         foot.y+=.09*arc*w;
       }
     }
-    if (follow && brace) {
+    let plantedAngle=null;
+    if (follow && (brace || netPlant)) {
       // Pin shoes to court coordinates. Unload the back foot first, lift to recover.
-      const b = brace;
-      const swap = lerp(b.hold,poseEnd,.44);
-      const off = studio && !diveMix
-        ? sstep(lead ? swap : b.hold,lead ? poseEnd : swap,age)
-        : sstep(b.hold + (lead ? .032 : 0),poseEnd - (lead ? 0 : .03),age);
+      const swap = lerp(supportHold,supportEnd,.44);
+      let off = studio && !diveMix
+        ? sstep(lead ? swap : supportHold,lead ? supportEnd : swap,age)
+        : sstep(supportHold + (lead ? .032 : 0),poseEnd - (lead ? 0 : .03),age);
+      if(netPlant){
+        const pivot=a.impact37.pivot;
+        off=Math.max(off,sstep(.025,.23,Math.hypot(a.x-pivot.x,a.y-pivot.y)));
+      }
       if (m.anchor374 !== a.impact37) {
         m.anchor374 = a.impact37;
         m.plants374 = [];
       }
-      if (!m.plants374[+r])
-        m.plants374[+r] = V(a.x + foot.x * sign * mirror * scale, 0.078, a.y + foot.z * sign * scale);
+      if (!m.plants374[+r]) {
+        // A last-second change of grip cannot also swap the planted feet.
+        // Hold the existing court anchor until that foot actually unloads.
+        const prev=(late397 || netPlant) && previousAnkle(gait.g,r?0:1);
+        const keep=prev && Math.hypot(prev.x-a.x,prev.z-a.y)<(netPlant?.98:.64)*scale;
+        m.plants374[+r]=keep ? {x:prev.x,y:.078,z:prev.z,yaw:prev.yaw} :
+          V(a.x + foot.x * sign * mirror * scale, 0.078, a.y + foot.z * sign * scale);
+      }
       const q = m.plants374[+r];
+      if(q.yaw!=null) plantedAngle={yaw:q.yaw,off};
       foot.lerp(V(((q.x - a.x) * sign * mirror) / scale, q.y, ((q.z - a.y) * sign) / scale), 1 - off);
       const hop = studio && !diveMix ? (lead ? .052 : .023) : (lead ? .103 : .071);
       foot.y += Math.sin(off*Math.PI)*hop;
@@ -835,7 +861,11 @@ function animateStar3(m, a, me, dt) {
       const delta=heading-shoeYaw+(lead?0:(racketLead?1:-1)*1.03);
       shoeYaw+=Math.atan2(Math.sin(delta),Math.cos(delta))*stretch;
     }
-    if(body?.net && !brace && gait.free && !diveMix) {
+    if(plantedAngle) {
+      const {yaw:start,off}=plantedAngle;
+      shoeYaw=start+off*Math.atan2(Math.sin(shoeYaw-start),Math.cos(shoeYaw-start));
+    }
+    if(body?.net && !netPlant && !brace && gait.free && !diveMix) {
       const j=r?13:15;
       // Guide the entry lane without changing the planted contact or
       // transferring the Studio actor's court path to the gameplay root.
@@ -898,7 +928,8 @@ function animateStar3(m, a, me, dt) {
     if (studio) {
       l.knee.position.copy(knee);
       l.ankleGoal = foot;
-      l.bearing = !air && !diveMix && (ankle.planted || (!ankle.planned && foot.y < .15));
+      l.bearing = !air && !diveMix && (ankle.planted || (!ankle.planned && ankle.lift < .025));
+      l.load = air || diveMix || ankle.planned&&!ankle.planted ? 0 : sstep(.065,.005,ankle.lift);
       dressFoot(l, foot, ankle.angle, ankle.pitch);
     } else {
       l.shoe.position.copy(foot);
@@ -985,11 +1016,10 @@ function animateStar3(m, a, me, dt) {
           foreRoll=swing395(reachPose,sh,at,hand,pole,m.racket,foreRoll,follow,age,left,commit395,type);
         }
         if(outsideReach) {
-          const aim=V(mirror*sign*(pick.x-a.x),pick.z,sign*(pick.y-a.y)).multiplyScalar(1/scale);
-          const arm=aim.clone().sub(sh).clampLength(.3,.645);
-          const grasp=sh.clone().add(arm);
-          const rod=aim.sub(grasp).normalize();
-          hand.lerp(grasp,outsideReach);
+          // Give the clavicle the same shaft pitch as the final hand solver.
+          const rod=outsideTarget.clone().sub(sh).setY(0).setLength(Math.sqrt(1-.81**2)).setY(.81);
+          const leadHand=outsideTarget.clone().addScaledVector(rod,-.6);
+          hand.lerp(leadHand,outsideReach);
           m.racket.position.copy(hand);
           m.racket.quaternion.slerp(new THREE.Quaternion().setFromUnitVectors(up,rod),outsideReach);
         }
@@ -1096,7 +1126,10 @@ function animateStar3(m, a, me, dt) {
     lunge:lunge*(1-air)*(1-diveMix), direction:forward,
     travel:travel.clone().multiplyScalar(1-ready),
     guard:guardWeight, opening:1-Math.max(follow,releaseWeight,forecourt), net:touch,
-    stretch,releasePose,impact:a.impact37,age,backStroke
+    stretch,releasePose:outsideTarget ? {
+      edge:true,at:outsideTarget,p:{deep:true,wide:1,low:0},strength:outsideReach,side:1,
+      hold:0,wind:0,send:0,power:1,follow:false
+    } : releasePose,impact:a.impact37,age,backStroke
   });
 }
 

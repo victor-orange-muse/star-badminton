@@ -71,7 +71,10 @@ export function grip396(c,sh,limb,racket,pole) {
   const pitch=net ? -.055-.14*p.low : p.deep ?
     lerp(.81,.10-.24*p.low,(c.base397?.w||0)*(1-sstep(1.15,1.80,c.at.y))):
     .09-.42*p.low+.22*send*power;
-  const rod=shaft396(delta,arm,pitch,side);
+  // Preserve the incoming handle height through a late net push.
+  // The player can still turn the strings immediately at the cork.
+  const elevation=lerp(pitch,-.055-.14*p.low,c.fromNet||0);
+  const rod=shaft396(delta,arm,elevation,side);
   const grip=tip.addScaledVector(rod,-.6).sub(sh).clampLength(.13,.669).add(sh);
   // Turn about the shaft independently of pitch. Projecting the upward
   // normal keeps a reachable net shot open even on the opposite wing.

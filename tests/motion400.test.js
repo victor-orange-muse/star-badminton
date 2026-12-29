@@ -20,16 +20,24 @@ async function open(t){
   return p;
 }
 
-test("触球跳变可定位，左右手、四个帧率，修复后亦允许平滑通过",{timeout:90000},async t=>{
+test("临时换反手交接连续，后交叉脚底不随帧率爬升，左右手五档帧率",{timeout:90000},async t=>{
   const p=await open(t);
-  for(const hz of [30,60,120,144])for(const left of [false,true]){
-    const {frames,lead}=await fixture.sample(p,hz,left);
+  for(const hz of [30,60,120,144,240])for(const left of [false,true]){
+    const {frames,lead,samples}=await fixture.sample(p,hz,left,
+      ["头顶临时变反手","反手过渡","后场反手","反手高远","正手推球"]);
     const hit=frames[lead].you;
     assert.equal(hit.hand,left?"左":"右");
     assert.ok(hit.metrics.tipSpeed>0);
     assert.ok(hit.com.every(Number.isFinite));
-    assert.ok(hit.metrics.grip<.36);
-    if(hit.metrics.grip>.25)assert.ok(hit.flags.includes("持拍手突移"),hz+" "+left);
+    const label=hz+" "+left;
+    assert.ok(hit.metrics.grip<.09,label+" hand "+hit.metrics.grip);
+    for(const {name,frames:rows} of samples) {
+      const maxSole=Math.max(...rows.flatMap(f=>f.you.feet.map(s=>s.floor)));
+      assert.ok(maxSole<.15,label+" "+name+" sole "+maxSole);
+      assert.ok(rows.every(f=>Object.values(f.you.joints).flat().every(Number.isFinite)),name);
+      if(hz>=120) assert.ok(rows.every(f=>!f.you.flags.includes("骨盆突移")),label+" "+name);
+    }
+    if(hz>=60)assert.ok(frames.every(f=>!f.you.flags.includes("持拍手突移")),label);
   }
 });
 
@@ -100,7 +108,7 @@ test("诊断只读取实战，能查看两方、切角度和清空，暂停不�
   assert.ok(result[4].every(Number.isFinite));
   const downloaded=p.waitForEvent("download");await p.click("#mSave");
   const download=await downloaded;
-  assert.equal(download.suggestedFilename(),"Star400-rally.json");
+  assert.equal(download.suggestedFilename(),"Star401-rally.json");
   const data=JSON.parse((await import("node:fs")).readFileSync(await download.path(),"utf8"));
   assert.equal(data.frames.length,size);
   await p.click("#mClear");
