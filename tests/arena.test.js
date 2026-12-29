@@ -30,14 +30,34 @@ test("球馆随主题切换，计分牌刷新，慢放独立控制看台", { tim
     );
     const themes = ["A", "B", "C", "A"].map((theme) => {
       document.querySelector('[data-theme="' + theme + '"]').click();
-      return [matInner.material.color.getHex(), ...[crowdMesh, standMesh, ...signs].map((n) => n.visible)];
+      return [matInner.material.color.getHex(), ...[crowdMesh, standMesh, chair, ...signs].map((n) => n.visible)];
+    });
+    const lines = scene3.getObjectByName("courtLines");
+    const marks = Array.from({ length: lines.count }, (_, i) => {
+      const m = new THREE.Matrix4();
+      lines.getMatrixAt(i, m);
+      return [m.elements[12], m.elements[14], ...[0, 4].map((j) =>
+        Math.hypot(...m.elements.slice(j, j + 3)))].map((v) => +v.toFixed(3));
+    });
+    const bands = ["headband", "hem"].map((name) => {
+      const pos = scene3.getObjectByName(name).geometry.attributes.position;
+      return [pos.getX(0), pos.getY(0), pos.getY(16), pos.getY(49)].map((v) => +v.toFixed(4));
     });
     const g = window.__gameTest;
     const version = scoreTex.version;
     g.forceServe(4, 6, "cpu");
     draw();
     const updated = scoreTex.version > version && scoreTex.image === view3.scoreCanvas;
+    const pixel = (y) => Array.from(view3.scoreCanvas.getContext("2d").getImageData(326, y, 1, 1).data);
+    const cpuDot = pixel(166);
+    g.forceServe(4, 6, "you");
+    draw();
+    const switched = pixel(54).join() === cpuDot.join() && pixel(166).join() !== cpuDot.join();
+    const stableVersion = scoreTex.version;
     g.serve("flick");
+    g.step(0.05);
+    draw();
+    const reused = stableVersion === scoreTex.version;
     g.step(5);
 
     // The replay clone shares materials with the match, but has independent visibility.
@@ -57,13 +77,20 @@ test("球馆随主题切换，计分牌刷新，慢放独立控制看台", { tim
         return visible;
       });
       document.querySelector("#close37").click();
-      return { attached, themes, updated, angles, restored: crowdMesh.visible && standMesh.visible };
+      return { attached, themes, updated, angles, marks, bands, switched, reused, restored: crowdMesh.visible && standMesh.visible };
     } finally {
       renderer3.render = render;
     }
   });
   assert.deepEqual(errors, []);
   assert.ok(result.attached && result.updated && result.restored);
+  assert.ok(result.switched && result.reused);
+  assert.deepEqual(result.bands, [[-3.05, 1.55, 1.524, 1.4865], [-3.05, 0.798, 0.772, 0.764]]);
+  assert.equal(result.marks.length, 12);
+  assert.ok(result.marks.every(([, , w, h]) => Math.min(w, h) === 0.04));
+  assert.deepEqual(result.marks.filter(([, z]) => Math.abs(z) === 2), [
+    [0, -2, 6.1, 0.04], [0, 2, 6.1, 0.04],
+  ]);
   const [a, b, c, restored] = result.themes;
   assert.deepEqual(a, restored);
   assert.equal(new Set([a[0], b[0], c[0]]).size, 3);

@@ -167,6 +167,13 @@ export function updateLive() {
       clearAfter = timeNow + 0.14;
   }
   document.body.classList.toggle("ball-high", rally && timeNow < clearAfter);
-  const age = pointAt < 0 ? -1 : timeNow - pointAt;
-  reactCrowd(view3.arena?.crowdMesh, live && settings.arenaLive && !reducedMotion ? age : -1, cheer);
+  const celebrate = live && settings.arenaLive && !reducedMotion && pointAt >= 0 &&
+    (state === "pointEnd" || state === "over");
+  const age = celebrate ? timeNow - pointAt : -1;
+  reactCrowd(view3.arena?.crowdMesh, age, cheer);
+  const light = view3.arena?.ribbonLight;
+  if (light) {
+    light.age.value = age >= 0 && age < 1 ? age : -1;
+    light.home.value = gameState.server === "you";
+  }
 }
