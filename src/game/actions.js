@@ -9,7 +9,7 @@ import { effReachOf, playerReachFor, reachTolOf } from "./movement.js";
 import { computeShot, netModelOf, resolveShotIntent } from "./shots.js";
 import { LONG_PRESS, ball, cpu, gameState, input, netDuel, player, shotKeyHeld, shotPress } from "./state.js";
 import { chooseDynamic, preparationWindow } from "./dynamic.js";
-import { modernAim, modernIntent, modernStroke } from "../input/modern.js";
+import { manualStroke, modernAim, modernIntent, modernStroke } from "../input/modern.js";
 import { report26 } from "../input/shotPad.js";
 import { addFloat, burst, chargeEffect } from "../render/effects.js";
 import { qualityColor, qualityGrade, showBanner, updateHud } from "../ui/battle/hud.js";
@@ -179,7 +179,10 @@ function tryPlayerHit(key, charge, opts) {
   var contact = evaluateContact(player, true);
   if (ball.z > contact.wing34.ceiling38) return false;
   const quickPush36 = opts.plan?.type === "push" && !opts.plan.far && !opts.plan.block;
-  if (quickPush36 && ball.y <= 0) return false;
+  // A prepared far block meets the cork as it crosses to our side.
+  // Waiting another 16 cm forces a vertical scoop on a tumbling net shot.
+  const farBlock = opts.plan?.far || (opts.plan?.zone==="net" && opts.plan.slot===2);
+  if ((farBlock || quickPush36) && ball.y <= 0) return false;
   if (
     quickPush36 &&
     ball.z < 1.6 &&
@@ -195,7 +198,7 @@ function tryPlayerHit(key, charge, opts) {
   )
     return false;
   if (
-    !quickPush36 &&
+    !quickPush36 && !farBlock &&
     opts.plan &&
     ball.y < Math.min(opts.plan.type === "netKill" ? 0.045 : 0.16, Math.abs(gameState.shot.toY) * 0.45) &&
     gameState.shot.t < 0.92 &&
@@ -216,7 +219,12 @@ function tryPlayerHit(key, charge, opts) {
   }
   var lane0 = opts.plan ? Math.sign(opts.plan.x) : currentDirLane();
   const modern = opts.plan?.modern;
-  var resolved = resolveShotIntent(key, judgeActor, true, judgeContact, gameState.shot, {
+  const manual = modern && !opts.plan.dynamic;
+  // Manual shots classify the contact for quality only. Only the automatic
+  // mode may substitute a different stroke in response to a late contact.
+  var resolved = manual ? manualStroke(opts.plan,
+    classifyContact(judgeActor,judgeContact,gameState.shot,{forPlayer:true,ctx:opts.ctx}),
+    ball.x,contact) : resolveShotIntent(key, judgeActor, true, judgeContact, gameState.shot, {
     zMode: opts.zMode || "long",
     lane: lane0,
     ctx: opts.ctx,
@@ -226,7 +234,7 @@ function tryPlayerHit(key, charge, opts) {
   });
 
   if (modern) {
-    resolved = modernStroke(key, gameState.shot, resolved, opts.plan.held);
+    if (!manual) resolved = modernStroke(key, gameState.shot, resolved);
     charge = resolved.power;
   } else if (opts.plan) {
     const p = opts.plan,
@@ -277,6 +285,7 @@ function tryPlayerHit(key, charge, opts) {
   if (modern) {
     if (!opts.plan.dynamic) {
       opts.plan.block = !!(resolved.block || resolved.farBlock);
+      opts.plan.slice = resolved.slice;
       opts.plan.modernAim = modernAim(opts.plan, type, gameState.shot.type === "smash");
     }
     // Commit only once reachable. Earlier attempts can still fail or change technique.

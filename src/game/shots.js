@@ -676,19 +676,16 @@ function computeShot(hitter, type, contact, dirLane, charge, opts) {
     } // 侧身平高：更高更慢更短，容易被退深接/截，逼你正位才有真平高
   }
   if (type === "drop") {
-    /* 吊球分三档（初速带连续：慢吊约45 / 快吊88-125 / 软压约140起）：
-   慢吊落网-发球线之间0.6-1.5m降节奏；快吊/劈吊落发球线后2.3-3.0m，
-   专打退深等杀的人；软压压中场约3.6m限制回球、自己跟进网前。
-   玩家点按X=快球吊（对方退深≥4.75m自动快吊、否则软压）、长按X=慢吊；
-   AI 同规则。被动/低点降级慢吊高飘可扑——惩罚是被扑，不是下网。 */
-    var dropF = sstep(0.28, 0.8, opp); // 0=太被动 1=主动吊
+    // Explicit modern input selects soft pressure on the ground or a
+    // sliced drop at a jumping high point. Depth aim is applied once below.
+    const dropF = sstep(.28,.8,opp);
     var fastDrop =
       opts.dropVariant === "fast" && (hitter === "you" || (opp >= 0.36 && contact.z >= 1.32 && !passive));
     const cutReady38 = contact.jumpH > 0.095 && contact.z >= 2.12 && !wing.deep && contact.rel > -0.52;
     var chopDrop =
       fastDrop &&
       (hitter === "you"
-        ? !(opts.plan?.deep > 0)
+        ? (opts.plan?.stroke ? opts.plan.slice : !(opts.plan?.deep > 0))
         : cutReady38 || (opp >= 0.48 && (opts.oppBaseDepth || 0) >= 4.75));
     var slice38 = chopDrop && cutReady38;
     variant = chopDrop ? "chopDrop" : fastDrop ? "fastDrop" : "slowDrop";
@@ -755,17 +752,13 @@ function computeShot(hitter, type, contact, dirLane, charge, opts) {
     /* 斗网只按击球质量判：质量=接触质量+接触高度+控球余量+来球松紧。
    质量好（高点、来球松）放网贴网且几乎不失误，斗多少拍都不白送；
    质量差（贴网低点、对方放得太贴）才回高/下网。危险牌按质量亮黄/红。 */
-    /* 细腻小球（长按X）：质量由斗网模型定（接触高×离网距×来球贴网×
-   控球）。绿区贴网落0.35-0.55m、过网1.60-1.66m，对面只能挑/推；
-   黄区落0.6-0.85m略高；红区落0.9m+回高或下网。质量顶级有机会
-   滚网：擦网带滚过去落网根0.2-0.3m，对面几乎搓不起来。 */
+    // A controlled early touch can tumble close to the tape. Reaching
+    // late or from below the tape leaves the shuttle further into court.
     netQuality = netModel ? netModel.quality : 0.6;
-    depth = lerp(1.05, 0.36, netQuality) + rand(-0.03, 0.04);
-    netTarget = lerp(1.92, 1.605, netQuality); // 好质量贴网过，仍高过判下网线留余量
-    if (q === "perfect" && netQuality > 0.78) {
-      depth = 0.4;
-      netTarget = 1.605;
-    }
+    const touch = sstep(.28,.93,netQuality);
+    const tight = sstep(.72,.95,netQuality) * sstep(1.02,1.50,contact.z);
+    depth = lerp(1.34,.72,touch) - .31*tight + rand(-.03,.04);
+    netTarget = lerp(1.91,1.65,touch) - .04*tight;
     if (Math.random() < (netModel ? netModel.highP : 0.03)) {
       netHigh = true;
       depth += rand(0.3, 0.58);
@@ -775,7 +768,7 @@ function computeShot(hitter, type, contact, dirLane, charge, opts) {
       depth = Math.max(0.34, depth - 0.03);
       netTarget += 0.025;
     } // 勾对角风险在出界/被读，不在莫名挂网
-    if (!netHigh && netModel && Math.random() < netModel.rollP) {
+    if (!netHigh && netModel && Math.random() < netModel.rollP*tight && !(opts.plan?.depthStep>0)) {
       netRoll = true;
       depth = rand(0.32, 0.42);
       netTarget = 1.585; // 滚网预制：过网目标压到网带，轨迹在网平面收速翻滚落网根（buildTrajectory）
@@ -820,27 +813,24 @@ function computeShot(hitter, type, contact, dirLane, charge, opts) {
   }
   if (type === "push") {
     if (opts.farBlock && (hitter === "you" || pressure < 0.72)) {
-      /* 挡远网（网前X轻点）：平快挡到发球线后（落深约1.9-2.3m），弧线
-   压平（弧顶约1.8m）、飞行约0.6s。对面在网前够球时球已到身后，
-   很难再搓小球，大概率推球/挑球——挡的人跟进网前抓推杀。质量差
-   （贴网低点/红区）挡得短一点、弧线高一点，可能被扑；勾对角
-   落点略浅但线路变化。不是推底线，也不是贴网小球。 */
+      // A flat block travels through the service line. A late or low
+      // contact gives up depth and net clearance without changing shot.
       variant = "farBlock";
       var fbQ = netModel ? netModel.quality : clamp(0.35 + cs * 0.55, 0, 1);
-      depth = lerp(1.62, 2.28, fbQ) + rand(-0.05, 0.06) - (opts.crossNet ? 0.14 : 0);
-      peak = lerp(1.92, 1.68, fbQ);
+      depth = lerp(2.04, 2.78, fbQ) + rand(-.05,.06) - (opts.crossNet ? .09 : 0);
+      peak = lerp(1.85, 1.61, fbQ);
       apexDepth = 0.35;
       pace = 11;
       durTarget = lerp(0.66, 0.54, fbQ);
       durRef = 0.72;
-      netTarget = 1.72;
+      netTarget = lerp(1.82, 1.63, sstep(.2,.78,fbQ));
       recover = 0.24; // 挡完跟进网前抓推，不退回 base
       if (fbQ < 0.42 && Math.random() < 0.3) {
         netHigh = true;
         peak += 0.22;
       } // 红区挡高了可能被扑
       apexTarget = peak;
-    } else if (opts.block || pressure >= 0.62) {
+    } else if (opts.block || (pressure >= 0.62 && !opts.plan?.stroke)) {
       /* 挡远网：对面来球快，借力挡到中场（天然比放网远），来球越快挡得越远；
    控球余量低时散布/出界风险上升。不是推底线，也不是贴网送扑。 */
       variant = "block";
@@ -1263,7 +1253,7 @@ function computeShot(hitter, type, contact, dirLane, charge, opts) {
   if (type === "drop" && variant === "slowDrop") actualDepth = Math.max(actualDepth, 0.55);
   if (type === "drop" && variant === "fastDrop") actualDepth = clamp(actualDepth, 2.7, 4.9); // 软压预期落深夹中场区，实战由轨迹回写
   if (type === "drop" && variant === "chopDrop") actualDepth = clamp(actualDepth, 1.8, 3.6); // 快吊预期落发球线后，实战轨迹回写
-  if (variant === "farBlock") actualDepth = clamp(actualDepth, 1.45, 2.55); // 挡远网落发球线前后，散布不散成小球/推球
+  if (variant === "farBlock") actualDepth = clamp(actualDepth, 1.88, 3.05);
 
   var cost26 = "";
   if (opts.plan) {
@@ -1491,18 +1481,18 @@ function computeShot(hitter, type, contact, dirLane, charge, opts) {
       0,
       1,
     );
-    const base = slow ? 1.04 : press ? 3.16 : 1.99;
+    const base = slow ? 1.20 : press ? 3.02 : 2.18;
     const offset = slow ? (dir > 0 ? 0.34 : dir < 0 ? -0.22 : 0) : press ? 0 : dir < 0 ? -0.36 : 0;
     depth = base + offset + transition * (slow ? 0.82 : press ? -0.33 : 0.37) + (crossSide ? 0.12 : 0);
     actualDepth = clamp(
       depth + raw355 * clamp(sigmaY, 0.035, 0.22),
-      slow ? 0.62 : press ? 2.45 : 1.38,
-      slow ? 1.91 : press ? 3.92 : 2.69,
+      slow ? 0.86 : press ? 2.60 : 1.65,
+      slow ? 1.91 : press ? 3.40 : 2.69,
     );
     // A late neutral drop travels further through the forecourt, not a hanging slow drop.
     if (!slice38 && transition > 0.19 && dir >= 0) {
       const u = sstep(0.19, 0.78, transition);
-      depth = lerp(depth, press ? 3.43 : slow ? 2.37 : 2.74, u);
+      depth = lerp(depth, press ? 3.24 : slow ? 2.37 : 2.74, u);
       actualDepth = depth + clamp(raw355 * sigmaY, -0.21, 0.23);
     }
     netTarget =
@@ -1510,7 +1500,7 @@ function computeShot(hitter, type, contact, dirLane, charge, opts) {
     if (!slice38 && transition > 0.19) netTarget += 0.086 * sstep(0.19, 0.78, transition);
     punishable = transition > 0.73;
     if (slice38) {
-      depth = 1.56 + (dir < 0 ? -0.23 : 0) + (crossSide ? 0.14 : 0) + 0.42 * transition;
+      depth = 2.08 + (dir < 0 ? -0.23 : 0) + (crossSide ? 0.14 : 0) + 0.42 * transition;
       actualDepth = clamp(depth + raw355 * clamp(sigmaY, 0.085, 0.25), 1.05, 2.45);
       netTarget = 1.604 + 0.18 * transition + (crossSide ? 0.025 : 0);
       recover += 0.055;
@@ -1697,7 +1687,7 @@ function computeShot(hitter, type, contact, dirLane, charge, opts) {
             : variant === "fastDrop"
               ? "软压"
               : variant === "chopDrop"
-                ? "快吊"
+                ? (slice38 ? "劈吊" : "快吊")
                 : "慢吊球"
           : def.name;
   return {

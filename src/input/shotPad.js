@@ -11,7 +11,7 @@ import { LONG_PRESS, ball, gameState, input, player } from "../game/state.js";
 import { arrows26, axis26, shotInput } from "./axis.js";
 import { classicSettings, classicLabels, aimPointer, aimKeyboard, aimClassicKey, classicTarget, classicPlan } from "./classic.js";
 import { initDynamicPad, aimDynamicKeys, refreshDynamic } from "./dynamicPad.js";
-import { tactics, lanes, slideLane, slideDepth, modernPlan } from "./modern.js";
+import { tactics, lanes, slideLane, slideDepth, modernLabels, modernPlan } from "./modern.js";
 import { proj } from "../render/camera.js";
 import { fill29 } from "../render/effects.js";
 import { view3 } from "../render/state.js";
@@ -130,11 +130,13 @@ function previewLane(h) {
   const x = (h.side - 0.5) * width;
   const progress = holdProgress(h);
   const held = progress >= 1;
-  const names = classicLabels(h.zone);
+  const names = modernLabels(h.zone);
   const stroke = names[h.index * 2 + Number(held)];
   const front = h.index === 1 || (h.index === 2 && h.zone === "net");
   const rear = h.index === 0 || (h.index === 2 && h.zone === "guard");
-  const center = (rear ? 5.9 : front ? (held ? 0.95 : 1.95) : 4.1) + h.deep * (front ? 0.58 : 1.05);
+  const touch = h.zone==="net";
+  const frontDepth = touch ? (held ? .85 : 2.51) : h.zone==="guard" ? (held?1.5:2.55) : (held?1.20:3.00);
+  const center = (rear ? 5.9 : front ? frontDepth : 4.1) + h.deep * (front ? 0.45 : 1.05);
   const radius = front ? 0.68 : rear ? 0.86 : 1.4;
   const near = Math.max(0, center - radius), far = Math.min(COURT.halfLen, center + radius);
   const corners = [[x, near], [x, far], [x + width, far], [x + width, near]];
@@ -196,7 +198,7 @@ function refresh26() {
       });
     }
     const labels = srv ? ["发长", "发长", "发短", "发短", "点杀", "重杀"] :
-      shotInput.classic || shotInput.modern ? classicLabels(zone) : names35(ctx);
+      shotInput.modern ? modernLabels(zone) : shotInput.classic ? classicLabels(zone) : names35(ctx);
     if (shotInput.classic) {
       document.querySelectorAll("#hot [data-strokes]").forEach((row, i) => {
         const keys = row.querySelector("kbd");
@@ -400,7 +402,7 @@ function finish26(token) {
     return;
   }
   if (h.modern) {
-    const plan = modernPlan(h.index, h.side, holdProgress(h) >= 1, h.deep);
+    const plan = modernPlan(h.index, h.side, holdProgress(h) >= 1, h.deep, h.zone);
     clear26();
     if (gameState.paused || (h.source && h.source !== gameState.shot)) return;
     feedback26.textContent = plan.name + " · " + lanes[h.side + 1];

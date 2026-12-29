@@ -75,7 +75,11 @@ function isPush36(s) {
   return s.type === "push" && (s.variant === "push" || s.variant === "pushLift");
 }
 function physicsTable(s, def, range, netDist) {
-  var mode =
+  // Near the tape a fixed net height can force an almost vertical launch.
+  // Solve the requested peak and range, retaining the normal clearance
+  // fallback for a genuinely late, low block.
+  const farBlock = s.variant === "farBlock" && s.fault !== "net";
+  var mode = farBlock ? "apex" :
     s.variant === "chopDrop" || s.variant === "farBlock" || s.variant === "block"
       ? "net"
       : s.variant === "fastDrop"
@@ -127,6 +131,7 @@ function physicsTable(s, def, range, netDist) {
   var netMargin = { lift: 0.14, push: 0.12, clear: 0.1, flatClear: 0.1, serveFlick: 0.1 }[s.type] || 0.1;
   netMargin += 0.04;
   if (push36) netMargin = 0.056;
+  if (farBlock) netMargin = .055;
   if (s.type === "lift" && netDist !== null) netMargin = lerp(0.046, netMargin, sstep(0.32, 1.1, netDist)); // 缓存粗量化后实际过网高有厘米级偏差，兜底余量垫厚，防贴网挑/推好球被量化吃成下网
   if (s.quality === "weak" || s.passive) netMargin *= 0.8; // 弱球/被动过网余量只收一点（爽快口径，不贴网送扑）
   var q = function (v, step) {
