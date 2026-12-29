@@ -61,7 +61,6 @@ function update(dt) {
     if (gameState.state === "pointEnd" || gameState.state === "over") SFX.groundTap(ground.tap);
     ground.tap = null;
   }
-  gameState.shake = Math.max(0, gameState.shake - dt * 30);
   player.height = motionConfig.params.playerHeight;
   cpu.height = motionConfig.params.aiHeight;
   [player, cpu].forEach(function (a) {

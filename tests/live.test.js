@@ -42,6 +42,7 @@ test("正式单打的报分、运镜、震动和观众只读取比赛结果，�
       const g = __gameTest, a = audit, v = a.view3, s = a.gameState;
       const byId = id => document.getElementById(id);
       const base = v.arena.crowdMesh.instanceMatrix.array.slice();
+      const lit = () => v.arena.ribbonLight.age.value >= 0;
       const changed = () => base.some((x,i) => x !== v.arena.crowdMesh.instanceMatrix.array[i]);
       g.start();
       g.camPreset("match");
@@ -63,12 +64,12 @@ test("正式单打的报分、运镜、震动和观众只读取比赛结果，�
         out, final:s.state, visible:!slate.hidden && rect.top >= 0 && rect.bottom < innerHeight/3,
         score: byId("pointScore").textContent === s.scoreYou + " ∶ " + s.scoreCpu,
         serverFirst: calls.length === 1 && calls[0][0] === 7 && calls[0][1] === 6,
-        taps:taps.length, crowd:changed(), camera:v.liveLens,
+        taps:taps.length, crowd:changed(), lights:lit(), camera:v.liveLens,
         tip:getComputedStyle(byId("serveTip")).visibility,
       };
       g.start();
       a.draw();
-      report.restored = !changed() && slate.hidden;
+      report.restored = !lit() && !changed() && slate.hidden;
       byId("soundBtn").click();
       if (byId("touchPulse").getAttribute("aria-pressed") === "true") byId("touchPulse").click();
       g.forceServe(0,0,"you");
@@ -77,12 +78,12 @@ test("正式单打的报分、运镜、震动和观众只读取比赛结果，�
       report.muted = calls.length===1 && taps.length===report.taps;
       g.scenario("deep-clear");
       a.draw();
-      report.practice = slate.hidden && !v.focus && !changed();
+      report.practice = slate.hidden && !v.focus && !changed() && !lit();
       byId("soundBtn").click();
       return report;
     });
     assert.deepEqual(stats, {out:0,final:"over",visible:true,score:true,serverFirst:true,
-      taps:reduce?0:1,crowd:!reduce,camera:!reduce,tip:"hidden",restored:true,muted:true,practice:true});
+      taps:reduce?0:1,crowd:!reduce,lights:!reduce,camera:!reduce,tip:"hidden",restored:true,muted:true,practice:true});
   }
 });
 

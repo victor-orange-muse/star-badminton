@@ -40,8 +40,9 @@ export function callScore(first, second) {
 }
 
 export const canPulse = native ? native.hasMotor() : !!navigator.vibrate && matchMedia("(pointer:coarse)").matches;
-export function pulse(ms) {
+export function pulse(ms, amplitude) {
   if (!canPulse || document.hidden) return;
-  if (native) native.pulse(ms);
+  if (native?.pulseImpact) native.pulseImpact(ms, amplitude);
+  else if (native) native.pulse(ms);
   else navigator.vibrate(ms);
 }

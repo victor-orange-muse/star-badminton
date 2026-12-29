@@ -1,20 +1,37 @@
+import { createVenue, decodeVenue } from "./venue.js";
+import { impactOf } from "../impact.js";
+import { buildStrikes } from "./strike.js";
+
 // Audio variations use their own sequence, independent of the rally simulation.
 let noiseState = 1739;
 function sample() {
   noiseState = (Math.imul(1664525, noiseState) + 1013904223) >>> 0;
   return noiseState / 4294967296;
 }
-let contactBus, room;
+let contactBus, room, playStrike, loading;
+export let venue = null;
+function prepareVenue() {
+  if (!audioCtx || !soundSettings.soundOn || !soundSettings.arenaLive || loading || !soundSettings.bank) return;
+  loading = decodeVenue(audioCtx, soundSettings.bank).then(buffer => {
+    venue = createVenue(audioCtx, master, contactBus, buffer);
+  }).catch(() => {
+    // Unsupported MP3 decoders keep the original point and shoe effects.
+    console.warn("球馆采样不可用，已保留基础音效");
+  });
+}
 export function syncMaster() {
   if (!master) return;
+  if (!soundSettings.soundOn || !soundSettings.arenaLive) venue?.quiet();
+  else prepareVenue();
   master.gain.setTargetAtTime(soundSettings.soundOn ? 0.84 : 0, audioCtx.currentTime, 0.006);
   room.gain.setTargetAtTime(soundSettings.arenaLive ? 0.34 : 0, audioCtx.currentTime, 0.018);
 }
 
 // Early side-wall reflections and a short diffuse tail. The dry hit stays immediate.
 function buildCourt(ac) {
-  contactBus = ac.createStereoPanner ? ac.createStereoPanner() : ac.createGain();
+  contactBus = ac.createGain();
   contactBus.connect(master);
+  playStrike = buildStrikes(ac, contactBus);
   const damp = ac.createBiquadFilter();
   damp.type = "lowpass";
   damp.frequency.value = 4600;
@@ -38,30 +55,16 @@ function buildCourt(ac) {
   syncMaster();
 }
 
-export function seatHit(x, kmh, type, quality, far) {
-  const ac = ensureAudio();
-  if (!ac || !contactBus || !Number.isFinite(x) || !Number.isFinite(kmh)) return;
-  const power = Math.min(1, kmh / 380);
-  if (contactBus.pan) contactBus.pan.setTargetAtTime(Math.max(-0.56, Math.min(0.56, x * 0.17)), ac.currentTime, 0.003);
-  // Cork impact and two short string-bed resonances. Off-centre contacts decay sooner.
-  const clean = quality === "perfect", thin = quality === "weak";
-  const energy = (0.032 + 0.089 * power) * (far ? 0.76 : 1) * (thin ? 0.52 : clean ? 1.18 : 1);
-  const ring = (type === "net" || type === "drop" ? 865 : 1080) + power * 212;
-  tone(ring, thin ? 0.033 : 0.071, "sine", energy, ring * 0.97, 0, contactBus);
-  tone(ring * 1.61, clean ? 0.088 : 0.038, "sine", energy * 0.55, ring * 1.57, 0.002, contactBus);
-}
-
 /* ============ 音效：Web Audio 原创合成 ============ */
 var audioCtx = null;
 var master = null;
 const soundSettings = {};
 soundSettings.soundOn = true;
-var lastSfxAt = 0;
 function ensureAudio() {
   if (!soundSettings.soundOn) return null;
   try {
     if (!audioCtx) {
-      audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      audioCtx = new (window.AudioContext || window.webkitAudioContext)({ latencyHint: "interactive" });
       var comp = audioCtx.createDynamicsCompressor();
       master = audioCtx.createGain();
       buildCourt(audioCtx);
@@ -112,39 +115,10 @@ function tone(freq, dur, type, vol, slideTo, delay, destination) {
   o.start(t0);
   o.stop(t0 + dur + 0.02);
 }
-function sfxHit(type, quality, smashClass) {
-  var now = performance.now();
-  if (now - lastSfxAt < 45) return;
-  lastSfxAt = now;
-  var perfect = quality === "perfect",
-    weak = quality === "weak";
-  if (type === "smash" || type === "netKill") {
-    var heavy = smashClass === "heavy";
-    noiseBurst(0.16, "bandpass", heavy ? 2600 : 2100, 0.7, heavy ? 0.85 : 0.6, 500); // 破空
-    noiseBurst(0.07, "highpass", 1800, 0.6, heavy ? 0.9 : 0.65); // 拍面爆点
-    tone(heavy ? 150 : 185, 0.12, "sine", heavy ? 0.55 : 0.4, 70); // 砰
-  } else if (
-    type === "clear" ||
-    type === "lift" ||
-    type === "flatClear" ||
-    type === "push" ||
-    type === "drive"
-  ) {
-    noiseBurst(0.22, "bandpass", weak ? 900 : 1400, 0.8, weak ? 0.22 : 0.34, 2600); // 长弧破空上扬
-    noiseBurst(0.06, "highpass", weak ? 1100 : 2000, 0.6, weak ? 0.3 : 0.5);
-    tone(weak ? 240 : 330, 0.1, "triangle", weak ? 0.22 : 0.34, 150);
-    if (perfect) tone(1320, 0.14, "sine", 0.12);
-  } else if (type === "drop" || type === "net") {
-    noiseBurst(0.04, "bandpass", 2800, 1.4, weak ? 0.1 : 0.17, 1500); // 轻切，明显比高远/杀球轻
-    tone(640, 0.05, "sine", 0.09, 460);
-  } else if (type === "serveShort") {
-    noiseBurst(0.04, "bandpass", 2600, 1.2, 0.16, 1400);
-    tone(560, 0.06, "sine", 0.12, 420);
-  } else if (type === "serveFlick" || type === "serve") {
-    noiseBurst(0.18, "bandpass", 1200, 0.8, 0.3, 2400);
-    noiseBurst(0.05, "highpass", 1700, 0.6, 0.35);
-    tone(300, 0.09, "triangle", 0.25, 180);
-  }
+// The resolved shot is shared with the HUD. Training uses this same audio path.
+function sfxHit(shot) {
+  if (!soundSettings.soundOn || document.hidden || !Number.isFinite(shot.fromX)) return;
+  if (ensureAudio() && playStrike) playStrike(impactOf(shot), shot.fromX, sample());
 }
 var SFX = {
   whiff: function () {
@@ -163,13 +137,16 @@ var SFX = {
     tone(feather ? 1380 : 414, 0.035, "triangle", (feather ? 0.048 : 0.085) * strength, 214);
   },
   squeak: function () {
+    if (venue?.active) return;
     noiseBurst(0.07, "bandpass", 2600 + 800 * sample(), 6, 0.07, 1900);
   },
   pointWin: function () {
+    if (venue?.active) return;
     tone(659, 0.14, "square", 0.09);
     tone(988, 0.22, "square", 0.09, null, 0.11);
   },
   pointLose: function () {
+    if (venue?.active) return;
     tone(392, 0.2, "triangle", 0.14, 262);
   },
 };

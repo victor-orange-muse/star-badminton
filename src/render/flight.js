@@ -1,3 +1,4 @@
+import { impactOf } from "../impact.js";
 import { clamp, sstep } from "../game/math.js";
 import { ball, gameState } from "../game/state.js";
 import { trajectoryPoint } from "../game/physics/trajectory.js";
@@ -116,34 +117,10 @@ export function drawFlight(c) {
     }
   }
   const elapsed = shot.t * shot.dur;
-  if (view3.focus && elapsed < 0.16 && !reducedMotion && view3.followMode !== "first" && !shot.type.startsWith("serve")) {
-    // The open half of the contact arc always faces the departing cork.
-    const p = proj(shot.fromX, shot.fromY, shot.fromZ);
-    const exit = Math.atan2(head.y - p.y, head.x - p.x);
-    const t = elapsed / 0.16;
-    const energy = clamp(shot.speedKmh / 370, 0, 1);
-    const radius = 4 + (1 - (1 - t) ** 3) * (6 + energy * 15);
-    c.translate(p.x, p.y);
-    c.rotate(exit);
-    c.globalAlpha = (1 - t * t) * (shot.quality === "weak" ? 0.45 : 0.93);
-    c.strokeStyle = smash ? "#ffba55" : shot.quality === "perfect" ? "#ffec97" : "#bcfff0";
-    c.lineWidth = 1.35 + energy * 1.8;
-    c.beginPath();
-    c.arc(0, 0, radius, 1.08, Math.PI * 2 - 1.08);
-    c.stroke();
-    if (smash || shot.quality === "perfect") {
-      c.lineWidth = 1.4;
-      for (let i = -2; i <= 2; i++) {
-        const a = Math.PI + i * 0.73;
-        const x = Math.cos(a), y = Math.sin(a);
-        const outer = radius + (i % 2 === 0 ? 11 : 6) * energy;
-        c.beginPath();
-        c.moveTo(x * (radius + 2), y * (radius + 2));
-        c.lineTo(x * outer, y * outer);
-        c.stroke();
-      }
-    }
-  } else if (smash && elapsed < 0.16 && !reducedMotion) {
+  if (view3.impactFx && elapsed < 0.14 && !reducedMotion && view3.followMode !== "first" &&
+      !shot.type.startsWith("serve")) {
+    drawImpact(c, shot, elapsed);
+  } else if (view3.impactFx && view3.followMode === "first" && smash && elapsed < 0.16 && !reducedMotion) {
     const origin = trajectoryPoint(shot, 0);
     const p = proj(origin.x, origin.y, origin.z);
     c.globalAlpha = 1 - elapsed / 0.16;
@@ -162,6 +139,73 @@ export function drawFlight(c) {
   }
   c.restore();
   if (gameState.shuttleAssist && view3.followMode !== "first") drawSmallShuttle(c, head);
+}
+
+// Leave an open channel along the actual outgoing path. A fixed path sample
+// avoids a flipped flash when the cork and contact point project to the same pixel.
+function drawImpact(c, shot, elapsed) {
+  const feel = impactOf(shot);
+  const t = elapsed / feel.duration;
+  if (t >= 1) return;
+  const origin = proj(shot.fromX, shot.fromY, shot.fromZ);
+  const step = trajectoryPoint(shot, Math.min(1, 0.045 / shot.dur));
+  const exit = proj(step.x, step.y, step.z);
+  const drive = feel.kind === "drive" || feel.kind === "push";
+  const touch = feel.energy < 0.36;
+  const size = clamp(origin.xUnit / 85, 0.68, 1.26);
+  const spread = 1 - (1 - t) ** 3;
+  const r = (4 + (6 + 19 * feel.energy) * spread) * size;
+  const strength = (feel.weak ? 0.55 : feel.far ? 0.73 : 1) * (1 - t * t);
+  const ink = feel.weak ? "#ffb69d" : feel.kick ? "#ffb64b" : feel.clean ? "#ffeb8d" : "#86fff1";
+  c.translate(origin.x, origin.y);
+  c.rotate(Math.atan2(exit.y - origin.y, exit.x - origin.x));
+  c.globalAlpha = strength;
+
+  // The small hot centre collapses first. No full-screen flash, camera freeze or extra 3D pass.
+  if (t < 0.48 && !touch) {
+    const glow = c.createRadialGradient(0, 0, 0, 0, 0, r * 1.35);
+    glow.addColorStop(0, "#fff");
+    glow.addColorStop(0.32, ink + "b8");
+    glow.addColorStop(1, ink + "00");
+    c.globalAlpha = strength * (1 - t / 0.48);
+    c.fillStyle = glow;
+    c.fillRect(-1.4 * r, -1.4 * r, 2.8 * r, 2.8 * r);
+    c.globalAlpha = strength;
+  }
+  c.strokeStyle = ink;
+  c.lineWidth = (1.2 + 2.4 * feel.energy * (1 - t)) * size;
+  c.beginPath();
+  if (drive) {
+    for (const sign of [-1, 1]) {
+      c.moveTo(-1.8 * r, sign * 0.64 * r);
+      c.lineTo(0.45 * r, sign * 0.43 * r);
+    }
+  } else {
+    const gap = touch ? 1.99 : 1.1;
+    c.ellipse(0, 0, r * (touch ? 0.82 : 0.74), r, 0, gap, 2 * Math.PI - gap);
+  }
+  c.stroke();
+  if (touch || feel.weak) return;
+  if (feel.kick || feel.clean) {
+    const count = feel.kind === "heavy" ? 7 : 3;
+    c.fillStyle = ink;
+    for (let i = 0; i < count; i++) {
+      const a = Math.PI - 1.8 + 3.6 * i / (count - 1);
+      const dx = Math.cos(a), dy = Math.sin(a);
+      const offset = r + size * 2;
+      const length = size * (i % 2 ? 9 : 16) * feel.energy * (1 - t);
+      c.beginPath();
+      c.moveTo(offset * dx - dy * size, offset * dy + dx * size);
+      c.lineTo((offset + length) * dx, (offset + length) * dy);
+      c.lineTo(offset * dx + dy * size, offset * dy - dx * size);
+      c.fill();
+    }
+  }
+  c.strokeStyle = "#fffceb";
+  c.lineWidth = 1.1 * size;
+  c.beginPath();
+  c.ellipse(0, 0, r * 0.52, r * 0.72, 0, 1.45, 4.83);
+  c.stroke();
 }
 
 // Cue coordinates come from the current ball, never from the predicted landing.

@@ -265,7 +265,7 @@ function launchServe(kind, aim) {
   srv.swing = 1;
   srv.swingKind = type;
   srv.recover = srv.recoverTotal = def.recover;
-  launchComputed(
+  const serve = launchComputed(
     gameState.server,
     c,
     srv.x + 0.22,
@@ -273,7 +273,7 @@ function launchServe(kind, aim) {
     1.15,
     null,
   );
-  sfxHit(type, "good");
+  sfxHit(serve);
 
   updateHud();
 }

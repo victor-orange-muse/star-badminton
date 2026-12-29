@@ -7,7 +7,15 @@ export function addSpectator(place, people, heads, { wall, row, col, a, h, z }) 
   const seed = Math.imul(seat ^ (seat << 7), 0x45d9f3b) >>> 0;
   if ((seed >>> 24) < 27) return;
   const y = h + 0.8 + ((seed >>> 9) % 5) * 0.03;
-  const shirt = tones[(seed >>> 20) & 7];
+  // Cool falloff across the tiers, with brighter patches under the side banks.
+  const light = (wall ? 0.53 : 0.4) * (row < 5 ? 1 : 0.76) * (1 + Math.cos(2 * a + row * 0.34) * 0.24);
+  function shade(rgb) {
+    const r = (rgb >>> 16) * light;
+    const g = ((rgb >>> 8) & 255) * light;
+    const b = (rgb & 255) * light;
+    return ((r + 3) << 16) | ((g + 10) << 8) | (b + 21);
+  }
+  const shirt = shade(tones[(seed >>> 20) & 7]);
   const lean = ((seed >>> 14) % 3 - 1) * 0.065;
   place(people, a, y, z, 0.39, 0.56, 0.29, shirt, lean);
   for (const s of [-1, 1]) {
@@ -16,7 +24,7 @@ export function addSpectator(place, people, heads, { wall, row, col, a, h, z }) 
       0.115, 0.41, 0.145, shirt, s * (cheer ? -0.47 : 0.16));
     place(people, a + s * 0.115, y - 0.235, z - 0.14, 0.18, 0.18, 0.36, 0x162033);
   }
-  place(heads, a - lean, y + 0.4, z - 0.042, 0.13, 0.164, 0.14, faces[(seed >>> 7) & 3]);
+  place(heads, a - lean, y + 0.4, z - 0.042, 0.13, 0.164, 0.14, shade(faces[(seed >>> 7) & 3]));
   place(heads, a - lean, y + 0.49, z - 0.01, 0.14, 0.11, 0.15, seed & 8 ? 0x171728 : 0x291c22);
 }
 

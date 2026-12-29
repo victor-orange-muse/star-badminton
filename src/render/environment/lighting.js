@@ -1,3 +1,5 @@
+import { canvasTex } from "../materials.js";
+
 // The light bars are instanced geometry. Only the key light casts real shadows.
 export function buildLighting(scene) {
   scene.add(new THREE.HemisphereLight(0xdfeaff, 0x2a1b6e, 0.95));
@@ -21,7 +23,7 @@ export function buildLighting(scene) {
 
 
 // Keep the central flight path dark. Lit panels sit in separate banks on the truss.
-export function addLightRig(place, blocks, lights, wall) {
+export function addLightRig(place, blocks, lights, wall, glows) {
   const length = wall ? 30 : 24;
   place(blocks, 0, 9.05, 4.3, length + 6, 0.32, 9, 0x1e2f48);
   for (const y of [7.48, 8.16]) place(blocks, 0, y, 2.75, length, 0.09, 0.16, 0x46596e);
@@ -32,9 +34,10 @@ export function addLightRig(place, blocks, lights, wall) {
   for (let i = -4; i <= 4; i++) {
     if (!wall && Math.abs(i) < 2) continue;
     const x = i * (wall ? 3 : 2.55);
+    place(glows, x, 7.82, 2.09, 5.3, 3.1, 1, 0x9dcfff);
     place(blocks, x, 7.8, 2.42, 1.97, 0.6, 0.51, 0x0e1d32);
     for (let n = -3; n <= 3; n++) {
-      place(lights, x + n * 0.252, 7.82, 2.15, 0.206, 0.22, 0.05, 0x8ab7da);
+      place(lights, x + n * 0.252, 7.82, 2.15, 0.206, 0.22, 0.05, 0xd8edff);
       place(lights, x + n * 0.252, 7.61, 2.15, 0.206, 0.08, 0.05, 0x316688);
     }
   }
@@ -50,4 +53,20 @@ export function addLightRig(place, blocks, lights, wall) {
       place(lights, i * 4.4, 21.29, -11.8, 0.16, 0.17, 62, 0x102039);
     }
   }
+}
+
+// Only the emitting faces get a soft halo. One additive draw, no screen-sized bloom pass.
+export function glowMaterial() {
+  const map = canvasTex(128, 128, (c) => {
+    const glow = c.createRadialGradient(64, 64, 0, 64, 64, 64);
+    glow.addColorStop(0, "#ffffff88");
+    glow.addColorStop(0.34, "#ffffff40");
+    glow.addColorStop(0.6, "#ffffff14");
+    glow.addColorStop(1, "#ffffff00");
+    c.fillStyle = glow;
+    c.fillRect(0, 0, 128, 128);
+  });
+  return new THREE.MeshBasicMaterial({
+    map, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, toneMapped: false,
+  });
 }
