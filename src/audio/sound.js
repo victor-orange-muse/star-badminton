@@ -1,3 +1,4 @@
+import { createVenue, decodeVenue } from "./venue.js";
 import { impactOf } from "../impact.js";
 import { buildStrikes } from "./strike.js";
 
@@ -7,9 +8,21 @@ function sample() {
   noiseState = (Math.imul(1664525, noiseState) + 1013904223) >>> 0;
   return noiseState / 4294967296;
 }
-let contactBus, room, playStrike;
+let contactBus, room, playStrike, loading;
+export let venue = null;
+function prepareVenue() {
+  if (!audioCtx || !soundSettings.soundOn || !soundSettings.arenaLive || loading || !soundSettings.bank) return;
+  loading = decodeVenue(audioCtx, soundSettings.bank).then(buffer => {
+    venue = createVenue(audioCtx, master, contactBus, buffer);
+  }).catch(() => {
+    // Unsupported MP3 decoders keep the original point and shoe effects.
+    console.warn("球馆采样不可用，已保留基础音效");
+  });
+}
 export function syncMaster() {
   if (!master) return;
+  if (!soundSettings.soundOn || !soundSettings.arenaLive) venue?.quiet();
+  else prepareVenue();
   master.gain.setTargetAtTime(soundSettings.soundOn ? 0.84 : 0, audioCtx.currentTime, 0.006);
   room.gain.setTargetAtTime(soundSettings.arenaLive ? 0.34 : 0, audioCtx.currentTime, 0.018);
 }
@@ -124,13 +137,16 @@ var SFX = {
     tone(feather ? 1380 : 414, 0.035, "triangle", (feather ? 0.048 : 0.085) * strength, 214);
   },
   squeak: function () {
+    if (venue?.active) return;
     noiseBurst(0.07, "bandpass", 2600 + 800 * sample(), 6, 0.07, 1900);
   },
   pointWin: function () {
+    if (venue?.active) return;
     tone(659, 0.14, "square", 0.09);
     tone(988, 0.22, "square", 0.09, null, 0.11);
   },
   pointLose: function () {
+    if (venue?.active) return;
     tone(392, 0.2, "triangle", 0.14, 262);
   },
 };

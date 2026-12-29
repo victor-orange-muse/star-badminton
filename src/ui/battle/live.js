@@ -1,17 +1,47 @@
 import { onMatchEvent } from "../../game/events.js";
-import { gameState, ball } from "../../game/state.js";
+import { createAudience } from "../../audio/reactions.js";
+import { gameState, ball, player, cpu as opponent } from "../../game/state.js";
 import { WIN_SCORE } from "../../game/config/defaults.js";
 import { motionPreference, reducedMotion, view3 } from "../../render/state.js";
 import { proj } from "../../render/camera.js";
 import { reactCrowd } from "../../render/environment/crowd.js";
 import { readPreference, savePreference } from "../settings/preferences.js";
 import { impactOf } from "../../impact.js";
-import { soundSettings, syncMaster } from "../../audio/sound.js";
+import { soundSettings, syncMaster, venue } from "../../audio/sound.js";
 import { callScore, canAnnounce, canPulse, pulse, stopCall } from "./call.js";
 
 const get = id => document.getElementById(id);
 const settings = {};
-let strokes = 0, attacks = 0, pointAt = -1, tagUntil = 0, cheer = 0;
+const audience = createAudience(WIN_SCORE);
+let crowdLevel = 0.8;
+
+function syncVenue() {
+  if (!venue) return;
+  const { state, scenario, paused, stateTimer } = gameState;
+  const playing = soundSettings.soundOn && settings.arenaLive && !document.hidden &&
+    !scenario && !paused && state !== "menu" && (state !== "over" || stateTimer > 0);
+  venue.setPhase(playing ? state : "", crowdLevel);
+}
+
+function initCrowdLevel() {
+  const slider = get("crowdLevel"), label = get("crowdValue");
+  const key = "star.options.crowdLevel";
+  try {
+    const saved = localStorage.getItem(key);
+    if (saved != null && Number.isFinite(+saved)) slider.value = saved;
+  } catch {}
+  function apply() {
+    crowdLevel = slider.valueAsNumber / 100;
+    label.textContent = slider.value + "%";
+    syncVenue();
+  }
+  slider.oninput = () => {
+    apply();
+    try { localStorage.setItem(key, slider.value); } catch {}
+  };
+  apply();
+}
+let strokes = 0, pointAt = -1, tagUntil = 0, cheer = 0;
 let initialized = false, lastState, clearAfter = 0;
 
 function option(id, label, fallback, apply) {
@@ -41,7 +71,7 @@ function hidePoint(keepCall = false) {
 
 function reset(keepCall = false) {
   hidePoint(keepCall);
-  strokes = attacks = tagUntil = cheer = clearAfter = 0;
+  strokes = tagUntil = cheer = clearAfter = 0;
   get("contactTag").hidden = true;
   document.body.classList.remove("ball-high");
 }
@@ -52,8 +82,10 @@ function hit({ hitter, type }) {
   if (type.startsWith("serve")) reset();
   strokes++;
   const power = type === "smash" || type === "netKill";
-  if (power) attacks++;
   if (gameState.paused || document.hidden) return;
+  syncVenue();
+  const reaction = audience.hit(s, gameState.lastContact, gameState.timeNow, gameState.scoreYou, gameState.scoreCpu);
+  venue?.hit(reaction);
   const feel = impactOf(s);
   if (hitter === "you") {
     if (settings.touchPulse && !reducedMotion) pulse(feel.ms, feel.amplitude);
@@ -71,6 +103,9 @@ function hit({ hitter, type }) {
 
 function point({ winner, you, cpu, fault }) {
   const home = winner === "you";
+  const finale = audience.point({ you, cpu, fault });
+  syncVenue();
+  venue?.point(finale, settings.scoreVoice && canAnnounce());
   const first = home ? you : cpu, second = home ? cpu : you;
   const final = first === WIN_SCORE;
   const shot = gameState.lastShot;
@@ -83,7 +118,7 @@ function point({ winner, you, cpu, fault }) {
     : shot?.type === "smash" ? "杀球得分" : shot?.type === "netKill" ? "网前扑杀" : "界内落地";
   const slate = get("pointSlate");
   pointAt = gameState.timeNow;
-  cheer = final ? 1 : Math.min(0.94, 0.35 + attacks * 0.1 + strokes * 0.035 + (first === second ? 0.13 : 0));
+  cheer = finale.reaction === "sigh" ? 0.05 : finale.energy;
   get("pointTitle").textContent = title;
   get("pointScore").textContent = you + " ∶ " + cpu;
   get("pointDetail").textContent = ruling + (strokes ? " · " + strokes + " 拍" : "");
@@ -95,7 +130,12 @@ function point({ winner, you, cpu, fault }) {
 }
 
 export function initLive() {
-  option("arenaLive", "球馆氛围", true, on => { soundSettings.arenaLive = on; syncMaster(); });
+  initCrowdLevel();
+  option("arenaLive", "球馆氛围", true, on => {
+    soundSettings.arenaLive = on;
+    get("crowdLevel").disabled = !on;
+    syncMaster();
+  });
   option("cameraLive", "正后运镜", true, on => { view3.liveLens = on && !reducedMotion; });
   option("impactFx", "触球特效", true, on => { view3.impactFx = on; });
   option("focusMode", "精简提示", true);
@@ -128,11 +168,17 @@ export function initLive() {
   });
   get("battlePause").addEventListener("click", stopCall);
   checkOutput();
-  onMatchEvent("match:start", () => reset());
+  onMatchEvent("match:start", () => {
+    reset();
+    audience.reset();
+    venue?.quiet();
+  });
   onMatchEvent("shot", hit);
   onMatchEvent("point", point);
-  onMatchEvent("match:end", () => hidePoint());
-  document.addEventListener("visibilitychange", () => { if (document.hidden) stopCall(); });
+  onMatchEvent("match:end", () => { hidePoint(); venue?.quiet(2.65); });
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden) { stopCall(); venue?.quiet(); }
+  });
   get("toggleHot").addEventListener("click", event => { event.currentTarget.dataset.chosen = "true"; });
   initialized = true;
 }
@@ -140,6 +186,8 @@ export function initLive() {
 export function updateLive() {
   if (!initialized) return;
   const { state, scenario, paused, timeNow } = gameState;
+  syncVenue();
+  venue?.move(player, opponent, timeNow);
   const live = !scenario && state !== "menu";
   const rally = live && state === "rally";
   if (state === "over" && lastState !== "over" && live) get("serveTip").textContent = "";

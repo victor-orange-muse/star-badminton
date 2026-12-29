@@ -42,6 +42,13 @@ body:has(#battleMenu.viewing) :is(#contactTag,#pointSlate) { visibility:hidden; 
   color:#8bffdd; left:3.5vw; top:133px;
   background:#041322ea;border-left:3px solid;padding:4px 12px;font-size:13px;font-weight:800;border-radius:3px;
 }
+#battleMenu .crowdMix {
+  display:flex;align-items:center;gap:14px;margin:10px 0;padding:9px 13px;
+  background:#0b2035;border-radius:10px;font-size:13px;font-weight:700;color:#e4f3ff;
+}
+#battleMenu .crowdMix input {flex:1;min-width:40px;accent-color:#62efd6;cursor:pointer;}
+#battleMenu .crowdMix output {width:46px;color:#85ffe1;text-align:right;font-variant-numeric:tabular-nums;}
+#battleMenu .crowdMix:has(input:disabled) {opacity:0.55;}
 #contactTag[data-grade=perfect] {color:#ffdb71;}
 #contactTag[data-grade=weak] {color:#ffac9b;}
 #pointSlate[hidden],#contactTag[hidden] {display:none;}
