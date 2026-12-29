@@ -78,7 +78,7 @@ export function initScheme(setShotScheme) {
     document.getElementById("classicOptions").hidden = mode !== "classic";
     document.getElementById("showClassicAim").hidden = mode !== "classic";
     document.getElementById("legacyTraining").hidden = mode !== "classic";
-    document.getElementById("footBtn").hidden = mode === "classic";
+    document.getElementById("footBtn").hidden = mode === "classic" || mode === "dynamic";
     change.dataset.schemeName = mode;
     change.textContent = names[mode] + " · 换" + names[isSix ? primary : six];
     document.getElementById("schemeName").textContent = names[mode];
@@ -88,8 +88,8 @@ export function initScheme(setShotScheme) {
     document.getElementById("schemeGuide").textContent = {
       classic: touch ? "手动跑位，拖动球键瞄准。高远轻点就能打深，上滑微调，下滑收短。" :
         "WASD 跑位，UIO / JKL 选球。按住球键点 A / D 选边、W / S 调深浅，松开球键出拍。",
-      dynamic: touch ? "自动跑位和回中。每拍点一次击球，左右选边，上滑打深，下滑放网。" :
-        "AI 跑位和选球，点空格击球。按住空格点 A / D 选边、W / S 调深浅。WASD 可接管跑位。",
+      dynamic: touch ? "左手摇杆抢位，右手每拍点一次。左右滑选边，上滑打深，下滑放网。" :
+        "WASD 抢位，空格击球。按住空格点 A / D 选边、W / S 调深浅。",
       modern: touch ? "短按打前一种，长按打后一种。左右选边，上滑加深，下滑收短，松手出拍。" :
         "JKL 短按平高、软压、点杀，长按高远、慢吊、重杀。WASD 跑位，按住球键点方向键选边、调深浅。",
       3: "轻点打快球，长按换球路或蓄力，滑动瞄准。",

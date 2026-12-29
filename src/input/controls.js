@@ -1,3 +1,4 @@
+import { stickVector } from "./thumb.js";
 import { ensureAudio } from "../audio/sound.js";
 import {
   clearAtkInput,
@@ -58,26 +59,16 @@ function bindShotButton(id, key) {
 var joy = document.getElementById("joy"),
   joyNub = document.getElementById("joyNub"),
   joyId = null;
+let stick;
 function joyMove(e) {
-  var r = joy.getBoundingClientRect();
-  var dx = (e.clientX - (r.left + r.width / 2)) / (r.width / 2);
-  var dy = (e.clientY - (r.top + r.height / 2)) / (r.height / 2);
-  var m = Math.sqrt(dx * dx + dy * dy);
-  if (m > 1) {
-    dx /= m;
-    dy /= m;
-  }
-  if (m < (motionConfig.quick28 ? 0.14 : 0.22)) {
-    dx = 0;
-    dy = 0;
-  } else if (motionConfig.quick28 && m < 1) {
-    const gain = Math.min(1, m * 1.25) / m;
-    dx *= gain;
-    dy *= gain;
-  }
-  input.joyX = dx;
-  input.joyY = dy;
-  joyNub.style.transform = "translate(" + dx * 32 + "px," + dy * 32 + "px)";
+  if (!stick) return;
+  const dx = (e.clientX - stick.x) / stick.radius;
+  const dy = (e.clientY - stick.y) / stick.radius;
+  const value = stickVector(dx, dy, stick.active, motionConfig.quick28);
+  stick.active = !!(value.x || value.y);
+  input.joyX = value.x;
+  input.joyY = value.y;
+  joyNub.style.transform = "translate(" + value.x * stick.travel + "px," + value.y * stick.travel + "px)";
 }
 
 // 画布拖动到点（四向跑位）
@@ -101,6 +92,7 @@ var KEY_DIRS = { a: "left", d: "right", w: "up", s: "down" };
 
 function resetJoy() {
   joyId = null;
+  stick = null;
   input.joyX = input.joyY = 0;
   joyNub.style.transform = "";
   joy.style.transform = "";
@@ -119,11 +111,19 @@ function initControls() {
   const mobile = matchMedia("(orientation: landscape) and (pointer: coarse)");
   function startJoy(e) {
     if (joyId !== null || gameState.paused) return;
-    if (mobile.matches && e.pointerType === "touch") {
-      const r = joy.getBoundingClientRect();
+    const r = joy.getBoundingClientRect();
+    const floating = mobile.matches && e.pointerType === "touch";
+    const size = joy.offsetWidth;
+    if (!size || !r.width) return;
+    stick = {
+      x: floating ? e.clientX : r.left + r.width / 2,
+      y: floating ? e.clientY : r.top + r.height / 2,
+      radius: r.width / 2, travel: size * 0.28, active: false,
+    };
+    if (floating) {
       const x = e.clientX - r.left - r.width / 2;
       const y = e.clientY - r.top - r.height / 2;
-      const scale = r.width / joy.offsetWidth;
+      const scale = r.width / size;
       joy.style.transform = "translate(" + x / scale + "px," + y / scale + "px)";
     }
     e.preventDefault();
@@ -151,6 +151,7 @@ function initControls() {
       startJoy(e);
       return;
     }
+    if (dragId !== null || joyId !== null || gameState.paused) return;
     dragId = e.pointerId;
     canvas.setPointerCapture(dragId);
     input.dragTarget = canvasToCourt(e.clientX, e.clientY);
@@ -158,7 +159,7 @@ function initControls() {
   canvas.addEventListener("pointermove", function (e) {
     if (e.pointerId === dragId) input.dragTarget = canvasToCourt(e.clientX, e.clientY);
   });
-  ["pointerup", "pointercancel"].forEach(function (ev) {
+  ["pointerup", "pointercancel", "lostpointercapture"].forEach(function (ev) {
     canvas.addEventListener(ev, function (e) {
       if (e.pointerId === dragId) {
         dragId = null;

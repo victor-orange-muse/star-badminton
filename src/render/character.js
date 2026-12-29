@@ -1,3 +1,4 @@
+import { dynamicNetLead } from "../game/dynamic.js";
 import { rearTransition } from "./rearTransition.js";
 import { makeContactShade } from "./environment/contact.js";
 import { flightLeg386, landing386, overhead386 } from "./overhead386.js";
@@ -236,7 +237,11 @@ function animateStar3(m, a, me, dt) {
   const facing = V(mirror * sign * a.vx, 0, sign * a.vy).normalize(),
     phase = gameState.timeNow * 15;
   const receiving = gameState.shot && (gameState.shot.hitter === "cpu") === me;
-  const left = gameState.shot?.pred ? gameState.shot.pred.t - gameState.shot.t * gameState.shot.dur : Infinity;
+  const forecast = gameState.shot?.pred ? gameState.shot.pred.t - gameState.shot.t * gameState.shot.dur : Infinity;
+  const buffered = me && receiving && gameState.pendingHit?.forShot === gameState.shot &&
+    gameState.pendingHit.plan?.dynamic && gameState.pendingHit.decided !== false;
+  const left = buffered && ["drop", "net", "serveShort"].includes(gameState.shot.type)
+    ? Math.min(forecast, dynamicNetLead(gameState.shot)) : forecast;
   const classicSplit =
     !receiving && gameState.state === "rally" && left > 0 && left < 0.16
       ? Math.sin((Math.PI * left) / 0.16) * (1 - run)

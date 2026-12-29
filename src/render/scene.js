@@ -21,18 +21,20 @@ import { canvas } from "../ui/components/elements.js";
 function resize() {
   var r = canvas.getBoundingClientRect(),
     dpr = Math.min(window.devicePixelRatio || 1, view3.adaptiveDpr); // dpr自适应封顶1.5，掉帧自动降
-  view3.W = Math.max(320, Math.round(r.width));
-  view3.H = Math.max(1, Math.round(r.height));
+  const width = Math.max(320, Math.round(r.width)), height = Math.max(1, Math.round(r.height));
+  const changed = width !== view3.W || height !== view3.H || dpr !== view3.bufferDpr;
+  view3.W = width;
+  view3.H = height;
+  view3.bufferDpr = dpr;
   view3.fxCanvas = document.getElementById("fx");
-  if (view3.fxCanvas) {
+  if (changed && view3.fxCanvas) {
     view3.fxCanvas.width = Math.round(view3.W * dpr);
     view3.fxCanvas.height = Math.round(view3.H * dpr);
     view3.fxCtx = view3.fxCanvas.getContext("2d");
     if (view3.fxCtx) view3.fxCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
   }
   if (init3D() && view3.renderer3) {
-    view3.renderer3.setPixelRatio(dpr);
-    view3.renderer3.setSize(view3.W, view3.H, false);
+    if (changed) view3.renderer3.setDrawingBufferSize(view3.W, view3.H, dpr);
     updateCamera3();
   }
 }

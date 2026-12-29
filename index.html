@@ -3004,6 +3004,22 @@ body:has(#battleMenu.viewing)
 #battleMenu .schemes button:disabled {background:#132440;color:#9eafc9;cursor:default;}
 #battleMenu .schemes button:disabled small {color:#93a8cc;}
 .schemes .soon {margin-left:7px;vertical-align:2px;}
+#dynamicOptions:not([hidden]) {
+  margin:0 0 8px;padding:8px;border-radius:12px;background:#101f37;border:1px solid #5f97ad4d;
+}
+#dynamicOptions [role=group] {display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+#battleMenu #dynamicOptions button {
+  min-height:39px;padding:6px;box-shadow:none;border-radius:8px;font-size:14px;
+  background:#1a3452;color:#dbeaff;border:1px solid transparent;
+}
+#battleMenu #dynamicOptions button[aria-pressed=true] {
+  color:#082733;background:var(--aqua);font-weight:850;
+}
+#assistGuide {margin:7px 3px 0;color:#c8dcef;font:600 12px/1.5 system-ui}
+#joyGuide {position:absolute;inset:0;pointer-events:none}
+#joyGuide::before {content:"";position:absolute;top:0;left:50%;transform:translateX(-50%);
+  width:24%;height:12%;background:#90ffde;clip-path:polygon(50% 0,100% 100%,50% 63%,0 100%)}
+.wrap #dynamicHit.need-move small {background:#082744;color:#ffe188;border-radius:8px;padding:2px 6px}
 #schemeGuide {color:#bfe8ff;font-size:13px;line-height:1.5;padding:10px 2px;}
 #laneTarget {
   position:absolute;inset:0;z-index:3;pointer-events:none;
@@ -3182,6 +3198,9 @@ body:has(#battleMenu.viewing)
   #classicOptions #resetClassic {grid-column:2;grid-row:1 / 3;}
 }
 @media(orientation:landscape) and (max-height:375px) and (min-width:540px) {
+  #battleMenu [data-pane=controls]:has(#dynamicOptions:not([hidden])) #schemeGuide {padding:3px 0;font-size:12px}
+  #dynamicOptions:not([hidden]) {padding:4px;margin-bottom:4px}
+  #dynamicOptions #assistGuide {margin-top:3px}
   #battleMenu [data-pane=controls]:has(#classicOptions:not([hidden])) {
     display:grid;grid-template-columns:1fr 1fr;column-gap:7px;
   }
@@ -3911,8 +3930,8 @@ body:has(#battleMenu.viewing) :is(#contactTag,#pointSlate) { visibility:hidden; 
     <p>赛后点选一分看慢放。出现「同类练习」时可直接练球，点左上角「战报」返回。</p>
     <p>单打对战，先得 7 分获胜。可在大厅或暂停菜单切换操作模式。</p>
     <h3>动感模式</h3>
-    <p>自动跑位和回中。点按发短球，上滑发长球。来球快到时点一次「击球」，系统根据对手站位和触球条件选球。每拍都需要松手，按住不会连打。</p>
-    <p>键盘只需点空格，AI 帮你跑位和选球。按住空格再点 A / D 选边、W / S 选深浅。空格短发，空格加 W 长发。平时用 WASD 或摇杆接管跑位。触屏滑动击球键也能选方向。</p>
+    <p>跑位辅助默认均衡，近球自动跟，远角和快球要提前推杆抢位。可在操作设置选轻松或自主。点按发短球，上滑发长球。来球快到时点一次「击球」，系统根据对手站位和触球条件选球。每拍都需要松手，按住不会连打。</p>
+    <p>键盘用 WASD 抢位，空格智能选球。按住空格再点 A / D 选边、W / S 选深浅。空格短发，空格加 W 长发。平时用 WASD 或摇杆接管跑位。触屏滑动击球键也能选方向。</p>
     <h3>现代模式</h3>
     <p>短按选前一种球，按满 0.18 秒按钮变绿，切换到后一种，松手出拍。后场可打平高/高远、软压/慢吊、点杀/重杀。起跳到高点短按 K 劈吊。网前换成推/挑、挡远网/放网、点扑/重扑，接杀换成挑深/高挑、挡网/卸力、反抽/抽深。按下时锁定球组，低点或失位会降低质量。</p>
     <p>手机左右滑选边，上滑加深，下滑收短，斜滑可同时选边和深浅。滑回起点恢复中路标准深度。键盘 J 长发，K 短发。WASD 随时跑位，按住 J、K 或 L 点方向键，左右选边、上下调深浅。辅助跑位只在主动移动时微调方向。</p>
@@ -4087,7 +4106,7 @@ body:has(#battleMenu.viewing) :is(#contactTag,#pointSlate) { visibility:hidden; 
 <div id="feedback">选好球路，松手锁定</div><div id="tips"></div>
 
 <div class="controls">
-<div class="joy" id="joy" aria-label="虚拟摇杆，四向移动"><div class="nub" id="joyNub"></div><div class="joy-label">移动</div></div>
+<div class="joy" id="joy" aria-label="虚拟摇杆，四向移动"><i id="joyGuide" hidden aria-hidden="true"></i><div class="nub" id="joyNub"></div><div class="joy-label">移动</div></div>
 <div class="shots">
 <button class="ctl" id="btnZ" type="button"><span class="hold-fill" id="holdFillZ"></span><span class="key">J</span><span class="shot-name" id="nameZ">平高</span><small id="subZ">长按 高远控节奏</small></button>
 <button class="ctl" id="btnX" type="button"><span class="hold-fill" id="holdFillX"></span><span class="key">K</span><span class="shot-name" id="nameX">软压</span><small id="subX">长按 慢吊贴网</small></button>
@@ -4249,11 +4268,19 @@ body:has(#battleMenu.viewing) :is(#contactTag,#pointSlate) { visibility:hidden; 
 </div>
 <div data-pane="controls" hidden>
   <div class="schemes" role="group" aria-label="操作模式">
-    <button data-scheme="dynamic"><b>动感</b><small>一键击球 · 自动跑位</small></button>
+    <button data-scheme="dynamic"><b>动感</b><small>一键击球 · 跑位可调</small></button>
     <button data-scheme="modern"><b>现代</b><small>三键长短按 · 分档选向</small></button>
     <button data-scheme="classic"><b>经典</b><small>六键技巧 · 精准选向</small></button>
   </div>
   <div id="schemeGuide" aria-live="polite"></div>
+  <div id="dynamicOptions" hidden>
+    <div role="group" aria-label="动感跑位辅助">
+      <button data-assist="easy">轻松</button>
+      <button data-assist="balanced">均衡</button>
+      <button data-assist="manual">自主</button>
+    </div>
+    <p id="assistGuide" aria-live="polite"></p>
+  </div>
   <div id="classicOptions" hidden>
     <label>灵敏度<input type="range" name="sensitivity" min="60" max="160" step="5" value="100"><output>100%</output></label>
     <label>中心死区<input type="range" name="deadZone" min="0" max="12" value="5"><output>5 px</output></label>
@@ -5780,6 +5807,8 @@ body:has(#battleMenu.viewing) :is(#contactTag,#pointSlate) { visibility:hidden; 
   gameState.serveInfo = null;
   gameState.lastServe = null;
   gameState.pendingHit = null;
+  gameState.dynamicAssist = "balanced";
+  gameState.dynamicHint = "";
   gameState.footworkAssist = false;
   gameState.prevShot = null;
   gameState.lastVerdict = "";
@@ -15007,6 +15036,87 @@ body:has(#battleMenu.viewing) :is(#contactTag,#pointSlate) { visibility:hidden; 
       }
     };
   }
+  const routes = /* @__PURE__ */ new WeakMap();
+  const swingAdvance = 0.018;
+  const preparationWindow = 1.05;
+  function interceptRoute(shot, actor, speed, { replan = false, coverNet = false } = {}) {
+    const saved = routes.get(shot);
+    if (saved && !replan) return saved;
+    const hand = actor.left372 ? -1 : 1;
+    const ceiling = coverNet && shot.pred?.y < 2.5 ? Math.min(actor.height + 0.7, shot.pred.z) : actor.height + 0.7;
+    let best, lowest = Infinity;
+    for (let i = 0; i <= 48; i++) {
+      const t = shot.t + (1 - shot.t) * i / 48;
+      const p = trajectoryPoint(shot, t);
+      if (p.y < 0.12 || p.z > ceiling || p.z < 0.18 || p.vz > 0) continue;
+      const side2 = p.x - actor.x;
+      const reachSide = Math.abs(side2) > 0.85 && p.z < 1.75 ? Math.sign(side2) : hand;
+      const x = clamp$1(p.x - reachSide * 0.26, -2.72, 2.72);
+      const y = clamp$1(p.y + (p.z < 1.6 ? 0.63 : 0.33), 0.7, 6.6);
+      const distance = Math.hypot(x - actor.x, y - actor.y);
+      const time = (t - shot.t) * shot.dur;
+      const along2 = ((actor.vx || 0) * (x - actor.x) + (actor.vy || 0) * (y - actor.y)) / (distance || 1);
+      const settle = 0.058 + clamp$1(-along2 / 78, -0.035, 0.085);
+      const shortfall = Math.max(0, distance - speed * Math.max(0, time - settle));
+      const cost = shortfall * 1.5 + (ceiling - p.z) * 0.46 + distance * 0.1 + time * 0.16;
+      if (cost < lowest) {
+        lowest = cost;
+        best = { x, y, t };
+      }
+    }
+    best ?? (best = { x: clamp$1(shot.toX, -2.72, 2.72), y: clamp$1(shot.toY + 0.35, 0.65, 6.6), t: 0.97 });
+    routes.set(shot, best);
+    return best;
+  }
+  function autoPosition(shot, actor, speed) {
+    if (shot.hitter === "you" || shot.fault === "net") {
+      const front = shot.type === "net" || shot.type === "drop";
+      const attack = shot.type === "smash" || shot.type === "netKill";
+      const deep = shot.type === "lift" || shot.type === "clear";
+      const depth = front ? 2.58 : attack ? 2.94 : deep ? 3.62 : 3.32;
+      const lane = clamp$1(shot.toX * (front ? 0.28 : 0.18), -0.58, 0.58);
+      return { x: lane, y: depth };
+    }
+    return interceptRoute(shot, actor, speed);
+  }
+  function wantsJump(shot, actor, plan) {
+    if (!plan?.dynamic || plan.direction === "deep" || plan.direction === "short" || actor.jumpT >= 0 || actor.hopCd > 0 || Math.hypot(actor.vx, actor.vy) > 1.35 || !["clear", "lift", "serveFlick", "flatClear"].includes(shot.type)) return false;
+    const p = trajectoryPoint(shot, shot.t + 0.27 / shot.dur);
+    return p.vz < 0 && p.z > actor.height + 0.9 && p.z < actor.height + 1.29 && actor.y - p.y > 0.05 && actor.y - p.y < 0.88 && Math.abs(p.x - actor.x) < 0.72;
+  }
+  function dynamicNetLead(shot) {
+    const route = routes.get(shot);
+    return route ? (route.t - shot.t) * shot.dur - swingAdvance : Infinity;
+  }
+  function readyToSwing(shot, actor, point2, contact, speed) {
+    if (point2.y < 0.025) return false;
+    const remaining = (interceptRoute(shot, actor, speed).t - shot.t) * shot.dur;
+    return remaining <= swingAdvance || contact.rel <= 0.08 || point2.z < 0.86 || actor.jumpT > 0.12 && point2.vz < 0 && point2.z < actor.height + 1.25 && contact.dxy < 0.86;
+  }
+  function chooseDynamic(contact, actor, opponent, shot, direction2) {
+    const near = actor.y - contact.rel < 2.25 && contact.z < 2.28;
+    const opponentDepth = Math.abs(opponent.y);
+    const projectedX = opponent.x + clamp$1(opponent.vx * 0.16, -0.58, 0.58);
+    const risk = contact.score < 0.37 || contact.rel < -0.35 || contact.z < 0.78;
+    const high = contact.z >= 2 && contact.rel > -0.1 && contact.hand !== "反手";
+    const opening = Math.abs(projectedX) > 0.62;
+    let key2;
+    if (direction2 === "deep") key2 = "z";
+    else if (direction2 === "short") key2 = "x";
+    else if (shot.type === "smash") {
+      key2 = risk || opponentDepth < 2.6 ? "z" : opening && contact.z > 1.1 ? "c" : "x";
+    } else if (risk) key2 = "z";
+    else if (near && contact.z > 1.78 && contact.rel > 0) key2 = "c";
+    else if (opponentDepth < 2.4) key2 = "z";
+    else if (opponentDepth > 4.65 && (!high || actor.y > 4.45)) key2 = "x";
+    else if (high && actor.y < 5.6) key2 = "c";
+    else if (!near && contact.z > 1.1 && opening && actor.y < 4.1) key2 = "c";
+    else key2 = opponentDepth > 3.55 ? "x" : "z";
+    const manual = direction2 === "left" || direction2 === "right";
+    const side2 = manual ? direction2 === "left" ? -1 : 1 : opening ? -Math.sign(projectedX) : actor.x >= 0 ? -1 : 1;
+    const x = risk && !manual ? 0 : side2 * (manual ? 1.85 : key2 === "c" ? 1.68 : 1.8);
+    return { key: key2, x, ctx: near ? "net" : "back" };
+  }
   function follow$1(state, key2, target2, rate, dt2) {
     const channel = state[key2] ?? (state[key2] = { value: target2, speed: 0 });
     const error = channel.value - target2;
@@ -16087,15 +16197,15 @@ body:has(#battleMenu.viewing) :is(#contactTag,#pointSlate) { visibility:hidden; 
     rod.subVectors(tip, hand).normalize();
     return { hand, pole: V$4(-1, 0.015, -0.21), q: frame383(rod, rod.clone().cross(normal), 0) };
   }
-  function compact385(sh, tip, bend, normal, guide) {
+  function compact385(sh, tip, bend, normal, guide2) {
     const line = tip.clone().sub(sh);
     const d = clamp$1(line.length(), 0.02, 1.265);
     line.normalize();
     tip.copy(sh).addScaledVector(line, d);
-    guide.addScaledVector(line, -guide.dot(line)).normalize();
+    guide2.addScaledVector(line, -guide2.dot(line)).normalize();
     const elbowSpan = clamp$1(0.755, Math.abs(d - 0.335) + 2e-3, d + 0.333);
     const x = clamp$1((d * d + 0.335 ** 2 - elbowSpan ** 2) / (2 * d), -0.335, 0.335);
-    const elbow = line.multiplyScalar(x).addScaledVector(guide, Math.sqrt(0.335 ** 2 - x * x));
+    const elbow = line.multiplyScalar(x).addScaledVector(guide2, Math.sqrt(0.335 ** 2 - x * x));
     const toTip = tip.clone().sub(sh).sub(elbow).normalize();
     bend.addScaledVector(toTip, -bend.dot(toTip)).normalize();
     const c = clamp$1((elbowSpan ** 2 + 0.36 - 0.335 ** 2) / (1.2 * elbowSpan), -1, 1);
@@ -16214,7 +16324,7 @@ body:has(#battleMenu.viewing) :is(#contactTag,#pointSlate) { visibility:hidden; 
       const ms = age * 1e3;
       const frame2 = sample383(clip, ms + (back ? 0.14 : 0.45) * Math.min(ms, 76) + (back ? 0 : 32 * sstep(9e-3, 0.089, age)));
       const ref = sample383(clip, 0);
-      const adapt = 1 - sstep(0, 0.094, age);
+      const adapt2 = 1 - sstep(0, 0.094, age);
       const weight = high * (1 - sstep(0.15, 0.3, age));
       const lateral2 = axis.clone().cross(aim);
       const delta2 = lateral2.lengthSq() > 0.01 ? frame383(axis, lateral2, slice ? 0.36 : 0).multiply(ref.q.clone().invert()) : Q$2().setFromUnitVectors(up$1().applyQuaternion(ref.q), axis);
@@ -16224,7 +16334,7 @@ body:has(#battleMenu.viewing) :is(#contactTag,#pointSlate) { visibility:hidden; 
         const roll = Q$2().setFromUnitVectors(axis.clone().normalize(), rod).multiply(delta2.clone().multiply(ref.q)).multiply(Q$2().setFromAxisAngle(up$1(), ref.twist - frame2.twist));
         frame2.q.slerp(roll, 1 - sstep(0.042, 0.13, age));
       }
-      frame2.hand.add(sh).addScaledVector(hit2.clone().sub(sh).sub(ref.hand), adapt);
+      frame2.hand.add(sh).addScaledVector(hit2.clone().sub(sh).sub(ref.hand), adapt2);
       if (back) {
         const fold = sstep(0.055, 0.14, age);
         frame2.hand.lerp(sh.clone().add(V$4(-0.2, 0.02, 0.46)), fold);
@@ -16351,8 +16461,8 @@ body:has(#battleMenu.viewing) :is(#contactTag,#pointSlate) { visibility:hidden; 
     goal.lerp(grip, w);
     racket.quaternion.slerp(frame2, w);
     limb.hand.quaternion.premultiply(racket.quaternion.clone().multiply(prev.invert()));
-    const guide = p.deep ? V$3(0.2, 0.22 + 0.42 * wind, -0.82) : V$3(-0.21, -0.58, -0.29).addScaledVector(rod, -0.84);
-    pole.lerp(guide, w);
+    const guide2 = p.deep ? V$3(0.2, 0.22 + 0.42 * wind, -0.82) : V$3(-0.21, -0.58, -0.29).addScaledVector(rod, -0.84);
+    pole.lerp(guide2, w);
     limb.roll39 = lerp(limb.roll39, side2 * power * (0.93 * send - 0.66 * wind) + axial, w);
   }
   const V$2 = (...v) => new THREE.Vector3(...v);
@@ -16637,7 +16747,7 @@ body:has(#battleMenu.viewing) :is(#contactTag,#pointSlate) { visibility:hidden; 
     transfer,
     service,
     windUp,
-    guide,
+    guide: guide2,
     across,
     reach: reach2,
     drive,
@@ -16757,7 +16867,7 @@ body:has(#battleMenu.viewing) :is(#contactTag,#pointSlate) { visibility:hidden; 
         }
         goal2.lerp(wing2, Math.max(lunge, net, stretch, counter) * (1 - service));
         goal2.lerp(base.clone().add(V$1(0.38, -0.07, 0.46).applyQuaternion(rib)), guard * 0.46);
-        goal2.addScaledVector(V$1(0.04, 0.035, 0.078).applyQuaternion(hips), windUp * guide);
+        goal2.addScaledVector(V$1(0.04, 0.035, 0.078).applyQuaternion(hips), windUp * guide2);
         goal2.addScaledVector(travel, -0.082);
       } else {
         goal2.addScaledVector(travel, 0.044 * opening);
@@ -17434,7 +17544,9 @@ body:has(#battleMenu.viewing) :is(#contactTag,#pointSlate) { visibility:hidden; 
     const mirror = a.left372 ? -1 : 1;
     const facing = V2(mirror * sign * a.vx, 0, sign * a.vy).normalize(), phase = gameState.timeNow * 15;
     const receiving = gameState.shot && gameState.shot.hitter === "cpu" === me;
-    const left = gameState.shot?.pred ? gameState.shot.pred.t - gameState.shot.t * gameState.shot.dur : Infinity;
+    const forecast = gameState.shot?.pred ? gameState.shot.pred.t - gameState.shot.t * gameState.shot.dur : Infinity;
+    const buffered = me && receiving && gameState.pendingHit?.forShot === gameState.shot && gameState.pendingHit.plan?.dynamic && gameState.pendingHit.decided !== false;
+    const left = buffered && ["drop", "net", "serveShort"].includes(gameState.shot.type) ? Math.min(forecast, dynamicNetLead(gameState.shot)) : forecast;
     const classicSplit = !receiving && gameState.state === "rally" && left > 0 && left < 0.16 ? Math.sin(Math.PI * left / 0.16) * (1 - run) : 0;
     const shot = gameState.shot;
     const elapsed = shot ? shot.t * shot.dur : 0;
@@ -18230,13 +18342,13 @@ body:has(#battleMenu.viewing) :is(#contactTag,#pointSlate) { visibility:hidden; 
           hand.lerp(sh.clone().add(V2(0.26, -0.23, 0.22)), guardWeight);
           const balance = ground * (1 - guardWeight) * (1 - forecourt) * (1 - raised) * (1 - lunge);
           if (balance > 0) {
-            const guide = V2(
+            const guide2 = V2(
               0.135 - 0.1 * travel.x,
               -0.162 + 0.18 * ready2 + 0.06 * gait.g.brake,
               0.385 + 0.09 * transfer - 0.05 * travel.z
             );
             const weight = balance * Math.max(0.72 * ready2, 0.62 * moving);
-            hand.lerp(sh.clone().add(guide), weight);
+            hand.lerp(sh.clone().add(guide2), weight);
             pole.lerp(V2(0.54, -0.87, -0.23), weight);
           }
         }
@@ -20818,75 +20930,25 @@ body:has(#battleMenu.viewing) :is(#contactTag,#pointSlate) { visibility:hidden; 
       wind29: h.fixed === 5 && h.zone !== "guard" ? 1 : 0
     };
   }
-  const routes = /* @__PURE__ */ new WeakMap();
-  const preparationWindow = 1.05;
-  function interceptRoute(shot, actor, speed) {
-    const saved = routes.get(shot);
-    if (saved) return saved;
-    const hand = actor.left372 ? -1 : 1;
-    const ceiling = actor.height + 0.7;
-    let best, lowest = Infinity;
-    for (let i = 0; i <= 48; i++) {
-      const t = shot.t + (1 - shot.t) * i / 48;
-      const p = trajectoryPoint(shot, t);
-      if (p.y < 0.12 || p.z > ceiling || p.z < 0.18 || p.vz > 0) continue;
-      const x = clamp$1(p.x - hand * 0.26, -2.72, 2.72);
-      const y = clamp$1(p.y + (p.z < 1.6 ? 0.63 : 0.33), 0.7, 6.6);
-      const distance = Math.hypot(x - actor.x, y - actor.y);
-      const time = (t - shot.t) * shot.dur;
-      const shortfall = Math.max(0, distance - speed * Math.max(0, time - 0.065));
-      const cost = shortfall * 1.5 + (ceiling - p.z) * 0.46 + distance * 0.1 + time * 0.16;
-      if (cost < lowest) {
-        lowest = cost;
-        best = { x, y, t };
-      }
-    }
-    best ?? (best = { x: clamp$1(shot.toX, -2.72, 2.72), y: clamp$1(shot.toY + 0.35, 0.65, 6.6), t: 0.97 });
-    routes.set(shot, best);
-    return best;
+  function stickVector(x, y, active, quick) {
+    const radius = Math.hypot(x, y);
+    const engage = quick ? 0.125 : 0.2;
+    const rest = engage * 0.64;
+    if (radius < (active ? rest : engage)) return { x: 0, y: 0 };
+    const fraction = clamp$1((radius - rest) / ((quick ? 0.78 : 0.96) - rest), 0, 1);
+    const scale2 = (0.1 + 0.9 * fraction * (0.76 + 0.24 * fraction)) / radius;
+    return { x: x * scale2, y: y * scale2 };
   }
-  function autoPosition(shot, actor, speed) {
-    if (shot.hitter === "you" || shot.fault === "net") {
-      const front = shot.type === "net" || shot.type === "drop";
-      return { x: clamp$1(shot.toX * 0.16, -0.42, 0.42), y: front ? 2.66 : 3.42 };
-    }
-    return interceptRoute(shot, actor, speed);
-  }
-  function wantsJump(shot, actor, plan) {
-    if (!plan?.dynamic || plan.direction === "deep" || plan.direction === "short" || actor.jumpT >= 0 || actor.hopCd > 0 || Math.hypot(actor.vx, actor.vy) > 1.35 || !["clear", "lift", "serveFlick", "flatClear"].includes(shot.type)) return false;
-    const p = trajectoryPoint(shot, shot.t + 0.27 / shot.dur);
-    return p.vz < 0 && p.z > actor.height + 0.9 && p.z < actor.height + 1.29 && actor.y - p.y > 0.05 && actor.y - p.y < 0.88 && Math.abs(p.x - actor.x) < 0.72;
-  }
-  function readyToSwing(shot, actor, point2, contact, speed) {
-    if (point2.y < 0.025) return false;
-    const remaining = (interceptRoute(shot, actor, speed).t - shot.t) * shot.dur;
-    return remaining <= 0.018 || contact.rel <= 0.08 || point2.z < 0.86 || actor.jumpT > 0.12 && point2.vz < 0 && point2.z < actor.height + 1.25 && contact.dxy < 0.86;
-  }
-  function chooseDynamic(contact, actor, opponent, shot, direction2) {
-    const near = actor.y - contact.rel < 2.25 && contact.z < 2.28;
-    const opponentDepth = Math.abs(opponent.y);
-    const projectedX = opponent.x + clamp$1(opponent.vx * 0.16, -0.58, 0.58);
-    const risk = contact.score < 0.37 || contact.rel < -0.35 || contact.z < 0.78;
-    const high = contact.z >= 2 && contact.rel > -0.1 && contact.hand !== "反手";
-    const opening = Math.abs(projectedX) > 0.62;
-    let key2;
-    if (direction2 === "deep") key2 = "z";
-    else if (direction2 === "short") key2 = "x";
-    else if (shot.type === "smash") {
-      key2 = risk || opponentDepth < 2.6 ? "z" : opening && contact.z > 1.1 ? "c" : "x";
-    } else if (risk) key2 = "z";
-    else if (near && contact.z > 1.78 && contact.rel > 0) key2 = "c";
-    else if (opponentDepth < 2.4) key2 = "z";
-    else if (opponentDepth > 4.65 && (!high || actor.y > 4.45)) key2 = "x";
-    else if (high && actor.y < 5.6) key2 = "c";
-    else if (!near && contact.z > 1.1 && opening && actor.y < 4.1) key2 = "c";
-    else key2 = opponentDepth > 3.55 ? "x" : "z";
-    const manual = direction2 === "left" || direction2 === "right";
-    const side2 = manual ? direction2 === "left" ? -1 : 1 : opening ? -Math.sign(projectedX) : actor.x >= 0 ? -1 : 1;
-    const x = risk && !manual ? 0 : side2 * (manual ? 1.85 : key2 === "c" ? 1.68 : 1.8);
-    return { key: key2, x, ctx: near ? "net" : "back" };
+  function flickIntent(dx, dy, current, threshold) {
+    const x = Math.abs(dx), y = Math.abs(dy);
+    if (Math.max(x, y) < threshold * (current === "auto" ? 1 : 0.6)) return "auto";
+    const horizontal = current === "left" || current === "right";
+    const ratio = current === "auto" ? 1 : horizontal ? 0.78 : 1.28;
+    if (x > y * ratio) return dx < 0 ? "left" : "right";
+    return dy > 0 ? "deep" : "short";
   }
   const button = document.getElementById("dynamicHit");
+  const guide = document.getElementById("joyGuide");
   const names = { auto: "智能选球", left: "打左路", right: "打右路", deep: "打后场", short: "放网前" };
   function direction(dx, dy) {
     if (Math.max(Math.abs(dx), Math.abs(dy)) < 16) return "auto";
@@ -20900,8 +20962,16 @@ body:has(#battleMenu.viewing) :is(#contactTag,#pointSlate) { visibility:hidden; 
     const ready2 = (gameState.state === "rally" || gameState.state === "serveWait") && gameState.pendingHit?.plan?.dynamic;
     const approaching = gameState.state === "rally" && gameState.shot?.hitter === "cpu" && (1 - gameState.shot.t) * gameState.shot.dur > preparationWindow + 0.34;
     const title = serving ? "发球" : ready2 && !held ? "已准备" : "击球";
-    const hint = serving ? held?.direction === "deep" ? "长发球" : held?.token === " " ? "W 发长" : "上滑发长" : held ? names[held.direction] : ready2 ? "等待触球" : waiting ? "自动回位" : approaching ? "跑位中" : "智能选球";
+    const move = gameState.state === "rally" ? gameState.dynamicHint : "";
+    const hint = serving ? held?.direction === "deep" ? "长发球" : held?.token === " " ? "W 发长" : "上滑发长" : held ? names[held.direction] : move === "摇杆抢位" ? move : ready2 ? "等待触球" : waiting || approaching || move === "手动抢位" ? move || "跑位中" : "智能选球";
     const state = held ? "held" : ready2 ? "ready" : waiting || approaching ? "recover" : "idle";
+    const needMove = move === "摇杆抢位" && !gameState.paused;
+    if (guide.hidden === needMove) guide.hidden = !needMove;
+    if (needMove) {
+      const rotation2 = "rotate(" + gameState.dynamicBearing + "deg)";
+      if (guide.style.transform !== rotation2) guide.style.transform = rotation2;
+    }
+    if (button.classList.contains("need-move") !== needMove) button.classList.toggle("need-move", needMove);
     if (button.dataset.state !== state) button.dataset.state = state;
     if (button.firstElementChild.textContent !== title) button.firstElementChild.textContent = title;
     if (button.lastElementChild.textContent !== hint) button.lastElementChild.textContent = hint;
@@ -20918,7 +20988,8 @@ body:has(#battleMenu.viewing) :is(#contactTag,#pointSlate) { visibility:hidden; 
         source: gameState.shot,
         startX: e?.clientX,
         startY: e?.clientY,
-        direction: "auto"
+        direction: "auto",
+        threshold: e ? Math.min(19, Math.max(12, button.getBoundingClientRect().width * 0.115)) : 16
       };
       if (gameState.pendingHit?.plan?.dynamic) feedback26.textContent = "";
       gameState.pendingHit = null;
@@ -20950,7 +21021,7 @@ body:has(#battleMenu.viewing) :is(#contactTag,#pointSlate) { visibility:hidden; 
     function updateGesture(e) {
       const h = shotInput.held26;
       if (h?.token !== e.pointerId || h.btn !== button) return;
-      h.direction = direction(e.clientX - h.startX, h.startY - e.clientY);
+      h.direction = flickIntent(e.clientX - h.startX, h.startY - e.clientY, h.direction, h.threshold);
       refreshDynamic();
     }
     button.onpointermove = updateGesture;
@@ -21082,6 +21153,7 @@ body:has(#battleMenu.viewing) :is(#contactTag,#pointSlate) { visibility:hidden; 
     net: ["推球", "挑球", "挡网", "放网", "点扑", "重扑"]
   };
   function updateStepButton(a) {
+    if (shotInput.dynamic) return;
     const label = a.jumpT >= 0 ? a.jumpKind === "hop" ? a.jumpLock?.drive373 > 0.12 ? a.jumpLock.auto376 ? "起跳突击" : "助跑跳" : "方向跳" : "原地跳" : a.dash36 > 0 ? a.step36 + "加速" : a.arm36 > 0 ? "准备启动" : a.cool36 > 0 ? "回稳" : "提速";
     if (stepBtn36.dataset.state !== label) {
       stepBtn36.dataset.state = label;
@@ -21430,8 +21502,10 @@ body:has(#battleMenu.viewing) :is(#contactTag,#pointSlate) { visibility:hidden; 
     stepBtn36.dataset.state = "";
     updateStepButton(player);
     document.getElementById("dynamicHit").hidden = !shotInput.dynamic;
+    document.getElementById("joyGuide").hidden = true;
+    gameState.dynamicHint = "";
     document.getElementById("feet36").hidden = shotInput.dynamic;
-    document.querySelector("#joy .joy-label").textContent = shotInput.dynamic ? "手动接管" : "移动";
+    document.querySelector("#joy .joy-label").textContent = shotInput.dynamic ? "抢位" : "移动";
     pad26.hidden = shotInput.six26 || shotInput.dynamic;
     split26.hidden = !shotInput.six26;
     pad26.classList.toggle("modern", shotInput.modern);
@@ -22245,6 +22319,81 @@ body:has(#battleMenu.viewing) :is(#contactTag,#pointSlate) { visibility:hidden; 
       return '<div><span class="k">' + r[0] + '：</span><span class="v">' + r[1] + "</span></div>";
     }).join("");
   }
+  const flights = /* @__PURE__ */ new WeakMap();
+  const assistLevels = {
+    easy: { pace: 1, reaction: 0, recover: 0.98 },
+    balanced: { pace: 0.78, reaction: 0.064, recover: 0.72 },
+    manual: { pace: 0, reaction: 0, recover: 0 }
+  };
+  function dynamicStep(shot, actor, speed, level, x, y, drag, dt2) {
+    const config = assistLevels[level] || assistLevels.balanced;
+    const incoming = shot.hitter === "cpu" && shot.fault !== "net";
+    const age = shot.t * shot.dur;
+    let state = flights.get(shot);
+    if (!state || state.config !== config) {
+      state = { config, manual: false, release: -1, dash: false, route: null, cushion: 0 };
+      flights.set(shot, state);
+    }
+    const mag = Math.hypot(x, y);
+    const steering = mag > 0.08 || drag;
+    const wasManual = state.manual;
+    state.manual = steering;
+    if (!steering && wasManual) state.release = age;
+    if (!state.route || steering !== wasManual) {
+      const pace = steering || !config.pace ? 1 : config.pace;
+      state.route = incoming ? interceptRoute(shot, actor, speed * pace, {
+        replan: true,
+        coverNet: level === "balanced" && !steering && state.release < 0
+      }) : autoPosition(shot, actor, speed);
+      const distance = Math.hypot(state.route.x - actor.x, state.route.y - actor.y);
+      state.cushion = level !== "balanced" ? 0 : incoming ? 1.85 * sstep(2.35, 5.45, distance) : 0.5 * sstep(1.25, 3.7, distance);
+    }
+    const route = state.route;
+    const dx = route.x - actor.x, dy = route.y - actor.y;
+    const gap = Math.hypot(dx, dy);
+    const remaining = incoming ? (route.t - shot.t) * shot.dur : Infinity;
+    const tight = incoming && gap > speed * Math.max(0, remaining - 0.09);
+    const steer = steering && !drag;
+    const alignment = steer && gap > 1e-3 ? (x * dx + y * dy) / (gap * mag) : 0;
+    const result = { x, y, dash: false, auto: false, hint: "" };
+    if (steering) {
+      result.hint = "手动抢位";
+      if (incoming && alignment > 0.64 && gap > 0.14) {
+        const align = 0.2 * sstep(1.3, 0.4, gap) * sstep(0.64, 0.92, alignment);
+        const ax = x * (1 - align) + dx / gap * mag * align;
+        const ay = y * (1 - align) + dy / gap * mag * align;
+        const scale2 = mag / Math.hypot(ax, ay);
+        result.x = ax * scale2;
+        result.y = ay * scale2;
+        result.dash = level !== "manual" && mag > 0.85 && alignment > 0.84 && gap > 1.35 && remaining > 0 && gap > speed * Math.max(0, remaining - 0.16);
+      }
+    } else if (config.pace) {
+      const afterRelease = age - state.release;
+      const urgent = incoming && remaining < 0.32;
+      const resume = state.release < 0 ? 1 : sstep(urgent ? 0.025 : 0.1, urgent ? 0.08 : 0.21, afterRelease);
+      const reaction = config.reaction * (shot.type === "smash" ? 0.55 : 1);
+      const start = level === "easy" ? 1 : sstep(reaction, reaction + 0.075, age + dt2);
+      const approach = gap - state.cushion;
+      const canMove = approach > (incoming ? 0.09 : 0.19) && start * resume > 0;
+      const pace = incoming ? config.pace : config.recover;
+      result.hint = incoming ? level === "balanced" && gap > 0.95 && (state.cushion > 0.56 || tight) ? "摇杆抢位" : gap < 0.25 ? "已到位" : "辅助跟球" : "自动回位";
+      if (canMove) {
+        result.auto = true;
+        result.x = dx / gap;
+        result.y = dy / gap;
+        result.target = state.cushion ? {
+          x: route.x - result.x * state.cushion,
+          y: route.y - result.y * state.cushion
+        } : route;
+        result.pace = pace * start * resume;
+        result.dash = level === "easy" && tight && gap > 1.35;
+      }
+    } else result.hint = "摇杆跑位";
+    if (result.hint === "摇杆抢位") result.bearing = Math.round(Math.atan2(dx, -dy) * 180 / Math.PI);
+    result.dash = result.dash && !state.dash && actor.cool36 <= 0 && actor.jumpT < 0 && actor.stunT <= 0.05;
+    if (result.dash) state.dash = true;
+    return result;
+  }
   function updateAiIntent() {
     var it = aiTactic.intent;
     var playerStretched = Math.abs(player.x) > 1.15 || player.y > 5.3 || player.y < 1.6 || player.recover > 0.18 || player.balance !== void 0 && player.balance < 0.62;
@@ -22555,18 +22704,26 @@ body:has(#battleMenu.viewing) :is(#contactTag,#pointSlate) { visibility:hidden; 
       kmag = 1;
     }
     let auto;
-    if (shotInput.dynamic && gameState.state === "rally" && gameState.shot && kmag <= 0.08 && !input.dragTarget) {
+    gameState.dynamicHint = "";
+    if (shotInput.dynamic && gameState.state === "rally" && gameState.shot) {
       const shot = gameState.shot;
-      auto = autoPosition(shot, player, motionConfig.params.playerSpeed);
-      const dx = auto.x - player.x, dy = auto.y - player.y;
-      const distance = Math.hypot(dx, dy);
-      if (distance > 0.09) {
-        kx = dx / distance;
-        ky = dy / distance;
-        const time = auto.t == null ? Infinity : (auto.t - shot.t) * shot.dur;
-        if (distance > 1.35 && distance > (time - 0.1) * motionConfig.params.playerSpeed && player.cool36 <= 0 && player.jumpT < 0) player.arm36 = 0.12;
-      }
-      if (shot.hitter === "cpu" && wantsJump(shot, player, gameState.pendingHit?.plan) && smashJumpReady(player)) startJump(player, "smash");
+      const step2 = dynamicStep(
+        shot,
+        player,
+        motionConfig.params.playerSpeed,
+        gameState.dynamicAssist,
+        kx,
+        ky,
+        !!input.dragTarget,
+        dt2
+      );
+      kx = step2.x;
+      ky = step2.y;
+      gameState.dynamicHint = step2.hint;
+      gameState.dynamicBearing = step2.bearing;
+      if (step2.auto) auto = step2;
+      if (step2.dash) player.arm36 = 0.12;
+      if (kmag <= 0.08 && !input.dragTarget && shot.hitter === "cpu" && wantsJump(shot, player, gameState.pendingHit?.plan) && smashJumpReady(player)) startJump(player, "smash");
     }
     run36(player, kx, ky, dt2);
     if (!shotInput.classic) tryRushJump(player, kx, ky, shotInput.held26, trajectoryPoint);
@@ -22588,7 +22745,7 @@ body:has(#battleMenu.viewing) :is(#contactTag,#pointSlate) { visibility:hidden; 
       player.vx = player.vy = 0;
       input.dragTarget = null;
     } else if (auto) {
-      moveActor(player, auto.x, auto.y, pSpeed * hopMultOf(player), dt2, true);
+      moveActor(player, auto.target.x, auto.target.y, pSpeed * auto.pace * boost, dt2, true);
     } else if (kmag > 0.08) {
       var mvx = kx, mvy = ky, brake373 = 1;
       if (!shotInput.classic && gameState.pendingHit?.forShot === gameState.shot && gameState.shot && gameState.shot.hitter === "cpu" && player.jumpT < 0 && ["serveShort", "net", "drop"].includes(gameState.shot.type) && gameState.shot.toY < 2.45 && ball.y > -0.25 && ball.z < 1.72) {
@@ -22614,7 +22771,7 @@ body:has(#battleMenu.viewing) :is(#contactTag,#pointSlate) { visibility:hidden; 
         player,
         player.x + mvx * 3,
         player.y + mvy * 3,
-        pSpeed * Math.min(cruise, Math.max(0.35, kmag)) * brake373 * boost,
+        pSpeed * Math.min(shotInput.dynamic ? 1 : cruise, Math.max(0.18, kmag)) * brake373 * boost,
         dt2,
         true
       );
@@ -22870,26 +23027,16 @@ body:has(#battleMenu.viewing) :is(#contactTag,#pointSlate) { visibility:hidden; 
     });
   }
   var joy = document.getElementById("joy"), joyNub = document.getElementById("joyNub"), joyId = null;
+  let stick;
   function joyMove(e) {
-    var r = joy.getBoundingClientRect();
-    var dx = (e.clientX - (r.left + r.width / 2)) / (r.width / 2);
-    var dy = (e.clientY - (r.top + r.height / 2)) / (r.height / 2);
-    var m = Math.sqrt(dx * dx + dy * dy);
-    if (m > 1) {
-      dx /= m;
-      dy /= m;
-    }
-    if (m < (motionConfig.quick28 ? 0.14 : 0.22)) {
-      dx = 0;
-      dy = 0;
-    } else if (motionConfig.quick28 && m < 1) {
-      const gain = Math.min(1, m * 1.25) / m;
-      dx *= gain;
-      dy *= gain;
-    }
-    input.joyX = dx;
-    input.joyY = dy;
-    joyNub.style.transform = "translate(" + dx * 32 + "px," + dy * 32 + "px)";
+    if (!stick) return;
+    const dx = (e.clientX - stick.x) / stick.radius;
+    const dy = (e.clientY - stick.y) / stick.radius;
+    const value = stickVector(dx, dy, stick.active, motionConfig.quick28);
+    stick.active = !!(value.x || value.y);
+    input.joyX = value.x;
+    input.joyY = value.y;
+    joyNub.style.transform = "translate(" + value.x * stick.travel + "px," + value.y * stick.travel + "px)";
   }
   var dragId = null;
   function canvasToCourt(clientX, clientY) {
@@ -22905,6 +23052,7 @@ body:has(#battleMenu.viewing) :is(#contactTag,#pointSlate) { visibility:hidden; 
   var KEY_DIRS = { a: "left", d: "right", w: "up", s: "down" };
   function resetJoy() {
     joyId = null;
+    stick = null;
     input.joyX = input.joyY = 0;
     joyNub.style.transform = "";
     joy.style.transform = "";
@@ -22921,11 +23069,21 @@ body:has(#battleMenu.viewing) :is(#contactTag,#pointSlate) { visibility:hidden; 
     const mobile = matchMedia("(orientation: landscape) and (pointer: coarse)");
     function startJoy(e) {
       if (joyId !== null || gameState.paused) return;
-      if (mobile.matches && e.pointerType === "touch") {
-        const r = joy.getBoundingClientRect();
+      const r = joy.getBoundingClientRect();
+      const floating = mobile.matches && e.pointerType === "touch";
+      const size = joy.offsetWidth;
+      if (!size || !r.width) return;
+      stick = {
+        x: floating ? e.clientX : r.left + r.width / 2,
+        y: floating ? e.clientY : r.top + r.height / 2,
+        radius: r.width / 2,
+        travel: size * 0.28,
+        active: false
+      };
+      if (floating) {
         const x = e.clientX - r.left - r.width / 2;
         const y = e.clientY - r.top - r.height / 2;
-        const scale2 = r.width / joy.offsetWidth;
+        const scale2 = r.width / size;
         joy.style.transform = "translate(" + x / scale2 + "px," + y / scale2 + "px)";
       }
       e.preventDefault();
@@ -22953,6 +23111,7 @@ body:has(#battleMenu.viewing) :is(#contactTag,#pointSlate) { visibility:hidden; 
         startJoy(e);
         return;
       }
+      if (dragId !== null || joyId !== null || gameState.paused) return;
       dragId = e.pointerId;
       canvas.setPointerCapture(dragId);
       input.dragTarget = canvasToCourt(e.clientX, e.clientY);
@@ -22960,7 +23119,7 @@ body:has(#battleMenu.viewing) :is(#contactTag,#pointSlate) { visibility:hidden; 
     canvas.addEventListener("pointermove", function(e) {
       if (e.pointerId === dragId) input.dragTarget = canvasToCourt(e.clientX, e.clientY);
     });
-    ["pointerup", "pointercancel"].forEach(function(ev) {
+    ["pointerup", "pointercancel", "lostpointercapture"].forEach(function(ev) {
       canvas.addEventListener(ev, function(e) {
         if (e.pointerId === dragId) {
           dragId = null;
@@ -23276,7 +23435,7 @@ body:has(#battleMenu.viewing) :is(#contactTag,#pointSlate) { visibility:hidden; 
       document.getElementById("classicOptions").hidden = mode !== "classic";
       document.getElementById("showClassicAim").hidden = mode !== "classic";
       document.getElementById("legacyTraining").hidden = mode !== "classic";
-      document.getElementById("footBtn").hidden = mode === "classic";
+      document.getElementById("footBtn").hidden = mode === "classic" || mode === "dynamic";
       change.dataset.schemeName = mode;
       change.textContent = names2[mode] + " · 换" + names2[isSix ? primary : six];
       document.getElementById("schemeName").textContent = names2[mode];
@@ -23285,7 +23444,7 @@ body:has(#battleMenu.viewing) :is(#contactTag,#pointSlate) { visibility:hidden; 
       const touch2 = matchMedia("(pointer: coarse)").matches;
       document.getElementById("schemeGuide").textContent = {
         classic: touch2 ? "手动跑位，拖动球键瞄准。高远轻点就能打深，上滑微调，下滑收短。" : "WASD 跑位，UIO / JKL 选球。按住球键点 A / D 选边、W / S 调深浅，松开球键出拍。",
-        dynamic: touch2 ? "自动跑位和回中。每拍点一次击球，左右选边，上滑打深，下滑放网。" : "AI 跑位和选球，点空格击球。按住空格点 A / D 选边、W / S 调深浅。WASD 可接管跑位。",
+        dynamic: touch2 ? "左手摇杆抢位，右手每拍点一次。左右滑选边，上滑打深，下滑放网。" : "WASD 抢位，空格击球。按住空格点 A / D 选边、W / S 调深浅。",
         modern: touch2 ? "短按打前一种，长按打后一种。左右选边，上滑加深，下滑收短，松手出拍。" : "JKL 短按平高、软压、点杀，长按高远、慢吊、重杀。WASD 跑位，按住球键点方向键选边、调深浅。",
         3: "轻点打快球，长按换球路或蓄力，滑动瞄准。",
         6: "每个键对应一种球路，按住滑动瞄准，松手出拍。"
@@ -24572,18 +24731,20 @@ body:has(#battleMenu.viewing) :is(#contactTag,#pointSlate) { visibility:hidden; 
   }
   function resize() {
     var r = canvas.getBoundingClientRect(), dpr = Math.min(window.devicePixelRatio || 1, view3.adaptiveDpr);
-    view3.W = Math.max(320, Math.round(r.width));
-    view3.H = Math.max(1, Math.round(r.height));
+    const width = Math.max(320, Math.round(r.width)), height = Math.max(1, Math.round(r.height));
+    const changed = width !== view3.W || height !== view3.H || dpr !== view3.bufferDpr;
+    view3.W = width;
+    view3.H = height;
+    view3.bufferDpr = dpr;
     view3.fxCanvas = document.getElementById("fx");
-    if (view3.fxCanvas) {
+    if (changed && view3.fxCanvas) {
       view3.fxCanvas.width = Math.round(view3.W * dpr);
       view3.fxCanvas.height = Math.round(view3.H * dpr);
       view3.fxCtx = view3.fxCanvas.getContext("2d");
       if (view3.fxCtx) view3.fxCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
     }
     if (init3D() && view3.renderer3) {
-      view3.renderer3.setPixelRatio(dpr);
-      view3.renderer3.setSize(view3.W, view3.H, false);
+      if (changed) view3.renderer3.setDrawingBufferSize(view3.W, view3.H, dpr);
       updateCamera3();
     }
   }
@@ -24818,9 +24979,34 @@ body:has(#battleMenu.viewing) :is(#contactTag,#pointSlate) { visibility:hidden; 
       return load;
     }
     const loadAssist = toggle(footBtn, "辅助跑位", gameState, "footworkAssist");
+    const assists = {
+      easy: "自动追球、冲刺和回位。想换站位时，推摇杆接管。",
+      balanced: "自动跟近球、补回位。远角和快球要提前推杆抢位，朝来球推满可以冲刺。",
+      manual: "自己跑位和回中。靠近来球时轻调方向，松杆停稳。"
+    };
+    function selectAssist(level) {
+      gameState.dynamicAssist = Object.hasOwn(assists, level) ? level : "balanced";
+      for (const button2 of document.querySelectorAll("#dynamicOptions [data-assist]"))
+        button2.setAttribute("aria-pressed", String(button2.dataset.assist === gameState.dynamicAssist));
+      document.getElementById("assistGuide").textContent = assists[gameState.dynamicAssist];
+      gameState.dynamicHint = "";
+    }
+    let saved;
+    try {
+      saved = localStorage.getItem("star.options.dynamicAssist");
+    } catch {
+    }
+    selectAssist(saved);
+    for (const button2 of document.querySelectorAll("#dynamicOptions [data-assist]")) {
+      button2.onclick = () => {
+        selectAssist(button2.dataset.assist);
+        savePreference("dynamicAssist", gameState.dynamicAssist);
+      };
+    }
     const change = document.getElementById("switch26");
     change.addEventListener("schemechange", () => {
       footBtn.disabled = change.dataset.schemeName === "dynamic";
+      document.getElementById("dynamicOptions").hidden = !footBtn.disabled;
       if (footBtn.disabled) {
         footBtn.textContent = "自动跑位与回中";
         footBtn.setAttribute("aria-pressed", "true");
@@ -25329,6 +25515,35 @@ body:has(#battleMenu.viewing) :is(#contactTag,#pointSlate) { visibility:hidden; 
         playerJumpInput,
         startJump
       });
+  }
+  function frameBudget() {
+    let time = 0, frames = 0, slow = 0, healthy = 0, cooldown = 0;
+    return (dt2, ratio, canRestore) => {
+      if (!(dt2 > 0) || dt2 > 0.15) {
+        time = frames = slow = healthy = 0;
+        return ratio;
+      }
+      cooldown = Math.max(0, cooldown - dt2);
+      time += dt2;
+      frames++;
+      if (dt2 > 0.023) slow++;
+      if (time < 0.8 || frames < 10) return ratio;
+      const mean = time / frames, late = slow / frames;
+      const busy = late > 0.36 || mean > 0.026;
+      healthy = mean < 0.0178 && late < 0.05 ? healthy + time : 0;
+      time = frames = slow = 0;
+      if (cooldown > 0) return ratio;
+      if (busy && ratio > 1) {
+        cooldown = 1.2;
+        return Math.max(1, ratio - 0.25);
+      }
+      if (canRestore && healthy > 5 && ratio < 1.5) {
+        cooldown = 2;
+        healthy = 0;
+        return Math.min(1.5, ratio + 0.25);
+      }
+      return ratio;
+    };
   }
   const palettes = {
     A: [462621, 3235462, 1733989, 2399350, 16777215, 16777215],
@@ -26459,6 +26674,8 @@ body:has(#battleMenu.viewing) :is(#contactTag,#pointSlate) { visibility:hidden; 
       }, 650);
     });
   }
+  const adapt = frameBudget();
+  const touchScreen = matchMedia("(pointer: coarse)");
   let infoTimer = 0;
   function frame(ts) {
     var rawDt = Math.min(0.1, (ts - frameClock.lastTs) / 1e3 || 0.016);
@@ -26511,15 +26728,23 @@ body:has(#battleMenu.viewing) :is(#contactTag,#pointSlate) { visibility:hidden; 
       infoTimer = 0.16;
       refreshInfo();
     }
-    frameTiming._dprTimer = (frameTiming._dprTimer || 0) + rawDt;
-    if (frameTiming._dprTimer > 2 && frameTiming.frames > 90) {
-      frameTiming._dprTimer = 0;
-      if (gameState.fps < 42 && view3.adaptiveDpr > 1) {
-        view3.adaptiveDpr = Math.max(1, view3.adaptiveDpr - 0.25);
+    if (touchScreen.matches) {
+      const active = !document.hidden && !gameState.paused && gameState.state !== "menu";
+      const next = adapt(active ? rawDt : 0, view3.adaptiveDpr, gameState.state !== "rally");
+      if (next !== view3.adaptiveDpr) {
+        view3.adaptiveDpr = next;
         resize();
-      } else if (gameState.fps > 57 && view3.adaptiveDpr < 1.5) {
-        view3.adaptiveDpr = Math.min(1.5, view3.adaptiveDpr + 0.25);
-        resize();
+      }
+    } else {
+      frameTiming._dprTimer = (frameTiming._dprTimer || 0) + rawDt;
+      if (frameTiming._dprTimer > 2 && frameTiming.frames > 90) {
+        frameTiming._dprTimer = 0;
+        const delta2 = gameState.fps < 42 ? -0.25 : gameState.fps > 57 ? 0.25 : 0;
+        const next = Math.max(1, Math.min(1.5, view3.adaptiveDpr + delta2));
+        if (next !== view3.adaptiveDpr) {
+          view3.adaptiveDpr = next;
+          resize();
+        }
       }
     }
     frameTiming.dpr = view3.adaptiveDpr;

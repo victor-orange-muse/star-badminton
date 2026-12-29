@@ -1,3 +1,4 @@
+import { flickIntent } from "./thumb.js";
 import { ensureAudio } from "../audio/sound.js";
 import { preparationWindow } from "../game/dynamic.js";
 import { playerHit } from "../game/actions.js";
@@ -7,6 +8,7 @@ import { feedback26 } from "../ui/components/elements.js";
 import { axis26, shotInput } from "./axis.js";
 
 const button = document.getElementById("dynamicHit");
+const guide = document.getElementById("joyGuide");
 const names = { auto: "智能选球", left: "打左路", right: "打右路", deep: "打后场", short: "放网前" };
 
 function direction(dx, dy) {
@@ -23,9 +25,18 @@ export function refreshDynamic() {
   const approaching = gameState.state === "rally" && gameState.shot?.hitter === "cpu" &&
     (1 - gameState.shot.t) * gameState.shot.dur > preparationWindow + 0.34;
   const title = serving ? "发球" : ready && !held ? "已准备" : "击球";
+  const move = gameState.state === "rally" ? gameState.dynamicHint : "";
   const hint = serving ? (held?.direction === "deep" ? "长发球" : held?.token === " " ? "W 发长" : "上滑发长") :
-    held ? names[held.direction] : ready ? "等待触球" : waiting ? "自动回位" : approaching ? "跑位中" : "智能选球";
+    held ? names[held.direction] : move === "摇杆抢位" ? move : ready ? "等待触球" :
+      waiting || approaching || move === "手动抢位" ? move || "跑位中" : "智能选球";
   const state = held ? "held" : ready ? "ready" : waiting || approaching ? "recover" : "idle";
+  const needMove = move === "摇杆抢位" && !gameState.paused;
+  if (guide.hidden === needMove) guide.hidden = !needMove;
+  if (needMove) {
+    const rotation = "rotate(" + gameState.dynamicBearing + "deg)";
+    if (guide.style.transform !== rotation) guide.style.transform = rotation;
+  }
+  if (button.classList.contains("need-move") !== needMove) button.classList.toggle("need-move", needMove);
   if (button.dataset.state !== state) button.dataset.state = state;
   if (button.firstElementChild.textContent !== title) button.firstElementChild.textContent = title;
   if (button.lastElementChild.textContent !== hint) button.lastElementChild.textContent = hint;
@@ -40,6 +51,7 @@ export function initDynamicPad(clear) {
     shotInput.held26 = {
       token, btn: button, serve, source: gameState.shot,
       startX: e?.clientX, startY: e?.clientY, direction: "auto",
+      threshold: e ? Math.min(19, Math.max(12, button.getBoundingClientRect().width * 0.115)) : 16,
     };
     if (gameState.pendingHit?.plan?.dynamic) feedback26.textContent = "";
     gameState.pendingHit = null;
@@ -74,7 +86,7 @@ export function initDynamicPad(clear) {
   function updateGesture(e) {
     const h = shotInput.held26;
     if (h?.token !== e.pointerId || h.btn !== button) return;
-    h.direction = direction(e.clientX - h.startX, h.startY - e.clientY);
+    h.direction = flickIntent(e.clientX - h.startX, h.startY - e.clientY, h.direction, h.threshold);
     refreshDynamic();
   }
   button.onpointermove = updateGesture;

@@ -106,6 +106,22 @@
 #battleMenu .schemes button:disabled {background:#132440;color:#9eafc9;cursor:default;}
 #battleMenu .schemes button:disabled small {color:#93a8cc;}
 .schemes .soon {margin-left:7px;vertical-align:2px;}
+#dynamicOptions:not([hidden]) {
+  margin:0 0 8px;padding:8px;border-radius:12px;background:#101f37;border:1px solid #5f97ad4d;
+}
+#dynamicOptions [role=group] {display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+#battleMenu #dynamicOptions button {
+  min-height:39px;padding:6px;box-shadow:none;border-radius:8px;font-size:14px;
+  background:#1a3452;color:#dbeaff;border:1px solid transparent;
+}
+#battleMenu #dynamicOptions button[aria-pressed=true] {
+  color:#082733;background:var(--aqua);font-weight:850;
+}
+#assistGuide {margin:7px 3px 0;color:#c8dcef;font:600 12px/1.5 system-ui}
+#joyGuide {position:absolute;inset:0;pointer-events:none}
+#joyGuide::before {content:"";position:absolute;top:0;left:50%;transform:translateX(-50%);
+  width:24%;height:12%;background:#90ffde;clip-path:polygon(50% 0,100% 100%,50% 63%,0 100%)}
+.wrap #dynamicHit.need-move small {background:#082744;color:#ffe188;border-radius:8px;padding:2px 6px}
 #schemeGuide {color:#bfe8ff;font-size:13px;line-height:1.5;padding:10px 2px;}
 #laneTarget {
   position:absolute;inset:0;z-index:3;pointer-events:none;
@@ -284,6 +300,9 @@
   #classicOptions #resetClassic {grid-column:2;grid-row:1 / 3;}
 }
 @media(orientation:landscape) and (max-height:375px) and (min-width:540px) {
+  #battleMenu [data-pane=controls]:has(#dynamicOptions:not([hidden])) #schemeGuide {padding:3px 0;font-size:12px}
+  #dynamicOptions:not([hidden]) {padding:4px;margin-bottom:4px}
+  #dynamicOptions #assistGuide {margin-top:3px}
   #battleMenu [data-pane=controls]:has(#classicOptions:not([hidden])) {
     display:grid;grid-template-columns:1fr 1fr;column-gap:7px;
   }

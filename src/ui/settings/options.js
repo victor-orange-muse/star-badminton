@@ -56,9 +56,31 @@ function initOptions() {
     return load;
   }
   const loadAssist = toggle(footBtn, "辅助跑位", gameState, "footworkAssist");
+  const assists = {
+    easy: "自动追球、冲刺和回位。想换站位时，推摇杆接管。",
+    balanced: "自动跟近球、补回位。远角和快球要提前推杆抢位，朝来球推满可以冲刺。",
+    manual: "自己跑位和回中。靠近来球时轻调方向，松杆停稳。",
+  };
+  function selectAssist(level) {
+    gameState.dynamicAssist = Object.hasOwn(assists, level) ? level : "balanced";
+    for (const button of document.querySelectorAll("#dynamicOptions [data-assist]"))
+      button.setAttribute("aria-pressed", String(button.dataset.assist === gameState.dynamicAssist));
+    document.getElementById("assistGuide").textContent = assists[gameState.dynamicAssist];
+    gameState.dynamicHint = "";
+  }
+  let saved;
+  try { saved = localStorage.getItem("star.options.dynamicAssist"); } catch {}
+  selectAssist(saved);
+  for (const button of document.querySelectorAll("#dynamicOptions [data-assist]")) {
+    button.onclick = () => {
+      selectAssist(button.dataset.assist);
+      savePreference("dynamicAssist", gameState.dynamicAssist);
+    };
+  }
   const change = document.getElementById("switch26");
   change.addEventListener("schemechange", () => {
     footBtn.disabled = change.dataset.schemeName === "dynamic";
+    document.getElementById("dynamicOptions").hidden = !footBtn.disabled;
     if (footBtn.disabled) {
       footBtn.textContent = "自动跑位与回中";
       footBtn.setAttribute("aria-pressed", "true");
