@@ -153,7 +153,16 @@ test("LAN · production Java HTTP/WS, QR and both browsers", {timeout:120000},as
   await guest.screenshot({path:"test-results/lan/guest.png"});
   await host.screenshot({path:"test-results/lan/host.png"});
   await host.tap('[data-lan="k"]');
+  // The bridge sees the host packet before the receiver has applied its turn.
+  // A key sent with the previous turn is correctly rejected by the host.
+  async function waitForServe(receiver,type) {
+    await receiver.waitForFunction(type=>{
+      const {state,shot}=__gameTest.getState();
+      return state==="rally" && shot?.type===type && shot.hitter==="cpu";
+    },type);
+  }
   await waitFor(m=>m.state==="rally");
+  await waitForServe(guest,"serveShort");
   await guest.keyboard.press("j");
   await waitFor(m=>m.rally>=1);
   const second = await waitFor(m=>m.state==="serveWait",9000);
@@ -176,6 +185,7 @@ test("LAN · production Java HTTP/WS, QR and both browsers", {timeout:120000},as
     await receiver.keyboard.press("k");
     await server.keyboard.press(count===2 ? "j" : "k");
     await waitFor(m=>m.state==="rally");
+    await waitForServe(receiver,count===2 ? "serveFlick" : "serveShort");
     if (count===2) {
       const live = packets.at(-1);
       await guest.evaluate(()=>matchSocket.close());
