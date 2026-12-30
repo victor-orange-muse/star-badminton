@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#041b4a">
+  <title>星星羽毛球 · STAR BADMINTON</title>
+  <meta name="description" content="七分一局的 3D 羽毛球游戏。电脑和手机浏览器都能玩。挑战星云 AI、参加巡回赛，还能回看精彩得分。">
+  <link rel="icon" href="./assets/mark.svg" type="image/svg+xml">
+  <link rel="preload" as="image" href="./assets/arena.jpg" fetchpriority="high">
+  <link rel="stylesheet" href="./site.css">
+  <script src="./site.js" defer></script>
+</head>
+<body>
+<svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+  <symbol id="download" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/></symbol>
+  <symbol id="right" viewBox="0 0 24 24"><path d="M3 12h17m-7-7 7 7-7 7"/></symbol>
+  <symbol id="play" viewBox="0 0 24 24"><path stroke="none" fill="currentColor" d="M6.5 4.9c0-1.36 1-1.95 2.2-1.24l12 7.14c1 .68 1 1.72 0 2.4l-12 7.14c-1.2.71-2.2.12-2.2-1.24Z"/></symbol>
+  <symbol id="device" viewBox="0 0 28 24"><path d="M20 6V4a1 1 0 0 0-1-1H3a1 1 0 0 0-1 1v11c0 .6.4 1 1 1h11M6 20h8m-3-4v4"/><rect x="17" y="8" width="9" height="14" rx="1.8"/><path d="M21 19.3h1"/></symbol>
+</svg>
+<a class="skip" href="#start">跳到开始游戏</a>
+<header class="top">
+  <div class="bar">
+    <a class="brand" href="#home" aria-label="星星羽毛球首页"><img src="./assets/brand.svg" width="280" height="36" alt="Star Badminton"></a>
+    <nav id="navigation" aria-label="官网导航">
+      <a href="#home" aria-current="location">首页</a>
+      <a href="#modes">游戏玩法</a>
+      <a href="#highlights">实机演示</a>
+      <a href="#guide">操作指南</a>
+    </nav>
+    <a class="download" href="./play/index.html" download="StarBadminton.html"><svg class="icon" aria-hidden="true"><use href="#download"/></svg>下载离线版</a>
+    <button class="menu" type="button" aria-label="打开导航" aria-controls="navigation" aria-expanded="false"><i></i><i></i></button>
+  </div>
+</header>
+<main>
+  <section id="home" class="hero" aria-labelledby="name">
+    <div class="arena" aria-hidden="true">
+      <img src="./assets/arena.jpg" width="1672" height="941" alt="" fetchpriority="high">
+      <svg class="spark" viewBox="0 0 1672 941">
+        <defs><path id="glint" d="M0-22C2-4 4-2 18 0 4 2 2 4 0 22-2 4-4 2-18 0-4-2-2-4 0-22Z"/></defs>
+        <use x="870" y="350" href="#glint"/><use x="1470" y="577" href="#glint"/><use x="1290" y="145" href="#glint"/>
+      </svg>
+    </div>
+    <div class="shell intro">
+      <div class="copy">
+        <div class="title">
+          <h1 id="name"><span>星星</span>羽毛球</h1>
+          <svg viewBox="0 0 526 46" class="swoosh" aria-hidden="true"><path fill="#53f4ee" d="M1 41C71 21 208 4 354 6c50 1 99 3 145 10C355 9 179 26 1 41Z"/><path fill="#fff" d="M271 8c85 0 155 2 207 7L342 13Z"/><path fill="#ffda41" d="m500 3 3 11 16 2-14 7-6 14-3-12-15-3 14-6Z"/></svg>
+        </div>
+        <p class="tagline">网前轻放，后场重杀。七分一局！</p>
+        <div class="actions">
+          <div class="buttons">
+            <a id="start" class="cta primary" href="./play/index.html">立即开打<svg viewBox="0 0 28 24" width="25" height="23" aria-hidden="true"><path fill="currentColor" d="m1 3 9 9-9 9h7l9-9-9-9zm12 0 9 9-9 9h6l9-9-9-9z"/></svg></a>
+            <a class="cta watch" href="#highlights" data-watch><svg class="icon" aria-hidden="true"><use href="#play"/></svg>实机演示</a>
+          </div>
+          <div class="devices"><svg class="icon" aria-hidden="true"><use href="#device"/></svg>电脑 / 手机<span></span>浏览器即玩</div>
+        </div>
+      </div>
+    </div>
+    <a class="scroll" href="#modes" aria-label="往下看游戏玩法"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m4 6 8 7 8-7" opacity=".5"/><path d="m4 12 8 7 8-7"/></svg></a>
+  </section>
+
+  <section id="modes" class="modes section" aria-labelledby="mode-title">
+    <div class="shell">
+      <div class="section-heading">
+        <h2 id="mode-title">游戏玩法</h2>
+        <a href="./play/index.html" class="text-button">进入大厅<svg class="icon" aria-hidden="true"><use href="#right"/></svg></a>
+      </div>
+      <div class="features">
+        <div class="mode-list" role="group" aria-label="切换玩法画面">
+          <button type="button" aria-pressed="true" data-scene="singles" aria-controls="gameplay">
+            <strong>抢七单打</strong><svg class="icon"><use href="#right"/></svg>
+            <span>先拿 7 分就赢。从新手到职业，挑一档适合你的星云 AI，赛后还能逐分看慢放。</span>
+          </button>
+          <button type="button" aria-pressed="false" data-scene="training" aria-controls="gameplay">
+            <strong>专项训练</strong><svg class="icon"><use href="#right"/></svg>
+            <span>从网前小球到高点击杀，六种来球反复练。看落点、调步法，打好刚才没接住的那一拍。</span>
+          </button>
+          <button type="button" aria-pressed="false" data-scene="tour" aria-controls="gameplay">
+            <strong>巡回赛</strong><svg class="icon"><use href="#right"/></svg>
+            <span>八位选手，三轮淘汰赛。连赢三场捧起星星国际公开赛的奖杯，打到一半也能下次继续。</span>
+          </button>
+        </div>
+        <div id="gameplay" class="gameplay">
+          <img src="./assets/singles.jpg" width="1280" height="720" alt="抢七单打实机画面" loading="lazy" data-view="singles">
+          <img src="./assets/training.jpg" width="1280" height="720" alt="练习高点击杀时的来球和落点" loading="lazy" data-view="training" hidden>
+          <img src="./assets/tour.jpg" width="1280" height="720" alt="星星国际公开赛八强签表" loading="lazy" data-view="tour" hidden>
+        </div>
+      </div>
+    </div>
+  </section>
+  <section class="highlights section" id="highlights" aria-labelledby="movie-title">
+    <div class="shell replay">
+      <div class="film">
+        <video id="reel" aria-label="星星羽毛球多机位实机演示" aria-describedby="movie-description" controls playsinline muted preload="none" poster="./assets/poster.jpg">
+          <source src="./assets/rally.mp4" type="video/mp4">
+          <a href="./assets/rally.mp4">打开实机演示</a>
+        </video>
+        <button class="big-play" type="button" aria-label="播放实机演示" aria-controls="reel"><svg class="icon" aria-hidden="true"><use href="#play"/></svg></button>
+      </div>
+      <div class="moments">
+        <h2 id="movie-title">实机演示</h2>
+        <p id="movie-description">点选一拍，换个角度看脚步和出拍时机。</p>
+        <div class="chapters" role="group" aria-label="回放片段">
+          <button type="button" data-time="0" aria-controls="reel"><time datetime="PT0S">00:00</time>反手吊球<svg class="icon" aria-hidden="true"><use href="#play"/></svg></button>
+          <button type="button" data-time="3.9" aria-controls="reel"><time datetime="PT4S">00:04</time>网前推球<svg class="icon" aria-hidden="true"><use href="#play"/></svg></button>
+          <button type="button" data-time="8.9" aria-controls="reel"><time datetime="PT9S">00:09</time>起跳扣杀<svg class="icon" aria-hidden="true"><use href="#play"/></svg></button>
+        </div>
+      </div>
+    </div>
+  </section>
+  <section class="guide section" id="guide" aria-labelledby="guide-title">
+    <div class="shell">
+      <div class="section-heading">
+        <h2 id="guide-title">操作指南</h2>
+        <div class="switch" role="group" aria-label="选择操作设备">
+          <button type="button" data-device="computer" aria-controls="computer" aria-pressed="true">电脑</button>
+          <button type="button" data-device="mobile" aria-controls="mobile" aria-pressed="false">手机</button>
+        </div>
+      </div>
+      <div class="lessons" id="computer">
+        <div><h3>跑位与起跳</h3><p>用 <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> 跑位。现代和经典模式下，站稳后按 <kbd>Shift</kbd> 起跳，跑动中按能加速。</p></div>
+        <div><h3>动感模式</h3><p>点按 <kbd>空格</kbd> 短发，配合 <kbd>W</kbd> 长发。等球靠近再点一次空格，自动选球。</p></div>
+        <div><h3>现代模式</h3><p>按住 <kbd>J</kbd><kbd>K</kbd><kbd>L</kbd> 中任意一个，用方向键选落点。按满 0.18 秒切换球路，松手出拍。</p></div>
+        <div><h3>经典模式</h3><p>后场用 <kbd>U</kbd><kbd>I</kbd><kbd>O</kbd> 打平高、快吊、点杀，用 <kbd>J</kbd><kbd>K</kbd><kbd>L</kbd> 打高远、慢吊、重杀。</p></div>
+      </div>
+      <div class="lessons" id="mobile" hidden>
+        <div><h3>跑位与起跳</h3><p>横屏握住手机，用左手摇杆跑位。现代和经典模式下，站稳后点「提速」起跳，跑动中点能加速。</p></div>
+        <div><h3>动感模式</h3><p>轻点「击球」短发，上滑长发。每次来球靠近时再点一下，远角的球要提前推摇杆抢位。</p></div>
+        <div><h3>现代模式</h3><p>按住球键左右滑选边，上滑打深，下滑收短。按满 0.18 秒按钮变绿，切换球路，松手出拍。</p></div>
+        <div><h3>经典模式</h3><p>右手按住球键拖动瞄准，左右调线路，上深下浅。轻点打中路，实际落点还取决于击球时机。</p></div>
+      </div>
+    </div>
+  </section>
+</main>
+<footer><div class="shell">
+  <a class="brand" href="#home"><img src="./assets/brand.svg" width="280" height="36" alt="Star Badminton · 返回首页"></a>
+  <a href="https://github.com/victor-orange-muse/star-badminton" target="_blank" rel="noopener noreferrer">GitHub ↗</a>
+  <a class="back" href="#home">回到顶部 ↑</a>
+</div></footer>
+</body>
+</html>
