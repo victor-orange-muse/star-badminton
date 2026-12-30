@@ -1,7 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { existsSync } from "node:fs";
-import { chromium } from "playwright";
+import { launchBrowser } from "./support/browser.js";
 import { impactOf, recoilAt } from "../src/impact.js";
 import { synthesize, voiceFor } from "../src/audio/strike.js";
 
@@ -44,11 +43,7 @@ test("六类触球声音在常用采样率下起止无跳变，峰值留有余�
 });
 
 test("离线对局每次触球仅播放一个合成采样，减少动态、静音和关闭特效互不覆盖", { timeout: 45000 }, async t => {
-  const executablePath = process.env.EDGE_PATH || [
-    "C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe",
-    "C:/Program Files/Google/Chrome/Application/chrome.exe",
-  ].find(existsSync);
-  const b = await chromium.launch({executablePath,args:["--enable-unsafe-swiftshader","--mute-audio"]});
+  const b = await launchBrowser();
   t.after(() => b.close());
   const p = await b.newPage({viewport:{width:844,height:390},offline:true,isMobile:true,hasTouch:true});
   const errors = [];

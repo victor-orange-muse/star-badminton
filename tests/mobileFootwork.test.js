@@ -1,7 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { existsSync } from "node:fs";
-import { chromium } from "playwright";
+import { launchBrowser } from "./support/browser.js";
 import { dynamicNetLead, readyToSwing } from "../src/game/dynamic.js";
 import { dynamicStep } from "../src/game/footworkAssist.js";
 import { stickVector, flickIntent } from "../src/input/thumb.js";
@@ -79,9 +78,7 @@ test("持续掉帧降低渲染分辨率，短抖动不降档，回合中不突�
 });
 
 test("横屏双指抢位与出拍互不干扰，跑位档位独立保存，远角手动抢位有实际收益", { timeout:60000 }, async t => {
-  const executablePath=process.env.EDGE_PATH||["C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe",
-    "C:/Program Files/Google/Chrome/Application/chrome.exe"].find(existsSync);
-  const browser=await chromium.launch({executablePath,args:["--enable-unsafe-swiftshader","--mute-audio"]});
+  const browser=await launchBrowser();
   t.after(()=>browser.close());
   const p=await browser.newPage({isMobile:true,hasTouch:true,offline:true,viewport:{width:844,height:390}});
   p.setDefaultTimeout(8000);

@@ -1,7 +1,7 @@
 import { refreshParamText } from "../../dev/panel.js";
 import { CAM_PRESETS, CAM_RANGES, motionConfig } from "../../game/config/defaults.js";
 import { clamp } from "../../game/math.js";
-import { copyText } from "../../platform/browser.js";
+import { copyText } from "../../platform/browser.ts";
 import { aimPitch, camPitchDeg, camString } from "../../render/camera.js";
 
 import { view3 } from "../../render/state.js";

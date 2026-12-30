@@ -55,6 +55,8 @@ export default defineConfig({
     },
   ],
   build: {
+    // Rebuilding the web game must never remove a previously packaged app.
+    emptyOutDir: false,
     lib: {
       entry: fileURLToPath(source("main.js")),
       formats: ["iife"],

@@ -1,14 +1,9 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { existsSync } from "node:fs";
-import { chromium } from "playwright";
+import { launchBrowser } from "./support/browser.js";
 
 async function openLive(t, mobile) {
-  const executablePath = process.env.EDGE_PATH || [
-    "C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe",
-    "C:/Program Files/Google/Chrome/Application/chrome.exe",
-  ].find(existsSync);
-  const browser = await chromium.launch({executablePath,args:["--enable-unsafe-swiftshader"]});
+  const browser = await launchBrowser();
   t.after(() => browser.close());
   const page = await browser.newPage({ viewport:mobile ? {width:844,height:390} : {width:800,height:450},
     isMobile:mobile, hasTouch:mobile, offline:true });

@@ -19,7 +19,7 @@ import {
   trainRally,
 } from "../game/ai/training.js";
 import { clamp, lerp } from "../game/math.js";
-import { copyText, downloadTextFile } from "../platform/browser.js";
+import { copyText, downloadTextFile } from "../platform/browser.ts";
 
 /* ---- 训练室状态机 + UI ---- */
 var trainUI = { dur: 300, scope: "one", pool: "adaptive", autoApply: true };

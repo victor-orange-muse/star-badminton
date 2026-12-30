@@ -15,7 +15,7 @@ import { update } from "./game/update.js";
 import { initControls } from "./input/controls.js";
 import { initShotPad, refresh26, setShotScheme } from "./input/shotPad.js";
 import { frameBudget } from "./render/frameBudget.js";
-import { frameClock } from "./platform/clock.js";
+import { frameClock } from "./platform/clock.ts";
 import { draw, resize } from "./render/scene.js";
 import { frameTiming, view3 } from "./render/state.js";
 import { initDrills } from "./ui/battle/drills.js";
@@ -35,7 +35,7 @@ import { initScheme } from "./ui/settings/preferences.js";
 import { initOptions } from "./ui/settings/options.js";
 
 import { motion38 } from "./render/studio38.js";
-import { initRoom, lanFrame } from "./lan/room.js";
+import { initRoom, lanFrame } from "./lan/room.ts";
 
 const adapt = frameBudget();
 const touchScreen = matchMedia("(pointer: coarse)");

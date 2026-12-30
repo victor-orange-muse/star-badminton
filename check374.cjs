@@ -1,5 +1,12 @@
-const fs=require('fs'),{chromium}=require('playwright');
-(async()=>{let b=await chromium.launch({executablePath:process.env.EDGE_PATH||'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe',args:['--enable-unsafe-swiftshader']});try{let p=await b.newPage();p.on("pageerror",e=>console.log(e.message.slice(0,180)));p.on('console',m=>{if(m.type()==='error')console.log(m.text().slice(0,160))});for(let ver of (process.argv.length>2?process.argv.slice(2):["index.html"])){
+const fs = require('node:fs');
+const { launchBrowser } = require('./tests/support/browser.js');
+(async()=>{
+  const b = await launchBrowser();
+  try {
+    const p = await b.newPage();
+    p.on("pageerror", e => console.log(e.message.slice(0,180)));
+    p.on("console", m => { if (m.type()==="error") console.log(m.text().slice(0,160)); });
+    for (const ver of (process.argv.length>2 ? process.argv.slice(2) : ["index.html"])) {
 const file=fs.existsSync(ver)?ver:'Star'+ver+'.html';
 const html=fs.readFileSync(file,'utf8');
 if(html.includes('__installMotionAudit')){

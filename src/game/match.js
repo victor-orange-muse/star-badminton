@@ -100,6 +100,8 @@ function startMatch(checkpoint = null) {
   aiTactic.playerShots = 0;
   aiTactic.history = [];
   aiTactic.typeCounts = {}; // 新一局重新观察玩家习惯，选球配额也清零
+  // The opening return has no previous lane, depth or tempo to vary.
+  aiTactic.prevLane = aiTactic.prevLand = aiTactic.prevFlight = undefined;
   gameState.pendingHit = null;
   trail.length = 0;
   floats.length = 0;

@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 <meta name="color-scheme" content="dark" />
 <link rel="icon" href="data:," />
-<title>星星羽毛球 · STAR OPEN · V40.2 · Preview 15 Live</title>
+<title>星星羽毛球 · STAR OPEN · V41.0</title>
 <!-- Generated offline release. Edit src/ and run npm run build. -->
 <style>
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent;}
@@ -1171,7 +1171,10 @@ body:has(#menuOverlay:not([hidden])) { overflow: hidden; }
 }
 #menuOverlay .lobby-bar button {border-radius:50%;background:#0c183799;}
 #menuOverlay #openSettings {border-radius:30px;padding-inline:15px;}
-.lobby-bar button svg, .mode-dock svg {
+:is(#lobbyScreen,#battleScreen)[hidden],
+:is(#lobbyScreen,#battleScreen)[aria-pressed=true] .expand,
+:is(#lobbyScreen,#battleScreen)[aria-pressed=false] .shrink {display:none;}
+.lobby-bar button svg, .mode-dock svg, #battleScreen svg {
   width:21px; height:21px;
   flex:none; stroke:currentColor; fill:none;
   stroke-linecap:round;stroke-linejoin:round;stroke-width:1.8;
@@ -2148,6 +2151,7 @@ body .wrap {
   }
 }
 
+#battleScreen svg,
 #hot,
 .themePicker {
   display: none;
@@ -2195,6 +2199,24 @@ body .wrap {
   }
   body .hud #courtHome {
     right: 90px;
+  }
+  body .wrap #battleScreen {
+    top: 20px;
+    right: 276px;
+    width: 37px;
+    height: 35px;
+    border-radius: 9px;
+    padding: 0;
+    cursor: pointer;
+  }
+  body .wrap #battleScreen svg { display: block; margin: auto; }
+  body .wrap #battleScreen span { display: none; }
+  body.A .wrap #battleScreen { top: 24px; border-radius: 4px; }
+  body.B .wrap #battleScreen { top: 64px; right: 24px; }
+  @media (max-width: 1010px) {
+    body.B .wrap #battleScreen { right: 140px; }
+    body:not(.B) .wrap #openView span { display: none; }
+    body:not(.B) .wrap #battleScreen { right: 216px; }
   }
   #hot {
     bottom: 16px;
@@ -3801,7 +3823,9 @@ body.point-live .wrap #lineLive:not([hidden]) ~ #speedPanel {visibility:hidden}
 #lanRoom p {color:#c4d6eb; font-size:14px; margin:7px 0}
 #lanRoom code {display:block; overflow-wrap:anywhere; color:#ffe484; user-select:text; font-size:14px}
 #lanPeers {margin-top:10px}
-#lanQr {width:min(46vh,195px); height:auto; border-radius:8px; image-rendering:pixelated}
+#lanRoom #lanCopy {margin-top:8px; min-height:36px; padding:6px 13px}
+/* The court's canvas aspect ratio must never stretch a QR code. */
+#lanQr {flex:none; width:min(46vh,45vw,195px); height:auto; aspect-ratio:1; border-radius:8px; image-rendering:pixelated}
 .lan-body>div {min-width:0; flex:1}
 @media (orientation:portrait) { .lan-body {flex-direction:column} }
 body.lan-playing .wrap>:not(.stage), body.lan-playing #stage>:not(canvas#game):not(canvas#fx) {display:none!important}
@@ -3868,6 +3892,13 @@ body.lan-playing .wrap, body.lan-playing #stage, #lanCourt {
 
   <header class="lobby-bar">
     <span class="brand"><svg viewBox="0 0 36 30" aria-hidden="true"><path fill="#ffda57" d="m24 0 2 10 10 1-10 6-3 12-6-8-12 5 8-11-5-8 11 2Z"/><path fill="#79f5ea" d="m0 11 8 1 2 3H1zm1 7h7l-4 4H0z"/></svg>STAR <em>BADMINTON</em></span>
+    <button id="lobbyScreen" aria-label="全屏" hidden>
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+  <path class="expand" d="M9 4H4v5m11-5h5v5M4 15v5h5m6 0h5v-5"/>
+  <path class="shrink" d="M4 9h5V4m6 0v5h5M9 20v-5H4m16 0h-5v5"/>
+</svg>
+
+    </button>
     <button id="lobbySound" aria-label="音效" aria-pressed="true">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9h4l5-5v16l-5-5H3z"/><path class="sound-on" d="M16 8q4 4 0 8m3-11q7 7 0 14"/><path class="sound-off" d="m16 10 5 5m0-5-5 5"/></svg>
     </button>
@@ -4055,10 +4086,12 @@ body.lan-playing .wrap, body.lan-playing #stage, #lanCourt {
     <button data-practice="defense-block">接杀防守<small>盯住来球，轻点挡网</small></button>
   </section>
   <section id="lobbyHelp" hidden>
-    <h3>单打比赛 · V39.7 · Preview 15 Live</h3>
+    <h3>单打比赛 · V41.0</h3>
     <p>巡回赛共三轮，报名时锁定大厅难度。点「选手」查看打法，开场介绍可跳过，赛事结算后可重看颁奖。每分结束自动保存，退出后可从下一分继续。以往的比分和统计会保留，慢放仅保留本次进场后的片段。</p>
     <p>赛后点选一分看慢放。出现「同类练习」时可直接练球，点左上角「战报」返回。</p>
     <p>单打对战，先得 7 分获胜。可在大厅或暂停菜单切换操作模式。</p>
+    <h3>好友对战</h3>
+    <p>安卓或电脑客户端可创建房间。好友接入同一 Wi-Fi 或热点，用浏览器打开房间网址或扫码加入。双方准备后开始。电脑用 WASD 移动，J、K、L 选球。</p>
     <h3>动感模式</h3>
     <p>跑位辅助默认均衡，近球自动跟，远角和快球要提前推杆抢位。可在操作设置选轻松或自主。点按发短球，上滑发长球。来球快到时点一次「击球」，系统根据对手站位和触球条件选球。每拍都需要松手，按住不会连打。</p>
     <p>键盘用 WASD 抢位，空格智能选球。按住空格再点 A / D 选边、W / S 选深浅。空格短发，空格加 W 长发。平时用 WASD 或摇杆接管跑位。触屏滑动击球键也能选方向。</p>
@@ -4084,7 +4117,14 @@ body.lan-playing .wrap, body.lan-playing #stage, #lanCourt {
 <button id="openView" aria-haspopup="dialog" aria-label="比赛视角" title="切换视角（V）">
 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 6h4l2-3h6l2 3h4a1 1 0 0 1 1 1v12H2V7a1 1 0 0 1 1-1Z"/><circle cx="12" cy="12" r="4"/></svg><span></span>
 </button>
-<button id="battleScreen" hidden>全屏</button>
+<button id="battleScreen" aria-label="全屏" hidden>
+  <svg viewBox="0 0 24 24" aria-hidden="true">
+  <path class="expand" d="M9 4H4v5m11-5h5v5M4 15v5h5m6 0h5v-5"/>
+  <path class="shrink" d="M4 9h5V4m6 0v5h5M9 20v-5H4m16 0h-5v5"/>
+</svg>
+
+  <span>全屏</span>
+</button>
 <div class="hud" aria-live="polite">
 <button id="courtHome">大厅</button>
 <div class="side you"><div class="name">你</div><div class="pts" id="scoreYou">0</div></div>
@@ -4524,10 +4564,13 @@ body.lan-playing .wrap, body.lan-playing #stage, #lanCourt {
     <div>
       <strong id="lanStatus" role="status"></strong>
       <p id="lanHelp"></p>
-      <code id="lanUrl"></code>
+      <div id="lanInvite" hidden>
+        <code id="lanUrl"></code>
+        <button id="lanCopy" aria-live="polite">复制网址</button>
+      </div>
       <select id="lanIp" hidden aria-label="选择本机网络地址"></select>
       <div id="lanPeers" hidden></div>
-      <button class="lan-primary" id="lanCreate">创建房间</button>
+      <button class="lan-primary" id="lanCreate" hidden>创建房间</button>
       <button class="lan-primary" id="lanReady" hidden>准备</button>
     </div>
   </div>
@@ -9077,7 +9120,7 @@ body.lan-playing .wrap, body.lan-playing #stage, #lanCourt {
       return { type: "push", reason: "网前推球压后场", cls, intercept: cls.intercept, capCharge: 0 };
     return { type: "push", reason: "网前低点推挑回高", cls, intercept: false, capCharge: 0 };
   }
-  function space355(c, sit, net, type, cross2) {
+  function space355(c, sit, net2, type, cross2) {
     const d = c.save35, fore = c.handDetail === "正手", lift = type === "lift";
     const z = c.z ?? 1.3, rel = c.rel ?? 0.4, dx = Math.abs(c.dx || 0);
     const kmh = sit.incomingKmh || 0;
@@ -9090,7 +9133,7 @@ body.lan-playing .wrap, body.lan-playing #stage, #lanCourt {
     const body = d ? clamp$1(0.54 * jam + 0.53 * side2 + 0.34 * low + 0.53 * late, 0, 1) : 0;
     const speedLoad = d ? clamp$1(0.27 * fast + 0.45 * shortTime + 0.28 * d.stress, 0, 1) : 0;
     const squeezed = d ? speedLoad * (0.21 + 0.91 * body) + 0.15 * low * side2 : 0;
-    const tight = lift ? Math.min(1, (net?.liftShort || 0) * 0.86) : 0;
+    const tight = lift ? Math.min(1, (net2?.liftShort || 0) * 0.86) : 0;
     const lowScoop = lift ? sstep(0.42, 0.095, z) * (0.42 + 0.31 * side2 + 0.26 * late) : 0;
     const overhead = !lift ? Math.max(
       0.74 * late + 0.23 * side2,
@@ -10654,7 +10697,7 @@ body.lan-playing .wrap, body.lan-playing #stage, #lanCourt {
       depth: 0
     };
   }
-  var canvas = document.getElementById("game");
+  var canvas$1 = document.getElementById("game");
   var el = {};
   [
     "scoreYou",
@@ -11551,7 +11594,7 @@ body.lan-playing .wrap, body.lan-playing #stage, #lanCourt {
       ];
       errTypes.forEach(function(et) {
         var cells = errSit.map(function(es) {
-          var out = 0, net = 0, short = 0, N = 300;
+          var out = 0, net2 = 0, short = 0, N = 300;
           for (var i = 0; i < N; i++) {
             var c = computeShot(
               i % 2 ? "you" : "cpu",
@@ -11573,11 +11616,11 @@ body.lan-playing .wrap, body.lan-playing #stage, #lanCourt {
               }
             );
             if (c.fault === "out") out++;
-            else if (c.fault === "net") net++;
+            else if (c.fault === "net") net2++;
             else if (et[1] === "clear" || et[1] === "flatClear" || et[1] === "lift" ? c.actualDepth < 5.85 : c.punishable || c.netHigh)
               short++;
           }
-          return es[0] + " " + fmt(out / N * 100, 1) + "/" + fmt(net / N * 100, 1) + "/" + fmt(short / N * 100, 1);
+          return es[0] + " " + fmt(out / N * 100, 1) + "/" + fmt(net2 / N * 100, 1) + "/" + fmt(short / N * 100, 1);
         });
         lines.push(et[0] + "：" + cells.join(" ｜ "));
       });
@@ -13140,27 +13183,28 @@ body.lan-playing .wrap, body.lan-playing #stage, #lanCourt {
     res._avg = sum / archs.length;
     return res;
   }
-  function copyText(text, statusEl, okMsg) {
-    function done() {
-      statusEl.textContent = okMsg;
+  async function writeClipboard(text) {
+    try {
+      if (!navigator.clipboard?.writeText) return false;
+      await navigator.clipboard.writeText(text);
+      return true;
+    } catch {
+      return false;
     }
-    if (navigator.clipboard && navigator.clipboard.writeText) {
-      navigator.clipboard.writeText(text).then(done, function() {
-        statusEl.textContent = "自动复制失败，请长按文本框复制";
-      });
-    } else statusEl.textContent = "请长按文本框复制";
+  }
+  async function copyText(text, statusEl, okMsg) {
+    statusEl.textContent = await writeClipboard(text) ? okMsg : "自动复制失败，请长按文本框复制";
   }
   function downloadTextFile(name, text, mime) {
-    var blob = new Blob([text], { type: mime || "text/plain;charset=utf-8" });
-    var url = URL.createObjectURL(blob), a = document.createElement("a");
+    const blob = new Blob([text], { type: mime || "text/plain;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
     a.href = url;
     a.download = name;
     document.body.appendChild(a);
     a.click();
     a.remove();
-    setTimeout(function() {
-      URL.revokeObjectURL(url);
-    }, 4e3);
+    setTimeout(() => URL.revokeObjectURL(url), 4e3);
   }
   var trainUI = { dur: 300, scope: "one", pool: "adaptive", autoApply: true };
   const trainingState = {};
@@ -13510,15 +13554,15 @@ body.lan-playing .wrap, body.lan-playing #stage, #lanCourt {
       segWire("poolSeg", "pool", function(v) {
         trainUI.pool = v;
       });
-      var trainBtn = trainEl("trainBtn"), panel = trainEl("trainPanel");
+      var trainBtn = trainEl("trainBtn"), panel2 = trainEl("trainPanel");
       trainBtn.addEventListener("click", function() {
-        var open2 = panel.hidden;
-        panel.hidden = !open2;
+        var open2 = panel2.hidden;
+        panel2.hidden = !open2;
         trainBtn.setAttribute("aria-expanded", String(open2));
         trainBtn.textContent = open2 ? "收起训练室" : "AI 训练室";
         trainBtn.classList.toggle("on", open2);
         if (open2) {
-          panel.scrollIntoView({ behavior: "smooth", block: "nearest" });
+          panel2.scrollIntoView({ behavior: "smooth", block: "nearest" });
           if (!trainingState.T) {
             var got = aiEntryToParams(
               aiCurrentEntry(profile.aiStyleId, profile.aiStrengthId),
@@ -14400,8 +14444,7 @@ body.lan-playing .wrap, body.lan-playing #stage, #lanCourt {
       }
     });
   }
-  const frameClock = {};
-  frameClock.lastTs = 0;
+  const frameClock = { lastTs: 0 };
   function history26render() {
     const fmt2 = (v) => Number.isFinite(v) ? v.toFixed(2) : "—";
     document.querySelector("#table26").innerHTML = "<table><tr><th>击球</th><th>动作</th><th>初速 km/h</th><th>蓄力</th><th>击球高 m</th><th>弧顶 m</th><th>过网 m</th><th>深度 m</th><th>飞行 s</th><th>计算 ms</th></tr>" + data26.slice(-30).reverse().map(
@@ -15305,17 +15348,17 @@ body.lan-playing .wrap, body.lan-playing #stage, #lanCourt {
     else if (moment.label === "多拍相持" || moment.label === "网前斗球") hit2 = list[moment.through];
     if (!hit2?.hitter || hit2.netFault || hit2.start < window2.start || hit2.start >= window2.end) return null;
     const save = hit2.diving || hit2.z < 0.55;
-    const net = hit2.type === "net" || hit2.type === "netKill";
+    const net2 = hit2.type === "net" || hit2.type === "netKill";
     const start2 = Math.max(window2.start, hit2.start - (hit2.smash ? 0.33 : 0.25));
     const end2 = Math.min(window2.end, hit2.frames.at(-1)[0], hit2.start + (save ? 0.24 : 0.17));
     if (end2 - start2 < 0.22 || hit2.start - start2 < 0.09 || end2 - hit2.start < 0.04) return null;
-    const name = save ? "低位救球" : net ? "网前触拍" : hit2.smash ? "杀球触拍" : "击球特写";
+    const name = save ? "低位救球" : net2 ? "网前触拍" : hit2.smash ? "杀球触拍" : "击球特写";
     return {
       start: start2,
       end: end2,
       speed: (end2 - start2) / (save ? 2.12 : 1.92),
       contacts: [hit2.start],
-      shot: { angle: save ? "save" : net ? "net" : "court", at: start2, end: end2, recap: true, hit: hit2, name }
+      shot: { angle: save ? "save" : net2 ? "net" : "court", at: start2, end: end2, recap: true, hit: hit2, name }
     };
   }
   function replayShot(cuts, time) {
@@ -15839,18 +15882,18 @@ body.lan-playing .wrap, body.lan-playing #stage, #lanCourt {
   function fullBody393(gait, ctx) {
     const { g, dt: dt2 } = gait;
     const [name, u] = evaluate(g, ctx);
-    const net = name === "foreNet" || name === "backNet";
+    const net2 = name === "foreNet" || name === "backNet";
     const active = ctx.rally && !ctx.dive && !gait.airborne && !ctx.service;
     const stop = g.phrase?.stop;
     const settle = stop == null ? 0 : 1 - sstep(0.06, 0.32, g.time - stop);
     const move2 = g.moving ? sstep(0.18, 3.2, g.speed) * 0.68 + 0.32 : settle;
-    const amount = net ? Math.max(0.75 * move2, ctx.net) : Math.max(move2, ctx.split, ctx.guard * 0.75, ctx.ready > 0.1 ? 0 : 0.35);
+    const amount = net2 ? Math.max(0.75 * move2, ctx.net) : Math.max(move2, ctx.split, ctx.guard * 0.75, ctx.ready > 0.1 ? 0 : 0.35);
     const key2 = g.body393 ?? (g.body393 = { pose: blank(), sample: blank(), time: null, weight: 0 });
     if (key2.time !== g.time) {
       const track = tracks393[name];
-      if (net) netKey(track, u, key2.sample);
+      if (net2) netKey(track, u, key2.sample);
       else keysAt(track, u, key2.sample);
-      const w = key2.time === null ? 1 : 1 - Math.exp(-dt2 / (net ? 0.043 : 0.052));
+      const w = key2.time === null ? 1 : 1 - Math.exp(-dt2 / (net2 ? 0.043 : 0.052));
       for (let i = 0; i < ready.length; i++) key2.pose[i] = lerp(key2.pose[i], key2.sample[i], w);
       key2.weight = active ? lerp(key2.weight, amount, w) : 0;
       key2.time = g.time;
@@ -15859,7 +15902,7 @@ body.lan-playing .wrap, body.lan-playing #stage, #lanCourt {
     }
     const a = key2.pose;
     const free2 = active ? (1 - ctx.follow) * (1 - ctx.release) * (1 - ctx.takeoff) : 0;
-    const weight = key2.weight * free2 * (1 - 0.55 * ctx.guard) * (1 - (net ? 0.38 : 0.65) * ctx.lunge);
+    const weight = key2.weight * free2 * (1 - 0.55 * ctx.guard) * (1 - (net2 ? 0.38 : 0.65) * ctx.lunge);
     const carrying = ctx.ready * (0.25 + 0.75 * ctx.raised);
     const poseWeight = weight * (1 - 0.75 * carrying);
     return blend394(gait, {
@@ -15876,7 +15919,7 @@ body.lan-playing .wrap, body.lan-playing #stage, #lanCourt {
       y: a[1] * 0.01,
       z: a[2] * 0.01,
       pose: a,
-      net,
+      net: net2,
       arm(i) {
         return new THREE.Vector3().fromArray(a, 7 + 3 * i).multiplyScalar(0.01);
       }
@@ -15907,6 +15950,10 @@ body.lan-playing .wrap, body.lan-playing #stage, #lanCourt {
   const ease = (dt2, tau) => 1 - Math.exp(-dt2 / tau);
   const limit = (x, max) => clamp$1(x, -max, max);
   const sideOf = (i) => i === 0 ? -1 : 1;
+  const turnBy = (from, to) => Math.atan2(Math.sin(to - from), Math.cos(to - from));
+  function rearFootYaw(previousHip, hip, shoe) {
+    return previousHip + limit(turnBy(previousHip, hip), 0.6) + limit(turnBy(hip, shoe), 0.48);
+  }
   function startSwing(g, i, seconds, x, z, yaw, height, kind) {
     const f = g.feet[i];
     f.swing = {
@@ -15989,7 +16036,7 @@ body.lan-playing .wrap, body.lan-playing #stage, #lanCourt {
     if (!f.swing) {
       if (g.time - f.landed < 0.075 && Math.hypot(dx, dz) < 0.35) return;
       const open2 = g.phrase?.stop != null && !g.moving && !g.crossPlant;
-      if (Math.hypot(dx, dz) < (open2 ? 0.285 : 0.155) && Math.abs(f.yaw - rest.angle) < (open2 ? 0.82 : 0.44)) return;
+      if (Math.hypot(dx, dz) < (open2 ? 0.285 : 0.155) && Math.abs(turnBy(f.yaw, rest.angle)) < (open2 ? 0.82 : 0.44)) return;
     }
     const sec = clamp$1(0.102 + 0.12 * Math.hypot(dx, dz), 0.12, 0.245);
     startSwing(g, i, sec, rest.x, rest.z, rest.angle, f.height > 0.065 ? 0.018 : 0.048, "settle");
@@ -16082,7 +16129,7 @@ body.lan-playing .wrap, body.lan-playing #stage, #lanCourt {
         }
         const behind = k.kind === "cross" ? -0.07 * arc2 * arc2 : 0;
         const z = lerp(k.fromZ, k.z, w) + t0 * k.vz + t1 * k.dz - over * g.vz - behind;
-        f.yaw = lerp(k.yaw, k.angle, w);
+        f.yaw = k.yaw + turnBy(k.yaw, k.angle) * w;
         const edgeLift = k.kind === "reach" || k.kind === "gather" ? lateral2 : 0;
         f.height = k.h * (1 - w) + k.height * arc2 * lerp(1 + 0.42 * (1 - arc2) ** 4, 1 + 0.65 * (1 - arc2) ** 4, edgeLift);
         f.pitch = lerp(k.pitch, 0.075, w) + (k.kind === "catch" ? 0 : k.kind === "settle" ? 0.065 : 0.235) * arc2 * arc2;
@@ -16229,11 +16276,15 @@ body.lan-playing .wrap, body.lan-playing #stage, #lanCourt {
       dt: dt2
     };
   }
-  function placeFoot38(ctx, foot, side2, yaw, speed, threat, lead, lunge, air) {
+  function placeFoot38(ctx, foot, side2, yaw, speed, threat, lead, lunge, air, flight2) {
     const { g, free: free2 } = ctx, i = side2 < 0 ? 0 : 1;
     let toeYaw = yaw + side2 * (0.15 + 0.12 * threat) * (1 - lunge);
     let pitch = lerp(0.19 - 0.09 * threat, lead ? -0.065 : 0.47, lunge);
     pitch = lerp(pitch, 0.34, air);
+    if (flight2) {
+      toeYaw += turnBy(toeYaw, flight2.yaw) * flight2.weight;
+      pitch += flight2.pitch;
+    }
     if (ctx.service) pitch = lerp(pitch, 0.035, ctx.service);
     let f = g.feet[i];
     if (!f || free2) {
@@ -16249,9 +16300,11 @@ body.lan-playing .wrap, body.lan-playing #stage, #lanCourt {
         const clearance = 0.047 * sstep(0.42, 2.4, dist3 / dt2);
         const lift = Math.max(foot.y - 0.078, clearance);
         foot.y = 0.078 + prev.h + clamp$1(lift - prev.h, -2.15 * dt2, 1.85 * dt2);
-        const delta2 = toeYaw - prev.yaw;
-        toeYaw = prev.yaw + limit(Math.atan2(Math.sin(delta2), Math.cos(delta2)), dt2 * 12);
-        pitch = prev.pitch + limit(pitch - prev.pitch, dt2 * 5);
+      }
+      if (free2 && prev && g.prevTime != null) {
+        const dt2 = g.time - g.prevTime;
+        toeYaw = prev.yaw + limit(turnBy(prev.yaw, toeYaw), dt2 * (ctx.airborne ? 13 : 12));
+        pitch = prev.pitch + limit(pitch - prev.pitch, dt2 * (ctx.airborne ? 6 : 5));
       }
       const d = lever(Math.max(0, pitch));
       f = g.feet[i] = {
@@ -16292,14 +16345,14 @@ body.lan-playing .wrap, body.lan-playing #stage, #lanCourt {
     const dark = base.clone().multiplyScalar(0.52);
     const light = base.clone().lerp(new T.Color(white), 0.13);
     const color = new T.Color();
-    function surface(x, rows, n = 12, panel) {
+    function surface(x, rows, n = 12, panel2) {
       let last;
       for (const [y, rx, rz, col, a, b = a, w2 = 0, z = 0] of rows) {
         const row = xyz.length / 3;
         for (let i = 0; i < n; i++) {
           const t = 2 * Math.PI * i / n, u = Math.cos(t), v = Math.sin(t);
           xyz.push(x + rx * u, y, z + rz * v);
-          color.set(panel?.(u, v, y, col) ?? col);
+          color.set(panel2?.(u, v, y, col) ?? col);
           colors.push(color.r, color.g, color.b);
           joints.push(a.index, b.index, 0, 0);
           weights.push(1 - w2, w2, 0, 0);
@@ -16427,6 +16480,48 @@ body.lan-playing .wrap, body.lan-playing #stage, #lanCourt {
     mesh.name = "V39.Kit";
     mesh.frustumCulled = false;
     return mesh;
+  }
+  const ARM_GAP = 0.177, GRIP_GAP = 0.213;
+  const V$6 = (...p) => new THREE.Vector3(...p);
+  function projection(distance2, length) {
+    const leg2 = Math.max(0, distance2 - ARM_GAP ** 2);
+    return leg2 < length ** 2 ? length * Math.sqrt(leg2) : (leg2 + length ** 2) / 2;
+  }
+  function guideElbow(bend, axis2, span2, length, shoulder, head2, previous2) {
+    const height = Math.sqrt(Math.max(0, length ** 2 - 0.25 * span2 ** 2));
+    if (height < 1e-3) return;
+    const toward = head2.clone().sub(shoulder);
+    const z = toward.dot(axis2);
+    const d2 = toward.lengthSq();
+    const side2 = toward.addScaledVector(axis2, -z);
+    const radius = side2.length();
+    if (radius < 1e-3 || radius > height + ARM_GAP) return;
+    const fromShoulder = projection(d2, length) - z * span2 / 2;
+    const fromHand = projection(d2 + span2 * (span2 - 2 * z), length) - (span2 - z) * span2 / 2;
+    const limit2 = Math.min(fromShoulder, fromHand) / (radius * height);
+    if (limit2 >= 1) return;
+    side2.divideScalar(radius);
+    if (bend.dot(side2) <= limit2) return;
+    const tangent = axis2.clone().cross(side2);
+    const sign = tangent.dot(previous2 || bend) < 0 ? -1 : 1;
+    const cos = Math.max(-1, limit2);
+    bend.copy(side2).multiplyScalar(cos).addScaledVector(tangent, sign * Math.sqrt(1 - cos * cos));
+  }
+  function clearGrip(goal, shoulder, head2, rib, racket, previous2) {
+    const delta2 = goal.clone().sub(head2);
+    if (delta2.lengthSq() > 0.86 ** 2) return;
+    const shaft = V$6(0, 1, 0).applyQuaternion(racket);
+    const along2 = clamp$1(-delta2.dot(shaft), 0, 0.6);
+    const closest = delta2.clone().addScaledVector(shaft, along2);
+    const gap = GRIP_GAP - 0.05 * sstep(0, 0.16, along2);
+    const d = closest.length();
+    if (d >= gap) return;
+    const outside = previous2 ? previous2.clone().sub(head2) : V$6(-1, 0, 0.25).applyQuaternion(rib);
+    if (along2 > 0) outside.addScaledVector(shaft, -outside.dot(shaft));
+    if (outside.lengthSq() > 1e-5)
+      closest.addScaledVector(outside.normalize(), 0.13 * sstep(gap, 0.04, d));
+    if (closest.lengthSq() < 1e-8) closest.copy(shoulder).sub(head2);
+    goal.copy(head2).add(closest.setLength(gap)).addScaledVector(shaft, -along2);
   }
   const smash = [
     [-540, -0.08173, -0.31745, -0.37411, 0.6748, -0.54728, -0.49511, 0.202, 0.02253, 0.43746, 0.87596, 0],
@@ -16726,24 +16821,25 @@ body.lan-playing .wrap, body.lan-playing #stage, #lanCourt {
   const V$4 = (...p) => new THREE.Vector3(...p);
   function release396(p, at, follow2, age, lead, commit, track, forecourt, type, brace) {
     if (!p || !p.load) return null;
-    const net = !p.deep && (follow2 ? type === "net" : forecourt > 0.01);
+    const net2 = !p.deep && (follow2 ? type === "net" : forecourt > 0.01);
     const side2 = p.deep ? 1 : at.x > 0.035 ? 1 : -1;
     const settle = brace ? clamp$1(brace.hold, 0.09, 0.17) : 0.106;
     const returnAt = brace ? brace.release + 0.034 : 0.278;
     const compact = p.deep ? sstep(1.05, 0.6, Math.hypot(at.x, at.z)) * sstep(1.73, 2, at.y) : 0;
     const unload = follow2 ? lerp(sstep(settle - 0.012, returnAt, age), sstep(0.022, 0.136, age), compact) : 0;
     const send2 = follow2 ? sstep(0, settle * 0.8, age) : 0;
-    const ready2 = net ? Math.max(track, forecourt * sstep(0.3, 0.11, lead) * sstep(1.85, 1.25, Math.hypot(at.x, at.z))) : p.load;
+    const ready2 = net2 ? Math.max(track, forecourt * sstep(0.3, 0.11, lead) * sstep(1.85, 1.25, Math.hypot(at.x, at.z))) : p.load;
     const weight = follow2 ? 1 - unload : Math.max(sstep(0.1, 0.86, ready2), commit);
-    const wind = follow2 ? 0 : commit * sstep(0.1, 0.05, lead) * (1 - sstep(0.046, 1e-3, lead));
-    const power = net ? 0.16 : type === "push" ? 0.48 : type === "drive" ? 0.6 : 1;
-    const hold = follow2 ? 0 : 1 - commit * sstep(p.deep ? 0.064 : 0.052, 2e-3, lead);
+    const uncoil = p.deep ? sstep(0.065, 0.029, lead) : sstep(0.046, 1e-3, lead);
+    const wind = follow2 ? 0 : commit * sstep(0.1, 0.05, lead) * (1 - uncoil);
+    const power = net2 ? 0.16 : type === "push" ? 0.48 : type === "drive" ? 0.6 : 1;
+    const hold = follow2 ? 0 : 1 - commit * (p.deep ? sstep(0.1, 0.034, lead) : sstep(0.052, 2e-3, lead));
     const strength = weight * (follow2 ? 1 - sstep(1.53, 2.05, at.y) * (p.deep ? 0 : 1) : 1);
     return {
       p,
       at,
       side: side2,
-      net,
+      net: net2,
       follow: follow2,
       age,
       power,
@@ -16768,37 +16864,57 @@ body.lan-playing .wrap, body.lan-playing #stage, #lanCourt {
     const v = clamp$1((pitch - n.y * cos) / Math.max(1e-4, rise2.y), -sin, sin);
     return n.multiplyScalar(cos).addScaledVector(rise2, v).addScaledVector(tangent, side2 * Math.sqrt(Math.max(0, sin * sin - v * v))).normalize();
   }
-  function grip396(c, sh, limb, racket, pole) {
-    const { p, net, side: side2, hold, wind, power, strength: w, send: send2 } = c;
+  function presentGrip(rod, delta2, tip, rig, front) {
+    if (front <= 0) return;
+    const grip = tip.clone().addScaledVector(rod, -0.6);
+    const amount = sstep(0.48, 0.26, grip.distanceTo(rig.head.p)) * sstep(0, 0.32, front);
+    if (!amount) return;
+    const axis2 = delta2.clone().normalize();
+    const target2 = V$4(0, 0.9, -1.1).applyQuaternion(rig.collar.q);
+    target2.addScaledVector(axis2, -target2.dot(axis2));
+    if (target2.lengthSq() < 1e-3) return;
+    const angle = Math.atan2(axis2.dot(rod.clone().cross(target2)), rod.dot(target2));
+    rod.applyAxisAngle(axis2, angle * amount);
+  }
+  function grip396(c, sh, limb, racket, pole, rig) {
+    const rib = rig.collar.q;
+    const { p, net: net2, side: side2, hold, wind, power, strength: w, send: send2 } = c;
     if (!w) return;
     const goal = limb.hand.position;
     const tip = c.at.clone();
     tip.x -= side2 * 0.055 * send2 * power;
-    tip.y += send2 * (net ? 0.035 : p.deep ? 0.06 : 0.115 * power) - hold * (net ? 0.035 : 0.085);
-    tip.z += send2 * (net ? 0.072 : 0.115 * power) - hold * (net ? 0.115 : 0.14);
-    if (net && hold) tip.y += hold * Math.max(0, 0.16 - tip.y);
+    tip.y += send2 * (net2 ? 0.035 : p.deep ? 0.06 : 0.115 * power) - hold * (net2 ? 0.035 : 0.085);
+    tip.z += send2 * (net2 ? 0.072 : 0.115 * power) - hold * (net2 ? 0.115 : 0.14);
+    if (net2 && hold) tip.y += hold * Math.max(0, 0.16 - tip.y);
     const delta2 = tip.clone().sub(sh), d = delta2.length();
     if (d < 0.12) return;
     const extension = lerp(0.465, 0.657, p.wide);
     const arm2 = clamp$1(extension + 9e-3 * send2 - 0.055 * wind - 0.09 * sstep(1.03, 0.62, d), 0.29, 0.666);
-    const pitch = net ? -0.055 - 0.14 * p.low : p.deep ? lerp(0.81, 0.1 - 0.24 * p.low, (c.base397?.w || 0) * (1 - sstep(1.15, 1.8, c.at.y))) : 0.09 - 0.42 * p.low + 0.22 * send2 * power;
+    const pitch = net2 ? -0.055 - 0.14 * p.low : p.deep ? lerp(0.81, 0.1 - 0.24 * p.low, (c.base397?.w || 0) * (1 - sstep(1.15, 1.8, c.at.y))) : 0.09 - 0.42 * p.low + 0.22 * send2 * power;
     const elevation2 = lerp(pitch, -0.055 - 0.14 * p.low, c.fromNet || 0);
-    const rod = shaft396(delta2, arm2, elevation2, side2);
+    let rod = shaft396(delta2, arm2, elevation2, side2);
+    if (!net2 && !p.deep && d < 0.72) {
+      const toFace = tip.clone().sub(rig.head.p);
+      toFace.addScaledVector(rod, -clamp$1(toFace.dot(rod), 0, 0.6));
+      const drop = sstep(0.72, 0.47, d) * sstep(0.34, 0.2, toFace.length()) * (1 - (c.fromNet || 0));
+      if (drop) rod = shaft396(delta2, arm2, lerp(elevation2, 0.79, drop), side2);
+    }
+    if (!p.deep) presentGrip(rod, delta2, tip, rig, c.at.z);
     const grip = tip.addScaledVector(rod, -0.6).sub(sh).clampLength(0.13, 0.669).add(sh);
-    const normal = net ? V$4(0, 1, 0.14) : V$4(0, 0.16 + (c.power > 0.8 ? 0.25 : 0), 1);
+    const normal = net2 ? V$4(0, 1, 0.14) : V$4(0, 0.16 + (c.power > 0.8 ? 0.25 : 0), 1);
     const across = rod.clone().cross(normal);
     if (across.lengthSq() < 1e-4) across.set(1, 0, 0);
     const frame2 = frame383(rod, across, side2 * (send2 * power * 0.55 - wind * 0.32));
     const arcBase = c.base397 || (c.edge ? { w: 0.52 * w, high: true } : null);
     const contact = arcBase ? frame2.clone() : null;
     if (p.deep && !c.follow) {
-      const load = sh.clone().add(V$4(0.38, 0.06, -0.3));
+      const load = sh.clone().add(c.edge ? V$4(0.38, 0.06, -0.3) : V$4(-0.19, 0.065, 0.42).applyQuaternion(rib));
       const trail2 = c.base397 ? V$4(0.3, -0.55, -0.78).normalize() : V$4(0.22, -0.49, 0.84).normalize();
       const drop = frame383(trail2, V$4(-1, 0, 0), 0.25);
       const prep = frame383(V$4(0.2, 0.88, 0.37), V$4(-1, 0, 0), 0.34);
       grip.lerp(load, hold);
       frame2.slerp(prep, hold).slerp(drop, c.base397 ? 0.43 * wind : wind);
-    } else if (!net && !c.follow) {
+    } else if (!net2 && !c.follow) {
       grip.addScaledVector(V$4(-0.08 * side2, -0.038, -0.055), wind);
       frame2.premultiply(new THREE.Quaternion().setFromAxisAngle(V$4(1, 0, 0), 0.4 * wind));
     }
@@ -16820,7 +16936,7 @@ body.lan-playing .wrap, body.lan-playing #stage, #lanCourt {
     goal.lerp(grip, w);
     racket.quaternion.slerp(frame2, w);
     limb.hand.quaternion.premultiply(racket.quaternion.clone().multiply(prev.invert()));
-    const guide2 = p.deep ? V$4(0.2, 0.22 + 0.42 * wind, -0.82) : V$4(-0.21, -0.58, -0.29).addScaledVector(rod, -0.84);
+    const guide2 = p.deep ? V$4(0.2, 0.22 + 0.42 * wind, -0.82) : V$4(-0.62, -0.86, -0.29).applyQuaternion(rib);
     pole.lerp(guide2, w);
     limb.roll39 = lerp(limb.roll39, side2 * power * (0.93 * send2 - 0.66 * wind) + axial, w);
   }
@@ -16829,15 +16945,15 @@ body.lan-playing .wrap, body.lan-playing #stage, #lanCourt {
     const span2 = Math.hypot(at.x, at.z);
     const deep = hand === "反手" && court2 > 2.55;
     const back = deep || hand === "反手挡接";
-    const net = 1 - sstep(1.75, 2.95, court2 - at.z);
+    const net2 = 1 - sstep(1.75, 2.95, court2 - at.z);
     const wide = sstep(0.42, 1.29, span2);
     const low = 1 - sstep(0.35, 1.63, at.y);
     const late = sstep(0.07, 0.98, -at.z);
     const high = deep ? 0 : sstep(1.53, 2.05, at.y);
     const load = amount * (1 - high);
-    const step2 = load * wide * clamp$1(0.69 + 0.32 * low + 0.18 * net + 0.1 * speed, 0.6, 1);
+    const step2 = load * wide * clamp$1(0.69 + 0.32 * low + 0.18 * net2 + 0.1 * speed, 0.6, 1);
     const turn2 = deep ? amount * (follow2 ? 1 - sstep(0.045 + 0.03 * wide, 0.235 + 0.05 * wide, age) : 1) : 0;
-    const front = net * sstep(0.02, 0.54, at.z);
+    const front = net2 * sstep(0.02, 0.54, at.z);
     const angle = Math.atan2(at.x, at.z);
     const aim = deep ? lerp(2.32, 2.78, late) : clamp$1(angle * 0.69 + front * 0.55 + (back ? 0.22 : 0), -1.35, 1.55);
     return {
@@ -16974,7 +17090,7 @@ body.lan-playing .wrap, body.lan-playing #stage, #lanCourt {
     x.normalize();
     return rotation(x, dir, x.clone().cross(dir));
   }
-  function bendPlane(chain, axis2, pole, dt2, arm2) {
+  function bendPlane(chain, axis2, pole, dt2, arm2, head2, start2, span2) {
     const next = perpendicular(pole, axis2);
     if (dt2 !== 0) {
       chain.previous = dt2 === null ? null : chain.bend;
@@ -16992,15 +17108,16 @@ body.lan-playing .wrap, body.lan-playing #stage, #lanCourt {
       const max = (arm2 ? chain.fast ? 109 : 30 : 21) * chain.interval;
       next.copy(prev).applyAxisAngle(axis2, clamp$1(angle, -max, max));
     }
+    if (head2) guideElbow(next, axis2, span2, ARM, start2, head2, prev);
     chain.bend = next.clone();
     return next;
   }
-  function hinge(a, b, start2, goal, pole, length, dt2, twist = 0, rate2 = 0) {
+  function hinge(a, b, start2, goal, pole, length, dt2, twist = 0, rate2 = 0, head2 = null) {
     const axis2 = goal.clone().sub(start2);
     const d = clamp$1(axis2.length(), 0.065, 2 * length);
     if (axis2.lengthSq() < 1e-8) axis2.set(0, -1, 0);
     axis2.normalize();
-    const bend = bendPlane(a, axis2, pole, dt2, length === ARM);
+    const bend = bendPlane(a, axis2, pole, dt2, length === ARM, head2, start2, d);
     const mid = axis2.clone().multiplyScalar(0.5 * d).addScaledVector(bend, Math.sqrt(Math.max(0, length * length - 0.25 * d * d)));
     const x = bend.clone().cross(axis2).normalize();
     const y1 = mid.clone().normalize().negate();
@@ -17029,12 +17146,37 @@ body.lan-playing .wrap, body.lan-playing #stage, #lanCourt {
   function socket(parent, bone) {
     return bone.node.position.clone().applyQuaternion(parent.q).add(parent.p);
   }
-  function limitTurn(bone, target2, dt2, speed) {
-    if (dt2 !== 0) {
-      bone.previousQ = dt2 === null ? null : bone.q.clone();
-      bone.turnDt = dt2;
-    }
-    return speed && bone.previousQ ? bone.previousQ.clone().rotateTowards(target2, speed * bone.turnDt) : target2;
+  function limitTurn(bone, target2, dt2, speed, damping = 0) {
+    if (!speed || dt2 === null) return target2;
+    if (dt2 === 0) return bone.q.clone();
+    if (damping) target2 = bone.q.clone().slerp(target2, 1 - Math.exp(-dt2 / damping));
+    return bone.q.clone().rotateTowards(target2, speed * dt2);
+  }
+  function aimHead(m, r, rib, dt2, reach2) {
+    const desired = rib.clone().rotateTowards(m.head.quaternion, 1);
+    const gaze = limitTurn(r.head, desired, dt2, 12.8, 0.023);
+    const base = socket(r.collar, r.neck);
+    const axis2 = m.head.position.clone().sub(base);
+    const up2 = vertical().applyQuaternion(rib);
+    if (axis2.lengthSq() < 1e-8) axis2.copy(up2);
+    axis2.normalize().lerp(up2, 0.22).addScaledVector(V$2(1, 0, 0).applyQuaternion(rib), 0.365 * reach2).normalize();
+    const heading = rib.clone().slerp(gaze, 0.58);
+    const neck = lineUp(axis2, heading).multiply(Q$1().setFromAxisAngle(V$2(1, 0, 0), -0.2));
+    turn(r.neck, limitTurn(r.neck, rib.clone().rotateTowards(neck, 0.8), dt2, 13));
+    turn(r.head, gaze);
+    m.head.position.copy(r.head.p);
+    m.head.quaternion.copy(gaze);
+  }
+  function backhandFinish(rib, base, age, high) {
+    const weight = sstep(0.046, 0.172, age) * (1 - sstep(0.206, 0.295, age));
+    if (!weight) return null;
+    const lower = sstep(0.128, 0.266, age);
+    const offset = V$2(-0.49, 0.015 + 0.33 * high, 0.07).lerp(V$2(-0.3, -0.135, 0.42), lower);
+    return {
+      weight,
+      point: offset.applyQuaternion(rib).add(base),
+      pole: V$2(-0.62, -0.46 - 0.37 * lower, -0.3).applyQuaternion(rib)
+    };
   }
   function shoulderGirdle(chain, rib, socketDir, upperDir, aim, base, goal, dt2, speed) {
     const { clav, scap, upper, side: side2 } = chain;
@@ -17115,7 +17257,7 @@ body.lan-playing .wrap, body.lan-playing #stage, #lanCourt {
     travel,
     guard,
     opening,
-    net = 0,
+    net: net2 = 0,
     stretch = 0,
     releasePose,
     impact,
@@ -17127,7 +17269,8 @@ body.lan-playing .wrap, body.lan-playing #stage, #lanCourt {
   }) {
     const r = m.rig;
     const elapsed = time - r.time;
-    const dt2 = elapsed >= 0 && elapsed < 0.13 && r.state === state && r.mirror === mirror && r.origin.distanceToSquared(m.root.position) < 1 ? elapsed : null;
+    const timed = elapsed > 0 || elapsed === 0 && r.interval > 0;
+    const dt2 = timed && elapsed < 0.13 && r.state === state && r.mirror === mirror && r.origin.distanceToSquared(m.root.position) < 1 ? elapsed : null;
     r.time = time;
     r.state = state;
     r.mirror = mirror;
@@ -17137,7 +17280,7 @@ body.lan-playing .wrap, body.lan-playing #stage, #lanCourt {
     const hips = m.shorts.quaternion.clone();
     const roll = 0.068 * transfer + 0.045 * direction2.x * lunge;
     hips.multiply(Q$1().setFromAxisAngle(V$2(0, 0, 1), roll));
-    hips.copy(limitTurn(r.pelvis, hips, dt2, rate2));
+    hips.copy(limitTurn(r.pelvis, hips, dt2, 14));
     const weight = m.shorts.position.clone().addScaledVector(direction2, 0.058 * lunge * (1 - stretch));
     const base397 = releasePose?.base397;
     const load = Math.min(m.limbs[0].load, m.limbs[1].load);
@@ -17168,35 +17311,41 @@ body.lan-playing .wrap, body.lan-playing #stage, #lanCourt {
     mid.addScaledVector(travel, 0.055).addScaledVector(direction2, 0.074 * lunge);
     mid.x -= 0.018 * transfer;
     const axis2 = mid.clone().sub(root2).normalize();
-    const rib = limitTurn(r.collar, lineUp(axis2, m.torso.quaternion), dt2, rate2);
+    const targetRib = hips.clone().rotateTowards(lineUp(axis2, m.torso.quaternion), 1.24);
+    const rib = limitTurn(r.collar, targetRib, dt2, 16);
     const bow = 0.086 * windUp - 0.052 * across;
     const lower = hips.clone().slerp(rib, 0.49).multiply(Q$1().setFromAxisAngle(V$2(1, 0, 0), bow));
-    turn(r.waist, limitTurn(r.waist, lower, dt2, rate2));
+    turn(r.waist, limitTurn(r.waist, lower, dt2, 15));
     const chestBase = socket(r.waist, r.chest);
     const thorax = lineUp(mid.clone().sub(chestBase).normalize(), rib);
     const bend = lower.angleTo(thorax);
     if (bend > 0.78) thorax.slerp(lower, 1 - 0.78 / bend);
-    turn(r.chest, limitTurn(r.chest, thorax, dt2, rate2));
+    turn(r.chest, limitTurn(r.chest, thorax, dt2, 16));
     turn(r.collar, rib);
-    const look = m.head.quaternion.clone();
-    const neckDir = m.head.position.clone().sub(socket(r.collar, r.neck)).normalize();
-    turn(r.neck, lineUp(neckDir, look).multiply(Q$1().setFromAxisAngle(V$2(1, 0, 0), -0.22)));
-    turn(r.head, look);
-    m.head.position.copy(r.head.p);
+    aimHead(m, r, rib, dt2, reach2);
     for (let i = 0; i < 2; i++) {
       const chain = r.sides[i], l = m.limbs[i], s = chain.side;
       const hip = socket(r.pelvis, chain.thigh);
       const knee = l.knee.position.clone().sub(hip);
       const heading = V$2(0.28 * s, 0, 1).applyQuaternion(hips);
       knee.addScaledVector(heading, 0.035 * (1 - air));
-      if (base397) {
+      if (base397 || l.bearing && lunge > 0.3 && air < 1) {
         const axis3 = l.ankleGoal.clone().sub(hip).normalize();
         const toe = perpendicular(V$2(0, 0, 1).applyQuaternion(l.shoe.quaternion), axis3);
-        const thigh = perpendicular(heading, axis3);
-        if (toe.lengthSq() > 5e-3 && thigh.lengthSq() > 5e-3) {
-          const angle = Math.atan2(axis3.dot(toe.clone().cross(thigh)), toe.dot(thigh));
-          toe.normalize().applyAxisAngle(axis3, clamp$1(0.39 * angle, -0.29, 0.29));
-          knee.lerp(toe, base397.w);
+        if (toe.lengthSq() > 0.02) {
+          toe.normalize();
+          const angle = (dir) => Math.atan2(axis3.dot(toe.clone().cross(dir)), toe.dot(dir));
+          if (base397) {
+            const thigh = perpendicular(heading, axis3);
+            const lead = clamp$1(0.39 * angle(thigh), -0.29, 0.29);
+            knee.lerp(toe.clone().applyAxisAngle(axis3, lead), base397.w);
+          }
+          const pole2 = perpendicular(knee.clone(), axis3);
+          const max = 0.51 + 0.52 * (1 - l.load) + air;
+          if (air < 1 && pole2.lengthSq() > 1e-5) {
+            const turn2 = angle(pole2);
+            if (Math.abs(turn2) > max) knee.copy(toe).applyAxisAngle(axis3, clamp$1(turn2, -max, max));
+          }
         }
       }
       if (dt2 !== 0) chain.lastAnkle = dt2 === null ? null : chain.ankle.p.clone();
@@ -17213,6 +17362,8 @@ body.lan-playing .wrap, body.lan-playing #stage, #lanCourt {
       l.knee.position.copy(chain.shin.p);
       const goal2 = l.hand.position;
       const base = r.collar.p;
+      const finish2 = s < 0 && backStroke && !gripTarget ? backhandFinish(rib, base, age, sstep(1.32, 2, releasePose?.at.y ?? 1.3)) : null;
+      if (finish2) goal2.lerp(finish2.point, finish2.weight);
       const socketDir = sockets[i].clone().sub(center).normalize();
       if (s > 0) {
         const balance = base.clone().add(V$2(0.53, -0.1, -0.23).applyQuaternion(hips)).addScaledVector(direction2, -0.24);
@@ -17224,7 +17375,7 @@ body.lan-playing .wrap, body.lan-playing #stage, #lanCourt {
           wing2.addScaledVector(direction2, -counter * 0.055 * (1 - releasePose.send));
           wing2.y += 0.085 * counter * (1 - releasePose.send);
         }
-        goal2.lerp(wing2, Math.max(lunge, net, stretch, counter) * (1 - service));
+        goal2.lerp(wing2, Math.max(lunge, net2, stretch, counter) * (1 - service));
         goal2.lerp(base.clone().add(V$2(0.38, -0.07, 0.46).applyQuaternion(rib)), guard * 0.46);
         goal2.addScaledVector(V$2(0.04, 0.035, 0.078).applyQuaternion(hips), windUp * guide2);
         goal2.addScaledVector(travel, -0.082);
@@ -17234,11 +17385,11 @@ body.lan-playing .wrap, body.lan-playing #stage, #lanCourt {
       const aim = goal2.clone().sub(base);
       const loading2 = sstep(0.66, 0.86, aim.length());
       const assist = s < 0 ? Math.max(reach2, loading2) : loading2;
-      socketDir.lerp(aim.clone().normalize(), 0.14 * assist * (1 - net)).normalize();
+      socketDir.lerp(aim.clone().normalize(), 0.14 * assist * (1 - net2)).normalize();
       if (s < 0 && releasePose?.edge) {
         const toward = releasePose.at.clone().sub(base).normalize();
         const delta2 = Q$1().setFromUnitVectors(socketDir, toward);
-        socketDir.applyQuaternion(Q$1().slerp(delta2, sstep(0.18, 1, releasePose.strength)));
+        socketDir.applyQuaternion(Q$1().slerp(delta2, 0.25 * sstep(0.18, 1, releasePose.strength)));
       }
       const length = aim.length();
       if (length > 0.475) {
@@ -17249,39 +17400,60 @@ body.lan-playing .wrap, body.lan-playing #stage, #lanCourt {
           socketDir.applyQuaternion(Q$1().slerp(delta2, 1 - max / alpha));
         }
       }
+      const cap = 0.435 + 0.13 * sstep(0.65, 0.82, length);
+      const headDir = r.head.p.clone().sub(base).normalize();
+      if (socketDir.dot(headDir) > cap) {
+        perpendicular(socketDir, headDir).normalize().multiplyScalar(Math.sqrt(1 - cap * cap)).addScaledVector(headDir, cap);
+      }
       const upperDir = l.elbow.position.clone().sub(sockets[i]);
-      const sh = shoulderGirdle(chain, rib, socketDir, upperDir, aim, base, goal2, dt2, rate2 * 1.45);
-      if (s < 0 && net && !releasePose) extendNet(sh, l.hand, m.racket, net);
-      if (s > 0 && (net || lunge)) {
+      const sh = shoulderGirdle(chain, rib, socketDir, upperDir, aim, base, goal2, dt2, s > 0 ? 17 : rate2 * 1.45);
+      if (s < 0 && net2 && !releasePose) extendNet(sh, l.hand, m.racket, net2);
+      if (s > 0 && (net2 || lunge)) {
         const length2 = goal2.distanceTo(sh);
-        const span2 = lerp(length2, 0.645, Math.max(net, lunge) * (1 - service));
+        const span2 = lerp(length2, 0.645, Math.max(net2, lunge) * (1 - service));
         goal2.sub(sh).setLength(span2).add(sh);
       }
       const pole = l.elbow.position.clone().sub(sh);
       if (s < 0 && gripTarget) gripTarget(sh, l, m.racket, pole);
-      else if (s < 0 && releasePose) grip396(releasePose, sh, l, m.racket, pole);
+      else if (s < 0 && releasePose) grip396(releasePose, sh, l, m.racket, pole, r);
+      if (finish2) {
+        goal2.lerp(finish2.point, finish2.weight);
+        pole.lerp(finish2.pole, finish2.weight);
+      }
       if (s < 0 && !gripTarget && (backStroke || releasePose?.follow || m.return395)) {
         const before = m.racket.quaternion.clone();
         recover395(m, impact, time, age, backStroke || releasePose?.follow && releasePose.p.back);
         l.hand.quaternion.premultiply(m.racket.quaternion.clone().multiply(before.invert()));
       }
+      if (s < 0 && !strike && !service) {
+        const fold = sstep(0.33, 0.105, goal2.distanceTo(sh));
+        if (fold) goal2.lerp(V$2(-0.195, 0.04, 0.15).applyQuaternion(rib).add(sh), fold);
+      }
       if (dt2 !== 0) {
         chain.lastHand = dt2 === null ? null : chain.palm.p.clone();
         if (s < 0) r.lastGrip = dt2 === null ? null : r.grip.q.clone();
       }
-      if (continuous && !(s < 0 && strike) && chain.lastHand) {
+      const predicting = releasePose?.edge;
+      if ((s > 0 || (continuous || predicting) && !strike) && chain.lastHand) {
         const offset2 = goal2.clone().sub(chain.lastHand);
-        goal2.copy(chain.lastHand).add(offset2.clampLength(0, (s < 0 ? trackingPush ? 12 : 14 : 9) * r.interval));
+        const speed = s > 0 ? 7.2 : predicting ? 7.4 : trackingPush ? 12 : 14;
+        goal2.copy(chain.lastHand).add(offset2.clampLength(0, speed * r.interval));
         if (s < 0) {
           const before = m.racket.quaternion.clone();
           m.racket.quaternion.copy(r.lastGrip).rotateTowards(before, (drive > 0 ? 110 : 46) * r.interval);
           l.hand.quaternion.premultiply(m.racket.quaternion.clone().multiply(before.invert()));
         }
       }
+      if (s > 0) {
+        if (dt2 === 0) goal2.copy(chain.balanceGoal);
+        else chain.balanceGoal = goal2.clone();
+      }
+      if (s < 0 && !strike && !service)
+        clearGrip(goal2, sh, r.head.p, rib, m.racket.quaternion, chain.lastHand);
       if (s > 0 && !service)
         pole.addScaledVector(V$2(0.22, -0.75, 0.12).applyQuaternion(rib), 0.09 + 0.075 * across + 0.12 * lunge);
       chain.upper.fast = s < 0 && (drive > 0 || strike || !continuous && reach2 > 0);
-      hinge(chain.upper, chain.fore, sh, goal2, pole, ARM, dt2, l.roll39, rate2 ? 42 : 0);
+      hinge(chain.upper, chain.fore, sh, goal2, pole, ARM, dt2, l.roll39, rate2 ? 42 : 0, r.head.p);
       turn(chain.wrist, chain.fore.q);
       turn(chain.palm, l.hand.quaternion);
       goal2.copy(chain.palm.p);
@@ -17728,9 +17900,9 @@ body.lan-playing .wrap, body.lan-playing #stage, #lanCourt {
   }
   function makeRacket3(frameColor) {
     var g = new THREE.Group();
-    var handle = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.028, 0.46, 8), mat3(frameColor, 0.7));
-    handle.position.y = 0.23;
-    g.add(handle);
+    var handle2 = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.028, 0.46, 8), mat3(frameColor, 0.7));
+    handle2.position.y = 0.23;
+    g.add(handle2);
     var head2 = new THREE.Mesh(new THREE.TorusGeometry(0.155, 0.018, 10, 36), mat3(frameColor, 0.35, 0.35));
     head2.position.y = 0.6;
     head2.scale.y = 1.28;
@@ -17959,7 +18131,9 @@ body.lan-playing .wrap, body.lan-playing #stage, #lanCourt {
       y: lerp(prediction.y, a.y + sign * windowHigh.at.z * scale2, highTrack),
       z: lerp(prediction.z, jump + windowHigh.at.y * scale2, highTrack)
     } : prediction;
-    const detail = follow2 ? a.stroke30 : pick ? handDetailOf(a, me, sign * (pick.y - a.y), pick.z, pick.x) : prep?.hand;
+    const predictedHand2 = follow2 ? a.stroke30 : pick ? handDetailOf(a, me, sign * (pick.y - a.y), pick.z, pick.x) : prep?.hand;
+    const coverCorner = studio && !follow2 && predictedHand2 === "极限头顶" && pick && !highTrack && !dive && a.jumpT < 0 && Math.abs(a.y) > 2.55 && sign * (a.y - pick.y) > 0.48 * scale2 && mirror * sign * (pick.x - a.x) > 0.88 * scale2 && pick.z < 2.24 * scale2;
+    const detail = coverCorner ? "反手" : predictedHand2;
     const winding = studio && detail === "反手" && pick && !dive && a.jumpT < 0 ? (1 - highTrack) * sstep(0.32, 0.075, left) * (lateRead ? sstep(-0.23, -0.11, left) : sstep(-0.1, 0, left)) * sstep(2.35, 1.58, Math.hypot(pick.x - a.x, pick.y - a.y)) : 0;
     const ready2 = studio ? (1 - winding) * Math.max(rear, retreat2 * 0.85 * (1 - frontCourt) * sstep(1.25, 1.95, ball.z)) : Math.max(rear, retreat2 * 0.72 * sstep(1.4, 2.2, ball.z));
     const timeToTurn = shot?.pred?.t ?? 0;
@@ -18220,7 +18394,7 @@ body.lan-playing .wrap, body.lan-playing #stage, #lanCourt {
       const offset = shoulderAxis.clone().multiplyScalar(0.182 * s).add(V2(0, -0.02, 0.085 * s * Math.max(high, reaching))).addScaledVector(forward, -s * 0.13 * lunge);
       if (studio) {
         offset.y -= s * (0.054 * elevate + 0.056 * action2.across);
-        offset.z -= s * (0.088 * reachOut - 0.1 * checkReach);
+        offset.z -= s * (0.088 * Math.max(reachOut, high * rearTurn) - 0.1 * checkReach);
         if (s < 0) offset.addScaledVector(shoulderAxis, -0.026 * elevate);
         offset.clampLength(0.14, 0.205);
       }
@@ -18231,6 +18405,10 @@ body.lan-playing .wrap, body.lan-playing #stage, #lanCourt {
     const splitLift = 0.012 * split;
     if (studio && follow2) at.y -= (gait.lift + splitLift) / scale2;
     if (studio) gait.service = service;
+    if (studio && gait.dt > 0) {
+      const facing2 = V2(0, 0, 1).applyQuaternion(m.rig.pelvis.q);
+      gait.g.previousHipYaw = Math.atan2(facing2.x, facing2.z);
+    }
     const preload = studio && !receiving && rally && left > 0.13 && left < 0.25 ? Math.sin(Math.PI * (left - 0.13) / 0.12) * (1 - run) * grounded : 0;
     const pushOff = studio && ready2 && Number.isFinite(left) ? ready2 * (1 - air) * sstep(0.68, 0.53, left) * (1 - sstep(0.51, 0.34, left)) : 0;
     const landing = studio && rally ? landing386(a.landSquashT) : 0;
@@ -18352,8 +18530,17 @@ body.lan-playing .wrap, body.lan-playing #stage, #lanCourt {
     if (studio) chin.z += 0.11 * (shoulder.z - pelvis.z);
     link2(m.neck, shoulder, chin);
     m.head.position.copy(chin);
-    m.head.rotation.set(-0.33 * high + 0.22 * low - (studio ? 0.3 * ready2 : 0), (studio ? yaw * 0.29 : yaw) + 0.38 * turn2 + 0.22 * side2 * mix, 0);
-    if (rearTurn) m.head.rotation.y = lerp(m.head.rotation.y, reachPose.aim - 0.38, rearTurn);
+    m.head.rotation.set(
+      -0.33 * high + 0.22 * low - (studio ? 0.3 * ready2 : 0),
+      (studio ? yaw * 0.29 : yaw) + 0.38 * turn2 + 0.22 * side2 * mix,
+      0,
+      studio ? "YXZ" : "XYZ"
+    );
+    if (rearTurn && !late397) m.head.rotation.y = lerp(m.head.rotation.y, reachPose.aim - 0.38, rearTurn);
+    if (late397 && m.lastCoil.look) {
+      m.head.quaternion.slerp(m.lastCoil.look, 1 - sstep(0, 0.14, age + gap));
+    }
+    if (studio && rally && !follow2) m.lastCoil.look = m.head.quaternion.clone();
     if (service) {
       m.head.rotation.y = lerp(m.head.rotation.y, Math.atan2(-2 * mirror * sign * a.x, 4.8), service);
       m.head.rotation.x += 0.16 * service;
@@ -18488,12 +18675,15 @@ body.lan-playing .wrap, body.lan-playing #stage, #lanCourt {
       let shoeYaw = yaw + (lead ? 0 : 0.56 * lunge);
       if (stretch) {
         const heading = Math.atan2(ux, uz);
-        const delta2 = heading - shoeYaw + (lead ? 0 : (racketLead ? 1 : -1) * 1.03);
-        shoeYaw += Math.atan2(Math.sin(delta2), Math.cos(delta2)) * stretch;
+        const target3 = heading + (lead ? 0 : (racketLead ? 1 : -1) * 1.03);
+        shoeYaw += turnBy(shoeYaw, target3) * stretch;
+      }
+      if (studio && !diveMix && !air && gait.free && gait.g.previousHipYaw != null && (reachPose?.deep || at.z < -0.2)) {
+        shoeYaw = rearFootYaw(gait.g.previousHipYaw, yaw, shoeYaw);
       }
       if (plantedAngle) {
         const { yaw: start2, off } = plantedAngle;
-        shoeYaw = start2 + off * Math.atan2(Math.sin(shoeYaw - start2), Math.cos(shoeYaw - start2));
+        shoeYaw = start2 + off * turnBy(start2, shoeYaw);
       }
       if (body?.net && !netPlant && !brace && gait.free && !diveMix) {
         const j = r ? 13 : 15;
@@ -18502,7 +18692,8 @@ body.lan-playing .wrap, body.lan-playing #stage, #lanCourt {
         foot.z = lerp(foot.z, body.pose[j + 1] * 0.01, 0.21 * lane2);
         shoeYaw = lerp(shoeYaw, body.pose[r ? 17 : 18] * Math.PI / 180, 0.45 * lane2);
       }
-      const ankle = studio ? placeFoot38(gait, foot, s, shoeYaw, run, threat, lead, lunge, air) : null;
+      const flight2 = flightGuide && { yaw: yaw * 0.46 + 0.22 * s, weight: action2.jump, pitch: 0.69 * action2.windUp };
+      const ankle = studio ? placeFoot38(gait, foot, s, shoeYaw, run, threat, lead, lunge, air, flight2) : null;
       if (!studio) l.shoe.rotation.y = l.sole.rotation.y = shoeYaw;
       if (studio && !gait.free && !ankle.planted) {
         const f = gait.g.feet[r ? 0 : 1];
@@ -18515,7 +18706,7 @@ body.lan-playing .wrap, body.lan-playing #stage, #lanCourt {
           foot.z = hip.z + dz * limit2 / span3;
         }
       }
-      const kneePole = V2(0.26 * s, 0, 1).applyAxisAngle(up2, studio ? ankle.angle * 0.76 : 0).lerp(forward, lunge * 0.93);
+      const kneePole = V2(0.26 * s, 0, 1).applyAxisAngle(up2, studio ? ankle.angle : 0).lerp(forward, lunge * 0.93);
       if (studio && !diveMix) {
         const sideGap = foot.clone().sub(pelvis).dot(hipAxis) * s;
         const pad = (0.12 + 0.055 * air) * (1 - lunge);
@@ -18531,11 +18722,7 @@ body.lan-playing .wrap, body.lan-playing #stage, #lanCourt {
           kneePole.lerp(course, 0.8);
         }
       }
-      if (flightGuide) {
-        kneePole.lerp(flightGuide, action2.jump);
-        ankle.angle = lerp(ankle.angle, yaw * 0.46 + 0.22 * s, action2.jump);
-        ankle.pitch += 0.69 * action2.windUp;
-      }
+      if (flightGuide) kneePole.lerp(flightGuide, action2.jump);
       const knee = joint(hip, foot, kneePole, 0.43);
       if (studio && !diveMix) {
         const distance = s * knee.clone().sub(pelvis).dot(hipAxis);
@@ -18724,9 +18911,11 @@ body.lan-playing .wrap, body.lan-playing #stage, #lanCourt {
         if (studio && rally && !follow2) {
           m.lastCoil.guide = hand.clone().sub(sh);
           m.lastCoil.pole = pole.clone();
-        } else if (previous2?.guide) {
-          hand.lerp(previous2.guide.clone().add(sh), settle);
-          pole.lerp(previous2.pole, settle);
+        } else if (previous2?.guide || late397 && m.lastCoil.guide) {
+          const entry = previous2 || m.lastCoil;
+          const carry2 = previous2 ? settle : 1 - sstep(0, 0.135, age + gap);
+          hand.lerp(entry.guide.clone().add(sh), carry2);
+          pole.lerp(entry.pole, carry2);
         }
         if (diveMix) hand.lerp(sh.clone().addScaledVector(cross2, 0.24).setY(0.072), diveMix);
       }
@@ -18874,10 +19063,10 @@ body.lan-playing .wrap, body.lan-playing #stage, #lanCourt {
     const zoom = Math.min(1.84 / (right - left), (2 - padding.top - padding.bottom) / (top - bottom));
     camera2.zoom = zoom;
     camera2.updateProjectionMatrix();
-    const projection = camera2.projectionMatrix;
-    projection.elements[8] = zoom * (left + right) / 2;
-    projection.elements[9] = (zoom * (bottom + top) + padding.top - padding.bottom) / 2;
-    camera2.projectionMatrixInverse.copy(projection).invert();
+    const projection2 = camera2.projectionMatrix;
+    projection2.elements[8] = zoom * (left + right) / 2;
+    projection2.elements[9] = (zoom * (bottom + top) + padding.top - padding.bottom) / 2;
+    camera2.projectionMatrixInverse.copy(projection2).invert();
   }
   function setup(camera2, angle, clip, cut = null) {
     const directed = !!cut;
@@ -18987,14 +19176,14 @@ body.lan-playing .wrap, body.lan-playing #stage, #lanCourt {
     const home = hit2.hitter === "you";
     const x = f[home ? 7 : 8], z = f[home ? 4 : 5];
     const side2 = cut.axis ?? 1;
-    const low = cut.angle === "save", net = cut.angle === "net";
+    const low = cut.angle === "save", net2 = cut.angle === "net";
     const cx = (x + f[6]) * 0.5, cz = (z + f[1]) * 0.5;
     const cy = low ? Math.max(0.59, f[2]) : (f[2] + 1.32) * 0.5;
     camera2.up.set(0, 1, 0);
     camera2.position.set(
       cx + side2 * 6.5,
-      low ? 0.68 : net ? 1.86 : 2.18,
-      cz + (home ? -1 : 1) * (net ? 0.65 : low ? 2.25 : 4.6)
+      low ? 0.68 : net2 ? 1.86 : 2.18,
+      cz + (home ? -1 : 1) * (net2 ? 0.65 : low ? 2.25 : 4.6)
     );
     camera2.near = 4.3;
     camera2.lookAt(cx, cy, cz);
@@ -20703,7 +20892,7 @@ body.lan-playing .wrap, body.lan-playing #stage, #lanCourt {
       document.getElementById("copyStatus").textContent = "已恢复默认参数";
     });
   }
-  const get$7 = (id) => document.getElementById(id);
+  const get$6 = (id) => document.getElementById(id);
   const views = ["match", "low", "overhead", "side", "shoulder", "corner", "first", "classic"];
   const storageKey$2 = "star.match.camera.v1";
   let custom, previous, editingCustom = false;
@@ -20837,18 +21026,18 @@ body.lan-playing .wrap, body.lan-playing #stage, #lanCourt {
     view3.matchLens = active === "match";
     view3.frameClears = ["match", "low", "overhead", "corner"].includes(active);
     view3.followMode = CAM_PRESETS[active]?.follow ? active : null;
-    get$7("camPanel").classList.toggle("tracking", !!view3.followMode);
-    get$7("camHint").textContent = view3.followMode === "first" ? "从球员眼前看球，随跑位和来球调整视线。" : "镜头跟随你的跑位。";
+    get$6("camPanel").classList.toggle("tracking", !!view3.followMode);
+    get$6("camHint").textContent = view3.followMode === "first" ? "从球员眼前看球，随跑位和来球调整视线。" : "镜头跟随你的跑位。";
     const name = active ? CAM_PRESETS[active].label : "自定义";
     const sameCustom = custom && CAM_SLIDERS.every(({ key: key2 }) => custom[key2] === motionConfig.params[key2]);
-    for (const button2 of get$7("camPresets").children) {
+    for (const button2 of get$6("camPresets").children) {
       button2.setAttribute("aria-pressed", String(button2.dataset.camPreset === (active || "custom")));
     }
     camSummaryEl.textContent = name;
-    get$7("openView").dataset.mode = active || "custom";
-    get$7("openView").querySelector("span").textContent = name;
-    get$7("camName").textContent = name;
-    get$7("applyView").textContent = active || sameCustom ? "使用视角" : custom ? "更新自定义" : "保存为自定义";
+    get$6("openView").dataset.mode = active || "custom";
+    get$6("openView").querySelector("span").textContent = name;
+    get$6("camName").textContent = name;
+    get$6("applyView").textContent = active || sameCustom ? "使用视角" : custom ? "更新自定义" : "保存为自定义";
     camTextEl.value = "星星对打视角：" + camString();
     if (typeof refreshParamText === "function" && document.getElementById("paramText")) refreshParamText();
   }
@@ -20907,17 +21096,17 @@ body.lan-playing .wrap, body.lan-playing #stage, #lanCourt {
   function setCamOpen(open2) {
     if (open2) {
       previous = { params: snapshot$1(), editingCustom };
-      get$7("camTransfer").open = false;
-      get$7("battleMenu").scrollTop = 0;
+      get$6("camTransfer").open = false;
+      get$6("battleMenu").scrollTop = 0;
       camStatus("");
       syncCamUI();
     }
-    get$7("camBody").hidden = !open2;
-    get$7("battleMenu").classList.toggle("viewing", open2);
-    get$7("camToggle").setAttribute("aria-expanded", String(open2));
+    get$6("camBody").hidden = !open2;
+    get$6("battleMenu").classList.toggle("viewing", open2);
+    get$6("camToggle").setAttribute("aria-expanded", String(open2));
     if (open2) {
       document.querySelector(".lensEditor").scrollTop = 0;
-      get$7("applyView").focus({ preventScroll: true });
+      get$6("applyView").focus({ preventScroll: true });
     }
   }
   function initCamera() {
@@ -20953,24 +21142,24 @@ body.lan-playing .wrap, body.lan-playing #stage, #lanCourt {
       button2.dataset.camPreset = id;
       button2.textContent = id === "custom" ? "自定义" : CAM_PRESETS[id].label;
       button2.onclick = () => choose(id);
-      get$7("camPresets").append(button2);
+      get$6("camPresets").append(button2);
     }
-    get$7("camToggle").onclick = () => setCamOpen(true);
-    get$7("camCopyBtn").onclick = () => {
+    get$6("camToggle").onclick = () => setCamOpen(true);
+    get$6("camCopyBtn").onclick = () => {
       camTextEl.select();
       copyText(camTextEl.value, camStatusEl, "已复制视角参数");
     };
-    get$7("camImportBtn").onclick = () => importCamText(camTextEl.value);
-    get$7("camResetBtn").onclick = () => choose("match");
-    get$7("cancelView").onclick = () => {
+    get$6("camImportBtn").onclick = () => importCamText(camTextEl.value);
+    get$6("camResetBtn").onclick = () => choose("match");
+    get$6("cancelView").onclick = () => {
       editingCustom = previous.editingCustom;
       restore(previous.params);
-      get$7("resumeBattle").click();
+      get$6("resumeBattle").click();
     };
-    get$7("applyView").onclick = () => {
+    get$6("applyView").onclick = () => {
       persist();
       syncCamUI();
-      get$7("resumeBattle").click();
+      get$6("resumeBattle").click();
     };
     let active = "match";
     try {
@@ -20981,7 +21170,7 @@ body.lan-playing .wrap, body.lan-playing #stage, #lanCourt {
     }
     choose(active);
     window.addEventListener("keydown", (event) => {
-      if (event.code !== "KeyV" || event.repeat || event.altKey || event.ctrlKey || event.metaKey || !get$7("menuOverlay").hidden || !get$7("overOverlay").hidden || document.querySelector("dialog[open]"))
+      if (event.code !== "KeyV" || event.repeat || event.altKey || event.ctrlKey || event.metaKey || !get$6("menuOverlay").hidden || !get$6("overOverlay").hidden || document.querySelector("dialog[open]"))
         return;
       const ids = custom ? [...views, "custom"] : views;
       const current = activeCamPreset() || "custom";
@@ -21069,6 +21258,7 @@ body.lan-playing .wrap, body.lan-playing #stage, #lanCourt {
     aiTactic.playerShots = 0;
     aiTactic.history = [];
     aiTactic.typeCounts = {};
+    aiTactic.prevLane = aiTactic.prevLand = aiTactic.prevFlight = void 0;
     gameState.pendingHit = null;
     trail.length = 0;
     floats.length = 0;
@@ -22184,8 +22374,8 @@ body.lan-playing .wrap, body.lan-playing #stage, #lanCourt {
     var netPt = trajectoryPoint(s, clamp$1(s.netT || 0.45, 0, 1));
     s.speedKmh = speedKmhOf(s.path[0].speed);
     if (!gameState.lan && s.type === "smash") {
-      const panel = document.getElementById("compare27");
-      panel.hidden = false;
+      const panel2 = document.getElementById("compare27");
+      panel2.hidden = false;
       document.getElementById(hitter2 === "you" ? "me27" : "ai27").textContent = (hitter2 === "you" ? "我 " : "AI ") + Math.round(s.speedKmh) + " · 蓄力" + Math.round(100 * s.charge) + "% · " + fromZ.toFixed(2) + "m";
     }
     s.speedNet = speedKmhOf(netPt.speed);
@@ -23523,7 +23713,7 @@ body.lan-playing .wrap, body.lan-playing #stage, #lanCourt {
   }
   var dragId = null;
   function canvasToCourt(clientX, clientY) {
-    var r = canvas.getBoundingClientRect();
+    var r = canvas$1.getBoundingClientRect();
     var px = (clientX - r.left) / r.width * view3.W, py = (clientY - r.top) / r.height * view3.H;
     const camera2 = view3.camera3;
     if (!camera2) return null;
@@ -23587,7 +23777,7 @@ body.lan-playing .wrap, body.lan-playing #stage, #lanCourt {
         }
       });
     });
-    canvas.addEventListener("pointerdown", function(e) {
+    canvas$1.addEventListener("pointerdown", function(e) {
       e.preventDefault();
       ensureAudio();
       if (mobile.matches && e.pointerType === "touch" && e.clientX < innerWidth / 2) {
@@ -23596,14 +23786,14 @@ body.lan-playing .wrap, body.lan-playing #stage, #lanCourt {
       }
       if (dragId !== null || joyId !== null || gameState.paused) return;
       dragId = e.pointerId;
-      canvas.setPointerCapture(dragId);
+      canvas$1.setPointerCapture(dragId);
       input.dragTarget = canvasToCourt(e.clientX, e.clientY);
     });
-    canvas.addEventListener("pointermove", function(e) {
+    canvas$1.addEventListener("pointermove", function(e) {
       if (e.pointerId === dragId) input.dragTarget = canvasToCourt(e.clientX, e.clientY);
     });
     ["pointerup", "pointercancel", "lostpointercapture"].forEach(function(ev) {
-      canvas.addEventListener(ev, function(e) {
+      canvas$1.addEventListener(ev, function(e) {
         if (e.pointerId === dragId) {
           dragId = null;
           input.dragTarget = null;
@@ -24255,7 +24445,7 @@ body.lan-playing .wrap, body.lan-playing #stage, #lanCourt {
     if (!speaking) return;
     const active = speaking;
     speaking = null;
-    if (active === native) native.stopCall();
+    if (native && active === native) native.stopCall();
     else synth?.cancel();
   }
   function callScore(first, second) {
@@ -24284,7 +24474,7 @@ body.lan-playing .wrap, body.lan-playing #stage, #lanCourt {
     else if (native) native.pulse(ms);
     else navigator.vibrate(ms);
   }
-  const get$6 = (id) => document.getElementById(id);
+  const get$5 = (id) => document.getElementById(id);
   const settings = {};
   const audience = createAudience(WIN_SCORE);
   let crowdLevel = 0.8;
@@ -24304,7 +24494,7 @@ body.lan-playing .wrap, body.lan-playing #stage, #lanCourt {
   }
   function airServe() {
     const { state, paused, scenario, scoreYou, scoreCpu, timeNow, server } = gameState;
-    const card = get$6("airIntro");
+    const card = get$5("airIntro");
     const key2 = Math.max(scoreYou, scoreCpu) === WIN_SCORE - 1;
     const opening = scoreYou + scoreCpu === 0 && timeNow < openingUntil && !document.querySelector(".hud").dataset.round;
     if (!view3.broadcast || paused || scenario || state !== "serveWait" || !opening && !key2) {
@@ -24312,15 +24502,15 @@ body.lan-playing .wrap, body.lan-playing #stage, #lanCourt {
       introKey = "";
       return;
     }
-    const opponent = get$6("courtOpponent").textContent;
+    const opponent = get$5("courtOpponent").textContent;
     const identity = [scoreYou, scoreCpu, server, opponent].join("/");
     if (identity === introKey) return;
     introKey = identity;
     card.hidden = false;
     card.classList.toggle("decider", key2);
-    get$6("airStage").textContent = key2 ? (scoreYou === scoreCpu ? "双赛点" : scoreYou > scoreCpu ? "我方赛点" : "对手赛点") + "    /    " + (server === "you" ? "我方发球" : "对手发球") : "星星公开赛    /    单打  ·  抢 " + WIN_SCORE + " 分";
-    get$6("airHome").textContent = key2 ? scoreYou : "你";
-    get$6("airAway").textContent = key2 ? scoreCpu : opponent;
+    get$5("airStage").textContent = key2 ? (scoreYou === scoreCpu ? "双赛点" : scoreYou > scoreCpu ? "我方赛点" : "对手赛点") + "    /    " + (server === "you" ? "我方发球" : "对手发球") : "星星公开赛    /    单打  ·  抢 " + WIN_SCORE + " 分";
+    get$5("airHome").textContent = key2 ? scoreYou : "你";
+    get$5("airAway").textContent = key2 ? scoreCpu : opponent;
     card.querySelector("i").textContent = key2 ? "∶" : "VS";
   }
   function syncVenue() {
@@ -24332,7 +24522,7 @@ body.lan-playing .wrap, body.lan-playing #stage, #lanCourt {
     venue.setPhase(playing ? state : "", crowdLevel, state === "serveWait" ? tension : 0);
   }
   function initCrowdLevel() {
-    const slider = get$6("crowdLevel"), label2 = get$6("crowdValue");
+    const slider = get$5("crowdLevel"), label2 = get$5("crowdValue");
     const key2 = "star.options.crowdLevel";
     try {
       const saved = localStorage.getItem(key2);
@@ -24363,7 +24553,7 @@ body.lan-playing .wrap, body.lan-playing #stage, #lanCourt {
   }
   let initialized = false, lastState, clearAfter = 0;
   function option(id, label2, fallback, apply) {
-    const button2 = get$6(id);
+    const button2 = get$5(id);
     settings[id] = readPreference(id, fallback);
     function sync() {
       const on = settings[id];
@@ -24385,8 +24575,8 @@ body.lan-playing .wrap, body.lan-playing #stage, #lanCourt {
     pendingCall = null;
     wave = null;
     view3.nearLine = false;
-    get$6("lineLive").hidden = true;
-    get$6("pointSlate").hidden = true;
+    get$5("lineLive").hidden = true;
+    get$5("pointSlate").hidden = true;
     document.body.classList.remove("point-live");
     if (!keepCall) stopCall();
   }
@@ -24394,11 +24584,11 @@ body.lan-playing .wrap, body.lan-playing #stage, #lanCourt {
     hidePoint(keepCall);
     rallyLog.reset();
     tagUntil = clearAfter = 0;
-    get$6("contactTag").hidden = true;
+    get$5("contactTag").hidden = true;
     document.body.classList.remove("ball-high");
   }
   function hit({ hitter: hitter2, type }) {
-    get$6("airIntro").hidden = true;
+    get$5("airIntro").hidden = true;
     const s = gameState.shot;
     if (!s) return;
     if (type.startsWith("serve")) {
@@ -24428,15 +24618,15 @@ body.lan-playing .wrap, body.lan-playing #stage, #lanCourt {
     if (hitter2 === "you") {
       if (settings.touchPulse && !reducedMotion) pulse(feel.ms, feel.amplitude);
       if (!type.startsWith("serve") && settings.focusMode) {
-        const tag = get$6("contactTag");
+        const tag = get$5("contactTag");
         tag.dataset.grade = s.quality;
         const grade = feel.weak ? "勉强" : feel.clean ? "完美" : "好球";
         tag.textContent = feel.label + " · " + grade;
         tagUntil = gameState.timeNow + 0.52;
       }
     }
-    if (view3.impactFx && !reducedMotion && power && !get$6("speedPanel").hidden)
-      get$6("spNow").animate?.([{ transform: "scale(1.17)", color: "#ffda74" }, { transform: "scale(1)" }], { duration: 240 });
+    if (view3.impactFx && !reducedMotion && power && !get$5("speedPanel").hidden)
+      get$5("spNow").animate?.([{ transform: "scale(1.17)", color: "#ffda74" }, { transform: "scale(1)" }], { duration: 240 });
   }
   function point(score2) {
     const { winner, you, cpu: cpu2 } = score2;
@@ -24454,24 +24644,24 @@ body.lan-playing .wrap, body.lan-playing #stage, #lanCourt {
     const side2 = section(call?.x ?? ball.x);
     const voiceAt = m.near ? 0.32 : m.extended || m.final ? 0.24 : 0;
     venue?.point({ ...m, side: side2, voiceAt }, announce);
-    const slate = get$6("pointSlate");
+    const slate = get$5("pointSlate");
     view3.nearLine = !!call?.near;
     if (call?.near) {
-      const card = get$6("lineLive");
+      const card = get$5("lineLive");
       card.classList.toggle("on-left", call.x > 0.4);
       drawReview(card, call);
     }
     slate.dataset.stage = m.final ? "final" : m.key ? "key" : "point";
-    get$6("airPhase").textContent = m.phase;
-    get$6("airPhase").hidden = !view3.broadcast;
+    get$5("airPhase").textContent = m.phase;
+    get$5("airPhase").hidden = !view3.broadcast;
     pointAt = gameState.timeNow;
     wave = { at: pointAt, side: side2, delay: m.delay, duration: m.hold, energy: m.energy, kind: m.reaction };
     const note = view3.broadcast && m.note ? m.note + " · " : "";
-    get$6("pointTitle").textContent = m.title;
-    get$6("pointScore").textContent = you + " ∶ " + cpu2;
-    get$6("pointContext").textContent = note;
-    get$6("pointRuling").textContent = m.ruling + (m.count ? " · " + m.count + " 拍" : "");
-    const skip = get$6("skipBreak");
+    get$5("pointTitle").textContent = m.title;
+    get$5("pointScore").textContent = you + " ∶ " + cpu2;
+    get$5("pointContext").textContent = note;
+    get$5("pointRuling").textContent = m.ruling + (m.count ? " · " + m.count + " 拍" : "");
+    const skip = get$5("skipBreak");
     skip.hidden = !m.extended;
     skip.setAttribute("aria-label", m.final ? "跳过终场停留" : "提前进入下一分");
     slate.dataset.side = winner;
@@ -24486,19 +24676,19 @@ body.lan-playing .wrap, body.lan-playing #stage, #lanCourt {
   function initLive(matchReport) {
     report$1 = matchReport;
     option("dynamicBreaks", "分间节奏 · 自动", true, (on) => {
-      get$6("dynamicBreaks").textContent = on ? "分间节奏 · 自动" : "分间节奏 · 固定";
+      get$5("dynamicBreaks").textContent = on ? "分间节奏 · 自动" : "分间节奏 · 固定";
     });
-    get$6("skipBreak").onclick = () => {
-      if (pointAt < 0 || gameState.paused || gameState.scenario || get$6("skipBreak").hidden || !["pointEnd", "over"].includes(gameState.state) || gameState.stateTimer <= 0) return;
+    get$5("skipBreak").onclick = () => {
+      if (pointAt < 0 || gameState.paused || gameState.scenario || get$5("skipBreak").hidden || !["pointEnd", "over"].includes(gameState.state) || gameState.stateTimer <= 0) return;
       skipPortrait = true;
       gameState.stateTimer = Math.min(gameState.stateTimer, 1e-3);
       pendingCall = null;
-      get$6("skipBreak").hidden = true;
+      get$5("skipBreak").hidden = true;
     };
     initCrowdLevel();
     option("arenaLive", "球馆氛围", true, (on) => {
       soundSettings.arenaLive = on;
-      get$6("crowdLevel").disabled = !on;
+      get$5("crowdLevel").disabled = !on;
       syncMaster();
     });
     option("cameraLive", "正后运镜", true, (on) => {
@@ -24527,7 +24717,7 @@ body.lan-playing .wrap, body.lan-playing #stage, #lanCourt {
         ["cameraLive", "正后运镜", reduced],
         ["scoreVoice", "裁判报分", !canAnnounce() ? "缺少本地中文语音" : soundSettings.soundOn ? "" : "比赛已静音"]
       ]) {
-        const button2 = get$6(id);
+        const button2 = get$5(id);
         const enabled = !reason && settings[id];
         button2.disabled = !!reason;
         button2.textContent = reason ? label2 + " · " + reason : label2;
@@ -24535,15 +24725,15 @@ body.lan-playing .wrap, body.lan-playing #stage, #lanCourt {
         button2.setAttribute("aria-pressed", String(enabled));
       }
     }
-    get$6("battleMenu").querySelector('[data-tab="visuals"]').addEventListener("click", checkOutput);
+    get$5("battleMenu").querySelector('[data-tab="visuals"]').addEventListener("click", checkOutput);
     window.speechSynthesis?.addEventListener("voiceschanged", checkOutput);
     window.addEventListener("courtvoicechange", checkOutput);
     motionPreference?.addEventListener?.("change", checkOutput);
-    get$6("soundBtn").addEventListener("click", () => {
+    get$5("soundBtn").addEventListener("click", () => {
       if (!soundSettings.soundOn) stopCall();
       checkOutput();
     });
-    get$6("battlePause").addEventListener("click", () => {
+    get$5("battlePause").addEventListener("click", () => {
       pendingCall = null;
       stopCall();
     });
@@ -24571,7 +24761,7 @@ body.lan-playing .wrap, body.lan-playing #stage, #lanCourt {
         venue?.quiet();
       }
     });
-    get$6("toggleHot").addEventListener("click", (event) => {
+    get$5("toggleHot").addEventListener("click", (event) => {
       event.currentTarget.dataset.chosen = "true";
     });
     initialized = true;
@@ -24585,9 +24775,9 @@ body.lan-playing .wrap, body.lan-playing #stage, #lanCourt {
     const live = !scenario && state !== "menu";
     view3.portrait = directBreak();
     document.body.classList.toggle("broadcast-portrait", !!view3.portrait);
-    get$6("lineLive").hidden = !(live && !view3.portrait && !paused && view3.broadcast && view3.nearLine && pointAt >= 0 && timeNow - pointAt >= 0.08 && (state === "pointEnd" || state === "over"));
+    get$5("lineLive").hidden = !(live && !view3.portrait && !paused && view3.broadcast && view3.nearLine && pointAt >= 0 && timeNow - pointAt >= 0.08 && (state === "pointEnd" || state === "over"));
     const rally = live && state === "rally";
-    if (state === "over" && lastState !== "over" && live) get$6("serveTip").textContent = "";
+    if (state === "over" && lastState !== "over" && live) get$5("serveTip").textContent = "";
     if (!live || state === "serveWait") {
       if (lastState !== state || pointAt >= 0) reset$1(live && state === "serveWait");
       if (!live) stopCall();
@@ -24599,17 +24789,17 @@ body.lan-playing .wrap, body.lan-playing #stage, #lanCourt {
       callScore(pendingCall.first, pendingCall.second);
       pendingCall = null;
     }
-    if (pointAt >= 0 && !get$6("skipBreak").hidden && !reducedMotion) {
+    if (pointAt >= 0 && !get$5("skipBreak").hidden && !reducedMotion) {
       const remaining = Math.max(0, Math.ceil(40 * gameState.stateTimer / wave.duration));
       if (remaining !== wave.bar) {
-        get$6("skipBreak").style.setProperty("--remaining", remaining / 40);
+        get$5("skipBreak").style.setProperty("--remaining", remaining / 40);
         wave.bar = remaining;
       }
     }
     const focus = live && settings.focusMode;
     view3.focus = focus;
     document.body.classList.toggle("focus-live", focus);
-    const hints2 = get$6("toggleHot");
+    const hints2 = get$5("toggleHot");
     if (!hints2.dataset.chosen) {
       if (rally && focus && hints2.getAttribute("aria-expanded") !== "false")
         hints2.setAttribute("aria-expanded", "false");
@@ -24617,7 +24807,7 @@ body.lan-playing .wrap, body.lan-playing #stage, #lanCourt {
         hints2.setAttribute("aria-expanded", "true");
     }
     lastState = state;
-    const tag = get$6("contactTag");
+    const tag = get$5("contactTag");
     const hideTag = !focus || !rally || timeNow >= tagUntil;
     if (tag.hidden !== hideTag) tag.hidden = hideTag;
     if (rally && ball.visible && (!view3.theme || view3.theme === "B") && view3.W > view3.H) {
@@ -25053,13 +25243,13 @@ body.lan-playing .wrap, body.lan-playing #stage, #lanCourt {
       material,
       sections.length
     );
-    const panel = new THREE.Object3D();
+    const panel2 = new THREE.Object3D();
     sections.forEach(([x, y, z, width, height, rotation2], i) => {
-      panel.position.set(x, y, z);
-      panel.scale.set(width, height, 1);
-      panel.rotation.y = rotation2;
-      panel.updateMatrix();
-      mesh.setMatrixAt(i, panel.matrix);
+      panel2.position.set(x, y, z);
+      panel2.scale.set(width, height, 1);
+      panel2.rotation.y = rotation2;
+      panel2.updateMatrix();
+      mesh.setMatrixAt(i, panel2.matrix);
     });
     parent.add(mesh);
   }
@@ -25092,7 +25282,7 @@ body.lan-playing .wrap, body.lan-playing #stage, #lanCourt {
     });
   }
   function buildSignage(fixtures, stands) {
-    function panel(w, h, x, y, z, texture, rotation2 = 0) {
+    function panel2(w, h, x, y, z, texture, rotation2 = 0) {
       texture.colorSpace = THREE.SRGBColorSpace;
       const m = new THREE.Mesh(
         new THREE.PlaneGeometry(w, h),
@@ -25123,7 +25313,7 @@ body.lan-playing .wrap, body.lan-playing #stage, #lanCourt {
       c.textAlign = "center";
       c.fillText("STAR OPEN", 294, 62);
     });
-    const logo = panel(1.96, 0.31, 0, 0.017, 0.85, brand);
+    const logo = panel2(1.96, 0.31, 0, 0.017, 0.85, brand);
     logo.material.transparent = true;
     logo.material.depthWrite = false;
     logo.rotation.x = -Math.PI / 2;
@@ -25156,7 +25346,7 @@ body.lan-playing .wrap, body.lan-playing #stage, #lanCourt {
     view3.scoreCanvas.height = 224;
     view3.scoreTex = new THREE.CanvasTexture(view3.scoreCanvas);
     view3.lastScoreDrawn = "";
-    panel(2.24, 0.9, 4.747, 0.67, -5.613, view3.scoreTex, -0.37);
+    panel2(2.24, 0.9, 4.747, 0.67, -5.613, view3.scoreTex, -0.37);
     const number = canvasTex(128, 256, (c) => {
       c.fillStyle = "#d0f5ef";
       c.textAlign = "center";
@@ -25166,7 +25356,7 @@ body.lan-playing .wrap, body.lan-playing #stage, #lanCourt {
       c.fillText("01", 64, 151);
       star(c, 64, 207, 29);
     });
-    panel(0.566, 1.19, -4.28, 0.75, 0.35, number).material.transparent = true;
+    panel2(0.566, 1.19, -4.28, 0.75, 0.35, number).material.transparent = true;
     return ribbonLight.uniforms;
   }
   function drawScoreBoard3() {
@@ -25508,13 +25698,13 @@ body.lan-playing .wrap, body.lan-playing #stage, #lanCourt {
     });
     weave.wrapS = weave.wrapT = THREE.RepeatWrapping;
     weave.repeat.set(20, 38 / 16);
-    const net = strip("net", 0.0375, 0.752, new THREE.MeshBasicMaterial({
+    const net2 = strip("net", 0.0375, 0.752, new THREE.MeshBasicMaterial({
       map: weave,
       transparent: true,
       depthWrite: false,
       forceSinglePass: true
     }));
-    net.renderOrder = 3;
+    net2.renderOrder = 3;
     strip("headband", 0, 0.0375, stripeMaterial(15002085, 0.0375)).castShadow = true;
     strip("hem", 0.752, 0.76, stripeMaterial(1320243, 8e-3));
     for (const x of [-D, D]) {
@@ -25585,7 +25775,7 @@ body.lan-playing .wrap, body.lan-playing #stage, #lanCourt {
     return g;
   }
   function resize() {
-    var r = canvas.getBoundingClientRect(), dpr = Math.min(window.devicePixelRatio || 1, view3.adaptiveDpr);
+    var r = canvas$1.getBoundingClientRect(), dpr = Math.min(window.devicePixelRatio || 1, view3.adaptiveDpr);
     const width = Math.max(320, Math.round(r.width)), height = Math.max(1, Math.round(r.height));
     const changed = width !== view3.W || height !== view3.H || dpr !== view3.bufferDpr;
     view3.W = width;
@@ -25608,7 +25798,7 @@ body.lan-playing .wrap, body.lan-playing #stage, #lanCourt {
     if (view3.renderer3 || typeof THREE === "undefined") return !!view3.renderer3;
     try {
       view3.renderer3 = new THREE.WebGLRenderer({
-        canvas,
+        canvas: canvas$1,
         antialias: matchMedia("(pointer:fine)").matches,
         powerPreference: "high-performance"
       });
@@ -26596,7 +26786,7 @@ body.lan-playing .wrap, body.lan-playing #stage, #lanCourt {
     if (!finished && field(t)[0] !== 0) return false;
     return t.checkpoint === null || !finished && validReport(t.checkpoint);
   }
-  const get$5 = (id) => document.getElementById(id);
+  const get$4 = (id) => document.getElementById(id);
   const tips = {
     pureRally: "前后场交替调动，等对方回球变浅再进攻",
     netAttack: "挑球尽量送到底线，减少对方网前扑杀的机会",
@@ -26613,9 +26803,9 @@ body.lan-playing .wrap, body.lan-playing #stage, #lanCourt {
     return { champion, silver, semis, winningScore: Math.max(a, b), losingScore: Math.min(a, b) };
   }
   function initCeremony() {
-    const dialog = get$5("tourShow");
-    const skip = get$5("skipShow");
-    const progress = get$5("showTimer");
+    const dialog = get$4("tourShow");
+    const skip = get$4("skipShow");
+    const progress = get$4("showTimer");
     let timer, restorePause;
     function dismiss() {
       clearTimeout(timer);
@@ -26640,8 +26830,8 @@ body.lan-playing .wrap, body.lan-playing #stage, #lanCourt {
     };
     function show2(mode, heading, hint, duration = 0) {
       dialog.dataset.mode = mode;
-      get$5("showHeading").textContent = heading;
-      get$5("showHint").textContent = hint;
+      get$4("showHeading").textContent = heading;
+      get$4("showHint").textContent = hint;
       skip.textContent = mode === "intro" ? "跳过" : "返回签表";
       dialog.showModal();
       dialog.scrollTop = 0;
@@ -26654,20 +26844,20 @@ body.lan-playing .wrap, body.lan-playing #stage, #lanCourt {
       if (tour.checkpoint) return;
       const stage = stages[tour.rounds.length];
       const rival = entrants[field(tour)[1]];
-      get$5("showRival").textContent = rival.name;
-      get$5("showStyle").textContent = AI_STYLES[rival.style].name;
-      get$5("showScheme").textContent = get$5("schemeName").textContent + "模式";
-      get$5("showLevel").textContent = AI_STRENGTHS[tour.level].name + "组  ·  抢 " + WIN_SCORE + " 分";
+      get$4("showRival").textContent = rival.name;
+      get$4("showStyle").textContent = AI_STYLES[rival.style].name;
+      get$4("showScheme").textContent = get$4("schemeName").textContent + "模式";
+      get$4("showLevel").textContent = AI_STRENGTHS[tour.level].name + "组  ·  抢 " + WIN_SCORE + " 分";
       restorePause = gameState.paused;
       gameState.paused = true;
       show2("intro", "星星国际公开赛　" + stage, tips[rival.style], 3800);
     }
     function ceremony(tour) {
       const { champion, silver, semis, winningScore, losingScore } = awards(tour);
-      get$5("showChampion").textContent = champion === 0 ? "你夺冠了！" : "冠军　" + entrants[champion].name;
-      get$5("showSilver").textContent = "亚军　" + entrants[silver].name;
-      get$5("showScore").textContent = "决赛　" + winningScore + " ∶ " + losingScore;
-      get$5("showSemi").textContent = "四强　" + semis.map((id) => entrants[id].name).join("、");
+      get$4("showChampion").textContent = champion === 0 ? "你夺冠了！" : "冠军　" + entrants[champion].name;
+      get$4("showSilver").textContent = "亚军　" + entrants[silver].name;
+      get$4("showScore").textContent = "决赛　" + winningScore + " ∶ " + losingScore;
+      get$4("showSemi").textContent = "四强　" + semis.map((id) => entrants[id].name).join("、");
       show2(
         "awards",
         "星星国际公开赛　颁奖典礼",
@@ -26676,7 +26866,7 @@ body.lan-playing .wrap, body.lan-playing #stage, #lanCourt {
       );
     }
     function roster(tour) {
-      const grid = get$5("showRoster");
+      const grid = get$4("showRoster");
       grid.replaceChildren();
       const upcoming = tour.rounds.length < stages.length ? field(tour)[1] : null;
       const winners = tour.rounds.map((_, i) => field(tour, i + 1));
@@ -26694,7 +26884,7 @@ body.lan-playing .wrap, body.lan-playing #stage, #lanCourt {
           const status = out >= 0 ? ["八强", "四强", "亚军"][out] : winners.length === stages.length ? "冠军" : winners.length ? "晋级" + stages[winners.length] : "";
           title.textContent = status ? name + " · " + status : name;
         }
-        tag.textContent = id === 0 ? get$5("schemeName").textContent : AI_STYLES[style].name;
+        tag.textContent = id === 0 ? get$4("schemeName").textContent : AI_STYLES[style].name;
         desc.textContent = id === 0 ? "先得 " + WIN_SCORE + " 分获胜，连胜三场夺冠" : tips[style];
         row.append(title, tag, desc);
         grid.append(row);
@@ -26704,9 +26894,9 @@ body.lan-playing .wrap, body.lan-playing #stage, #lanCourt {
     return { intro, ceremony, roster };
   }
   const key$1 = "star.open.v1";
-  const get$4 = (id) => document.getElementById(id);
+  const get$3 = (id) => document.getElementById(id);
   function renderDraw(tour) {
-    const draw2 = get$4("tourDraw");
+    const draw2 = get$3("tourDraw");
     draw2.replaceChildren();
     stages.forEach((stage, round) => {
       const lane = document.createElement("section");
@@ -26746,14 +26936,14 @@ body.lan-playing .wrap, body.lan-playing #stage, #lanCourt {
     });
   }
   function initTour(report2, play, home) {
-    const dialog = get$4("tour");
+    const dialog = get$3("tour");
     const show2 = initCeremony();
-    const confirm = get$4("tourConfirm");
-    const hud2 = get$4("courtOpponent").closest(".hud");
-    const leaveText = get$4("leaveMatch").querySelector("p");
+    const confirm = get$3("tourConfirm");
+    const hud2 = get$3("courtOpponent").closest(".hud");
+    const leaveText = get$3("leaveMatch").querySelector("p");
     const originalText = leaveText.textContent;
     const reel = [];
-    get$4("tourReel").onclick = () => replay37.playReel(reel);
+    get$3("tourReel").onclick = () => replay37.playReel(reel);
     let tour = null, draft = null, active = null, stored = true, titles = 0;
     try {
       const saved = JSON.parse(localStorage.getItem(key$1));
@@ -26763,7 +26953,7 @@ body.lan-playing .wrap, body.lan-playing #stage, #lanCourt {
       stored = false;
     }
     function badge() {
-      get$4("tourBadge").textContent = !tour ? "报名" : tour.rounds.length === stages.length ? placement(tour) : tour.checkpoint || tour.rounds.length ? "继续" : "已报名";
+      get$3("tourBadge").textContent = !tour ? "报名" : tour.rounds.length === stages.length ? placement(tour) : tour.checkpoint || tour.rounds.length ? "继续" : "已报名";
     }
     badge();
     function save() {
@@ -26783,16 +26973,16 @@ body.lan-playing .wrap, body.lan-playing #stage, #lanCourt {
       const point2 = t.checkpoint?.points.at(-1);
       const difficulty = AI_STRENGTHS[t.level].name;
       dialog.classList.toggle("champion", done && placement(t) === "冠军");
-      get$4("tourTitles").textContent = "夺冠 " + t.titles + " 次";
-      get$4("tourStage").textContent = done ? "本届" + placement(t) : stages[round] + "　·　" + difficulty;
-      get$4("tourRival").textContent = done ? opponent === entrants[0] ? "恭喜夺冠！" : "冠军　" + opponent.name : "你　VS　" + opponent.name;
-      get$4("tourInfo").textContent = done ? difficulty + "组　·　" + tourWins(t) + " 胜" : AI_STYLES[opponent.style].name + "　·　" + (point2 ? point2.you + " ∶ " + point2.cpu : "抢 " + WIN_SCORE + " 分");
-      get$4("tourPlay").textContent = done ? "下一届" : point2 ? "继续比赛" : draft ? "报名参赛" : "开始" + stages[round];
-      get$4("tourMedals").hidden = !done;
-      get$4("tourReel").hidden = !!draft || !reel.length;
-      get$4("tourReel").textContent = "▷ 本届集锦 · " + reel.length;
-      get$4("tourRetire").hidden = done || !!draft;
-      get$4("tourNote").textContent = !stored ? "本机存储不可用，进度仅在本次游戏内保留。" : draft ? "8 人单败淘汰 · 连胜 3 场夺冠 · 报名后锁定大厅难度" : done ? "本届赛事已结束 · 其他场次由系统模拟" : "每分自动保存 · 退出后从下一分继续";
+      get$3("tourTitles").textContent = "夺冠 " + t.titles + " 次";
+      get$3("tourStage").textContent = done ? "本届" + placement(t) : stages[round] + "　·　" + difficulty;
+      get$3("tourRival").textContent = done ? opponent === entrants[0] ? "恭喜夺冠！" : "冠军　" + opponent.name : "你　VS　" + opponent.name;
+      get$3("tourInfo").textContent = done ? difficulty + "组　·　" + tourWins(t) + " 胜" : AI_STYLES[opponent.style].name + "　·　" + (point2 ? point2.you + " ∶ " + point2.cpu : "抢 " + WIN_SCORE + " 分");
+      get$3("tourPlay").textContent = done ? "下一届" : point2 ? "继续比赛" : draft ? "报名参赛" : "开始" + stages[round];
+      get$3("tourMedals").hidden = !done;
+      get$3("tourReel").hidden = !!draft || !reel.length;
+      get$3("tourReel").textContent = "▷ 本届集锦 · " + reel.length;
+      get$3("tourRetire").hidden = done || !!draft;
+      get$3("tourNote").textContent = !stored ? "本机存储不可用，进度仅在本次游戏内保留。" : draft ? "8 人单败淘汰 · 连胜 3 场夺冠 · 报名后锁定大厅难度" : done ? "本届赛事已结束 · 其他场次由系统模拟" : "每分自动保存 · 退出后从下一分继续";
       renderDraw(t);
     }
     function tourWins(t) {
@@ -26805,13 +26995,13 @@ body.lan-playing .wrap, body.lan-playing #stage, #lanCourt {
       dialog.showModal();
       dialog.scrollTop = 0;
     }
-    get$4("openTour").onclick = open2;
-    get$4("tourPlayers").onclick = () => show2.roster(draft || tour);
-    get$4("tourMedals").onclick = () => show2.ceremony(tour);
-    get$4("tourClose").onclick = () => dialog.close();
-    get$4("tourRetire").onclick = () => {
+    get$3("openTour").onclick = open2;
+    get$3("tourPlayers").onclick = () => show2.roster(draft || tour);
+    get$3("tourMedals").onclick = () => show2.ceremony(tour);
+    get$3("tourClose").onclick = () => dialog.close();
+    get$3("tourRetire").onclick = () => {
       confirm.hidden = false;
-      get$4("tourKeep").focus();
+      get$3("tourKeep").focus();
     };
     dialog.oncancel = (event) => {
       if (!confirm.hidden) {
@@ -26819,10 +27009,10 @@ body.lan-playing .wrap, body.lan-playing #stage, #lanCourt {
         confirm.hidden = true;
       }
     };
-    get$4("tourKeep").onclick = () => {
+    get$3("tourKeep").onclick = () => {
       confirm.hidden = true;
     };
-    get$4("tourReset").onclick = () => {
+    get$3("tourReset").onclick = () => {
       titles = tour.titles;
       tour = null;
       reel.length = 0;
@@ -26831,7 +27021,7 @@ body.lan-playing .wrap, body.lan-playing #stage, #lanCourt {
       confirm.hidden = true;
       render();
     };
-    get$4("tourPlay").onclick = () => {
+    get$3("tourPlay").onclick = () => {
       if (!confirm.hidden) return;
       if (draft) {
         reel.length = 0;
@@ -26847,8 +27037,8 @@ body.lan-playing .wrap, body.lan-playing #stage, #lanCourt {
       active = { style: profile.aiStyleId, level: profile.aiStrengthId, round: tour.rounds.length };
       applyAiProfile(opponent.style, tour.level);
       hud2.dataset.round = stages[active.round];
-      get$4("courtOpponent").textContent = get$4("resultOpponent").textContent = opponent.name;
-      get$4("restartBtn").disabled = true;
+      get$3("courtOpponent").textContent = get$3("resultOpponent").textContent = opponent.name;
+      get$3("restartBtn").disabled = true;
       document.querySelector('#battleMenu [data-tab="lab"]').hidden = true;
       dialog.close();
       play(tour.checkpoint);
@@ -26878,18 +27068,18 @@ body.lan-playing .wrap, body.lan-playing #stage, #lanCourt {
     onMatchEvent("match:end", () => {
       if (!active) return;
       const done = tour.rounds.length === stages.length;
-      get$4("overTitle").textContent = done ? "本届" + placement(tour) : "晋级" + stages[tour.rounds.length];
-      get$4("againBtn").textContent = done ? "赛事结算" : "查看签表";
-      get$4("adBtn").hidden = true;
+      get$3("overTitle").textContent = done ? "本届" + placement(tour) : "晋级" + stages[tour.rounds.length];
+      get$3("againBtn").textContent = done ? "赛事结算" : "查看签表";
+      get$3("adBtn").hidden = true;
     });
     function leave2() {
       if (!active) return;
       applyAiProfile(active.style, active.level);
       active = null;
       delete hud2.dataset.round;
-      get$4("courtOpponent").textContent = get$4("resultOpponent").textContent = "星云 AI";
-      get$4("againBtn").textContent = "再来一局";
-      get$4("restartBtn").disabled = false;
+      get$3("courtOpponent").textContent = get$3("resultOpponent").textContent = "星云 AI";
+      get$3("againBtn").textContent = "再来一局";
+      get$3("restartBtn").disabled = false;
       document.querySelector('#battleMenu [data-tab="lab"]').hidden = false;
       leaveText.textContent = originalText;
     }
@@ -26957,7 +27147,8 @@ body.lan-playing .wrap, body.lan-playing #stage, #lanCourt {
       owned = document.fullscreenElement === root;
       if (!owned) return;
       if (!document.getElementById("menuOverlay").hidden) return leaveBattleScreen();
-      await screen.orientation?.lock?.("landscape");
+      const orientation = screen.orientation;
+      await orientation?.lock?.("landscape");
     } catch {
     }
   }
@@ -26967,22 +27158,40 @@ body.lan-playing .wrap, body.lan-playing #stage, #lanCourt {
   }
   function initBattleScreen() {
     const button2 = document.getElementById("battleScreen");
+    const lobby = document.getElementById("lobbyScreen");
+    const desktop = matchMedia("(pointer: fine) and (min-width: 800px) and (orientation: landscape)");
     function sync() {
       if (!document.fullscreenElement) owned = false;
-      button2.hidden = !touch.matches || !document.fullscreenEnabled;
-      button2.textContent = document.fullscreenElement ? "退出全屏" : "全屏";
+      button2.hidden = !(touch.matches || desktop.matches) || !document.fullscreenEnabled;
+      lobby.hidden = !desktop.matches || !document.fullscreenEnabled;
+      const label2 = document.fullscreenElement ? "退出全屏" : "全屏";
+      button2.querySelector("span").textContent = label2;
+      for (const control of [button2, lobby]) {
+        control.setAttribute("aria-pressed", String(!!document.fullscreenElement));
+        control.setAttribute("aria-label", label2);
+        control.title = label2;
+      }
     }
-    button2.onclick = () => document.fullscreenElement ? leaveBattleScreen() : enterBattleScreen();
+    lobby.onclick = button2.onclick = async () => {
+      try {
+        if (document.fullscreenElement) await document.exitFullscreen();
+        else if (touch.matches) await enterBattleScreen();
+        else await root.requestFullscreen();
+      } catch {
+        sync();
+      }
+    };
     document.addEventListener("fullscreenchange", sync);
     touch.addEventListener("change", sync);
+    desktop.addEventListener("change", sync);
     sync();
   }
   const storageKey = "star.touch.layout.v1";
-  const get$3 = (id) => document.getElementById(id);
+  const get$2 = (id) => document.getElementById(id);
   const clamp = (n, low, high) => Math.max(low, Math.min(n, high));
   function initKeyLayout(menu) {
     const mobile = matchMedia("(orientation: landscape) and (pointer: coarse)");
-    const size = get$3("keySize"), fade = get$3("keyFade"), targets = get$3("keyTargets");
+    const size = get$2("keySize"), fade = get$2("keyFade"), targets = get$2("keyTargets");
     let layouts = {}, keys = [], mode, selected, editing = false;
     try {
       const data = JSON.parse(localStorage.getItem(storageKey));
@@ -27008,12 +27217,12 @@ body.lan-playing .wrap, body.lan-playing #stage, #lanCourt {
       const w = rect.width * scale2 / 2, h = rect.height * scale2 / 2;
       const cx = clamp(
         rect.x + rect.width / 2 + x,
-        (node === get$3("joy") ? 0 : innerWidth / 2) + w + 4,
-        (node === get$3("joy") ? innerWidth / 2 : innerWidth) - w - 4
+        (node === get$2("joy") ? 0 : innerWidth / 2) + w + 4,
+        (node === get$2("joy") ? innerWidth / 2 : innerWidth) - w - 4
       );
       const cy = clamp(
         rect.y + rect.height / 2 + y,
-        get$3("switch26").getBoundingClientRect().bottom + h + 3,
+        get$2("switch26").getBoundingClientRect().bottom + h + 3,
         innerHeight - h - 4
       );
       if (cy + h > innerHeight || Math.min(w, h) < 20) return false;
@@ -27033,7 +27242,7 @@ body.lan-playing .wrap, body.lan-playing #stage, #lanCourt {
       for (const item of keys) item.target.classList.toggle("chosen", item === key2);
       size.value = Math.round(key2.scale * 100);
       fade.value = Math.round(key2.opacity * 100);
-      get$3("keyTitle").textContent = key2.name;
+      get$2("keyTitle").textContent = key2.name;
     }
     function addTarget(key2) {
       const button2 = document.createElement("button");
@@ -27060,10 +27269,10 @@ body.lan-playing .wrap, body.lan-playing #stage, #lanCourt {
       targets.replaceChildren();
       keys = [];
       if (!mobile.matches) return;
-      const pad = get$3("pad3").hidden ? get$3("sixpad") : get$3("pad3");
-      const dynamic = !get$3("dynamicHit").hidden;
+      const pad = get$2("pad3").hidden ? get$2("sixpad") : get$2("pad3");
+      const dynamic = !get$2("dynamicHit").hidden;
       mode = dynamic ? "dynamicHit" : pad.classList.contains("classic") ? "classic" : pad.id;
-      const nodes = dynamic ? [get$3("joy"), get$3("dynamicHit")] : [get$3("joy"), ...pad.children, get$3("step36")];
+      const nodes = dynamic ? [get$2("joy"), get$2("dynamicHit")] : [get$2("joy"), ...pad.children, get$2("step36")];
       keys = nodes.map((node, i) => ({
         node,
         rect: node.getBoundingClientRect(),
@@ -27106,29 +27315,29 @@ body.lan-playing .wrap, body.lan-playing #stage, #lanCourt {
       selected.opacity = +fade.value / 100;
       paint(selected);
     };
-    get$3("editKeys").onclick = () => {
+    get$2("editKeys").onclick = () => {
       editing = true;
       menu.classList.add("editing");
       menu.scrollTop = 0;
       load();
     };
-    get$3("resetKeys").onclick = () => load(true);
+    get$2("resetKeys").onclick = () => load(true);
     function close() {
       editing = false;
       menu.classList.remove("editing");
       load();
     }
-    get$3("cancelKeys").onclick = close;
-    get$3("saveKeys").onclick = () => {
+    get$2("cancelKeys").onclick = close;
+    get$2("saveKeys").onclick = () => {
       layouts[mode] = keys.map((k) => [k.x / innerWidth, k.y / innerHeight, k.scale, k.opacity]);
       try {
         localStorage.setItem(storageKey, JSON.stringify(layouts));
       } catch {
-        get$3("editKeys").textContent = "自定义横屏键位 · 仅本次有效";
+        get$2("editKeys").textContent = "自定义横屏键位 · 仅本次有效";
       }
       close();
     };
-    get$3("switch26").addEventListener("schemechange", () => load());
+    get$2("switch26").addEventListener("schemechange", () => load());
     window.addEventListener("resize", close);
     load();
   }
@@ -27149,7 +27358,7 @@ body.lan-playing .wrap, body.lan-playing #stage, #lanCourt {
     function select(tab) {
       for (const button2 of tabs)
         button2.setAttribute("aria-pressed", String(button2.dataset.tab === tab));
-      for (const panel of menu.querySelectorAll("[data-pane]")) panel.hidden = panel.dataset.pane !== tab;
+      for (const panel2 of menu.querySelectorAll("[data-pane]")) panel2.hidden = panel2.dataset.pane !== tab;
       get2("camPanel").hidden = tab !== "match";
       menu.scrollTop = 0;
     }
@@ -27198,11 +27407,11 @@ body.lan-playing .wrap, body.lan-playing #stage, #lanCourt {
       true
     );
   }
-  const get$2 = (id) => document.getElementById(id);
+  const get$1 = (id) => document.getElementById(id);
   function syncSound() {
     const enabled = soundSettings.soundOn;
-    get$2("lobbySound").setAttribute("aria-pressed", String(enabled));
-    get$2("lobbySound").title = enabled ? "关闭音效" : "开启音效";
+    get$1("lobbySound").setAttribute("aria-pressed", String(enabled));
+    get$1("lobbySound").title = enabled ? "关闭音效" : "开启音效";
   }
   function clearMovement() {
     arrows26.clear();
@@ -27233,10 +27442,10 @@ body.lan-playing .wrap, body.lan-playing #stage, #lanCourt {
       timeScale: 1
     });
     document.querySelectorAll("[data-drill]").forEach((b) => b.classList.remove("active"));
-    get$2("overOverlay").hidden = true;
-    get$2("menuOverlay").hidden = false;
-    get$2("menuOverlay").scrollTop = 0;
-    get$2("tip34").hidden = true;
+    get$1("overOverlay").hidden = true;
+    get$1("menuOverlay").hidden = false;
+    get$1("menuOverlay").scrollTop = 0;
+    get$1("tip34").hidden = true;
     setCamOpen(false);
     syncSound();
     window.scrollTo(0, 0);
@@ -27244,24 +27453,24 @@ body.lan-playing .wrap, body.lan-playing #stage, #lanCourt {
   function initStart(matchReport) {
     initPause(clearMovement);
     initBattleScreen();
-    const dialog = get$2("lobbyDialog");
+    const dialog = get$1("lobbyDialog");
     const open2 = (id, title) => {
-      for (const panel of dialog.querySelectorAll("section")) panel.hidden = panel.id !== id;
-      get$2("lobbyDialogTitle").textContent = title;
+      for (const panel2 of dialog.querySelectorAll("section")) panel2.hidden = panel2.id !== id;
+      get$1("lobbyDialogTitle").textContent = title;
       dialog.showModal();
       dialog.scrollTop = 0;
     };
     initRecords(open2);
-    get$2("openDifficulty").onclick = () => {
+    get$1("openDifficulty").onclick = () => {
       open2("difficultyList", "选择 AI 难度");
       dialog.querySelector('#difficultyList [aria-pressed="true"]').focus();
     };
-    get$2("openHelp").onclick = () => open2("lobbyHelp", "玩法说明");
-    get$2("openPractice").onclick = () => open2("practiceList", "专项训练");
-    get$2("dismissLobbyDialog").onclick = get$2("cancelLeave").onclick = () => dialog.close();
+    get$1("openHelp").onclick = () => open2("lobbyHelp", "玩法说明");
+    get$1("openPractice").onclick = () => open2("practiceList", "专项训练");
+    get$1("dismissLobbyDialog").onclick = get$1("cancelLeave").onclick = () => dialog.close();
     syncSound();
-    get$2("lobbySound").onclick = () => {
-      get$2("soundBtn").click();
+    get$1("lobbySound").onclick = () => {
+      get$1("soundBtn").click();
       syncSound();
     };
     function play(checkpoint, enter) {
@@ -27277,7 +27486,7 @@ body.lan-playing .wrap, body.lan-playing #stage, #lanCourt {
       returnHome();
     }
     for (const id of ["startBtn", "againBtn", "restartBtn"]) {
-      get$2(id).onclick = () => {
+      get$1(id).onclick = () => {
         if (id === "againBtn" && tour.afterMatch()) return;
         play(null, id === "startBtn");
       };
@@ -27289,8 +27498,8 @@ body.lan-playing .wrap, body.lan-playing #stage, #lanCourt {
       setCamOpen(false);
       document.querySelectorAll("[data-drill]").forEach((b) => b.classList.toggle("active", b.dataset.drill === id));
       launchScenario(id);
-      get$2("feedback").textContent = hint;
-      get$2("numbers").textContent = "";
+      get$1("feedback").textContent = hint;
+      get$1("numbers").textContent = "";
       window.scrollTo(0, 0);
     }
     for (const button2 of dialog.querySelectorAll("[data-practice]")) {
@@ -27300,8 +27509,8 @@ body.lan-playing .wrap, body.lan-playing #stage, #lanCourt {
         enterBattleScreen();
       };
     }
-    const back = get$2("courtHome");
-    const report2 = get$2("overOverlay");
+    const back = get$1("courtHome");
+    const report2 = get$1("overOverlay");
     let completed = null;
     function clearReturn() {
       completed = null;
@@ -27310,11 +27519,11 @@ body.lan-playing .wrap, body.lan-playing #stage, #lanCourt {
       back.removeAttribute("aria-label");
     }
     onMatchEvent("match:start", clearReturn);
-    for (const button2 of [get$2("practicePoint"), get$2("practice37")]) {
+    for (const button2 of [get$1("practicePoint"), get$1("practice37")]) {
       button2.onclick = () => {
         const id = button2.dataset.drillTarget;
         if (!drills[id] || report2.hidden || gameState.state !== "over") return;
-        if (get$2("point37").open) get$2("point37").close();
+        if (get$1("point37").open) get$1("point37").close();
         const keys = [
           "scoreYou",
           "scoreCpu",
@@ -27355,13 +27564,13 @@ body.lan-playing .wrap, body.lan-playing #stage, #lanCourt {
         stepOnce: false
       });
       ball.visible = false;
-      get$2("tip34").hidden = true;
-      get$2("feedback").textContent = get$2("serveTip").textContent = "";
+      get$1("tip34").hidden = true;
+      get$1("feedback").textContent = get$1("serveTip").textContent = "";
       document.querySelectorAll("[data-drill].active").forEach((b) => b.classList.remove("active"));
       updateHud();
       report2.hidden = false;
       report2.scrollTop = completed.scroll;
-      get$2("pointStrip").querySelector('[aria-pressed="true"]')?.focus({ preventScroll: true });
+      get$1("pointStrip").querySelector('[aria-pressed="true"]')?.focus({ preventScroll: true });
       clearReturn();
     }
     let resume = false;
@@ -27373,8 +27582,8 @@ body.lan-playing .wrap, body.lan-playing #stage, #lanCourt {
       gameState.paused = true;
       open2("leaveMatch", "返回大厅？");
     };
-    get$2("resultHome").onclick = home;
-    get$2("confirmLeave").onclick = () => {
+    get$1("resultHome").onclick = home;
+    get$1("confirmLeave").onclick = () => {
       resume = false;
       dialog.close();
       home();
@@ -27387,8 +27596,8 @@ body.lan-playing .wrap, body.lan-playing #stage, #lanCourt {
       window.addEventListener(
         type,
         (event) => {
-          if (get$2("point37").open || get$2("tourShow").open) return;
-          if (dialog.open || get$2("battleMenu").open || get$2("tour").open || !get$2("menuOverlay").hidden && (event.key !== " " || get$2("menuOverlay").contains(event.target))) {
+          if (get$1("point37").open || get$1("tourShow").open) return;
+          if (dialog.open || get$1("battleMenu").open || get$1("tour").open || !get$1("menuOverlay").hidden && (event.key !== " " || get$1("menuOverlay").contains(event.target))) {
             event.stopImmediatePropagation();
           }
         },
@@ -27531,6 +27740,494 @@ body.lan-playing .wrap, body.lan-playing #stage, #lanCourt {
       }, 650);
     });
   }
+  function parseControl(raw, last) {
+    if (typeof raw !== "string" || raw.length > 512) return;
+    let m;
+    try {
+      m = JSON.parse(raw);
+    } catch {
+      return;
+    }
+    if (!m || typeof m.n !== "number" || !Number.isSafeInteger(m.n) || m.n <= last || typeof m.at !== "number" || !Number.isFinite(m.at)) return;
+    const keys = ["type", "at", "n"];
+    if (m.type === "input") {
+      const { x, y, key: key2, turn: turn2 } = m;
+      keys.push("x", "y", "key", "turn");
+      if (typeof x !== "number" || typeof y !== "number" || Math.abs(x) > 1 || Math.abs(y) > 1 || key2 !== "" && key2 !== "j" && key2 !== "k" && key2 !== "l" || typeof turn2 !== "number" || !Number.isSafeInteger(turn2) || turn2 < 1 || Object.keys(m).some((k) => !keys.includes(k))) return;
+      return { type: "input", n: m.n, at: m.at, x, y, key: key2, turn: turn2 };
+    }
+    if (m.type !== "ack" && m.type !== "ping" && m.type !== "ready" && m.type !== "leave") return;
+    if (Object.keys(m).some((k) => !keys.includes(k))) return;
+    return { type: m.type, n: m.n, at: m.at };
+  }
+  function joinId() {
+    const storage = "star-seat" + location.pathname;
+    let id = null;
+    try {
+      id = sessionStorage.getItem(storage);
+    } catch {
+    }
+    if (!id || !/^[a-f0-9]{32}$/.test(id)) {
+      const bytes = crypto.getRandomValues(new Uint8Array(16));
+      id = Array.from(bytes, (v) => v.toString(16).padStart(2, "0")).join("");
+      try {
+        sessionStorage.setItem(storage, id);
+      } catch {
+      }
+    }
+    return id;
+  }
+  function androidHost(native2) {
+    let timer;
+    let receiver;
+    function drain() {
+      for (let i = 0; i < 24 && receiver; i++) {
+        const packet = native2.poll();
+        if (!packet) break;
+        receiver(packet);
+      }
+    }
+    window.starRoomPending = drain;
+    return {
+      async addresses() {
+        return native2.addresses().split(",").filter(Boolean);
+      },
+      async create(index, receive2) {
+        const url = native2.create(index);
+        if (url) {
+          receiver = receive2;
+          timer = window.setInterval(drain, 100);
+        }
+        return url;
+      },
+      send: (packet) => native2.send(packet),
+      stop() {
+        receiver = void 0;
+        clearInterval(timer);
+        native2.stop();
+      }
+    };
+  }
+  function roomHost() {
+    if (window.StarRoom) return androidHost(window.StarRoom);
+    return window.StarDesktop;
+  }
+  let exitRoom;
+  function bindRoomExit(exit) {
+    exitRoom = exit;
+    window.leaveStarRoom = exit;
+  }
+  function requestRoomExit() {
+    return exitRoom?.();
+  }
+  const opposite = (side2) => side2 === "you" ? "cpu" : "you";
+  function rotate(p) {
+    if (!p) return p;
+    const q = { ...p };
+    for (const k of [
+      "x",
+      "y",
+      "vx",
+      "vy",
+      "fromX",
+      "fromY",
+      "toX",
+      "toY",
+      "actualX",
+      "targetX",
+      "dirLane",
+      "apexY",
+      "px373",
+      "py373",
+      "airVx",
+      "airVy",
+      "face"
+    ]) {
+      if (Number.isFinite(p[k])) q[k] = -p[k];
+    }
+    return q;
+  }
+  function actorView(a) {
+    const obj = {};
+    for (const k of [
+      "x",
+      "y",
+      "vx",
+      "vy",
+      "face",
+      "swing",
+      "swingKind",
+      "recover",
+      "recoverTotal",
+      "stunT",
+      "balance",
+      "lunge",
+      "crouch",
+      "height",
+      "strikeTime30",
+      "strikeZ30",
+      "stroke30",
+      "slice38",
+      "load34",
+      "step372",
+      "left372",
+      "stepAge373",
+      "plant373",
+      "brace374",
+      "px373",
+      "py373",
+      "recoverSmash28"
+    ]) obj[k] = a[k] ?? null;
+    obj.impact37 = a.impact37 ? { ...rotate(a.impact37), pivot: rotate(a.impact37.pivot) } : null;
+    return rotate(obj);
+  }
+  function flightView(s) {
+    const shot = { hitter: opposite(s.hitter), pred: rotate(s.pred) };
+    for (const k of [
+      "type",
+      "name",
+      "color",
+      "variant",
+      "dur",
+      "fromX",
+      "fromY",
+      "fromZ",
+      "toX",
+      "toY",
+      "actualX",
+      "actualDepth",
+      "maxZ",
+      "netT",
+      "netZ",
+      "netRoll",
+      "netDanger",
+      "netQuality",
+      "fault",
+      "speedKmh",
+      "quality",
+      "charge",
+      "apexT",
+      "apexY",
+      "stroke30",
+      "rallyNo",
+      "slice38"
+    ]) shot[k] = s[k];
+    const n = Math.min(200, Math.max(24, Math.ceil(s.dur * 60)));
+    shot.path = Array.from({ length: n + 1 }, (_, i) => {
+      const p = rotate(trajectoryPoint(s, i / n));
+      return [p.x, p.y, p.z, p.vx, p.vy, p.vz].map((v) => Math.round(v * 1e4));
+    });
+    return rotate(shot);
+  }
+  function decodeFlight(s) {
+    const path = s.path.map((row, i) => {
+      const [x, y, z, vx, vy, vz] = row.map((v) => v / 1e4);
+      return { x, y, z, vx, vy, vz, t: s.dur * i / (s.path.length - 1), speed: Math.hypot(vx, vy, vz), hSpeed: Math.hypot(vx, vy) };
+    });
+    return { ...s, path };
+  }
+  const held = /* @__PURE__ */ new Set();
+  const panel$1 = document.querySelector("#lanRoom");
+  const stick = document.getElementById("lanStick");
+  const handle = stick.querySelector("i");
+  let pointer = null;
+  let action = null;
+  let axis = { x: 0, y: 0 };
+  function isShot(key2) {
+    return key2 === "j" || key2 === "k" || key2 === "l";
+  }
+  function direction() {
+    const key2 = (k) => Number(held.has(k));
+    const x = key2("d") - key2("a") || axis.x, y = key2("s") - key2("w") || axis.y;
+    const length = Math.max(1, Math.hypot(x, y));
+    return { x: x / length, y: y / length };
+  }
+  function clearDirection() {
+    pointer = null;
+    held.clear();
+    axis = { x: 0, y: 0 };
+    handle.style.transform = "";
+  }
+  function bindControls(fn) {
+    action = fn;
+    clearDirection();
+  }
+  for (const type of ["keydown", "keyup"]) {
+    window.addEventListener(type, (e) => {
+      if (!action) return;
+      e.stopImmediatePropagation();
+      if (panel$1.open) return;
+      if (e.key === "Escape") {
+        if (e.type === "keydown") requestRoomExit();
+        return;
+      }
+      const key2 = e.key.toLowerCase();
+      if (e.type === "keyup") held.delete(key2);
+      if (e.ctrlKey || e.metaKey || e.altKey) return;
+      if (e.type === "keydown" && !e.repeat) {
+        if (key2 === " " || isShot(key2)) action(key2 === " " ? "k" : key2);
+        else held.add(key2);
+      }
+      e.preventDefault();
+    }, true);
+  }
+  window.addEventListener("blur", clearDirection);
+  for (const b of document.querySelectorAll("[data-lan]")) b.onpointerdown = (e) => {
+    e.preventDefault();
+    if (isShot(b.dataset.lan)) action?.(b.dataset.lan);
+  };
+  function move$1(e) {
+    if (pointer !== e.pointerId) return;
+    const rect = stick.getBoundingClientRect(), r = rect.width / 2;
+    axis = stickVector((e.clientX - rect.left - r) / r, (e.clientY - rect.top - r) / r, !!(axis.x || axis.y), true);
+    handle.style.transform = "translate(" + axis.x * r * 0.64 + "px," + axis.y * r * 0.64 + "px)";
+  }
+  stick.onpointerdown = (e) => {
+    if (pointer != null) return;
+    pointer = e.pointerId;
+    stick.setPointerCapture(pointer);
+    move$1(e);
+  };
+  stick.onpointermove = move$1;
+  stick.onlostpointercapture = stick.onpointercancel = stick.onpointerup = (e) => {
+    if (pointer === e.pointerId) clearDirection();
+  };
+  const get = (id) => document.getElementById(id);
+  let game;
+  const neutral = () => ({ x: 0, y: 0 });
+  function reset() {
+    clearDirection();
+    if (game) {
+      game.frozen = true;
+      game.remote = neutral();
+      game.hit = null;
+    }
+  }
+  function begin(guest, send2) {
+    const hands = [player.left372, cpu.left372];
+    const camera2 = Object.fromEntries(Object.entries(motionConfig.params).filter(([k]) => k.startsWith("cam")));
+    game = { guest, send: send2, camera: camera2, hands, turn: 1, sent: 0, next: 0, remote: neutral(), seq: 0, last: 0 };
+    gameState.lan = true;
+    applyCamPreset("match");
+    document.body.classList.add("lan-playing");
+    get("lanCourt").hidden = false;
+    get("lanCourt").classList.remove("finished");
+    resetStep36(player);
+    resetStep36(cpu);
+    player.left372 = cpu.left372 = false;
+    startMatch();
+    bindControls((key2) => {
+      if (game.frozen) return;
+      if (game.guest) send2({ ...direction(), key: key2, turn: game.turn });
+      else command("you", key2, direction(), 0);
+    });
+    resize();
+  }
+  function end() {
+    bindControls(null);
+    gameState.lan = false;
+    [player.left372, cpu.left372] = game.hands;
+    Object.assign(motionConfig.params, game.camera);
+    syncCamUI();
+    game = null;
+    document.body.classList.remove("lan-playing");
+    get("lanCourt").hidden = true;
+    trail.length = particles.length = floats.length = 0;
+    returnHome();
+    resize();
+  }
+  function move(a, dir, dt2, near) {
+    const scale2 = (near ? 1 : -1) / Math.max(1, Math.hypot(dir.x, dir.y));
+    const speed = motionConfig.params.playerSpeed * 0.9 * moveFactorOf(a);
+    moveActor(a, a.x + dir.x * scale2, a.y + dir.y * scale2, speed, dt2, near);
+  }
+  function command(side2, key2, dir, age) {
+    if (gameState.state === "serveWait" && gameState.server === side2) {
+      if (key2 === "l") return;
+      launchServe(key2 === "j" ? "flick" : "short");
+      game.turn++;
+      return;
+    }
+    if (gameState.state !== "rally" || gameState.shot.hitter === side2) return;
+    const lane = Math.abs(dir.x) < 0.32 ? 0 : Math.sign(dir.x) * (side2 === "you" ? 1 : -1);
+    game.hit = { side: side2, key: { j: "z", k: "x", l: "c" }[key2], lane, until: gameState.timeNow + 1.05, age };
+  }
+  function attempt(shot, point2) {
+    const h = game.hit;
+    if (!h || h.until < gameState.timeNow || shot.fault === "net") return;
+    const a = h.side === "you" ? player : cpu;
+    const elapsed = Math.min(h.age / 1e3, shot.t * shot.dur);
+    h.age = 0;
+    function swing(p) {
+      const y = h.side === "you" ? p.y : -p.y;
+      if (y <= 0.025 || p.z > 1 && Math.abs(a.y) - y > 1.28 && shot.t < 0.93) return false;
+      Object.assign(ball, p);
+      return tryPlayerHit(h.key, h.key === "c" ? 0.72 : 0, { side: h.side, lane: h.lane, zMode: "long" });
+    }
+    if (elapsed > 0 && swing(trajectoryPoint(shot, shot.t - elapsed / shot.dur)) || swing(point2)) {
+      game.hit = null;
+      game.turn++;
+    } else Object.assign(ball, point2);
+  }
+  function simulate(dt2) {
+    advanceActors(dt2);
+    if (gameState.state === "over") return;
+    if (gameState.state === "pointEnd") {
+      if ((gameState.stateTimer -= dt2) <= 0) {
+        beginServe();
+        game.turn++;
+      }
+      return;
+    }
+    if (gameState.state === "rally" || gameState.server !== "you") move(player, direction(), dt2, true);
+    if (gameState.state === "rally" || gameState.server !== "cpu") move(cpu, game.remote, dt2, false);
+    if (gameState.state !== "rally") return;
+    const s = gameState.shot;
+    s.t = Math.min(1, s.t + dt2 / s.dur);
+    const p = trajectoryPoint(s, s.t);
+    Object.assign(ball, p);
+    attempt(s, p);
+    if (s === gameState.shot && s.t >= 1) {
+      finishLanding(p);
+      game.ground = rotate(p);
+      game.fault = s.fault;
+      game.hit = null;
+      game.turn++;
+    }
+  }
+  function snapshot(time) {
+    const info = gameState.serveInfo;
+    const result = {
+      type: "state",
+      seq: ++game.seq,
+      at: time,
+      turn: game.turn,
+      state: gameState.state,
+      clock: gameState.timeNow,
+      you: gameState.scoreCpu,
+      other: gameState.scoreYou,
+      server: opposite(gameState.server),
+      rally: gameState.rally,
+      near: actorView(cpu),
+      far: actorView(player),
+      ball: rotate(ball),
+      t: gameState.shot?.t,
+      serve: { ...info, server: opposite(info.server), sign: -info.sign, recvSign: -info.recvSign },
+      fault: game.fault,
+      ground: gameState.ground && game.ground,
+      groundStart: gameState.ground?.start
+    };
+    if (game.turn !== game.sent && gameState.shot) result.flight = flightView(gameState.shot);
+    game.sent = game.turn;
+    return result;
+  }
+  function receive(m, time) {
+    if (m.seq <= game.last) return;
+    const snap = !game.last || m.state === "serveWait" && gameState.state !== m.state;
+    game.last = m.seq;
+    game.turn = m.turn;
+    game.target = m;
+    game.fault = m.fault;
+    const landing = m.ground && (!gameState.ground || gameState.ground.start !== m.groundStart);
+    if (m.flight) {
+      gameState.shot = gameState.lastShot = decodeFlight(m.flight);
+      if (m.turn !== game.sounded) sfxHit(gameState.shot);
+      game.sounded = m.turn;
+    }
+    if (m.state !== "rally") gameState.shot = null;
+    if (landing) {
+      const track = groundTrack(m.ground);
+      gameState.ground = { track, start: m.groundStart };
+      SFX.land(track);
+    } else if (!m.ground) gameState.ground = null;
+    Object.assign(gameState, {
+      state: m.state,
+      scoreYou: m.you,
+      scoreCpu: m.other,
+      server: m.server,
+      serveInfo: m.serve,
+      rally: m.rally,
+      timeNow: m.clock
+    });
+    for (const [actor, source] of [[player, m.near], [cpu, m.far]]) {
+      const { x, y, vx, vy } = actor;
+      Object.assign(actor, source);
+      if (!snap && Math.hypot(source.x - x, source.y - y) < 1.2) {
+        Object.assign(actor, { x, y });
+        if (actor === player) Object.assign(actor, { vx, vy });
+      }
+    }
+    Object.assign(ball, m.ball);
+    predict(0, time);
+  }
+  function predict(dt2, time) {
+    const m = game.target;
+    if (!m) return;
+    const age = Math.max(0, Math.min(0.085, (time - m.at) / 1e3));
+    gameState.timeNow = m.clock + age;
+    const moving = gameState.state === "rally" || gameState.state === "serveWait" && gameState.server === "cpu";
+    if (moving && dt2) move(player, direction(), dt2, true);
+    for (const [a, b] of [[player, m.near], [cpu, m.far]]) {
+      const k = 1 - Math.exp(-dt2 * (a === player && moving ? 12 : 32));
+      a.x += (b.x + b.vx * age - a.x) * k;
+      a.y += (b.y + b.vy * age - a.y) * k;
+    }
+    if (gameState.shot) {
+      gameState.shot.t = Math.min(1, m.t + age / gameState.shot.dur);
+      Object.assign(ball, trajectoryPoint(gameState.shot, gameState.shot.t));
+    }
+  }
+  function display(dt2) {
+    const won = gameState.scoreYou > gameState.scoreCpu;
+    const serve2 = gameState.server === "you";
+    const over = gameState.state === "over";
+    get("lanCourt").classList.toggle("finished", over);
+    const score2 = gameState.scoreYou + " : " + gameState.scoreCpu;
+    const verdict = game.fault === "net" ? "下网" : game.fault === "out" ? "出界" : "界内";
+    const tip = over ? (won ? "获胜　" : "惜败　") + score2 : gameState.state === "serveWait" ? serve2 ? "你发球 · J 长发 / K 短发" : "好友发球 · 准备接球" : gameState.state === "pointEnd" ? verdict + (serve2 ? " · 你得分" : " · 好友得分") : "";
+    if (get("lanScore").textContent !== score2) get("lanScore").textContent = score2;
+    if (get("lanTip").textContent !== tip) get("lanTip").textContent = tip;
+    const serving = gameState.state === "serveWait" && serve2;
+    const labels = serving ? ["长发", "短发", "进攻"] : ["后场", "网前", "进攻"];
+    get("lanPad").querySelectorAll("button").forEach((b, i) => {
+      b.hidden = i === 2 && serving;
+      if (b.firstChild.data !== labels[i]) b.firstChild.data = labels[i];
+    });
+    for (const p of trail) p.life += dt2;
+    if (gameState.shot && gameState.trailOn) trail.push({ ...ball, life: 0, hot: gameState.shot.type === "smash", color: gameState.shot.color });
+    while (trail.length && (trail.length > 18 || trail[0].life > 0.3)) trail.shift();
+    particles.length = floats.length = 0;
+  }
+  function frame$1(dt2, time, offset, publish2) {
+    game.frozen = false;
+    const due = time >= game.next - 1;
+    if (due) game.next = (time - game.next > 25 ? time : game.next) + 1e3 / 30;
+    if (game.guest) {
+      predict(dt2, time + offset);
+      if (due) game.send({ ...direction(), key: "", turn: game.turn });
+    } else {
+      if (time - game.lastInput > 300) game.remote = neutral();
+      const steps2 = Math.max(1, Math.ceil(dt2 * 60));
+      for (let i = 0; i < steps2; i++) simulate(dt2 / steps2);
+      if (game.sent !== game.turn || due) publish2(snapshot(time));
+    }
+    display(dt2);
+  }
+  const court = {
+    begin,
+    end,
+    reset,
+    frame: frame$1,
+    receive,
+    resync() {
+      if (game) game.sent = 0;
+    },
+    remote(m, age) {
+      game.remote = m;
+      game.lastInput = performance.now();
+      if (m.key && m.turn === game.turn) command("cpu", m.key, m, age);
+    }
+  };
   const qrcode = function(typeNumber, errorCorrectionLevel) {
     const PAD0 = 236;
     const PAD1 = 17;
@@ -29159,535 +29856,153 @@ body.lan-playing .wrap, body.lan-playing #stage, #lanCourt {
     return "data:image/gif;base64," + base64;
   };
   qrcode.stringToBytes;
-  function parseControl(raw, last) {
-    if (typeof raw !== "string" || raw.length > 512) return;
-    let m;
-    try {
-      m = JSON.parse(raw);
-    } catch {
-      return;
-    }
-    if (!m || !Number.isSafeInteger(m.n) || m.n <= last || !Number.isFinite(m.at)) return;
-    const keys = ["type", "at", "n"];
-    if (m.type === "input") {
-      keys.push("x", "y", "key", "turn");
-      if (![m.x, m.y].every((v) => Number.isFinite(v) && Math.abs(v) <= 1) || !["", "j", "k", "l"].includes(m.key) || !Number.isSafeInteger(m.turn)) return;
-    } else if (!["ack", "ping", "ready", "leave"].includes(m.type)) return;
-    if (Object.keys(m).some((k) => !keys.includes(k))) return;
-    return m;
-  }
-  function joinId() {
-    const storage = "star-seat" + location.pathname;
-    let id;
-    try {
-      id = sessionStorage.getItem(storage);
-    } catch {
-    }
-    if (!/^[a-f0-9]{32}$/.test(id)) {
-      const bytes = crypto.getRandomValues(new Uint8Array(16));
-      id = Array.from(bytes, (v) => v.toString(16).padStart(2, "0")).join("");
-      try {
-        sessionStorage.setItem(storage, id);
-      } catch {
-      }
-    }
-    return id;
-  }
-  const opposite = (side2) => side2 === "you" ? "cpu" : "you";
-  function rotate(p) {
-    if (!p) return p;
-    const q = { ...p };
-    for (const k of [
-      "x",
-      "y",
-      "vx",
-      "vy",
-      "fromX",
-      "fromY",
-      "toX",
-      "toY",
-      "actualX",
-      "targetX",
-      "dirLane",
-      "apexY",
-      "px373",
-      "py373",
-      "airVx",
-      "airVy",
-      "face"
-    ]) {
-      if (Number.isFinite(p[k])) q[k] = -p[k];
-    }
-    return q;
-  }
-  function actorView(a) {
-    const obj = {};
-    for (const k of [
-      "x",
-      "y",
-      "vx",
-      "vy",
-      "face",
-      "swing",
-      "swingKind",
-      "recover",
-      "recoverTotal",
-      "stunT",
-      "balance",
-      "lunge",
-      "crouch",
-      "height",
-      "strikeTime30",
-      "strikeZ30",
-      "stroke30",
-      "slice38",
-      "load34",
-      "step372",
-      "left372",
-      "stepAge373",
-      "plant373",
-      "brace374",
-      "px373",
-      "py373",
-      "recoverSmash28"
-    ]) obj[k] = a[k] ?? null;
-    obj.impact37 = a.impact37 ? { ...rotate(a.impact37), pivot: rotate(a.impact37.pivot) } : null;
-    return rotate(obj);
-  }
-  function flightView(s) {
-    const shot = { hitter: opposite(s.hitter), pred: rotate(s.pred) };
-    for (const k of [
-      "type",
-      "name",
-      "color",
-      "variant",
-      "dur",
-      "fromX",
-      "fromY",
-      "fromZ",
-      "toX",
-      "toY",
-      "actualX",
-      "actualDepth",
-      "maxZ",
-      "netT",
-      "netZ",
-      "netRoll",
-      "netDanger",
-      "netQuality",
-      "fault",
-      "speedKmh",
-      "quality",
-      "charge",
-      "apexT",
-      "apexY",
-      "stroke30",
-      "rallyNo",
-      "slice38"
-    ]) shot[k] = s[k];
-    const n = Math.min(200, Math.max(24, Math.ceil(s.dur * 60)));
-    shot.path = Array.from({ length: n + 1 }, (_, i) => {
-      const p = rotate(trajectoryPoint(s, i / n));
-      return [p.x, p.y, p.z, p.vx, p.vy, p.vz].map((v) => Math.round(v * 1e4));
-    });
-    return rotate(shot);
-  }
-  function decodeFlight(s) {
-    const path = s.path.map((row, i) => {
-      const [x, y, z, vx, vy, vz] = row.map((v) => v / 1e4);
-      return { x, y, z, vx, vy, vz, t: s.dur * i / (s.path.length - 1), speed: Math.hypot(vx, vy, vz), hSpeed: Math.hypot(vx, vy) };
-    });
-    return { ...s, path };
-  }
-  const held = /* @__PURE__ */ new Set();
-  const stick = document.getElementById("lanStick");
-  let pointer, action, axis = { x: 0, y: 0 };
-  function direction() {
-    const key2 = (k) => Number(held.has(k));
-    const x = key2("d") - key2("a") || axis.x, y = key2("s") - key2("w") || axis.y;
-    const length = Math.max(1, Math.hypot(x, y));
-    return { x: x / length, y: y / length };
-  }
-  function clearDirection() {
-    pointer = null;
-    held.clear();
-    axis = { x: 0, y: 0 };
-    stick.firstElementChild.style.transform = "";
-  }
-  function bindControls(fn) {
-    action = fn;
-    clearDirection();
-  }
-  for (const type of ["keydown", "keyup"]) {
-    window.addEventListener(type, (e) => {
-      if (!action) return;
-      e.stopImmediatePropagation();
-      if (document.getElementById("lanRoom").open) return;
-      if (e.key === "Escape") {
-        window.leaveStarRoom();
-        return;
-      }
-      const key2 = e.key.toLowerCase();
-      if (e.type === "keyup") held.delete(key2);
-      else if (!e.repeat) {
-        if (["j", "k", "l", " "].includes(key2)) action(key2 === " " ? "k" : key2);
-        else held.add(key2);
-      }
-      if (!e.ctrlKey && !e.metaKey) e.preventDefault();
-    }, true);
-  }
-  window.addEventListener("blur", clearDirection);
-  for (const b of document.querySelectorAll("[data-lan]")) b.onpointerdown = (e) => {
-    e.preventDefault();
-    action?.(b.dataset.lan);
+  const panel = document.querySelector("#lanRoom");
+  const statusText = panel.querySelector("#lanStatus");
+  const help = panel.querySelector("#lanHelp");
+  const address = panel.querySelector("#lanUrl");
+  const invitation = panel.querySelector("#lanInvite");
+  const copyButton = panel.querySelector("#lanCopy");
+  const canvas = panel.querySelector("#lanQr");
+  const ip = panel.querySelector("#lanIp");
+  const createButton = panel.querySelector("#lanCreate");
+  const readyButton = panel.querySelector("#lanReady");
+  const peers = panel.querySelector("#lanPeers");
+  copyButton.onclick = async () => {
+    const url = address.textContent;
+    if (!url) return;
+    const copied = await writeClipboard(url);
+    if (address.textContent !== url) return;
+    copyButton.textContent = copied ? "已复制" : "请手动复制上方网址";
+    if (!copied) window.getSelection()?.selectAllChildren(address);
   };
-  function move$1(e) {
-    if (pointer !== e.pointerId) return;
-    const rect = stick.getBoundingClientRect(), r = rect.width / 2;
-    axis = stickVector((e.clientX - rect.left - r) / r, (e.clientY - rect.top - r) / r, !!(axis.x || axis.y), true);
-    stick.firstElementChild.style.transform = "translate(" + axis.x * r * 0.64 + "px," + axis.y * r * 0.64 + "px)";
+  function hideInvitation() {
+    invitation.hidden = canvas.hidden = true;
+    address.textContent = "";
   }
-  stick.onpointerdown = (e) => {
-    if (pointer != null) return;
-    pointer = e.pointerId;
-    stick.setPointerCapture(pointer);
-    move$1(e);
-  };
-  stick.onpointermove = move$1;
-  stick.onlostpointercapture = stick.onpointercancel = stick.onpointerup = (e) => {
-    if (pointer === e.pointerId) clearDirection();
-  };
-  const get$1 = (id) => document.getElementById(id);
-  let game;
-  const neutral = () => ({ x: 0, y: 0 });
-  function reset() {
-    clearDirection();
-    if (game) {
-      game.frozen = true;
-      game.remote = neutral();
-      game.hit = null;
-    }
+  function show(status, description) {
+    statusText.textContent = status;
+    help.textContent = description;
+    if (!panel.open) panel.showModal();
   }
-  function begin(guest, send2) {
-    const hands = [player.left372, cpu.left372];
-    const camera2 = Object.fromEntries(Object.entries(motionConfig.params).filter(([k]) => k.startsWith("cam")));
-    game = { guest, send: send2, camera: camera2, hands, turn: 1, sent: 0, next: 0, remote: neutral(), seq: 0, last: 0 };
-    gameState.lan = true;
-    applyCamPreset("match");
-    document.body.classList.add("lan-playing");
-    get$1("lanCourt").hidden = false;
-    get$1("lanCourt").classList.remove("finished");
-    resetStep36(player);
-    resetStep36(cpu);
-    player.left372 = cpu.left372 = false;
-    startMatch();
-    bindControls((key2) => {
-      if (game.frozen) return;
-      if (game.guest) send2({ ...direction(), key: key2, turn: game.turn });
-      else command("you", key2, direction(), 0);
-    });
-    resize();
+  function resetPanel() {
+    panel.close();
+    hideInvitation();
+    ip.replaceChildren();
+    createButton.disabled = readyButton.disabled = ip.disabled = false;
+    for (const element of [ip, readyButton, peers, createButton]) element.hidden = true;
   }
-  function end() {
-    bindControls(null);
-    gameState.lan = false;
-    [player.left372, cpu.left372] = game.hands;
-    Object.assign(motionConfig.params, game.camera);
-    syncCamUI();
-    game = null;
-    document.body.classList.remove("lan-playing");
-    get$1("lanCourt").hidden = true;
-    trail.length = particles.length = floats.length = 0;
-    returnHome();
-    resize();
+  function showAddresses(ips) {
+    ip.replaceChildren(...ips.map((value, index) => new Option(value, String(index))));
+    ip.hidden = ips.length < 2;
+    createButton.hidden = false;
+    createButton.textContent = ips.length ? "创建房间" : "重新检测";
+    show(
+      ips.length ? "七分制单打" : "没有检测到局域网地址",
+      "请连接同一 Wi-Fi 或手机热点，比赛时保持游戏在前台。" + (ips.length > 1 ? " 请选择好友所在网络的地址。" : "")
+    );
   }
-  function move(a, dir, dt2, near) {
-    const scale2 = (near ? 1 : -1) / Math.max(1, Math.hypot(dir.x, dir.y));
-    const speed = motionConfig.params.playerSpeed * 0.9 * moveFactorOf(a);
-    moveActor(a, a.x + dir.x * scale2, a.y + dir.y * scale2, speed, dt2, near);
-  }
-  function command(side2, key2, dir, age) {
-    if (gameState.state === "serveWait" && gameState.server === side2) {
-      if (key2 === "l") return;
-      launchServe(key2 === "j" ? "flick" : "short");
-      game.turn++;
-      return;
-    }
-    if (gameState.state !== "rally" || gameState.shot.hitter === side2) return;
-    const lane = Math.abs(dir.x) < 0.32 ? 0 : Math.sign(dir.x) * (side2 === "you" ? 1 : -1);
-    game.hit = { side: side2, key: { j: "z", k: "x", l: "c" }[key2], lane, until: gameState.timeNow + 1.05, age };
-  }
-  function attempt(shot, point2) {
-    const h = game.hit;
-    if (!h || h.until < gameState.timeNow || shot.fault === "net") return;
-    const a = h.side === "you" ? player : cpu;
-    const elapsed = Math.min(h.age / 1e3, shot.t * shot.dur);
-    h.age = 0;
-    function swing(p) {
-      const y = h.side === "you" ? p.y : -p.y;
-      if (y <= 0.025 || p.z > 1 && Math.abs(a.y) - y > 1.28 && shot.t < 0.93) return false;
-      Object.assign(ball, p);
-      return tryPlayerHit(h.key, h.key === "c" ? 0.72 : 0, { side: h.side, lane: h.lane, zMode: "long" });
-    }
-    if (elapsed > 0 && swing(trajectoryPoint(shot, shot.t - elapsed / shot.dur)) || swing(point2)) {
-      game.hit = null;
-      game.turn++;
-    } else Object.assign(ball, point2);
-  }
-  function simulate(dt2) {
-    advanceActors(dt2);
-    if (gameState.state === "over") return;
-    if (gameState.state === "pointEnd") {
-      if ((gameState.stateTimer -= dt2) <= 0) {
-        beginServe();
-        game.turn++;
-      }
-      return;
-    }
-    if (gameState.state === "rally" || gameState.server !== "you") move(player, direction(), dt2, true);
-    if (gameState.state === "rally" || gameState.server !== "cpu") move(cpu, game.remote, dt2, false);
-    if (gameState.state !== "rally") return;
-    const s = gameState.shot;
-    s.t = Math.min(1, s.t + dt2 / s.dur);
-    const p = trajectoryPoint(s, s.t);
-    Object.assign(ball, p);
-    attempt(s, p);
-    if (s === gameState.shot && s.t >= 1) {
-      finishLanding(p);
-      game.ground = rotate(p);
-      game.fault = s.fault;
-      game.hit = null;
-      game.turn++;
-    }
-  }
-  function snapshot(time) {
-    const info = gameState.serveInfo;
-    const result = {
-      type: "state",
-      seq: ++game.seq,
-      at: time,
-      turn: game.turn,
-      state: gameState.state,
-      clock: gameState.timeNow,
-      you: gameState.scoreCpu,
-      other: gameState.scoreYou,
-      server: opposite(gameState.server),
-      rally: gameState.rally,
-      near: actorView(cpu),
-      far: actorView(player),
-      ball: rotate(ball),
-      t: gameState.shot?.t,
-      serve: { ...info, server: opposite(info.server), sign: -info.sign, recvSign: -info.recvSign },
-      fault: game.fault,
-      ground: gameState.ground && game.ground,
-      groundStart: gameState.ground?.start
-    };
-    if (game.turn !== game.sent && gameState.shot) result.flight = flightView(gameState.shot);
-    game.sent = game.turn;
-    return result;
-  }
-  function receive(m, time) {
-    if (m.seq <= game.last) return;
-    const snap = !game.last || m.state === "serveWait" && gameState.state !== m.state;
-    game.last = m.seq;
-    game.turn = m.turn;
-    game.target = m;
-    game.fault = m.fault;
-    const landing = m.ground && (!gameState.ground || gameState.ground.start !== m.groundStart);
-    if (m.flight) {
-      gameState.shot = gameState.lastShot = decodeFlight(m.flight);
-      if (m.turn !== game.sounded) sfxHit(gameState.shot);
-      game.sounded = m.turn;
-    }
-    if (m.state !== "rally") gameState.shot = null;
-    if (landing) {
-      const track = groundTrack(m.ground);
-      gameState.ground = { track, start: m.groundStart };
-      SFX.land(track);
-    } else if (!m.ground) gameState.ground = null;
-    Object.assign(gameState, {
-      state: m.state,
-      scoreYou: m.you,
-      scoreCpu: m.other,
-      server: m.server,
-      serveInfo: m.serve,
-      rally: m.rally,
-      timeNow: m.clock
-    });
-    for (const [actor, source] of [[player, m.near], [cpu, m.far]]) {
-      const { x, y, vx, vy } = actor;
-      Object.assign(actor, source);
-      if (!snap && Math.hypot(source.x - x, source.y - y) < 1.2) {
-        Object.assign(actor, { x, y });
-        if (actor === player) Object.assign(actor, { vx, vy });
-      }
-    }
-    Object.assign(ball, m.ball);
-    predict(0, time);
-  }
-  function predict(dt2, time) {
-    const m = game.target;
-    if (!m) return;
-    const age = Math.max(0, Math.min(0.085, (time - m.at) / 1e3));
-    gameState.timeNow = m.clock + age;
-    const moving = gameState.state === "rally" || gameState.state === "serveWait" && gameState.server === "cpu";
-    if (moving && dt2) move(player, direction(), dt2, true);
-    for (const [a, b] of [[player, m.near], [cpu, m.far]]) {
-      const k = 1 - Math.exp(-dt2 * (a === player && moving ? 12 : 32));
-      a.x += (b.x + b.vx * age - a.x) * k;
-      a.y += (b.y + b.vy * age - a.y) * k;
-    }
-    if (gameState.shot) {
-      gameState.shot.t = Math.min(1, m.t + age / gameState.shot.dur);
-      Object.assign(ball, trajectoryPoint(gameState.shot, gameState.shot.t));
-    }
-  }
-  function display(dt2) {
-    const won = gameState.scoreYou > gameState.scoreCpu;
-    const serve2 = gameState.server === "you";
-    const over = gameState.state === "over";
-    get$1("lanCourt").classList.toggle("finished", over);
-    const score2 = gameState.scoreYou + " : " + gameState.scoreCpu;
-    const verdict = game.fault === "net" ? "下网" : game.fault === "out" ? "出界" : "界内";
-    const tip = over ? (won ? "获胜　" : "惜败　") + score2 : gameState.state === "serveWait" ? serve2 ? "你发球 · J 长发 / K 短发" : "好友发球 · 准备接球" : gameState.state === "pointEnd" ? verdict + (serve2 ? " · 你得分" : " · 好友得分") : "";
-    if (get$1("lanScore").textContent !== score2) get$1("lanScore").textContent = score2;
-    if (get$1("lanTip").textContent !== tip) get$1("lanTip").textContent = tip;
-    const serving = gameState.state === "serveWait" && serve2;
-    const labels = serving ? ["长发", "短发", "进攻"] : ["后场", "网前", "进攻"];
-    get$1("lanPad").querySelectorAll("button").forEach((b, i) => {
-      b.hidden = i === 2 && serving;
-      if (b.firstChild.data !== labels[i]) b.firstChild.data = labels[i];
-    });
-    for (const p of trail) p.life += dt2;
-    if (gameState.shot && gameState.trailOn) trail.push({ ...ball, life: 0, hot: gameState.shot.type === "smash", color: gameState.shot.color });
-    while (trail.length && (trail.length > 18 || trail[0].life > 0.3)) trail.shift();
-    particles.length = floats.length = 0;
-  }
-  function frame$1(dt2, time, offset, publish2) {
-    game.frozen = false;
-    const due = time >= game.next - 1;
-    if (due) game.next = (time - game.next > 25 ? time : game.next) + 1e3 / 30;
-    if (game.guest) {
-      predict(dt2, time + offset);
-      if (due) game.send({ ...direction(), key: "", turn: game.turn });
-    } else {
-      if (time - game.lastInput > 300) game.remote = neutral();
-      const steps2 = Math.max(1, Math.ceil(dt2 * 60));
-      for (let i = 0; i < steps2; i++) simulate(dt2 / steps2);
-      if (game.sent !== game.turn || due) publish2(snapshot(time));
-    }
-    display(dt2);
-  }
-  const court = {
-    begin,
-    end,
-    reset,
-    frame: frame$1,
-    receive,
-    resync() {
-      if (game) game.sent = 0;
-    },
-    remote(m, age) {
-      game.remote = m;
-      game.lastInput = performance.now();
-      if (m.key && m.turn === game.turn) command("cpu", m.key, m, age);
-    }
-  };
-  const get = (id) => document.getElementById(id);
-  const modal = get("lanRoom");
-  const bridge = window.StarRoom;
-  const guestPath = /^\/r\/[A-Za-z0-9_-]{16}$/.test(location.pathname) && location.protocol === "http:";
-  const now = () => performance.now();
-  let room;
-  function renderQr(url) {
-    const q = qrcode(0, "M");
-    q.addData(url);
-    q.make();
-    const canvas2 = get("lanQr"), n = q.getModuleCount(), k = 8;
-    canvas2.hidden = false;
-    canvas2.width = canvas2.height = (n + 8) * k;
-    const ctx = canvas2.getContext("2d");
+  function showInvitation(url) {
+    const code = qrcode(0, "M");
+    code.addData(url);
+    code.make();
+    const n = code.getModuleCount(), k = 8;
+    canvas.width = canvas.height = (n + 8) * k;
+    const ctx = canvas.getContext("2d");
     ctx.fillStyle = "white";
-    ctx.fillRect(0, 0, canvas2.width, canvas2.height);
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
     ctx.fillStyle = "black";
-    for (let row = 0; row < n; row++) for (let col = 0; col < n; col++)
-      if (q.isDark(row, col)) ctx.fillRect((col + 4) * k, (row + 4) * k, k, k);
-    get("lanUrl").textContent = url;
+    for (let row = 0; row < n; row++) for (let col = 0; col < n; col++) {
+      if (code.isDark(row, col)) ctx.fillRect((col + 4) * k, (row + 4) * k, k, k);
+    }
+    address.textContent = url;
+    copyButton.textContent = "复制网址";
+    invitation.hidden = canvas.hidden = false;
+    createButton.hidden = ip.hidden = true;
+    show("等待好友加入", "请好友在同一网络下扫码，或在浏览器中打开下方网址。请勿公开房间码。");
   }
-  function show(status, help) {
-    get("lanStatus").textContent = status;
-    get("lanHelp").textContent = help;
-    if (!modal.open) modal.showModal();
-  }
-  function leave(reason) {
-    const r = room;
-    if (!r && !modal.open) return false;
-    if (r?.guest) {
-      send("leave");
-      r.ws?.close();
-    } else if (r) bridge.stop();
-    room = null;
-    if (r?.playing) court.end();
-    modal.close();
-    get("lanUrl").textContent = "";
-    for (const id of ["lanQr", "lanIp", "lanReady", "lanPeers", "lanCreate"]) get(id).hidden = true;
-    if (reason) show(reason, "退出后可重新创建房间，或扫描新的房间码。");
-    return true;
-  }
+  const net = document.getElementById("lanNet");
+  const guestPath = location.protocol === "http:" && /^\/r\/[A-Za-z0-9_-]{16}$/.test(location.pathname);
+  const host = guestPath ? void 0 : roomHost();
+  const now = () => performance.now();
+  const reconnectMs = 2e4;
+  let generation = 0;
+  let room;
   function session(guest) {
     return room = {
       guest,
       connected: false,
       ready: false,
       other: false,
+      playing: false,
       n: 0,
       last: 0,
       ping: 0,
       seen: now(),
       deadline: 0,
       rtt: null,
+      probe: null,
       offset: 0,
       start: 0,
-      playing: false,
-      sync: 0
+      sync: 0,
+      label: 0
     };
   }
-  function open() {
+  function leave(reason) {
+    generation++;
+    const r = room;
+    if (!r && !panel.open) return false;
+    if (r?.guest) {
+      send({ type: "leave" });
+      r.ws?.close();
+    } else if (r) host?.stop();
+    room = void 0;
+    if (r?.playing) court.end();
+    resetPanel();
+    if (reason) show(reason, "退出后可重新创建房间，或扫描新的房间码。");
+    return true;
+  }
+  async function open() {
     leave();
     if (guestPath) return connect(session(true));
-    if (!bridge) return show("用安卓 APP 创建房间", "连接房主热点或同一 Wi-Fi，扫码或在浏览器地址栏输入房主显示的完整网址。");
-    const ips = bridge.addresses().split(",").filter(Boolean);
-    const select = get("lanIp");
-    select.replaceChildren(...ips.map((ip, i) => new Option(ip, i)));
-    select.hidden = ips.length < 2;
-    get("lanCreate").hidden = false;
-    get("lanCreate").textContent = ips.length ? "创建房间" : "重新检测";
-    show(
-      ips.length ? "七分制单打" : "没有检测到局域网地址",
-      "连接 Wi-Fi 或开启手机热点。请让好友接入同一网络，比赛时保持本页在前台。" + (ips.length > 1 ? " 请选择好友所在网络的地址。" : "")
-    );
+    if (!host) {
+      show("用安卓或电脑客户端创建房间", "连接房主热点或同一 Wi-Fi，扫码或在浏览器地址栏输入房主显示的完整网址。");
+      return;
+    }
+    const request = generation;
+    show("正在检测局域网…", "请连接 Wi-Fi 或手机热点。");
+    const ips = await host.addresses().catch(() => []);
+    if (generation === request) showAddresses(ips);
   }
-  function create() {
-    const index = get("lanIp").selectedIndex;
+  async function create() {
+    if (!host || room) return;
+    const index = ip.selectedIndex;
     if (index < 0) return open();
-    const url = bridge.create(index);
-    if (!url) return show("本地服务启动失败", "请检查热点或 Wi-Fi，退出后重试。");
-    session(false);
-    renderQr(url);
-    get("lanCreate").hidden = get("lanIp").hidden = true;
-    show("等待好友加入", "同一网络下用相机扫码，或手动输入下方完整网址。请勿公开房间码。");
+    createButton.disabled = ip.disabled = true;
+    const r = session(false);
+    const url = await host.create(index, (packet) => {
+      if (room === r) incoming(r, packet);
+    }).catch(() => "");
+    if (room !== r) return;
+    if (!url) {
+      host.stop();
+      room = void 0;
+      createButton.disabled = ip.disabled = false;
+      show("本地服务启动失败", "请检查网络地址和局域网访问权限后重试。");
+      return;
+    }
+    showInvitation(url);
   }
-  function send(type, fields = {}) {
+  function send(message) {
     const r = room;
-    if (r?.ws?.readyState === 1)
-      r.ws.send(JSON.stringify({ type, n: ++r.n, at: now() + r.offset, ...fields }));
+    if (r?.ws?.readyState === WebSocket.OPEN)
+      r.ws.send(JSON.stringify({ n: ++r.n, at: now() + r.offset, ...message }));
   }
   function publish(fields) {
-    bridge.send(JSON.stringify(fields));
+    host?.send(JSON.stringify(fields));
   }
   function connect(r) {
     show("正在连接房主…", "请保持 Wi-Fi 连接，建议横屏使用。");
-    r.deadline = now() + 2e4;
+    r.deadline = now() + reconnectMs;
     const id = joinId();
     function dial() {
       if (room !== r) return;
@@ -29698,7 +30013,7 @@ body.lan-playing .wrap, body.lan-playing #stage, #lanCourt {
         r.deadline = 0;
         r.connected = true;
         r.ping = now();
-        send("ping", { at: r.ping });
+        send({ type: "ping", at: r.ping });
       };
       ws.onclose = () => {
         if (room !== r) return;
@@ -29706,18 +30021,18 @@ body.lan-playing .wrap, body.lan-playing #stage, #lanCourt {
         setTimeout(dial, 800);
       };
       ws.onmessage = (event) => {
-        if (room !== r) return;
+        if (room !== r || !r.connected) return;
         const m = JSON.parse(event.data);
         r.seen = now();
         if (m.type === "pong") {
           if (m.echo !== r.ping) return;
           const sample2 = now() - m.echo;
-          send("ack", { at: m.host });
+          send({ type: "ack", at: m.host });
           r.rtt = Math.round(sample2);
           r.offset = m.host + sample2 / 2 - now();
         } else if (m.type === "lobby") {
           r.other = m.host;
-          r.ready = m.guest;
+          r.ready || (r.ready = m.guest);
           r.start = m.start;
         } else if (m.type === "state") {
           start(r);
@@ -29734,11 +30049,12 @@ body.lan-playing .wrap, body.lan-playing #stage, #lanCourt {
       r.rtt = null;
       court.reset();
     }
-    if (!r.deadline) r.deadline = now() + 2e4;
+    if (!r.deadline) r.deadline = now() + reconnectMs;
   }
   function incoming(r, raw) {
     if (raw === "gone") return lost(r);
     if (raw === "joined") {
+      hideInvitation();
       if (r.connected) lost(r);
       r.connected = true;
       r.deadline = r.last = r.sync = 0;
@@ -29767,16 +30083,16 @@ body.lan-playing .wrap, body.lan-playing #stage, #lanCourt {
   function start(r) {
     if (r.playing) return;
     r.playing = true;
-    modal.close();
-    court.begin(r.guest, (fields) => send("input", fields));
+    panel.close();
+    court.begin(r.guest, (fields) => send({ type: "input", ...fields }));
   }
   function label(r) {
-    const net = r.connected ? "已连接" + (r.rtt == null ? "" : " · " + r.rtt + " ms") : "重连中";
-    get("lanNet").textContent = net;
+    const connection = r.connected ? "已连接" + (r.rtt == null ? "" : " · " + r.rtt + " ms") : "重连中";
+    net.textContent = connection;
     if (r.playing && r.connected) return;
     if (!r.connected) {
       if (r.deadline) {
-        get("lanReady").hidden = get("lanPeers").hidden = true;
+        readyButton.hidden = peers.hidden = true;
         show(
           "等待重新连接 · " + Math.ceil((r.deadline - now()) / 1e3) + " 秒",
           "请留在原页面。若房间已满或关闭，请向房主索取新房间码。"
@@ -29786,41 +30102,29 @@ body.lan-playing .wrap, body.lan-playing #stage, #lanCourt {
     }
     const count = Math.ceil((r.start - now() - r.offset) / 1e3);
     show(
-      r.start ? "比赛即将开始 · " + Math.max(1, count) : net,
+      r.start ? "比赛即将开始 · " + Math.max(1, count) : connection,
       "横屏操作，左侧摇杆移动，右侧点按出拍。电脑用 WASD 移动，J 长发 / 后场，K 短发 / 网前，L 进攻。"
     );
-    get("lanPeers").hidden = get("lanReady").hidden = false;
-    get("lanPeers").textContent = "我 · " + (r.ready ? "已准备" : "未准备") + "　　 好友 · " + (r.other ? "已准备" : "未准备");
-    get("lanReady").disabled = r.ready;
-    get("lanReady").textContent = r.ready ? "已准备" : "准备";
-  }
-  function drain() {
-    const r = room;
-    if (!r || r.guest) return;
-    for (let i = 0; i < 24 && r === room; i++) {
-      const raw = bridge.poll();
-      if (!raw) break;
-      incoming(r, raw);
-    }
-    r.pollAt = now() + 100;
+    peers.hidden = readyButton.hidden = false;
+    peers.textContent = "我 · " + (r.ready ? "已准备" : "未准备") + "　　 好友 · " + (r.other ? "已准备" : "未准备");
+    readyButton.disabled = r.ready;
+    readyButton.textContent = r.ready ? "已准备" : "准备";
   }
   function lanFrame(dt2) {
     const r = room;
     if (!r) return false;
-    if (!r.guest && (!r.pollAt || now() >= r.pollAt)) drain();
-    if (r !== room) return false;
     const time = now();
     if (r.deadline && time > r.deadline) {
       leave("连接超时，房间已关闭或已满");
       return false;
     }
     if (r.connected && time - r.seen > 4500) {
-      if (r.guest) r.ws.close();
+      r.ws?.close();
       lost(r);
     }
     if (r.connected && r.guest && time - r.ping > 400) {
       r.ping = time;
-      send("ping", { at: r.ping });
+      send({ type: "ping", at: r.ping });
     }
     if (r.connected && !r.guest && !r.playing) {
       if (r.ready && r.other && !r.start) {
@@ -29834,10 +30138,10 @@ body.lan-playing .wrap, body.lan-playing #stage, #lanCourt {
       }
     }
     if (r.playing && r.connected) {
-      if (modal.open) modal.close();
+      if (panel.open) panel.close();
       if (time - r.seen >= 600) {
         court.reset();
-        get("lanNet").textContent = "网络中断 · 暂停";
+        net.textContent = "网络中断 · 暂停";
         return true;
       }
       court.frame(dt2, time, r.offset, publish);
@@ -29849,24 +30153,23 @@ body.lan-playing .wrap, body.lan-playing #stage, #lanCourt {
     return r.playing;
   }
   function initRoom() {
-    window.starRoomPending = drain;
-    window.leaveStarRoom = () => leave();
-    get("openLan").onclick = open;
-    get("lanClose").onclick = get("lanExit").onclick = () => leave();
-    modal.oncancel = (event) => {
+    bindRoomExit(() => leave());
+    document.getElementById("openLan").onclick = open;
+    document.getElementById("lanClose").onclick = document.getElementById("lanExit").onclick = () => leave();
+    panel.oncancel = (event) => {
       event.preventDefault();
       leave();
     };
-    get("lanCreate").onclick = create;
-    get("lanReady").onclick = () => {
-      if (!room?.connected) return;
+    createButton.onclick = create;
+    readyButton.onclick = () => {
+      if (!room?.connected || room.ready) return;
       ensureAudio();
-      room.ready = true;
+      readyButton.disabled = room.ready = true;
       room.sync = 0;
-      if (room.guest) send("ready");
+      if (room.guest) send({ type: "ready" });
     };
     window.addEventListener("pagehide", (event) => {
-      if (room?.guest && !event.persisted) room.ws.close();
+      if (room?.guest && !event.persisted) room.ws?.close();
       else if (!room?.guest) leave();
     });
     if (guestPath) open();

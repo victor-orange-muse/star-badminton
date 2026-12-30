@@ -10,7 +10,7 @@ import { computeShot } from "../../game/shots.js";
 import { cpu, gameState, input, player } from "../../game/state.js";
 import { arrows26 } from "../../input/axis.js";
 import { clear26, data26 } from "../../input/shotPad.js";
-import { frameClock } from "../../platform/clock.js";
+import { frameClock } from "../../platform/clock.ts";
 import { cue34 } from "./lessons.js";
 import { el, feedback26, numbers26 } from "../components/elements.js";
 

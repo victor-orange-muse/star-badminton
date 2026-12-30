@@ -4,7 +4,7 @@ import { motionConfig } from "../../game/config/defaults.js";
 import { cpu, gameState, input, player } from "../../game/state.js";
 import { arrows26 } from "../../input/axis.js";
 import { clear26 } from "../../input/shotPad.js";
-import { frameClock } from "../../platform/clock.js";
+import { frameClock } from "../../platform/clock.ts";
 import { show35 } from "./drills.js";
 import { el, feedback26 } from "../components/elements.js";
 

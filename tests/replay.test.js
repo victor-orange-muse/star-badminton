@@ -1,7 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { existsSync } from "node:fs";
-import { chromium } from "playwright";
+import { launchBrowser } from "./support/browser.js";
 import { landingView, matchReplayWindow, replayAngle, replayCuts } from "../src/render/replayDirector.js";
 
 test("导播按击球、网前和压线事件选镜，快挡保留杀球全过程", () => {
@@ -34,13 +33,7 @@ test("赛点回放保留最后一拍和落地，独立于手动慢放倍速", ()
 });
 
 test("杀球回放保留击球人、真实比例和稳定的逐帧定位", { timeout: 45000 }, async (t) => {
-  const browser = await chromium.launch({
-    executablePath: process.env.EDGE_PATH || [
-      "C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe",
-      "C:/Program Files/Google/Chrome/Application/chrome.exe",
-    ].find(existsSync),
-    args: ["--enable-unsafe-swiftshader", "--mute-audio"],
-  });
+  const browser = await launchBrowser();
   t.after(() => browser.close());
   const page = await browser.newPage({ viewport: { width: 844, height: 390 }, offline: true });
   const errors = [];
@@ -194,13 +187,7 @@ test("杀球回放保留击球人、真实比例和稳定的逐帧定位", { tim
 });
 
 test("赛点才自动回放，播完、跳过和重开都保留正确战报，手动回放恢复近景", { timeout: 45000 }, async t => {
-  const browser = await chromium.launch({
-    executablePath: process.env.EDGE_PATH || [
-      "C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe",
-      "C:/Program Files/Google/Chrome/Application/chrome.exe",
-    ].find(existsSync),
-    args: ["--enable-unsafe-swiftshader", "--mute-audio"],
-  });
+  const browser = await launchBrowser();
   t.after(() => browser.close());
   const p = await browser.newPage({
     viewport: { width: 844, height: 390 }, isMobile: true, hasTouch: true, offline: true,

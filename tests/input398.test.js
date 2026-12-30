@@ -1,6 +1,6 @@
 import {test} from "node:test";
 import assert from "node:assert/strict";
-import {chromium} from "playwright";
+import { launchBrowser } from "./support/browser.js";
 import audit from "../tools/ground392.cjs";
 import {shotBinding,initialSchemes} from "../src/input/bindings.js";
 
@@ -17,7 +17,7 @@ test("模式只接受本布局的键，旧设置在普通入口迁移",()=>{
 });
 
 test("现代模式发接球、按键顺序、方向锁定、切换及失焦",async t=>{
-  const b=await chromium.launch({channel:"chrome",args:["--enable-unsafe-swiftshader","--mute-audio"]});
+  const b=await launchBrowser();
   t.after(()=>b.close());
   const p=await b.newPage({offline:true});
   await p.addInitScript(audit.setupGroundAudit);

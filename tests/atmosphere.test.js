@@ -1,15 +1,10 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { existsSync, readFileSync } from "node:fs";
-import { chromium } from "playwright";
+import { readFileSync } from "node:fs";
+import { launchBrowser } from "./support/browser.js";
 import { createRally, pointMoment, scoreStory } from "../src/ui/battle/moments.js";
 import { createAudience } from "../src/audio/reactions.js";
 import { reactCrowd } from "../src/render/environment/crowd.js";
-
-function executable() {
-  return ["C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe",
-    "C:/Program Files/Google/Chrome/Application/chrome.exe"].find(existsSync);
-}
 
 function history(sequence) {
   let you=0, cpu=0;
@@ -112,8 +107,7 @@ test("靠近落点的看台先动，重复绘制不漂移，收势后精确复�
 });
 
 test("手机横屏连救赛点，快进不误发球，固定节奏可保存，重开与训练不串场", {timeout:60000},async t=>{
-  const executablePath=process.env.EDGE_PATH||executable();
-  const browser=await chromium.launch({executablePath,args:["--mute-audio","--enable-unsafe-swiftshader"]});
+  const browser=await launchBrowser();
   t.after(()=>browser.close());
   const page=await browser.newPage({offline:true,isMobile:true,hasTouch:true,viewport:{width:844,height:390}});
   const errors=[];
@@ -209,8 +203,7 @@ async function meter({source,bank}) {
 }
 
 test("真实离线声库分区响应，报分让出声场，决胜发球前收声，静音取消待播欢呼", {timeout:30000},async t=>{
-  const browser=await chromium.launch({executablePath:process.env.EDGE_PATH||executable(),
-    args:["--mute-audio","--enable-unsafe-swiftshader"]});
+  const browser=await launchBrowser();
   t.after(()=>browser.close());
   const page=await browser.newPage({offline:true});
   const jsURL=code=>"data:text/javascript;base64,"+Buffer.from(code).toString("base64");

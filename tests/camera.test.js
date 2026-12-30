@@ -1,7 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { existsSync } from "node:fs";
-import { chromium } from "playwright";
+import { launchBrowser } from "./support/browser.js";
 
 // Run the real simulation and camera at a fixed timestep independent of GPU speed.
 // The optical test deliberately uses the actual projection matrix including clipping.
@@ -235,16 +234,7 @@ function checkShuttleSize(modes) {
 }
 
 test("比赛镜头追踪身前来球，并提示第一人称身后球", { timeout: 60000 }, async (t) => {
-  const executablePath =
-    process.env.EDGE_PATH ||
-    [
-      "C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe",
-      "C:/Program Files/Google/Chrome/Application/chrome.exe",
-    ].find(existsSync);
-  const browser = await chromium.launch({
-    executablePath,
-    args: ["--enable-unsafe-swiftshader", "--mute-audio"],
-  });
+  const browser = await launchBrowser();
   t.after(() => browser.close());
   const modes = ["match", "low", "overhead", "corner", "side", "shoulder", "first", "classic"];
   const scenarios = ["deep-clear", "net-shot", "defense-block"];

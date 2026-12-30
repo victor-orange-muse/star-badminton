@@ -1,6 +1,22 @@
-# V37.4 模块化与回归测试
+# V41.0 跨平台架构
 
-基线为 main 的 48c38c2。这个分支保留原版视觉、控制、物理参数和训练工具。主要目标是让球路、界面、人体动作可以分别维护。
+日常开发只启动 Vite。浏览器、APK 和桌面应用共用同一份 HTML。新增的 TypeScript 模块启用严格检查，既有 JavaScript 球路、动作、AI 和渲染模块逐步迁移。打包时只把构建结果交给各端，电脑和安卓安装包会再次核对内部网页的全部字节。
+
+## 平台边界
+
+| 位置 | 职责 |
+| --- | --- |
+| `src/platform/roomHost.ts` | 约定查询地址、建房、发送和关房四个操作，统一 WebView 队列与桌面异步通知。普通浏览器只作为客机 |
+| `src/platform/battleScreen.ts` | 管理触屏自动横屏请求、电脑手动全屏及离场恢复 |
+| `src/platform/courtOutput.ts` | 转发报分、震动和设备能力，浏览器可用本机语音 |
+| `src/platform/browser.ts`、`clock.ts` | 复制、下载和主循环计时 |
+| `src/lan/room.ts`、`roomPanel.ts` | 连接、倒计时、心跳、重连与房间界面。退出后忽略旧房间的迟到消息 |
+| `src/lan/protocol.ts`、`controls.ts` | 校验客机消息，统一联机键盘和摇杆输入 |
+| `src/lan/court.js`、`view.js` | 房主运行比赛模拟和判分，客机使用镜像坐标和房主的球路数据 |
+| `android/src/` | 系统 WebView、设备功能和单房间 HTTP / WebSocket 服务 |
+| `platforms/desktop/` | Electron 主进程、隔离的 preload 接口、单房间 HTTP / WebSocket 服务和打包工具 |
+
+房主点击建房才启动本地服务，选择一个私有 IPv4 地址和随机端口。浏览器通过二维码中的随机路径拿到同一个离线页面，再用 WebSocket 加入。双方原生层只负责传输，比分、轮次和球路都由房主页面判断。桌面窗口只加载打包的 `star://game/index.html`，不会将原生接口注入客机页面。联机协议变更要同时跑两端的[同一套七分制场景](../tests/support/lanMatch.js)。
 
 ## 入口与职责
 
@@ -10,7 +26,7 @@
 - src/game/physics/ 中 drag.js 做阻力积分，solver.js 管理预计算网格、求解和缓存，targets.js 给出速度和过网目标，trajectory.js 生成与采样轨迹，net.js 处理触网和滚网。球场坐标和高度以米计，时间以秒计。
 - src/game/ai/ 分开防守、选球、战术、训练和风格配置。src/game/config/ 中的参数改动应与物理测试一同评审。
 - src/render/ 管理 Three.js 场地、相机、人物与特效。src/ui/ 管理开场、对战、复盘、设置和结算。src/input/ 处理键盘、摇杆与击球面板。src/audio/ 管理合成音效。
-- src/platform/ 包含浏览器复制、下载和时钟。src/dev/ 保留调试场景、统计、审计接口和可下载的 Python 脚本。src/vendor/ 保留从原版提取的 Three.js 包。assets/ 预留给后续外部资源。
+- src/dev/ 保留调试场景、统计、审计接口和可下载的 Python 脚本。src/vendor/ 保留从原版提取的 Three.js 包。lab/ 下的 balance.js 和 footprint.js 也参与构建。
 
 轨迹、触网、移动、击球及 AI 计算模块可以在 Node 中加载。比赛流程仍共享状态，部分函数直接调用 HUD、练习和音效。下一阶段可逐步将这些调用改成局内事件，避免一次性改动判分时序。
 
@@ -41,9 +57,9 @@
 
 - npm test 会先构建，再测试高远轨迹、触网、浏览器布局、发球、五个场景、结算和重开。设置环境变量 BASELINE_HTML 指向原版 HTML 可增加三方对比。
 - npm run check:motion 检查双击跳、接发及支撑期的脚部位移。npm run audit:motion 输出详细运动数据到 audit374-result.json。两项保留原审计脚本的观测方式，需人工解读数值。
-- 浏览器测试在 Windows 使用 Edge 或 Chrome。运动脚本默认使用 Edge，其他环境设置 EDGE_PATH 指向兼容 Chromium 的可执行文件。
+- 浏览器测试和两项动作脚本由 `tests/support/browser.js` 统一启动。可设置 `EDGE_PATH` 手动指定路径。安卓服务、回环测试和打包后窗口的检查命令见[构建指南](build.md)。
 
-## 复测记录
+## 早期 V37.4 复测记录
 
 原版、离线构建与开发服务在 390 × 844 浏览器模拟中，布局采样、五个场景的初始球种与轨迹数据、七分对局的发球和强制局末重开流程一致。原版和重构版各完成双方 32 次短发接球，结果均为 32/32。弓步和鱼跃在原检查时间窗中的脚部漂移均为 0。完整运动审计未报告页面异常。
 

@@ -1,12 +1,12 @@
 import {test} from "node:test";
 import assert from "node:assert/strict";
-import {chromium} from "playwright";
+import { launchBrowser } from "./support/browser.js";
 import audit from "../tools/ground392.cjs";
 import fixture from "../tools/motion400.cjs";
 import {createMotionStream} from "../src/dev/motionState.js";
 
 async function open(t){
-  const b=await chromium.launch({channel:"chrome",args:["--enable-unsafe-swiftshader","--mute-audio"]});
+  const b=await launchBrowser();
   t.after(()=>b.close());
   const p=await b.newPage({offline:true});
   const errors=[];

@@ -12,7 +12,7 @@ import { reactCrowd } from "../../render/environment/crowd.js";
 import { readPreference, savePreference } from "../settings/preferences.js";
 import { impactOf } from "../../impact.js";
 import { soundSettings, syncMaster, venue } from "../../audio/sound.js";
-import { callScore, canAnnounce, canPulse, pulse, stopCall } from "./call.js";
+import { callScore, canAnnounce, canPulse, pulse, stopCall } from "../../platform/courtOutput.ts";
 
 const get = id => document.getElementById(id);
 const settings = {};

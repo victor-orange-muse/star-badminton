@@ -2,6 +2,9 @@
   <!-- include ui/lobby/arena.svg -->
   <header class="lobby-bar">
     <span class="brand"><svg viewBox="0 0 36 30" aria-hidden="true"><path fill="#ffda57" d="m24 0 2 10 10 1-10 6-3 12-6-8-12 5 8-11-5-8 11 2Z"/><path fill="#79f5ea" d="m0 11 8 1 2 3H1zm1 7h7l-4 4H0z"/></svg>STAR <em>BADMINTON</em></span>
+    <button id="lobbyScreen" aria-label="全屏" hidden>
+      <!-- include ui/fullscreen.html -->
+    </button>
     <button id="lobbySound" aria-label="音效" aria-pressed="true">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9h4l5-5v16l-5-5H3z"/><path class="sound-on" d="M16 8q4 4 0 8m3-11q7 7 0 14"/><path class="sound-off" d="m16 10 5 5m0-5-5 5"/></svg>
     </button>
@@ -45,10 +48,12 @@
     <button data-practice="defense-block">接杀防守<small>盯住来球，轻点挡网</small></button>
   </section>
   <section id="lobbyHelp" hidden>
-    <h3>单打比赛 · V39.7 · Preview 15 Live</h3>
+    <h3>单打比赛 · V41.0</h3>
     <p>巡回赛共三轮，报名时锁定大厅难度。点「选手」查看打法，开场介绍可跳过，赛事结算后可重看颁奖。每分结束自动保存，退出后可从下一分继续。以往的比分和统计会保留，慢放仅保留本次进场后的片段。</p>
     <p>赛后点选一分看慢放。出现「同类练习」时可直接练球，点左上角「战报」返回。</p>
     <p>单打对战，先得 7 分获胜。可在大厅或暂停菜单切换操作模式。</p>
+    <h3>好友对战</h3>
+    <p>安卓或电脑客户端可创建房间。好友接入同一 Wi-Fi 或热点，用浏览器打开房间网址或扫码加入。双方准备后开始。电脑用 WASD 移动，J、K、L 选球。</p>
     <h3>动感模式</h3>
     <p>跑位辅助默认均衡，近球自动跟，远角和快球要提前推杆抢位。可在操作设置选轻松或自主。点按发短球，上滑发长球。来球快到时点一次「击球」，系统根据对手站位和触球条件选球。每拍都需要松手，按住不会连打。</p>
     <p>键盘用 WASD 抢位，空格智能选球。按住空格再点 A / D 选边、W / S 选深浅。空格短发，空格加 W 长发。平时用 WASD 或摇杆接管跑位。触屏滑动击球键也能选方向。</p>

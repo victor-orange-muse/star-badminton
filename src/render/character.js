@@ -9,7 +9,7 @@ import { receive397, openLane } from "./support397.js";
 import { net385, service385, lowAxis384, stroke383, wrist383, chain383 } from "./swing383.js";
 import { ready38 } from "./ready38.js";
 import { attachStudio, dressFoot, motion38 } from "./studio38.js";
-import { gait38, placeFoot38, previousAnkle, retreat392 } from "./footwork38.js";
+import { gait38, placeFoot38, previousAnkle, rearFootYaw, retreat392, turnBy } from "./footwork38.js";
 import { fullBody393 } from "./motion393.js";
 import { handDetailOf, prepPose33 } from "../game/contact.js";
 import { clamp, lerp, sstep } from "../game/math.js";
@@ -328,8 +328,16 @@ function animateStar3(m, a, me, dt) {
     y:lerp(prediction.y,a.y+sign*windowHigh.at.z*scale,highTrack),
     z:lerp(prediction.z,jump+windowHigh.at.y*scale,highTrack)
   } : prediction;
-  const detail = follow ? a.stroke30 : pick ?
+  const predictedHand = follow ? a.stroke30 : pick ?
     handDetailOf(a,me,sign*(pick.y-a.y),pick.z,pick.x) : prep?.hand;
+  // A shuttle already wide and behind the grounded shoulder may fall
+  // through the round-the-head window. Open towards that corner early
+  // enough to see it. The actual grip still comes from the contact event.
+  const coverCorner=studio && !follow && predictedHand==="极限头顶" && pick &&
+    !highTrack && !dive && a.jumpT<0 && Math.abs(a.y)>2.55 &&
+    sign*(a.y-pick.y)>.48*scale && mirror*sign*(pick.x-a.x)>.88*scale &&
+    pick.z<2.24*scale;
+  const detail=coverCorner ? "反手" : predictedHand;
   const winding = studio && detail==="反手" && pick && !dive && a.jumpT<0 ?
     (1-highTrack)*sstep(.32,.075,left)*(lateRead?sstep(-.23,-.11,left):sstep(-.10,0,left))*
       sstep(2.35,1.58,Math.hypot(pick.x-a.x,pick.y-a.y)) : 0;
@@ -617,7 +625,9 @@ function animateStar3(m, a, me, dt) {
       .add(V(0,-.02,.085*s*Math.max(high,reaching))).addScaledVector(forward,-s*.13*lunge);
     if (studio) {
       offset.y -= s*(.054*elevate+.056*action.across);
-      offset.z -= s*(.088*reachOut-.10*checkReach);
+      // Prepare the rear shoulder on the approach. Waiting until impact
+      // would reverse the chest while the feet are still supporting it.
+      offset.z -= s*(.088*Math.max(reachOut,high*rearTurn)-.10*checkReach);
       // Rotate the clavicle with the chest. Bound the shoulder socket
       // to the jersey even when lunging or lifting the hitting elbow.
       if (s < 0) offset.addScaledVector(shoulderAxis,-.026*elevate);
@@ -630,6 +640,10 @@ function animateStar3(m, a, me, dt) {
   const splitLift=.012*split;
   if (studio && follow) at.y -= (gait.lift + splitLift)/scale;
   if (studio) gait.service = service;
+  if (studio && gait.dt>0) {
+    const facing=V(0,0,1).applyQuaternion(m.rig.pelvis.q);
+    gait.g.previousHipYaw=Math.atan2(facing.x,facing.z);
+  }
   // Preload before the opponent strikes. The bounce never changes physical jump height.
   const preload = studio && !receiving && rally && left > 0.13 && left < 0.25
     ? Math.sin(Math.PI * (left - 0.13) / 0.12) * (1 - run) * grounded : 0;
@@ -782,8 +796,16 @@ function animateStar3(m, a, me, dt) {
   if (studio) chin.z += .11*(shoulder.z-pelvis.z);
   link(m.neck, shoulder, chin);
   m.head.position.copy(chin);
-  m.head.rotation.set(-0.33 * high + 0.22 * low - (studio ? .30*ready : 0), (studio ? yaw * 0.29 : yaw) + 0.38 * turn + 0.22 * side * mix, 0);
-  if(rearTurn) m.head.rotation.y=lerp(m.head.rotation.y,reachPose.aim-.38,rearTurn);
+  // Pitch about the player's local right axis, even past a quarter turn.
+  m.head.rotation.set(-.33*high+.22*low-(studio ? .30*ready : 0),
+    (studio ? yaw*.29 : yaw)+.38*turn+.22*side*mix,0,studio ? "YXZ" : "XYZ");
+  // A late switch keeps the planted stance. Looking over the other shoulder
+  // as if the player had already turned their back would snap the neck.
+  if(rearTurn && !late397) m.head.rotation.y=lerp(m.head.rotation.y,reachPose.aim-.38,rearTurn);
+  if (late397 && m.lastCoil.look) {
+    m.head.quaternion.slerp(m.lastCoil.look,1-sstep(0,.14,age+gap));
+  }
+  if (studio && rally && !follow) m.lastCoil.look=m.head.quaternion.clone();
   if (service) {
     m.head.rotation.y = lerp(m.head.rotation.y,Math.atan2(-2*mirror*sign*a.x,4.8),service);
     m.head.rotation.x += .16*service;
@@ -952,12 +974,16 @@ function animateStar3(m, a, me, dt) {
     let shoeYaw = yaw + (lead ? 0 : 0.56 * lunge);
     if(stretch) {
       const heading=Math.atan2(ux,uz);
-      const delta=heading-shoeYaw+(lead?0:(racketLead?1:-1)*1.03);
-      shoeYaw+=Math.atan2(Math.sin(delta),Math.cos(delta))*stretch;
+      const target=heading+(lead?0:(racketLead?1:-1)*1.03);
+      shoeYaw+=turnBy(shoeYaw,target)*stretch;
+    }
+    if(studio && !diveMix && !air && gait.free && gait.g.previousHipYaw!=null &&
+       (reachPose?.deep || at.z<-.20)){
+      shoeYaw=rearFootYaw(gait.g.previousHipYaw,yaw,shoeYaw);
     }
     if(plantedAngle) {
       const {yaw:start,off}=plantedAngle;
-      shoeYaw=start+off*Math.atan2(Math.sin(shoeYaw-start),Math.cos(shoeYaw-start));
+      shoeYaw=start+off*turnBy(start,shoeYaw);
     }
     if(body?.net && !netPlant && !brace && gait.free && !diveMix) {
       const j=r?13:15;
@@ -968,7 +994,8 @@ function animateStar3(m, a, me, dt) {
       foot.z=lerp(foot.z,body.pose[j+1]*.01,.21*lane);
       shoeYaw=lerp(shoeYaw,body.pose[r?17:18]*Math.PI/180,.45*lane);
     }
-    const ankle = studio ? placeFoot38(gait, foot, s, shoeYaw, run, threat, lead, lunge, air) : null;
+    const flight=flightGuide && {yaw:yaw*.46+.22*s,weight:action.jump,pitch:.69*action.windUp};
+    const ankle = studio ? placeFoot38(gait, foot, s, shoeYaw, run, threat, lead, lunge, air, flight) : null;
     if (!studio) l.shoe.rotation.y = l.sole.rotation.y = shoeYaw;
     if (studio && !gait.free && !ankle.planted) {
       // Only constrain an airborne foot. Never pull a planted toe along with the root.
@@ -983,7 +1010,7 @@ function animateStar3(m, a, me, dt) {
         foot.z = hip.z + dz * limit / span;
       }
     }
-    const kneePole = V(.26*s,0,1).applyAxisAngle(up,studio ? ankle.angle*.76 : 0).lerp(forward,lunge*.93);
+    const kneePole = V(.26*s,0,1).applyAxisAngle(up,studio ? ankle.angle : 0).lerp(forward,lunge*.93);
     if (studio && !diveMix) {
       // Preserve hip separation on jumps. Planned steps use their own court lanes.
       const sideGap = foot.clone().sub(pelvis).dot(hipAxis)*s;
@@ -1002,13 +1029,7 @@ function animateStar3(m, a, me, dt) {
         kneePole.lerp(course,.80);
       }
     }
-    if (flightGuide) {
-      kneePole.lerp(flightGuide,action.jump);
-      // The shoes trail the shins. Turning the pelvis through the air
-      // must not point both toes across the opposite knee.
-      ankle.angle = lerp(ankle.angle,yaw*.46+.22*s,action.jump);
-      ankle.pitch += .69*action.windUp;
-    }
+    if (flightGuide) kneePole.lerp(flightGuide,action.jump);
     const knee = joint(hip, foot, kneePole, .43);
     if (studio && !diveMix) {
       const distance = s*knee.clone().sub(pelvis).dot(hipAxis);
@@ -1199,9 +1220,11 @@ function animateStar3(m, a, me, dt) {
       if (studio && rally && !follow) {
         m.lastCoil.guide = hand.clone().sub(sh);
         m.lastCoil.pole = pole.clone();
-      } else if (previous?.guide) {
-        hand.lerp(previous.guide.clone().add(sh),settle);
-        pole.lerp(previous.pole,settle);
+      } else if (previous?.guide || (late397 && m.lastCoil.guide)) {
+        const entry=previous || m.lastCoil;
+        const carry=previous ? settle : 1-sstep(0,.135,age+gap);
+        hand.lerp(entry.guide.clone().add(sh),carry);
+        pole.lerp(entry.pole,carry);
       }
       if (diveMix) hand.lerp(sh.clone().addScaledVector(cross, 0.24).setY(0.072), diveMix);
     }

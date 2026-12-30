@@ -1,11 +1,10 @@
 import {test} from "node:test";
 import assert from "node:assert/strict";
-import {chromium} from "playwright";
+import { launchBrowser } from "./support/browser.js";
 import audit from "../tools/elastic394.cjs";
 
 test("横向先跨再垫，斜后退交叉，左右持拍及不同帧率一致", {timeout:90000},async()=>{
-  const browser=await chromium.launch({executablePath:process.env.EDGE_PATH,
-    channel:process.env.EDGE_PATH?undefined:"chrome",args:["--enable-unsafe-swiftshader","--mute-audio"]});
+  const browser=await launchBrowser();
   try{
     const p=await browser.newPage();
     const errors=[];

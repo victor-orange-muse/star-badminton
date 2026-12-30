@@ -1,4 +1,5 @@
 import { kit39 } from "./kit39.js";
+import { clearGrip, guideElbow } from "./armClearance.js";
 import { grip396 } from "./release396.js";
 import { recover395 } from "./transition395.js";
 import { settleBase } from "./support397.js";
@@ -82,7 +83,7 @@ function lineUp(dir,heading) {
 
 // A cached bend plane remains defined through arm extension. Limit the
 // rotation of that plane, never blend the contact point away from the ball.
-function bendPlane(chain,axis,pole,dt,arm) {
+function bendPlane(chain,axis,pole,dt,arm,head,start,span) {
   const next=perpendicular(pole,axis);
   // A second draw or a contact capture at the same time must reuse the
   // previous simulation sample, not feed the current solve back into itself.
@@ -102,16 +103,17 @@ function bendPlane(chain,axis,pole,dt,arm) {
     const max=(arm ? (chain.fast ? 109 : 30) : 21)*chain.interval;
     next.copy(prev).applyAxisAngle(axis,clamp(angle,-max,max));
   }
+  if (head) guideElbow(next,axis,span,ARM,start,head,prev);
   chain.bend=next.clone();
   return next;
 }
 
-function hinge(a,b,start,goal,pole,length,dt,twist=0,rate=0) {
+function hinge(a,b,start,goal,pole,length,dt,twist=0,rate=0,head=null) {
   const axis=goal.clone().sub(start);
   const d=clamp(axis.length(),.065,2*length);
   if(axis.lengthSq()<1e-8) axis.set(0,-1,0);
   axis.normalize();
-  const bend=bendPlane(a,axis,pole,dt,length===ARM);
+  const bend=bendPlane(a,axis,pole,dt,length===ARM,head,start,d);
   const mid=axis.clone().multiplyScalar(.5*d)
     .addScaledVector(bend,Math.sqrt(Math.max(0,length*length-.25*d*d)));
   const x=bend.clone().cross(axis).normalize();
@@ -146,12 +148,47 @@ function socket(parent,bone) {
   return bone.node.position.clone().applyQuaternion(parent.q).add(parent.p);
 }
 
-function limitTurn(bone,target,dt,speed) {
-  if(dt!==0){
-    bone.previousQ=dt===null?null:bone.q.clone();
-    bone.turnDt=dt;
-  }
-  return speed && bone.previousQ ? bone.previousQ.clone().rotateTowards(target,speed*bone.turnDt) : target;
+function limitTurn(bone,target,dt,speed,damping=0) {
+  if(!speed || dt===null)return target;
+  // A replay can sample the strike immediately after the live frame.
+  // No time has passed for the spine or the supporting shoulder.
+  if(dt===0)return bone.q.clone();
+  if(damping)target=bone.q.clone().slerp(target,1-Math.exp(-dt/damping));
+  return bone.q.clone().rotateTowards(target,speed*dt);
+}
+
+// The eyes can track the shuttle ahead of the chest. Keep the head in a
+// cone around the *solved* ribs and share rotation along the neck. A second
+// render at the same time must use the same previous frame as the first.
+function aimHead(m,r,rib,dt,reach) {
+  const desired=rib.clone().rotateTowards(m.head.quaternion,1);
+  const gaze=limitTurn(r.head,desired,dt,12.8,.023);
+  const base=socket(r.collar,r.neck);
+  const axis=m.head.position.clone().sub(base);
+  const up=vertical().applyQuaternion(rib);
+  if(axis.lengthSq()<1e-8)axis.copy(up);
+  // Give a raised racket shoulder room by inclining the neck a little
+  // towards the free side. Keep the gaze independent of that inclination.
+  axis.normalize().lerp(up,.22)
+    .addScaledVector(V(1,0,0).applyQuaternion(rib),.365*reach).normalize();
+  const heading=rib.clone().slerp(gaze,.58);
+  const neck=lineUp(axis,heading).multiply(Q().setFromAxisAngle(V(1,0,0),-.20));
+  turn(r.neck,limitTurn(r.neck,rib.clone().rotateTowards(neck,.80),dt,13));
+  turn(r.head,gaze);
+  m.head.position.copy(r.head.p);
+  m.head.quaternion.copy(gaze);
+}
+
+// Brake a rear backhand on the racket side. Carry the elbow round with
+// the chest before lowering the palm into guard. A straight world-space
+// blend from behind the player to the guard cuts through the face.
+function backhandFinish(rib,base,age,high) {
+  const weight=sstep(.046,.172,age)*(1-sstep(.206,.295,age));
+  if(!weight)return null;
+  const lower=sstep(.128,.266,age);
+  const offset=V(-.49,.015+.33*high,.07).lerp(V(-.30,-.135,.42),lower);
+  return {weight,point:offset.applyQuaternion(rib).add(base),
+    pole:V(-.62,-.46-.37*lower,-.30).applyQuaternion(rib)};
 }
 
 // Approximate shoulder girdle motion in the thorax frame. Estimate lift
@@ -224,7 +261,10 @@ export function solveRig39(m,{time,state,mirror,air,transfer,service,windUp,guid
   lunge, direction, travel, guard, opening, net=0, stretch=0, releasePose,impact,age,backStroke,trackingPush,continuous,gripTarget}) {
   const r=m.rig;
   const elapsed=time-r.time;
-  const dt=elapsed>=0 && elapsed<.13 && r.state===state && r.mirror===mirror &&
+  // A pose preview may replace the initial sample without running a
+  // clock. Only freeze a duplicate once a timed step actually exists.
+  const timed=elapsed>0 || (elapsed===0 && r.interval>0);
+  const dt=timed && elapsed<.13 && r.state===state && r.mirror===mirror &&
     r.origin.distanceToSquared(m.root.position)<1 ? elapsed : null;
   r.time=time; r.state=state; r.mirror=mirror; r.origin=m.root.position.clone();
 
@@ -237,7 +277,9 @@ export function solveRig39(m,{time,state,mirror,air,transfer,service,windUp,guid
   // Through a transfer one hip drops, while the ribs counterbalance.
   const roll=.068*transfer+.045*direction.x*lunge;
   hips.multiply(Q().setFromAxisAngle(V(0,0,1),roll));
-  hips.copy(limitTurn(r.pelvis,hips,dt,rate));
+  // The racket may accelerate at impact, but the hips, head and balance
+  // arm still have inertia. Use elapsed simulation time even on a new feed.
+  hips.copy(limitTurn(r.pelvis,hips,dt,14));
   // Shift over the outside foot during the last approach, keeping the
   // collision root and both planted toes at their original coordinates.
   const weight=m.shorts.position.clone().addScaledVector(direction,.058*lunge*(1-stretch));
@@ -276,25 +318,21 @@ export function solveRig39(m,{time,state,mirror,air,transfer,service,windUp,guid
   mid.addScaledVector(travel,.055).addScaledVector(direction,.074*lunge);
   mid.x-=.018*transfer;
   const axis=mid.clone().sub(root).normalize();
-  const rib=limitTurn(r.collar,lineUp(axis,m.torso.quaternion),dt,rate);
+  const targetRib=hips.clone().rotateTowards(lineUp(axis,m.torso.quaternion),1.24);
+  const rib=limitTurn(r.collar,targetRib,dt,16);
   // Split the bend and rotation along the spine. Lumbar leads the
   // shoulders in the wind-up and the thorax carries through at release.
   const bow=.086*windUp-.052*across;
   const lower=hips.clone().slerp(rib,.49).multiply(Q().setFromAxisAngle(V(1,0,0),bow));
-  turn(r.waist,limitTurn(r.waist,lower,dt,rate));
+  turn(r.waist,limitTurn(r.waist,lower,dt,15));
   const chestBase=socket(r.waist,r.chest);
   const thorax=lineUp(mid.clone().sub(chestBase).normalize(),rib);
   // Distribute side bends instead of folding at a single vertebra.
   const bend=lower.angleTo(thorax);
   if(bend>.78) thorax.slerp(lower,1-.78/bend);
-  turn(r.chest,limitTurn(r.chest,thorax,dt,rate));
+  turn(r.chest,limitTurn(r.chest,thorax,dt,16));
   turn(r.collar,rib);
-  // Keep the chin forward with a bent neck in low defensive positions.
-  const look=m.head.quaternion.clone();
-  const neckDir=m.head.position.clone().sub(socket(r.collar,r.neck)).normalize();
-  turn(r.neck,lineUp(neckDir,look).multiply(Q().setFromAxisAngle(V(1,0,0),-.22)));
-  turn(r.head,look);
-  m.head.position.copy(r.head.p);
+  aimHead(m,r,rib,dt,reach);
 
   for(let i=0;i<2;i++) {
     const chain=r.sides[i], l=m.limbs[i], s=chain.side;
@@ -302,14 +340,27 @@ export function solveRig39(m,{time,state,mirror,air,transfer,service,windUp,guid
     const knee=l.knee.position.clone().sub(hip);
     const heading=V(.28*s,0,1).applyQuaternion(hips);
     knee.addScaledVector(heading,.035*(1-air));
-    if(base397) {
+    // Align a loaded lunge, not the free leg opening for a crossover.
+    // The latter needs its own lane to clear the opposite knee.
+    if(base397 || (l.bearing && lunge>.30 && air<1)) {
       const axis=l.ankleGoal.clone().sub(hip).normalize();
       const toe=perpendicular(V(0,0,1).applyQuaternion(l.shoe.quaternion),axis);
-      const thigh=perpendicular(heading,axis);
-      if(toe.lengthSq()>.005 && thigh.lengthSq()>.005){
-        const angle=Math.atan2(axis.dot(toe.clone().cross(thigh)),toe.dot(thigh));
-        toe.normalize().applyAxisAngle(axis,clamp(.39*angle,-.29,.29));
-        knee.lerp(toe,base397.w);
+      if(toe.lengthSq()>.02){
+        toe.normalize();
+        const angle=dir=>Math.atan2(axis.dot(toe.clone().cross(dir)),toe.dot(dir));
+        if(base397) {
+          const thigh=perpendicular(heading,axis);
+          const lead=clamp(.39*angle(thigh),-.29,.29);
+          knee.lerp(toe.clone().applyAxisAngle(axis,lead),base397.w);
+        }
+        // Compare the bend plane with the toe around the hip-to-ankle
+        // axis. Steer the knee, never rotate a planted foot under it.
+        const pole=perpendicular(knee.clone(),axis);
+        const max=.51+.52*(1-l.load)+air;
+        if(air<1 && pole.lengthSq()>.00001){
+          const turn=angle(pole);
+          if(Math.abs(turn)>max)knee.copy(toe).applyAxisAngle(axis,clamp(turn,-max,max));
+        }
       }
     }
     // A new step planner can choose a different swing lane mid-flight.
@@ -329,6 +380,9 @@ export function solveRig39(m,{time,state,mirror,air,transfer,service,windUp,guid
 
     const goal=l.hand.position;
     const base=r.collar.p;
+    const finish=s<0 && backStroke && !gripTarget ?
+      backhandFinish(rib,base,age,sstep(1.32,2,releasePose?.at.y??1.3)) : null;
+    if(finish)goal.lerp(finish.point,finish.weight);
     const socketDir=sockets[i].clone().sub(center).normalize();
     if(s>0) {
       // The balance arm opens against the lunge. The guide hand starts
@@ -360,10 +414,11 @@ export function solveRig39(m,{time,state,mirror,air,transfer,service,windUp,guid
     const assist=s<0 ? Math.max(reach,loading) : loading;
     socketDir.lerp(aim.clone().normalize(),.14*assist*(1-net)).normalize();
     if(s<0 && releasePose?.edge) {
-      // Begin the collar rotation before the elbow uses up its reach.
+      // A possible grip change can lead the shoulder a little. Save the
+      // rest of its reach for the actual stroke, not the prediction.
       const toward=releasePose.at.clone().sub(base).normalize();
       const delta=Q().setFromUnitVectors(socketDir,toward);
-      socketDir.applyQuaternion(Q().slerp(delta,sstep(.18,1,releasePose.strength)));
+      socketDir.applyQuaternion(Q().slerp(delta,.25*sstep(.18,1,releasePose.strength)));
     }
     const length=aim.length();
     if(length>.475) {
@@ -374,8 +429,16 @@ export function solveRig39(m,{time,state,mirror,air,transfer,service,windUp,guid
         socketDir.applyQuaternion(Q().slerp(delta,1-max/alpha));
       }
     }
+    // Keep the shoulder socket outside the side of the head in deep
+    // lunges. Allow a little more elevation for a fully extended strike.
+    const cap=.435+.13*sstep(.65,.82,length);
+    const headDir=r.head.p.clone().sub(base).normalize();
+    if(socketDir.dot(headDir)>cap){
+      perpendicular(socketDir,headDir).normalize()
+        .multiplyScalar(Math.sqrt(1-cap*cap)).addScaledVector(headDir,cap);
+    }
     const upperDir=l.elbow.position.clone().sub(sockets[i]);
-    const sh=shoulderGirdle(chain,rib,socketDir,upperDir,aim,base,goal,dt,rate*1.45);
+    const sh=shoulderGirdle(chain,rib,socketDir,upperDir,aim,base,goal,dt,s>0?17:rate*1.45);
     if (s<0 && net && !releasePose) extendNet(sh,l.hand,m.racket,net);
     if (s>0 && (net || lunge)) {
       const length=goal.distanceTo(sh);
@@ -384,7 +447,11 @@ export function solveRig39(m,{time,state,mirror,air,transfer,service,windUp,guid
     }
     const pole=l.elbow.position.clone().sub(sh);
     if(s<0 && gripTarget)gripTarget(sh,l,m.racket,pole);
-    else if(s<0 && releasePose)grip396(releasePose,sh,l,m.racket,pole);
+    else if(s<0 && releasePose)grip396(releasePose,sh,l,m.racket,pole,r);
+    if(finish){
+      goal.lerp(finish.point,finish.weight);
+      pole.lerp(finish.pole,finish.weight);
+    }
     // Bound the final return arc after all grip blends, keeping palm
     // and handle together when two recovery poses oppose each other.
     if(s<0 && !gripTarget && (backStroke || releasePose?.follow || m.return395)) {
@@ -392,25 +459,40 @@ export function solveRig39(m,{time,state,mirror,air,transfer,service,windUp,guid
       recover395(m,impact,time,age,backStroke || (releasePose?.follow && releasePose.p.back));
       l.hand.quaternion.premultiply(m.racket.quaternion.clone().multiply(before.invert()));
     }
+    // During a grip change don't collapse the hand into the shoulder.
+    // At zero span the elbow can reverse even if the hand barely moves.
+    if(s<0 && !strike && !service) {
+      const fold=sstep(.33,.105,goal.distanceTo(sh));
+      if(fold)goal.lerp(V(-.195,.04,.15).applyQuaternion(rib).add(sh),fold);
+    }
     // Keep a continuous guard across reaction, shot and recovery changes.
     // Leave the actual contact sample and the fast release untouched.
     if(dt!==0) {
       chain.lastHand=dt===null?null:chain.palm.p.clone();
       if(s<0)r.lastGrip=dt===null?null:r.grip.q.clone();
     }
-    if(continuous && !(s<0 && strike) && chain.lastHand) {
+    const predicting=releasePose?.edge;
+    if((s>0 || ((continuous || predicting) && !strike)) && chain.lastHand) {
       const offset=goal.clone().sub(chain.lastHand);
-      goal.copy(chain.lastHand).add(offset.clampLength(0,(s<0?(trackingPush?12:14):9)*r.interval));
+      const speed=s>0 ? 7.2 : predicting ? 7.4 : trackingPush ? 12 : 14;
+      goal.copy(chain.lastHand).add(offset.clampLength(0,speed*r.interval));
       if(s<0) {
         const before=m.racket.quaternion.clone();
         m.racket.quaternion.copy(r.lastGrip).rotateTowards(before,(drive>0?110:46)*r.interval);
         l.hand.quaternion.premultiply(m.racket.quaternion.clone().multiply(before.invert()));
       }
     }
+    if(s>0) {
+      // Reuse the input, not a rounded IK result fed through IK again.
+      if(dt===0)goal.copy(chain.balanceGoal);
+      else chain.balanceGoal=goal.clone();
+    }
+    if(s<0 && !strike && !service)
+      clearGrip(goal,sh,r.head.p,rib,m.racket.quaternion,chain.lastHand);
     if(s>0 && !service)
       pole.addScaledVector(V(.22,-.75,.12).applyQuaternion(rib),.09+.075*across+.12*lunge);
     chain.upper.fast = s<0 && (drive>0 || strike || (!continuous && reach>0));
-    hinge(chain.upper,chain.fore,sh,goal,pole,ARM,dt,l.roll39,rate ? 42 : 0);
+    hinge(chain.upper,chain.fore,sh,goal,pole,ARM,dt,l.roll39,rate ? 42 : 0,r.head.p);
     turn(chain.wrist,chain.fore.q);
     turn(chain.palm,l.hand.quaternion);
     goal.copy(chain.palm.p);

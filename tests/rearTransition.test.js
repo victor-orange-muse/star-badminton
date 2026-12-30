@@ -1,11 +1,10 @@
 import {test} from "node:test";
 import assert from "node:assert/strict";
-import {chromium} from "playwright";
+import { launchBrowser } from "./support/browser.js";
 import audit from "../tools/backhand-rally.cjs";
 
 test("真实按键后撤反手、跨步、卸力到下一拍，变帧、掉帧、重复绘制和暂停", {timeout:240000}, async()=>{
-  const browser=await chromium.launch({executablePath:process.env.EDGE_PATH,
-    channel:process.env.EDGE_PATH?undefined:"chrome",args:["--enable-unsafe-swiftshader","--mute-audio"]});
+  const browser=await launchBrowser();
   try{
     let baseline;
     for(const options of [{hz:120},{hz:30},{hz:60},{hz:144},{skip:true},

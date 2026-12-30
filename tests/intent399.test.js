@@ -1,6 +1,6 @@
 import {test} from "node:test";
 import assert from "node:assert/strict";
-import {chromium} from "playwright";
+import { launchBrowser } from "./support/browser.js";
 import audit from "../tools/ground392.cjs";
 import {modernPlan,manualStroke} from "../src/input/modern.js";
 
@@ -22,7 +22,7 @@ test("锁定球组和长短按，晚点不代选，前场不触发劈吊",()=>{
 });
 
 test("固定来球的晚点 J/K、挡远网弧顶与 AI 回接",{timeout:50000},async t=>{
-  const b=await chromium.launch({channel:"chrome",args:["--enable-unsafe-swiftshader","--mute-audio"]});
+  const b=await launchBrowser();
   t.after(()=>b.close());
   const p=await b.newPage({offline:true});
   await p.addInitScript(audit.setupGroundAudit);

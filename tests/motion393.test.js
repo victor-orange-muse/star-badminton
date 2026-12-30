@@ -1,7 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { existsSync } from "node:fs";
-import { chromium } from "playwright";
+import { launchBrowser } from "./support/browser.js";
 import audit from "../tools/ground392.cjs";
 import { tracks393, fullBody393 } from "../src/render/motion393.js";
 
@@ -44,11 +43,7 @@ test("重复绘制不推进动作，起跳和触球不受地面动画牵引",()=
 });
 
 test("实战按键驱动左右手全身动作，急停换脚与网前未出手保持连续", {timeout:90000},async()=>{
-  const executablePath=process.env.EDGE_PATH || [
-    "C:/Program Files/Google/Chrome/Application/chrome.exe",
-    "C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe"
-  ].find(existsSync);
-  const browser=await chromium.launch({executablePath,args:["--enable-unsafe-swiftshader","--mute-audio"]});
+  const browser=await launchBrowser();
   try{
     for(const mirror of [false,true]){
       const page=await browser.newPage();

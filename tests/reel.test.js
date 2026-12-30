@@ -1,7 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { existsSync } from "node:fs";
-import { chromium } from "playwright";
+import { launchBrowser } from "./support/browser.js";
 import { advanceReplay, replayClock } from "../src/render/replayTime.js";
 import { matchReplayWindow } from "../src/render/replayDirector.js";
 import { createPointArchive } from "../src/ui/result/pointArchive.js";
@@ -49,11 +48,7 @@ test("一局只认出一拍杀球时也能挑选不同回合，丢失录像与�
 });
 
 test("终场及战报使用同一份五段集锦，暂停、切后台、前后切换和重开不串分", {timeout:60000}, async t => {
-  const executablePath = process.env.EDGE_PATH || [
-    "C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe",
-    "C:/Program Files/Google/Chrome/Application/chrome.exe",
-  ].find(existsSync);
-  const browser = await chromium.launch({ executablePath, args:["--enable-unsafe-swiftshader","--mute-audio"] });
+  const browser = await launchBrowser();
   t.after(() => browser.close());
   const p = await browser.newPage({ viewport:{width:844,height:390}, hasTouch:true, isMobile:true, offline:true });
   const errors = [];

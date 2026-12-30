@@ -6,7 +6,7 @@ import { trajectoryPoint } from "../../game/physics/trajectory.js";
 import { cpu, gameState, input, player } from "../../game/state.js";
 import { arrows26 } from "../../input/axis.js";
 import { clear26 } from "../../input/shotPad.js";
-import { frameClock } from "../../platform/clock.js";
+import { frameClock } from "../../platform/clock.ts";
 import { details34 } from "./lessons.js";
 import { el, feedback26 } from "../components/elements.js";
 

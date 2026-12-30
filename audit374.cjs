@@ -1,11 +1,9 @@
 // audit374.cjs —— 星星羽毛球 V37.4 独立审计脚本（不修改 Star374.html，只读加载 + 注入探针）
-// 用法：node audit374.cjs [htmlPath]   （需要 playwright 或 playwright-core；默认取同目录 index.html）
-// 输出：每节一行 JSON；全部数据来自无头 Edge 实测，未做任何真机/小程序容器验证。
+// node audit374.cjs [htmlPath] 默认取同目录 index.html，使用项目的 Playwright 浏览器。
+// 每节输出一行 JSON，数据来自无头浏览器，未做真机或小程序容器验证。
 const fs = require('fs');
 const path = require('path');
-let pw;
-try { pw = require('playwright'); } catch (e) { pw = require('playwright-core'); }
-const EDGE = process.env.EDGE_PATH || 'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe';
+const { launchBrowser } = require('./tests/support/browser.js');
 const HTML = process.argv[2] || path.join(__dirname, 'index.html');
 
 const SHIM = `<script>
@@ -52,7 +50,7 @@ window.__k = function(k, d){
 `;
 
 (async () => {
-  const b = await pw.chromium.launch({ executablePath: EDGE, args: ['--enable-unsafe-swiftshader'] });
+  const b = await launchBrowser();
   try { const p = await b.newPage({ viewport: { width: 900, height: 950 } });
   const errs = []; p.on('pageerror', e => errs.push(String(e.message).slice(0, 200)));
   let html = fs.readFileSync(HTML, 'utf8');
