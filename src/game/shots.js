@@ -680,11 +680,11 @@ function computeShot(hitter, type, contact, dirLane, charge, opts) {
     // sliced drop at a jumping high point. Depth aim is applied once below.
     const dropF = sstep(.28,.8,opp);
     var fastDrop =
-      opts.dropVariant === "fast" && (hitter === "you" || (opp >= 0.36 && contact.z >= 1.32 && !passive));
+      opts.dropVariant === "fast" && (gameState.lan || hitter === "you" || (opp >= 0.36 && contact.z >= 1.32 && !passive));
     const cutReady38 = contact.jumpH > 0.095 && contact.z >= 2.12 && !wing.deep && contact.rel > -0.52;
     var chopDrop =
       fastDrop &&
-      (hitter === "you"
+      (gameState.lan || hitter === "you"
         ? (opts.plan?.stroke ? opts.plan.slice : !(opts.plan?.deep > 0))
         : cutReady38 || (opp >= 0.48 && (opts.oppBaseDepth || 0) >= 4.75));
     var slice38 = chopDrop && cutReady38;
@@ -812,7 +812,7 @@ function computeShot(hitter, type, contact, dirLane, charge, opts) {
     }
   }
   if (type === "push") {
-    if (opts.farBlock && (hitter === "you" || pressure < 0.72)) {
+    if (opts.farBlock && (gameState.lan || hitter === "you" || pressure < 0.72)) {
       // A flat block travels through the service line. A late or low
       // contact gives up depth and net clearance without changing shot.
       variant = "farBlock";
@@ -1228,7 +1228,7 @@ function computeShot(hitter, type, contact, dirLane, charge, opts) {
     depthScatter = depthScatter > 0 ? depthScatter * (1 + pSc2 * 0.7) : depthScatter * (1 - pSc2 * 0.5);
   } // 发力足失误偏长出界，短半场一侧压缩
   var actualDepth = depth + depthScatter * sigmaY;
-  if (variant === "chopDrop" && hitter === "cpu") {
+  if (!gameState.lan && variant === "chopDrop" && hitter === "cpu") {
     netTarget = 1.66;
     actualDepth = clamp(actualDepth, 1.45, 2.65);
   }

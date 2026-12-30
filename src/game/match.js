@@ -110,7 +110,7 @@ function startMatch(checkpoint = null) {
   document.querySelectorAll(".scen-btn.on").forEach(function (b) {
     if (b.dataset.scenario) b.classList.remove("on");
   });
-  emitMatchEvent("match:start", { previousPoints: checkpoint?.points?.length ?? 0 });
+  if (!gameState.lan) emitMatchEvent("match:start", { previousPoints: checkpoint?.points?.length ?? 0 });
   beginServe();
   updateHud();
 }
@@ -268,7 +268,7 @@ function launchServe(kind, aim) {
   const serve = launchComputed(
     gameState.server,
     c,
-    srv.x + 0.22,
+    gameState.lan ? ball.x : srv.x + 0.22,
     srv.y + (gameState.server === "you" ? -0.32 : 0.32),
     1.15,
     null,
@@ -278,6 +278,7 @@ function launchServe(kind, aim) {
   updateHud();
 }
 function endPoint(winner, reason) {
+  if (gameState.lan && (gameState.state !== "rally" || !gameState.shot)) return;
   if (gameState.scenario === "wing373" || gameState.scenario === "dive373") tip34.hidden = true;
   if (gameState.shot?.review33) gameState.shot.review33.result = reason;
   if (gameState.scenario === "net-shot") tip34.hidden = true;
@@ -324,17 +325,17 @@ function endPoint(winner, reason) {
     gameState.scoreCpu++;
     gameState.server = "cpu";
   }
-  replay37.finish(winner);
+  if (!gameState.lan) replay37.finish(winner);
   // Presentation may request a different post-point hold. Training and
   // sessions without a presentation listener retain their original timing.
   gameState.pointHold = 0;
-  emitMatchEvent("point", {
+  if (!gameState.lan) emitMatchEvent("point", {
     winner, reason, fault: isOut ? "out" : isNet ? "net" : null,
     you: gameState.scoreYou, cpu: gameState.scoreCpu,
   });
   var verdict = isOut ? "OUT" : isNet ? "下网" : "IN";
   var banner = (winner === "you" ? "得分！" : "丢分") + " " + gameState.scoreYou + ":" + gameState.scoreCpu;
-  showBanner(banner, bannerColor);
+  if (!gameState.lan) showBanner(banner, bannerColor);
   if (winner === "you") {
     SFX.pointWin();
     burst(ball.x, ball.y, 0.3, "#ffd23f", 24, 260);

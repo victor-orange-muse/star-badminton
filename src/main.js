@@ -35,6 +35,7 @@ import { initScheme } from "./ui/settings/preferences.js";
 import { initOptions } from "./ui/settings/options.js";
 
 import { motion38 } from "./render/studio38.js";
+import { initRoom, lanFrame } from "./lan/room.js";
 
 const adapt = frameBudget();
 const touchScreen = matchMedia("(pointer: coarse)");
@@ -70,13 +71,14 @@ function frame(ts) {
     gameState.stepOnce = false;
   }
   var _t0 = performance.now();
-  if (dt > 0) {
+  const lan = lanFrame(rawDt);
+  if (!lan && dt > 0) {
     var sub = Math.min(6, Math.max(1, Math.ceil(dt / (1 / 60))));
     for (var si = 0; si < sub; si++) update(dt / sub);
   }
   var _t1 = performance.now();
   frameTiming._hudTimer = (frameTiming._hudTimer || 0) + rawDt;
-  if (frameTiming._hudTimer >= 0.08) {
+  if (!lan && frameTiming._hudTimer >= 0.08) {
     frameTiming._hudTimer = 0;
     updateHud();
   } // HUD 12.5fps 足够，省 DOM
@@ -84,7 +86,7 @@ function frame(ts) {
   var _t2 = performance.now();
   draw();
   if (motionCapture.enabled) motionCapture.capture(gameState, view3, player, cpu, ball);
-  replay37.capture();
+  if (!lan) replay37.capture();
   var _t3 = performance.now();
   frameTiming.updateMs = lerp(frameTiming.updateMs, _t1 - _t0, 0.08);
   frameTiming.hudMs = lerp(frameTiming.hudMs, _t2 - _t1, 0.08);
@@ -131,6 +133,7 @@ initResult(report);
 initControls();
 initOptions();
 initStart(report);
+initRoom();
 initFeedback();
 initLive(report);
 initPanel();

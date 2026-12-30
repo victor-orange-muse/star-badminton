@@ -56,55 +56,7 @@ function update(dt) {
     if (gameState.shot.wait355 > 0) return;
     cue34(gameState.shot.start37 || "接杀　U 挑深 · I 挡网 · O 反抽");
   }
-  gameState.timeNow += dt;
-  const ground = gameState.ground;
-  if (ground?.tap && gameState.timeNow - ground.start >= ground.tap.time) {
-    if (gameState.state === "pointEnd" || gameState.state === "over") SFX.groundTap(ground.tap);
-    ground.tap = null;
-  }
-  player.height = motionConfig.params.playerHeight;
-  cpu.height = motionConfig.params.aiHeight;
-  [player, cpu].forEach(function (a) {
-    a.load34 = Math.max(
-      0,
-      (a.load34 || 0) - dt * (0.26 + (Math.hypot(a.vx, a.vy) < 1.5 && Math.abs(a.y) > 3.3 ? 0.48 : 0)),
-    );
-    a.stepAge373 = Math.hypot(a.vx, a.vy) > 1 ? (a.stepAge373 || 0) + dt : 0;
-    a.plant373 = Math.max(0, (a.plant373 || 0) - dt);
-    a.swing = Math.max(0, a.swing - dt * 3.4);
-    a.recover = Math.max(0, a.recover - dt);
-    a.stunT = Math.max(0, (a.stunT || 0) - dt);
-    a.crouch = 0.22 + Math.min(0.38, (a.stunT || 0) * 0.75); // 硬直时明显下沉站桩，肉眼可感
-    a.hopCd = Math.max(0, (a.hopCd || 0) - dt);
-    a.hopBoostT = Math.max(0, (a.hopBoostT || 0) - dt);
-    var boostTarget = (a.hopBoostT || 0) > 0 ? 1 : 0; // 空格加速斜坡：渐入~0.11s/渐出~0.17s
-    a.boost = clamp(
-      (a.boost || 0) + clamp(boostTarget - (a.boost || 0), -TUNING.hopRampDown * dt, TUNING.hopRampUp * dt),
-      0,
-      1,
-    );
-    a.landSquashT = Math.max(0, (a.landSquashT || 0) - dt);
-    if (a.jumpT !== undefined && a.jumpT >= 0) {
-      a.jumpT += dt;
-      var lockDur = a.jumpLock ? a.jumpLock.dur : a.jumpDur || TUNING.jumpDur;
-      if (a.jumpT >= lockDur) {
-        var landKind = a.jumpLock ? a.jumpLock.kind : a.jumpKind,
-          landAirSp = a.jumpLock && a.jumpLock.airSp !== undefined ? a.jumpLock.airSp : a.airSpeed || 0;
-        a.recover = Math.max(
-          a.recover,
-          landKind === "smash" ? 0.1 : clamp(0.14 + landAirSp * 0.028, 0.14, 0.3),
-        );
-        a.jumpT = -1;
-        a.jumpKind = null;
-        a.jumpLock = null;
-        a.landSquashT = 0.24;
-      }
-    } // 落地恢复按锁定类型+腾空速：垂直原地起落快(0.10s)，带方向跳动量落地要刹住——腾空越快恢复越慢（站着跳约0.18s、全速起跳约0.30s）；球种硬直另算见 computeShot
-    a.whiffCd = Math.max(0, a.whiffCd - dt);
-    a.lunge = Math.max(0, (a.lunge || 0) - dt);
-    a.turn = 0;
-    a.turnTarget = 0; // 不做转身：海星始终正对网
-  });
+  advanceActors(dt);
   if (player.charging) {
     player.charge = Math.min(1.15, player.charge + dt / TUNING.chargeFull); // 约0.42s蓄满、约0.27s过重杀门槛，过蓄力后击球点自然变差
     /* 杀球跳跃解耦：蓄力期间不自动起跳。想跳杀在蓄力中自己按 空格
@@ -566,22 +518,7 @@ function update(dt) {
         gameState.pendingHit = null;
       }
     }
-    if (gameState.shot && gameState.shot.t >= 1) {
-      var s = gameState.shot;
-      // Keep ball, verdict and shot data at first contact. Only the mesh moves on.
-      const track = groundTrack(p);
-      gameState.ground = { track, start: gameState.timeNow, tap: track.tap };
-      SFX.land(track);
-      /* 落在击球方自己半场=没过网，绝不判击球方得分（勾对角 bug 守卫） */
-      if (!s.fault && ((s.hitter === "you" && ball.y > 0.02) || (s.hitter === "cpu" && ball.y < -0.02)))
-        s.fault = "net";
-      if (s.fault === "net") {
-        SFX.net();
-        endPoint(s.hitter === "you" ? "cpu" : "you", (s.hitter === "you" ? "你" : "AI") + "下网");
-      } else if (s.fault === "out")
-        endPoint(s.hitter === "you" ? "cpu" : "you", (s.hitter === "you" ? "你" : "AI") + "出界");
-      else endPoint(s.hitter, s.hitter === "you" ? "你得分" : "AI得分");
-    }
+    finishLanding(p);
   } else {
     moveActor(cpu, 0, -3.55, aiSpeedNow() * 0.6, dt, false);
   }
@@ -615,6 +552,77 @@ function update(dt) {
     if (pp.life > pp.max) particles.splice(k, 1);
   }
   // HUD 每帧只刷一次(frame里)，不在物理子步里重复写DOM——卡顿主因之一
+}
+
+export function advanceActors(dt) {
+  gameState.timeNow += dt;
+  const ground = gameState.ground;
+  if (ground?.tap && gameState.timeNow - ground.start >= ground.tap.time) {
+    if (gameState.state === "pointEnd" || gameState.state === "over") SFX.groundTap(ground.tap);
+    ground.tap = null;
+  }
+  player.height = motionConfig.params.playerHeight;
+  cpu.height = gameState.lan ? player.height : motionConfig.params.aiHeight;
+  [player, cpu].forEach(function (a) {
+    a.load34 = Math.max(
+      0,
+      (a.load34 || 0) - dt * (0.26 + (Math.hypot(a.vx, a.vy) < 1.5 && Math.abs(a.y) > 3.3 ? 0.48 : 0)),
+    );
+    a.stepAge373 = Math.hypot(a.vx, a.vy) > 1 ? (a.stepAge373 || 0) + dt : 0;
+    a.plant373 = Math.max(0, (a.plant373 || 0) - dt);
+    a.swing = Math.max(0, a.swing - dt * 3.4);
+    a.recover = Math.max(0, a.recover - dt);
+    a.stunT = Math.max(0, (a.stunT || 0) - dt);
+    a.crouch = 0.22 + Math.min(0.38, (a.stunT || 0) * 0.75); // 硬直时明显下沉站桩，肉眼可感
+    a.hopCd = Math.max(0, (a.hopCd || 0) - dt);
+    a.hopBoostT = Math.max(0, (a.hopBoostT || 0) - dt);
+    var boostTarget = (a.hopBoostT || 0) > 0 ? 1 : 0; // 空格加速斜坡：渐入~0.11s/渐出~0.17s
+    a.boost = clamp(
+      (a.boost || 0) + clamp(boostTarget - (a.boost || 0), -TUNING.hopRampDown * dt, TUNING.hopRampUp * dt),
+      0,
+      1,
+    );
+    a.landSquashT = Math.max(0, (a.landSquashT || 0) - dt);
+    if (a.jumpT !== undefined && a.jumpT >= 0) {
+      a.jumpT += dt;
+      var lockDur = a.jumpLock ? a.jumpLock.dur : a.jumpDur || TUNING.jumpDur;
+      if (a.jumpT >= lockDur) {
+        var landKind = a.jumpLock ? a.jumpLock.kind : a.jumpKind,
+          landAirSp = a.jumpLock && a.jumpLock.airSp !== undefined ? a.jumpLock.airSp : a.airSpeed || 0;
+        a.recover = Math.max(
+          a.recover,
+          landKind === "smash" ? 0.1 : clamp(0.14 + landAirSp * 0.028, 0.14, 0.3),
+        );
+        a.jumpT = -1;
+        a.jumpKind = null;
+        a.jumpLock = null;
+        a.landSquashT = 0.24;
+      }
+    } // 落地恢复按锁定类型+腾空速：垂直原地起落快(0.10s)，带方向跳动量落地要刹住——腾空越快恢复越慢（站着跳约0.18s、全速起跳约0.30s）；球种硬直另算见 computeShot
+    a.whiffCd = Math.max(0, a.whiffCd - dt);
+    a.lunge = Math.max(0, (a.lunge || 0) - dt);
+    a.turn = 0;
+    a.turnTarget = 0; // 不做转身：海星始终正对网
+  });
+}
+
+export function finishLanding(p) {
+  if (gameState.shot && gameState.shot.t >= 1) {
+    var s = gameState.shot;
+    // Keep ball, verdict and shot data at first contact. Only the mesh moves on.
+    const track = groundTrack(p);
+    gameState.ground = { track, start: gameState.timeNow, tap: track.tap };
+    SFX.land(track);
+    /* 落在击球方自己半场=没过网，绝不判击球方得分（勾对角 bug 守卫） */
+    if (!s.fault && ((s.hitter === "you" && ball.y > 0.02) || (s.hitter === "cpu" && ball.y < -0.02)))
+      s.fault = "net";
+    if (s.fault === "net") {
+      SFX.net();
+      endPoint(s.hitter === "you" ? "cpu" : "you", (s.hitter === "you" ? "你" : "AI") + "下网");
+    } else if (s.fault === "out")
+      endPoint(s.hitter === "you" ? "cpu" : "you", (s.hitter === "you" ? "你" : "AI") + "出界");
+    else endPoint(s.hitter, s.hitter === "you" ? "你得分" : "AI得分");
+  }
 }
 
 export { update };

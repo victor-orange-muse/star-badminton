@@ -251,7 +251,7 @@ export function buildSignage(fixtures, stands) {
 }
 
 export function drawScoreBoard3() {
-  const key = gameState.scoreYou + ":" + gameState.scoreCpu + ":" + (gameState.state === "over" ? "end" : gameState.server);
+  const key = (gameState.lan ? "lan" : "") + gameState.scoreYou + ":" + gameState.scoreCpu + ":" + (gameState.state === "over" ? "end" : gameState.server);
   if (key === view3.lastScoreDrawn || !view3.scoreCanvas) return;
   view3.lastScoreDrawn = key;
   const c = view3.scoreCanvas.getContext("2d");
@@ -259,7 +259,7 @@ export function drawScoreBoard3() {
   c.fillStyle = "#061527";
   c.fillRect(0, 0, w, h);
   c.font = "bold 80px Arial";
-  const rows = [["YOU", gameState.scoreYou, "#ffcb60"], ["CPU", gameState.scoreCpu, "#80c0f6"]];
+  const rows = [["YOU", gameState.scoreYou, "#ffcb60"], [gameState.lan ? "P2" : "CPU", gameState.scoreCpu, "#80c0f6"]];
   rows.forEach(([name, score, color], i) => {
     const y = i * h / 2;
     c.fillStyle = "#0e263c";

@@ -104,7 +104,7 @@ function init3D() {
 }
 var _lastDrawTs = 0;
 function draw() {
-  refresh26();
+  if (!gameState.lan) refresh26();
   if (!init3D()) {
     if (view3.fxCtx) {
       view3.fxCtx.clearRect(0, 0, view3.W, view3.H);
@@ -119,7 +119,7 @@ function draw() {
   var dt = clamp((nowMs - _lastDrawTs) / 1000 || 0.016, 0.001, 0.05);
   _lastDrawTs = nowMs;
   updateCamera3(gameState.paused ? 0 : dt);
-  updateLive();
+  if (!gameState.lan) updateLive();
   drawScoreBoard3();
   animateStar3(view3.starYou, player, true, dt);
   animateStar3(view3.starCpu, cpu, false, dt);

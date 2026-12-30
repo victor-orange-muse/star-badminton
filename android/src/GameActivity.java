@@ -6,6 +6,9 @@ import android.os.Vibrator;
 import android.speech.tts.TextToSpeech;
 import android.speech.tts.Voice;
 import android.webkit.JavascriptInterface;
+import java.net.*;
+import java.util.ArrayList;
+import java.util.Collections;
 import java.util.Locale;
 import java.util.Set;
 import android.os.Build;
@@ -27,6 +30,60 @@ public final class GameActivity extends Activity {
     private TextToSpeech tts;
     private volatile boolean voiceReady;
     private Vibrator motor;
+    private final RoomBridge room = new RoomBridge();
+
+    private final class RoomBridge {
+        private volatile LanServer active;
+        private final ArrayList<InetAddress> choices = new ArrayList<>();
+
+        @JavascriptInterface public synchronized String addresses() {
+            choices.clear();
+            try {
+                for (NetworkInterface nic : Collections.list(NetworkInterface.getNetworkInterfaces())) {
+                    String name = nic.getName().toLowerCase(Locale.ROOT);
+                    if (!name.matches("(wlan|swlan|wifi|ap|softap|sap|eth|bridge|br).*")) continue;
+                    try {
+                        if (!nic.isUp()) continue;
+                    } catch (SocketException | SecurityException unavailable) { continue; }
+                    for (InetAddress ip : Collections.list(nic.getInetAddresses())) {
+                        if (ip instanceof Inet4Address && ip.isSiteLocalAddress()) {
+                            boolean hotspot = name.contains("ap") || name.startsWith("br");
+                            choices.add(hotspot ? 0 : choices.size(), ip);
+                        }
+                    }
+                }
+            } catch (SocketException | SecurityException ignored) {}
+            ArrayList<String> result = new ArrayList<>();
+            for (InetAddress ip : choices) result.add(ip.getHostAddress());
+            return String.join(",", result);
+        }
+
+        @JavascriptInterface public synchronized String create(int index) {
+            if (index < 0 || index >= choices.size()) return "";
+            stop();
+            try {
+                active = new LanServer(choices.get(index), () -> getAssets().open("index.html"),
+                    () -> runOnUiThread(() -> {
+                        // Only signal availability. Never evaluate network data as script.
+                        if (active != null && !isDestroyed())
+                            game.evaluateJavascript("window.starRoomPending?.()", null);
+                    }));
+                return active.url();
+            } catch (java.io.IOException | SecurityException unavailable) { return ""; }
+        }
+        @JavascriptInterface public String poll() {
+            LanServer server = active;
+            return server == null ? null : server.poll();
+        }
+        @JavascriptInterface public void send(String packet) {
+            LanServer server = active;
+            if (server != null) server.send(packet);
+        }
+        @JavascriptInterface public synchronized void stop() {
+            if (active != null) active.close();
+            active = null;
+        }
+    }
 
     // Only the bundled page is loaded. Expose bounded scores and short taps, no arbitrary speech.
     private final class CourtOutput {
@@ -100,6 +157,7 @@ public final class GameActivity extends Activity {
             getOnBackInvokedDispatcher().registerOnBackInvokedCallback(
                 OnBackInvokedDispatcher.PRIORITY_DEFAULT, this::handleBack);
         }
+        game.addJavascriptInterface(room, "StarRoom");
         initCourtAudio();
         game.loadUrl(GAME);
     }
@@ -126,6 +184,7 @@ public final class GameActivity extends Activity {
     private void handleBack() {
         game.evaluateJavascript(
             "(() => {" +
+            "if (window.leaveStarRoom?.()) return true;" +
             "const d = document.querySelector('#point37[open]') || " +
             "document.querySelector('dialog[open]:focus-within') || document.querySelector('dialog[open]');" +
             "if (d) {" +
@@ -151,6 +210,7 @@ public final class GameActivity extends Activity {
     }
 
     @Override protected void onDestroy() {
+        room.stop();
         ((ViewGroup) game.getParent()).removeView(game);
         voiceReady = false;
         if (tts != null) { tts.shutdown(); tts = null; }

@@ -11,7 +11,11 @@
     "audit:motion": "node audit374.cjs"
   },
   "devDependencies": {
+    "jsqr": "^1.4.0",
     "playwright": "1.58.2",
     "vite": "7.3.0"
+  },
+  "dependencies": {
+    "qrcode-generator": "^2.0.4"
   }
 }

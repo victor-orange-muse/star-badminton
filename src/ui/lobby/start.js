@@ -208,4 +208,4 @@ function initStart(matchReport) {
     );
   }
 }
-export { initStart };
+export { initStart, returnHome };

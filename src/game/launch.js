@@ -124,7 +124,7 @@ function launchComputed(hitter, c, fromX, fromY, fromZ, contact) {
   // 面板速度直接由轨迹合速度换算：初速/过网/到达与画面逐帧同源
   var netPt = trajectoryPoint(s, clamp(s.netT || 0.45, 0, 1));
   s.speedKmh = speedKmhOf(s.path[0].speed);
-  if (s.type === "smash") {
+  if (!gameState.lan && s.type === "smash") {
     const panel = document.getElementById("compare27");
     panel.hidden = false;
     document.getElementById(hitter === "you" ? "me27" : "ai27").textContent =
@@ -138,9 +138,10 @@ function launchComputed(hitter, c, fromX, fromY, fromZ, contact) {
   }
   s.speedNet = speedKmhOf(netPt.speed);
   s.speedArrival = speedKmhOf(s.path[s.path.length - 1].speed);
-  if (hitter === "you" && contact) remember33(s, contact);
+  if (!gameState.lan && hitter === "you" && contact) remember33(s, contact);
   if (gameState.lastShot && gameState.lastShot !== s) gameState.prevShot = gameState.lastShot;
-  if (hitter === "cpu") s.bet32 = pick32(s);
+  if (gameState.lan) s.bet32 = 0;
+  else if (hitter === "cpu") s.bet32 = pick32(s);
   else {
     s.coverSide = gameState.shot?.hitter === "cpu" ? gameState.shot.coverSide || 0 : 0;
     s.bet32 = gameState.shot?.hitter === "cpu" && gameState.shot.committed32 ? gameState.shot.bet32 : 0;
@@ -168,6 +169,7 @@ function launchComputed(hitter, c, fromX, fromY, fromZ, contact) {
     netDuel.streak = 0;
     netDuel.lastHitter = null;
   }
+  if (gameState.lan) return s;
   if (hitter === "cpu") {
     aiTactic.shots++;
     if (s.type === "net" || s.type === "netKill") {
