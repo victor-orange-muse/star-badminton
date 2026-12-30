@@ -4596,11 +4596,11 @@ body.point-live .wrap #lineLive:not([hidden]) ~ #speedPanel {visibility:hidden}
     function target2(param, value, tau) {
       param.setTargetAtTime(value, ac.currentTime, tau);
     }
-    function play(key2, level, { bus = crowd, pan: pan2 = 0, wait = 0, rate = 1, loop = false, offset = 0 } = {}) {
+    function play(key2, level, { bus = crowd, pan: pan2 = 0, wait = 0, rate: rate2 = 1, loop = false, offset = 0 } = {}) {
       const [start, duration] = tracks[key2];
       const src = ac.createBufferSource(), gain = ac.createGain();
       src.buffer = buffer;
-      src.playbackRate.value = rate;
+      src.playbackRate.value = rate2;
       gain.gain.value = level;
       src.connect(gain);
       if (pan2 && ac.createStereoPanner) {
@@ -4708,20 +4708,20 @@ body.point-live .wrap #lineLive:not([hidden]) ~ #speedPanel {visibility:hidden}
       if (!phase) return;
       releaseReactions(0.12);
       if (announce) duck(true, Math.max(0, voiceAt - 0.05));
-      const rate = 0.95 + random() * 0.105;
+      const rate2 = 0.95 + random() * 0.105;
       if (near) play("catch", 0.077, { wait: 0.06, rate: 1.055, pan: side2 * 0.43 });
       const wait = delay2 + random() * 0.032;
       const far = wait + 0.115 + 0.064 * random();
       const scale2 = 0.56 + energy * 0.44;
       if (reaction === "sigh") {
-        play(previous2 === "sigh" ? "catch" : "sigh", 0.123 * scale2, { wait, rate, pan: side2 * 0.36 });
+        play(previous2 === "sigh" ? "catch" : "sigh", 0.123 * scale2, { wait, rate: rate2, pan: side2 * 0.36 });
         if (energy > 0.47) play("claps", 0.112, { wait: wait + 0.24, rate: 1.04, offset: 1.43 });
       } else if (reaction === "claps") {
-        play("claps", 0.31 * scale2, { wait, rate, pan: side2 * 0.41, offset: random() * 0.3 });
-        if (energy > 0.48) play("roar", 0.135, { wait: wait + 0.13, rate, offset: 4.32, pan: -side2 * 0.36 });
+        play("claps", 0.31 * scale2, { wait, rate: rate2, pan: side2 * 0.41, offset: random() * 0.3 });
+        if (energy > 0.48) play("roar", 0.135, { wait: wait + 0.13, rate: rate2, offset: 4.32, pan: -side2 * 0.36 });
       } else {
         const final = reaction === "roar";
-        play(reaction, (final ? 0.51 : 0.36) * scale2, { wait, rate, pan: side2 * 0.27 });
+        play(reaction, (final ? 0.51 : 0.36) * scale2, { wait, rate: rate2, pan: side2 * 0.27 });
         play("claps", final ? 0.25 : 0.17, { wait: far, rate: 1.04, pan: -side2 * 0.52 });
         if (extended && energy > 0.78)
           play(
@@ -4841,7 +4841,7 @@ body.point-live .wrap #lineLive:not([hidden]) ~ #speedPanel {visibility:hidden}
         return "touch";
     }
   }
-  function synthesize(samples, rate, voice2, grade) {
+  function synthesize(samples, rate2, voice2, grade) {
     const [body, string, crack, air, decay] = voices[voice2];
     const heavy = voice2 === "power", soft = voice2 === "touch";
     const thin = grade === "weak", clean = grade === "perfect";
@@ -4854,8 +4854,8 @@ body.point-live .wrap #lineLive:not([hidden]) ~ #speedPanel {visibility:hidden}
       [string * 3.28, 3e-3, thin ? 0.18 : 0.09]
     ];
     for (const [freq, tau, gain] of modes) {
-      const w = 2 * Math.PI * freq / rate;
-      const d = Math.exp(-1 / (tau * rate * (thin ? 0.48 : clean ? 1.18 : 1)));
+      const w = 2 * Math.PI * freq / rate2;
+      const d = Math.exp(-1 / (tau * rate2 * (thin ? 0.48 : clean ? 1.18 : 1)));
       const a = 2 * d * Math.cos(w), b = d * d;
       let y = 0, prev = -gain * Math.sin(w);
       for (let i = 0; i < samples.length; i++) {
@@ -4866,11 +4866,11 @@ body.point-live .wrap #lineLive:not([hidden]) ~ #speedPanel {visibility:hidden}
       }
     }
     let seed = 7321, high = 0, mid = 0, low = 0;
-    const pole = (hz) => 1 - Math.exp(-2 * Math.PI * hz / rate);
+    const pole = (hz) => 1 - Math.exp(-2 * Math.PI * hz / rate2);
     const h = pole(thin ? 5200 : 9400), m = pole(1920), l = pole(360);
     let attack = crack * (thin ? 1.7 : 2.4), rush = air * 1.45;
-    const snapDecay = Math.exp(-1 / (rate * (soft ? 17e-4 : heavy ? 42e-4 : 27e-4)));
-    const windDecay = Math.exp(-1 / (rate * (voice2 === "brush" ? 0.024 : 0.016)));
+    const snapDecay = Math.exp(-1 / (rate2 * (soft ? 17e-4 : heavy ? 42e-4 : 27e-4)));
+    const windDecay = Math.exp(-1 / (rate2 * (voice2 === "brush" ? 0.024 : 0.016)));
     for (let i = 0; i < samples.length; i++) {
       seed = Math.imul(1664525, seed) + 1013904223 >>> 0;
       const n = seed / 2147483648 - 1;
@@ -4878,7 +4878,7 @@ body.point-live .wrap #lineLive:not([hidden]) ~ #speedPanel {visibility:hidden}
       mid += m * (n - mid);
       low += l * (n - low);
       const sample2 = samples[i] + attack * (high - mid) + rush * (mid - low);
-      const fade = Math.min(1, i / (38e-5 * rate), (samples.length - 1 - i) / (0.012 * rate));
+      const fade = Math.min(1, i / (38e-5 * rate2), (samples.length - 1 - i) / (0.012 * rate2));
       samples[i] = fade * sample2 / (1 + 0.6 * Math.abs(sample2));
       attack *= snapDecay;
       rush *= windDecay;
@@ -7505,8 +7505,8 @@ body.point-live .wrap #lineLive:not([hidden]) ~ #speedPanel {visibility:hidden}
   }
   function commitCover(ownShot) {
     if (ownShot.coverSide !== void 0 || ownShot.committed32 || gameState.scenario) return;
-    const rate = { rookie: 0, amateur: 0.06, standard: 0.14, expert: 0.24, pro: 0.34 };
-    const chance = rate[profile.aiStrengthId] * (ownShot.actualDepth < 4.8 ? 1.4 : 1);
+    const rate2 = { rookie: 0, amateur: 0.06, standard: 0.14, expert: 0.24, pro: 0.34 };
+    const chance = rate2[profile.aiStrengthId] * (ownShot.actualDepth < 4.8 ? 1.4 : 1);
     ownShot.coverSide = Math.random() < chance ? Math.random() < 0.5 ? -1 : 1 : 0;
   }
   function canDefend(s, p) {
@@ -7733,19 +7733,19 @@ body.point-live .wrap #lineLive:not([hidden]) ~ #speedPanel {visibility:hidden}
     else if (lane !== 0 && Math.abs(cpuX) > 0.55) pressEst = clamp$1(pressEst - cpuSideProx * 0.14, 0, 1);
     var laneMagEst = type === "net" ? lerp(0.95, 1.85, pressEst) : lerp(1.62, 2.34, pressEst);
     var landX = lane === 0 ? 0 : lane * laneMagEst;
-    var flight = K.flight * Math.pow(Math.max(0.4, cpuDepth + K.land) / 11, 0.18) * (1 + 0.05 * Math.abs(landX - cpuX) / 4);
+    var flight2 = K.flight * Math.pow(Math.max(0.4, cpuDepth + K.land) / 11, 0.18) * (1 + 0.05 * Math.abs(landX - cpuX) / 4);
     var dist3 = dist2(projX, projY, landX, K.land + 0.3);
     var need = 0.4 + travelTime(
       Math.max(0, dist3 - motionConfig.params.hitRadius * 0.8),
       motionConfig.params.playerSpeed,
       motionConfig.PLAYER_ACCEL
     );
-    var slack = flight - need;
+    var slack = flight2 - need;
     var risk = K.risk + Math.max(0, laneMagEst - 2.05) * 0.1 + (1 - opp) * 0.07 * K.attack + (type === "net" && control < 0.45 ? 0.05 : 0) + (type === "net" ? (o.netStreak || 0) * 8e-3 : 0);
     var followDepth = K.base + (K.land < 2.4 ? station[1] : station[0]);
     var followX2 = clamp$1(landX * 0.35 + station[2] * (o.playerLaneBias || 0) * 0.3, -1.15, 1.15);
     var recNeed = (def.recover || 0.35) + travelTime(dist2(cpuX, cpuDepth, followX2, followDepth), aiSpeedNow(), motionConfig.AI_ACCEL);
-    var recSlack = clamp$1(flight + 0.35 - recNeed, -0.6, 1.2);
+    var recSlack = clamp$1(flight2 + 0.35 - recNeed, -0.6, 1.2);
     var oppFit = K.attack * (opp - 0.55) + (1 - K.attack) * (0.55 - opp) * 0.8;
     var fit = 0;
     if (intentKind === "拉开" || intentKind === "调动" || intentKind === "open") {
@@ -7810,7 +7810,7 @@ body.point-live .wrap #lineLive:not([hidden]) ~ #speedPanel {visibility:hidden}
       -0.6,
       1
     );
-    var tempoChange = clamp$1(Math.abs(flight - prevFlight) / 1.1, 0, 1) * (0.4 + 0.6 * opp);
+    var tempoChange = clamp$1(Math.abs(flight2 - prevFlight) / 1.1, 0, 1) * (0.4 + 0.6 * opp);
     var crossCost = lane !== 0 && Math.abs(cpuX) > 0.5 && Math.sign(lane) !== Math.sign(cpuX) ? -Math.abs(landX - cpuX) / 5 : 0;
     var sd = clamp$1(o.scoreDiff || 0, -6, 6) / 6;
     var scorePress = K.attack * -sd + (1 - K.attack) * sd * 0.6;
@@ -7854,7 +7854,7 @@ body.point-live .wrap #lineLive:not([hidden]) ~ #speedPanel {visibility:hidden}
       meta: {
         landX,
         land: K.land,
-        flight,
+        flight: flight2,
         slack,
         risk,
         dist: dist3,
@@ -10089,6 +10089,57 @@ body.point-live .wrap #lineLive:not([hidden]) ~ #speedPanel {visibility:hidden}
       sideSigmaMul
     };
   }
+  const rate = 60;
+  const baselineAnchor = 0.74;
+  function clearCrop(y, ceiling) {
+    const excess = y - ceiling;
+    if (excess <= -0.14) return 0;
+    return (excess < 0.14 ? (excess + 0.14) ** 2 / 0.56 : excess) / (y + baselineAnchor);
+  }
+  function planClear(shot, ceiling, projectY) {
+    const { path, dur } = shot;
+    const length = Math.ceil(dur * rate) + 1;
+    const need = new Float32Array(length);
+    let peak = 0;
+    for (const p of path) {
+      const amount = clearCrop(projectY(p), ceiling);
+      if (!amount) continue;
+      const i = clamp$1(Math.round(p.t * rate), 0, length - 1);
+      need[i] = Math.max(need[i], amount);
+      peak = Math.max(peak, amount);
+    }
+    if (!peak) return null;
+    const crop = new Float32Array(length);
+    const lead = Math.round(rate * 0.32), release = Math.round(rate * 0.24);
+    for (let i = 0; i < length; i++) {
+      if (!need[i]) continue;
+      for (let j = Math.max(0, i - lead); j <= Math.min(length - 1, i + release); j++) {
+        const span2 = j < i ? Math.min(lead, i) : Math.min(release, length - 1 - i);
+        const weight = j === i ? 1 : 1 - sstep(0, span2, Math.abs(i - j));
+        crop[j] = Math.max(crop[j], weight * need[i]);
+      }
+    }
+    for (let i = 0; i < length; i++) {
+      const r = Math.min(5, i, length - 1 - i);
+      let sum = 0;
+      for (let j = -r; j <= r; j++) sum += crop[i + j] * (r + 1 - Math.abs(j));
+      need[i] = sum / (r + 1) ** 2;
+    }
+    return need;
+  }
+  function cropAt(plan, time) {
+    if (!plan) return 0;
+    const frame2 = clamp$1(time * rate, 0, plan.length - 1);
+    const i = Math.floor(frame2);
+    return plan[i] + ((plan[i + 1] ?? plan[i]) - plan[i]) * (frame2 - i);
+  }
+  function finishWeight(duration, remaining) {
+    if (!(duration > 0 && remaining > 0 && remaining < duration)) return 0;
+    const age = duration - remaining;
+    const enter = Math.min(0.73, duration * 0.47);
+    const leave = Math.min(0.63, duration * 0.4);
+    return sstep(0.025, enter, age) * sstep(0, leave, remaining);
+  }
   var frameTiming = { updateMs: 0, drawMs: 0, hudMs: 0, maxMs: 0, longFrames: 0, frames: 0 };
   const view3 = {};
   view3.adaptiveDpr = 1.5;
@@ -10335,7 +10386,7 @@ body.point-live .wrap #lineLive:not([hidden]) ~ #speedPanel {visibility:hidden}
   }
   let push = 0, pan = 0;
   function directMatch(camera, dt2) {
-    const { state, scenario, ground, timeNow } = gameState;
+    const { state, scenario, stateTimer, pointHold } = gameState;
     const ended = state === "pointEnd" || state === "over";
     if (!view3.liveLens || !view3.matchLens || reducedMotion || scenario || !ended && state !== "rally" || !ball.visible) {
       push = pan = 0;
@@ -10344,37 +10395,32 @@ body.point-live .wrap #lineLive:not([hidden]) ~ #speedPanel {visibility:hidden}
     _pv ?? (_pv = new THREE.Vector3());
     _pv.set(ball.x, ball.z, ball.y).project(camera);
     const x = _pv.x, y = _pv.y;
-    const age = ended && ground ? timeNow - ground.start : 0;
-    if (view3.broadcast && !ended) {
+    if (ended || view3.broadcast) {
       push = pan = 0;
+      if (ended) {
+        const weight = finishWeight(pointHold, stateTimer);
+        if (weight > 0) finishFrame(camera, x, y, weight, view3.broadcast && view3.nearLine);
+      }
       return;
     }
     const nearNet = 1 - sstep(2.2, 4.8, Math.max(player.y, -cpu.y));
-    const finish2 = sstep(0, 0.46, age) * (1 - sstep(0.58, 1, age));
-    const review = view3.broadcast && view3.nearLine;
-    const demand = ended ? finish2 * (review ? 0.27 : 0.18) : (0.018 + nearNet * 0.074) * (1 - sstep(0.42, 0.7, y));
-    const alpha = 1 - Math.exp(-dt2 * (ended ? 11 : 4.6));
+    const demand = (0.018 + nearNet * 0.074) * (1 - sstep(0.42, 0.7, y));
+    const alpha = 1 - Math.exp(-dt2 * 4.6);
     push += (demand - push) * alpha;
-    const direction2 = ended ? x * finish2 * (review ? 0.4 : 0.28) : (player.x + cpu.x) * 9e-3;
+    const direction2 = (player.x + cpu.x) * 9e-3;
     pan += (clamp$1(direction2, -0.095, 0.095) - pan) * alpha;
-    if (ended && age > 0.8) {
-      push = Math.min(push, 0.17 * (1 - sstep(0.8, 1.04, age)));
-      pan = clamp$1(pan, -push, push);
-    }
     const feet = _pv.set(player.x, 0, player.y).project(camera).y;
     const head2 = _pv.set(cpu.x, 2.1 + jumpHeightOf(cpu), cpu.y).project(camera).y;
-    const shift = ended ? clamp$1(y * finish2 * 0.22, -0.14, 0.12) : 0;
     const scale2 = Math.max(1, Math.min(
       1 + push,
       (0.93 - Math.abs(pan)) / Math.max(0.01, Math.abs(x)),
-      (0.83 + shift) / Math.max(0.01, head2, y),
-      (0.92 - shift) / Math.max(0.01, -feet, -y)
+      0.83 / Math.max(0.01, head2, y),
+      0.92 / Math.max(0.01, -feet, -y)
     ));
     const m = camera.projectionMatrix.elements;
     m[0] *= scale2;
     m[5] *= scale2;
     m[8] += clamp$1(pan, -Math.max(0, 0.93 - x * scale2), Math.max(0, 0.93 + x * scale2));
-    m[9] += clamp$1(shift, Math.min(0, scale2 * Math.max(head2, y) - 0.83), Math.max(0, scale2 * Math.min(feet, y) + 0.92));
   }
   function fitTrackedShuttle(camera, dt2) {
     _pv ?? (_pv = new THREE.Vector3());
@@ -10406,19 +10452,65 @@ body.point-live .wrap #lineLive:not([hidden]) ~ #speedPanel {visibility:hidden}
     m[9] = offset;
     camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert();
   }
+  function finishFrame(camera, x, y, weight, line) {
+    const m = camera.projectionMatrix.elements;
+    let left = x, right = x, bottom = y, top = y;
+    for (const actor of [player, cpu]) {
+      const h = 2.12 + jumpHeightOf(actor);
+      for (let i = 0; i < 2; i++) {
+        const p = _pv.set(actor.x, i * h, actor.y).applyMatrix4(camera.matrixWorldInverse);
+        const margin2 = 0.43 * m[0] / Math.max(0.1, -p.z);
+        p.applyMatrix4(camera.projectionMatrix);
+        left = Math.min(left, p.x - margin2);
+        right = Math.max(right, p.x + margin2);
+        bottom = Math.min(bottom, p.y);
+        top = Math.max(top, p.y);
+      }
+    }
+    const scale2 = Math.max(1, Math.min(
+      1 + weight * (line ? 0.29 : 0.2),
+      1.86 / (right - left),
+      1.72 / (top - bottom)
+    ));
+    const panX = weight * clamp$1(x * (line ? 0.44 : 0.32), -0.17, 0.17);
+    const panY = weight * clamp$1(y * 0.28, -0.17, 0.14);
+    m[0] *= scale2;
+    m[5] *= scale2;
+    m[8] += clamp$1(panX, right * scale2 - Math.max(0.93, right), left * scale2 - Math.min(-0.93, left));
+    m[9] += clamp$1(panY, top * scale2 - Math.max(0.81, top), bottom * scale2 - Math.min(-0.91, bottom));
+  }
+  let flight, planned, plannedW, plannedH, plannedTheme, plannedCeiling;
+  function masterCeiling() {
+    const base = view3.theme === "A" ? 0.78 : clamp$1(1 - 128 / view3.H, 0.54, 0.75);
+    const tip = gameState.scenario && document.getElementById("serveTip");
+    if (!tip?.textContent || !tip.offsetHeight) return base;
+    return Math.min(base, Math.max(0.28, 1 - 2 * (tip.offsetTop + tip.offsetHeight + 10) / view3.H));
+  }
   function frameHighShuttle(camera) {
     _pv ?? (_pv = new THREE.Vector3());
     const y = _pv.set(ball.x, ball.z, ball.y).project(camera).y;
-    const ceiling = view3.theme === "A" ? 0.78 : 0.56;
-    const excess = y - ceiling;
-    if (excess <= -0.14) return;
-    const ease2 = excess < 0.14 ? (excess + 0.14) ** 2 / 0.56 : excess;
-    const anchor = 0.74;
-    const scale2 = 1 - ease2 / (y + anchor);
+    const shot = gameState.shot;
+    const master2 = view3.matchLens && view3.broadcast && view3.liveLens;
+    let crop;
+    if (master2 && shot?.path && shot.dur > 0) {
+      if (shot !== flight || view3.W !== plannedW || view3.H !== plannedH || view3.theme !== plannedTheme) {
+        flight = shot;
+        plannedW = view3.W;
+        plannedH = view3.H;
+        plannedTheme = view3.theme;
+        plannedCeiling = masterCeiling();
+        planned = planClear(shot, plannedCeiling, (p) => _pv.set(p.x, p.z, p.y).project(camera).y);
+      }
+      const floor = y > plannedCeiling ? (y - plannedCeiling) / (y + baselineAnchor) : 0;
+      crop = Math.max(floor, cropAt(planned, shot.t * shot.dur));
+    } else {
+      crop = clearCrop(y, view3.theme === "A" ? 0.78 : 0.56);
+    }
+    if (!crop) return;
     const m = camera.projectionMatrix.elements;
-    m[0] *= scale2;
-    m[5] *= scale2;
-    m[9] = (1 - scale2) * anchor;
+    m[0] *= 1 - crop;
+    m[5] *= 1 - crop;
+    m[9] = crop * baselineAnchor;
   }
   var _pv = null;
   function proj(x, y, z) {
@@ -14949,13 +15041,13 @@ body.point-live .wrap #lineLive:not([hidden]) ~ #speedPanel {visibility:hidden}
         if (times[mid] <= seconds) lo = mid;
         else hi = mid;
       }
-      const rate = dt2 / (times[hi] - times[lo]);
-      return { pos: start + lo * dt2 + (seconds - times[lo]) * rate, speed: rate };
+      const rate2 = dt2 / (times[hi] - times[lo]);
+      return { pos: start + lo * dt2 + (seconds - times[lo]) * rate2, speed: rate2 };
     };
   }
-  function advanceReplay({ pos, elapsed, delta: delta2, clock, rate, boundary, end }) {
+  function advanceReplay({ pos, elapsed, delta: delta2, clock, rate: rate2, boundary, end }) {
     const dt2 = Math.min(0.1, Math.max(0, delta2));
-    const frame2 = clock ? clock(elapsed + dt2) : { pos: Math.min(end, pos + dt2 * rate), speed: rate };
+    const frame2 = clock ? clock(elapsed + dt2) : { pos: Math.min(end, pos + dt2 * rate2), speed: rate2 };
     if (boundary > pos && boundary < frame2.pos && boundary < end) {
       const fraction = (boundary - pos) / (frame2.pos - pos);
       return { pos: boundary, speed: frame2.speed, elapsed: elapsed + dt2 * fraction };
@@ -14983,6 +15075,18 @@ body.point-live .wrap #lineLive:not([hidden]) ~ #speedPanel {visibility:hidden}
     if (shot.hitter === "you" && Math.abs(hit2[6]) > 1.2) return hit2[6] < 0 ? "right" : "left";
     return "follow";
   }
+  function exchangeStart(list, index) {
+    const focus = list[index];
+    let key2 = index;
+    const previous2 = list[key2 - 1];
+    if ((previous2?.smash || previous2?.type === "netKill") && !focus.netFault && !focus.smash && focus.type !== "netKill" && focus.start - previous2.start < 0.55) key2--;
+    return key2;
+  }
+  function exchangeAngle(list, key2) {
+    const hit2 = list[key2], reply = list[key2 + 1];
+    if ((hit2.smash || hit2.type === "netKill") && reply && reply.start - hit2.start < 0.55 && !reply.netFault && (reply.diving || reply.z < 0.55)) return "save";
+    return actionAngle(hit2);
+  }
   function leadIn(list, index, latest = Infinity) {
     let at = Math.min(list[index].start - 0.65, latest);
     for (let i = index - 1; i >= 0 && list[i].start >= at - 0.32; i--) {
@@ -14997,13 +15101,14 @@ body.point-live .wrap #lineLive:not([hidden]) ~ #speedPanel {visibility:hidden}
     const start = window2?.start ?? 0, end = window2?.end ?? clip.duration;
     const speed = window2?.speed ?? 1;
     const hold = Math.max(0.65, 1.15 * speed);
-    let key2 = Math.max(0, list.indexOf(focus));
-    const previous2 = list[key2 - 1];
-    if (previous2?.smash && !focus.netFault && !focus.smash && focus.start - previous2.start < 0.55) key2--;
+    const key2 = exchangeStart(list, Math.max(0, list.indexOf(focus)));
+    const angle = exchangeAngle(list, key2);
     const at = leadIn(list, key2, end - hold);
     const cuts = [];
     if (at - start >= hold && end - at >= hold) cuts.push({ at: start, angle: "rear" });
-    cuts.push({ at: cuts.length ? at : start, angle: actionAngle(list[key2]) });
+    const action = { at: cuts.length ? at : start, angle };
+    if (window2?.alternate) action.alternate = true;
+    cuts.push(action);
     if (cuts.length > 1) {
       const main = cuts.pop();
       for (let i = 0; i < key2; i++) {
@@ -15014,7 +15119,7 @@ body.point-live .wrap #lineLive:not([hidden]) ~ #speedPanel {visibility:hidden}
         if (out - list[i + 1].start < 0.85) continue;
         const back = out - 0.4;
         if (back - hit2 < hold) continue;
-        cuts.push({ at: hit2, angle: "court" }, { at: back, angle: "rear" });
+        cuts.push({ at: hit2, angle: exchangeAngle(list, i) }, { at: back, angle: "rear" });
       }
       cuts.push(main);
     }
@@ -15033,22 +15138,38 @@ body.point-live .wrap #lineLive:not([hidden]) ~ #speedPanel {visibility:hidden}
   }
   function directReplay(clip, focus, window2, reducedMotion2) {
     const cuts = reducedMotion2 ? [{ at: window2?.start ?? 0, angle: "rear" }] : replayCuts(clip, focus, window2);
-    return cuts.map((cut, i) => ({
-      ...cut,
-      end: cuts[i + 1]?.at ?? window2?.end ?? clip.duration,
-      recap: !!window2
-    }));
+    return cuts.map((cut, i) => {
+      const end = cuts[i + 1]?.at ?? window2?.end ?? clip.duration;
+      const shot = { ...cut, end, recap: !!window2 };
+      if (cut.angle === "follow" && clip.list.some((s) => s.frames.some((f) => f[0] >= cut.at && f[0] <= end && f[2] >= 4.8))) shot.high = true;
+      return shot;
+    });
   }
   function matchReplayWindow(clip, moment) {
     const focus = moment ? clip.list[moment.focus] : clip.list.at(-1);
-    const next = moment && clip.list[moment.through + 1];
-    const lead = moment?.label === "多拍相持" ? clip.list[Math.max(0, moment.focus - 2)] : focus;
+    let through = moment?.through;
+    if (through != null && clip.list[through + 1] && exchangeStart(clip.list, through + 1) === through)
+      through++;
+    const next = moment && clip.list[through + 1];
+    const lead = moment?.label === "多拍相持" ? clip.list[Math.max(0, moment.focus - 2)] : moment ? clip.list[exchangeStart(clip.list, moment.focus)] : focus;
     const approach = Math.max(0, lead.start - (moment ? 0.65 : 1.25));
     const start = moment && clip.ground && approach < 0.58 ? 0 : approach;
     const finish2 = next && next === clip.list.at(-1) && clip.ground && clip.flightEnd > next.start && clip.duration - next.start < 1.9 && clip.duration - start <= 6;
     const end = next && !finish2 ? Math.min(clip.duration, next.start) : clip.duration;
     const speed = Math.min(1, Math.max(0.25, (end - start) / 4.8));
     return { start, end, speed };
+  }
+  function reelWindow(clip, moment, previous2) {
+    const key2 = exchangeStart(clip.list, moment?.focus ?? clip.list.length - 1);
+    const angle = exchangeAngle(clip.list, key2);
+    const alternate = previous2?.angle === angle && !previous2.alternate;
+    const window2 = matchReplayWindow(clip, moment);
+    const contacts = [clip.list[key2].start];
+    const reply = clip.list[key2 + 1];
+    if (reply && exchangeStart(clip.list, key2 + 1) === key2) contacts.push(reply.start);
+    const last = moment && clip.list[moment.through]?.start;
+    if (last != null && !contacts.includes(last)) contacts.push(last);
+    return { ...window2, angle, alternate, contacts };
   }
   function replayShot(cuts, time) {
     let i = cuts.length - 1;
@@ -15208,13 +15329,13 @@ body.point-live .wrap #lineLive:not([hidden]) ~ #speedPanel {visibility:hidden}
     const x = risk && !manual ? 0 : side2 * (manual ? 1.85 : key2 === "c" ? 1.68 : 1.8);
     return { key: key2, x, ctx: near ? "net" : "back" };
   }
-  function follow$1(state, key2, target2, rate, dt2) {
+  function follow$1(state, key2, target2, rate2, dt2) {
     const channel = state[key2] ?? (state[key2] = { value: target2, speed: 0 });
     const error = channel.value - target2;
-    const slope = channel.speed + rate * error;
-    const decay = Math.exp(-rate * dt2);
+    const slope = channel.speed + rate2 * error;
+    const decay = Math.exp(-rate2 * dt2);
     channel.value = target2 + (error + slope * dt2) * decay;
-    channel.speed = (channel.speed - rate * slope * dt2) * decay;
+    channel.speed = (channel.speed - rate2 * slope * dt2) * decay;
     return channel.value;
   }
   function laneWidth(bat2, free2, yaw) {
@@ -15347,11 +15468,11 @@ body.point-live .wrap #lineLive:not([hidden]) ~ #speedPanel {visibility:hidden}
     [810, 0.82, 0, 0, 10, 0, -0.245, 0, 0, -12, -0.14, -0.18, 0.43, 0.213, 0, -0.025, 17.979, 0.36, -0.19, 0.07],
     [1e3, 0.865, 0, 0, 10, 0, -0.245, 0, 0, -12, -0.14, -0.18, 0.43, 0.213, 0, -0.025, 17.979, 0.36, -0.19, 0.07]
   ];
-  function follow(s, key2, target2, rate, dt2) {
+  function follow(s, key2, target2, rate2, dt2) {
     const q = s[key2] ?? (s[key2] = { x: target2, v: 0 });
-    const error = q.x - target2, slope = q.v + rate * error, decay = Math.exp(-rate * dt2);
+    const error = q.x - target2, slope = q.v + rate2 * error, decay = Math.exp(-rate2 * dt2);
     q.x = target2 + (error + slope * dt2) * decay;
-    q.v = (q.v - rate * slope * dt2) * decay;
+    q.v = (q.v - rate2 * slope * dt2) * decay;
     return q.x;
   }
   function balance394(g, dt2, free2, pace) {
@@ -15363,7 +15484,7 @@ body.point-live .wrap #lineLive:not([hidden]) ~ #speedPanel {visibility:hidden}
     const [bat2, other] = g.feet;
     const contacts = +bat2.contact + +other.contact;
     if (contacts) s.bias = contacts === 2 ? 0 : bat2.contact ? -1 : 1;
-    const lag = (key2, target2, rate) => follow(s.channels, key2, target2, rate, dt2);
+    const lag = (key2, target2, rate2) => follow(s.channels, key2, target2, rate2, dt2);
     const press2 = lag("press", s.bias * g.motion, 32);
     s.counter = lag("counter", press2, 37);
     const accelX = clamp$1((g.vx - s.vx) / dt2, -80, 80);
@@ -15381,7 +15502,7 @@ body.point-live .wrap #lineLive:not([hidden]) ~ #speedPanel {visibility:hidden}
     const brake2 = lag("stop", g.brake, 33);
     const stride2 = lag("pace", pace, 32);
     s.mix = lag("mix", Math.max(stride2, brake2), 40);
-    let until = 1, flight = 0;
+    let until = 1, flight2 = 0;
     if (contacts === 1 && g.moving) {
       const f = bat2.contact ? bat2 : other;
       const k = (bat2.contact ? other : bat2).swing;
@@ -15389,14 +15510,14 @@ body.point-live .wrap #lineLive:not([hidden]) ~ #speedPanel {visibility:hidden}
       const z = (f.z - g.y) / g.sz - 0.15 * Math.cos(f.yaw);
       const reach2 = (0.43 + x * g.dx + z * g.dz) / Math.max(1, g.speed);
       until = Math.max(0, Math.min(reach2, g.release - g.time));
-      if (k) flight = clamp$1(k.duration - k.t - until, 0, 0.14);
+      if (k) flight2 = clamp$1(k.duration - k.t - until, 0, 0.14);
     }
-    const drive = sstep(0.085, 0.012, until) * sstep(0.01, 0.05, flight) * (1 - 0.8 * brake2);
+    const drive = sstep(0.085, 0.012, until) * sstep(0.01, 0.05, flight2) * (1 - 0.8 * brake2);
     const rest = 0.798 - 0.034 * stride2 - 0.032 * brake2;
     const count = Math.ceil(dt2 * 240), h = dt2 / count;
     for (let i = 0; i < count; i++) {
       const load = 9.81 + 23 ** 2 * (rest - s.height) - 34 * s.vy;
-      const push2 = 9.81 + (0.5 * 9.81 * flight - s.vy) / Math.max(0.022, until);
+      const push2 = 9.81 + (0.5 * 9.81 * flight2 - s.vy) / Math.max(0.022, until);
       const support2 = contacts ? clamp$1(lerp(load, Math.max(load, push2), drive), 0, 39.24) : 0;
       const ay = support2 - 9.81;
       s.height += h * (s.vy + 0.5 * h * ay);
@@ -16727,7 +16848,7 @@ body.point-live .wrap #lineLive:not([hidden]) ~ #speedPanel {visibility:hidden}
     chain.bend = next.clone();
     return next;
   }
-  function hinge(a, b, start, goal, pole, length, dt2, twist = 0, rate = 0) {
+  function hinge(a, b, start, goal, pole, length, dt2, twist = 0, rate2 = 0) {
     const axis = goal.clone().sub(start);
     const d = clamp$1(axis.length(), 0.065, 2 * length);
     if (axis.lengthSq() < 1e-8) axis.set(0, -1, 0);
@@ -16739,11 +16860,11 @@ body.point-live .wrap #lineLive:not([hidden]) ~ #speedPanel {visibility:hidden}
     const y2 = mid.addScaledVector(axis, -d).normalize();
     const upper = rotation(x, y1, x.clone().cross(y1));
     if (length === ARM && dt2 !== 0) a.lastAxis = dt2 === null ? null : vertical().applyQuaternion(a.q);
-    if (rate && a.lastAxis) {
+    if (rate2 && a.lastAxis) {
       const delta2 = Q$1().setFromUnitVectors(y1, a.lastAxis);
       const angle = delta2.angleTo(Q$1());
-      if (angle > rate * a.interval) {
-        upper.premultiply(Q$1().slerp(delta2, 1 - rate * a.interval / angle));
+      if (angle > rate2 * a.interval) {
+        upper.premultiply(Q$1().slerp(delta2, 1 - rate2 * a.interval / angle));
         const elbow = vertical().applyQuaternion(upper).multiplyScalar(-length).add(start);
         const dir = elbow.sub(goal);
         if (dir.lengthSq() > 1e-3) {
@@ -16865,11 +16986,11 @@ body.point-live .wrap #lineLive:not([hidden]) ~ #speedPanel {visibility:hidden}
     r.mirror = mirror;
     r.origin = m.root.position.clone();
     const strike = impact && age >= 0 && age < 0.04;
-    const rate = continuous && !strike ? drive > 0 || reach2 > 0.4 ? 32 : 13 : 0;
+    const rate2 = continuous && !strike ? drive > 0 || reach2 > 0.4 ? 32 : 13 : 0;
     const hips = m.shorts.quaternion.clone();
     const roll = 0.068 * transfer + 0.045 * direction2.x * lunge;
     hips.multiply(Q$1().setFromAxisAngle(V$1(0, 0, 1), roll));
-    hips.copy(limitTurn(r.pelvis, hips, dt2, rate));
+    hips.copy(limitTurn(r.pelvis, hips, dt2, rate2));
     const weight = m.shorts.position.clone().addScaledVector(direction2, 0.058 * lunge * (1 - stretch));
     const base397 = releasePose?.base397;
     const load = Math.min(m.limbs[0].load, m.limbs[1].load);
@@ -16900,15 +17021,15 @@ body.point-live .wrap #lineLive:not([hidden]) ~ #speedPanel {visibility:hidden}
     mid.addScaledVector(travel, 0.055).addScaledVector(direction2, 0.074 * lunge);
     mid.x -= 0.018 * transfer;
     const axis = mid.clone().sub(root2).normalize();
-    const rib = limitTurn(r.collar, lineUp(axis, m.torso.quaternion), dt2, rate);
+    const rib = limitTurn(r.collar, lineUp(axis, m.torso.quaternion), dt2, rate2);
     const bow = 0.086 * windUp - 0.052 * across;
     const lower = hips.clone().slerp(rib, 0.49).multiply(Q$1().setFromAxisAngle(V$1(1, 0, 0), bow));
-    turn(r.waist, limitTurn(r.waist, lower, dt2, rate));
+    turn(r.waist, limitTurn(r.waist, lower, dt2, rate2));
     const chestBase = socket(r.waist, r.chest);
     const thorax = lineUp(mid.clone().sub(chestBase).normalize(), rib);
     const bend = lower.angleTo(thorax);
     if (bend > 0.78) thorax.slerp(lower, 1 - 0.78 / bend);
-    turn(r.chest, limitTurn(r.chest, thorax, dt2, rate));
+    turn(r.chest, limitTurn(r.chest, thorax, dt2, rate2));
     turn(r.collar, rib);
     const look = m.head.quaternion.clone();
     const neckDir = m.head.position.clone().sub(socket(r.collar, r.neck)).normalize();
@@ -16982,7 +17103,7 @@ body.point-live .wrap #lineLive:not([hidden]) ~ #speedPanel {visibility:hidden}
         }
       }
       const upperDir = l.elbow.position.clone().sub(sockets[i]);
-      const sh = shoulderGirdle(chain, rib, socketDir, upperDir, aim, base, goal2, dt2, rate * 1.45);
+      const sh = shoulderGirdle(chain, rib, socketDir, upperDir, aim, base, goal2, dt2, rate2 * 1.45);
       if (s < 0 && net && !releasePose) extendNet(sh, l.hand, m.racket, net);
       if (s > 0 && (net || lunge)) {
         const length2 = goal2.distanceTo(sh);
@@ -17013,7 +17134,7 @@ body.point-live .wrap #lineLive:not([hidden]) ~ #speedPanel {visibility:hidden}
       if (s > 0 && !service)
         pole.addScaledVector(V$1(0.22, -0.75, 0.12).applyQuaternion(rib), 0.09 + 0.075 * across + 0.12 * lunge);
       chain.upper.fast = s < 0 && (drive > 0 || strike || !continuous && reach2 > 0);
-      hinge(chain.upper, chain.fore, sh, goal2, pole, ARM, dt2, l.roll39, rate ? 42 : 0);
+      hinge(chain.upper, chain.fore, sh, goal2, pole, ARM, dt2, l.roll39, rate2 ? 42 : 0);
       turn(chain.wrist, chain.fore.q);
       turn(chain.palm, l.hand.quaternion);
       goal2.copy(chain.palm.p);
@@ -17294,7 +17415,7 @@ body.point-live .wrap #lineLive:not([hidden]) ~ #speedPanel {visibility:hidden}
     const load = sstep(0.15, 1, u) * weight;
     const spring = arc(sstep(0, 0.17, after));
     const brake2 = brakeTravel(s.entrySpeed, 6, after) * weight;
-    const lag = (key2, target2, rate) => follow$1(s.channels, key2, target2, rate, dt2);
+    const lag = (key2, target2, rate2) => follow$1(s.channels, key2, target2, rate2, dt2);
     const yaw = lag("pelvis", 2.62 * sstep(0.04, 0.87, u) * weight, 48);
     const ribs = lag("chest", (2.57 * sstep(0.1, 0.94, u) - 0.26 * spring) * weight, 42);
     const blend = sstep(0, 0.47, u);
@@ -18611,7 +18732,8 @@ body.point-live .wrap #lineLive:not([hidden]) ~ #speedPanel {visibility:hidden}
     projection.elements[9] = (zoom * (bottom + top) + padding.top - padding.bottom) / 2;
     camera.projectionMatrixInverse.copy(projection).invert();
   }
-  function setup(camera, angle, clip, directed = false) {
+  function setup(camera, angle, clip, cut = null) {
+    const directed = !!cut;
     const across = camera.aspect >= 1;
     camera.near = tracked.has(angle) ? 0.8 : 0.1;
     camera.up.set(0, 1, 0);
@@ -18621,7 +18743,18 @@ body.point-live .wrap #lineLive:not([hidden]) ~ #speedPanel {visibility:hidden}
     } else if (angle === "rear") camera.position.set(0, 6.25, 21.8);
     else if (angle === "side") camera.position.set(15, 4.4, 0);
     else if (angle === "reverse") camera.position.set(0, 7.4, -15.8);
-    else if (angle === "left" || angle === "right") camera.position.set(angle === "left" ? -4.5 : 4.5, 1.65, 10.8);
+    else if (cut?.high) {
+      if (across) camera.position.set(9.8, 17.5, cut.alternate ? 6 : 2.2);
+      else camera.position.set(cut.alternate ? 7 : 4, 11, 14);
+      camera.near = 12;
+    } else if (cut?.alternate) {
+      if (angle === "court") camera.position.set(8.8, 4.1, 5.9);
+      else if (angle === "net") camera.position.set(7.6, 2.05, 3.05);
+      else if (angle === "save") camera.position.set(-9.2, 2.25, 4.4);
+      else if (angle === "follow") camera.position.set(8.8, 5.2, 6.7);
+      else camera.position.set(angle === "left" ? -6.1 : 6.1, 3.5, 10.8);
+      camera.near = 3.1;
+    } else if (angle === "left" || angle === "right") camera.position.set(angle === "left" ? -4.5 : 4.5, 1.65, 10.8);
     else if (angle === "save") {
       camera.position.set(-9.1, 1.28, 2.15);
       camera.near = 3.1;
@@ -18703,12 +18836,13 @@ body.point-live .wrap #lineLive:not([hidden]) ~ #speedPanel {visibility:hidden}
   }
   function composeShot(camera, clip, cut, height) {
     const { angle, at, end } = cut;
-    setup(camera, angle, clip, true);
+    setup(camera, angle, clip, cut);
     let left = Infinity, right = -Infinity, bottom = Infinity, top = -Infinity;
     const point2 = new THREE.Vector3();
     const halfFov = Math.tan(camera.fov * Math.PI / 360);
     function include(x, y, z, radius) {
       point2.set(x, y, z).applyMatrix4(camera.matrixWorldInverse);
+      if (cut.high) camera.near = Math.min(camera.near, -point2.z - radius - 0.5);
       const scale2 = -1 / (point2.z * halfFov);
       left = Math.min(left, (point2.x - radius) * scale2 / camera.aspect);
       right = Math.max(right, (point2.x + radius) * scale2 / camera.aspect);
@@ -19208,12 +19342,11 @@ body.point-live .wrap #lineLive:not([hidden]) ~ #speedPanel {visibility:hidden}
         if (summary.textContent !== caption) summary.textContent = caption;
         const shot = angle === "auto" ? replayShot(cuts, pos) : null;
         const lens = shot?.angle ?? angle;
-        if (onAir.dataset.lens !== lens) {
-          onAir.dataset.lens = lens;
-          onAir.textContent = labels[lens];
-        }
+        const name = shot?.high ? "高位斜拍" : labels[lens];
+        if (onAir.dataset.lens !== lens) onAir.dataset.lens = lens;
+        if (onAir.textContent !== name) onAir.textContent = name;
         if (recap && !hold) {
-          const tag = labels[lens] + "　" + currentRate.toFixed(2) + " ×";
+          const tag = name + "　" + currentRate.toFixed(2) + " ×";
           if (airLens.textContent !== tag) airLens.textContent = tag;
         }
         const mark = renderReplay(ctx, last, pos, v, a, b, lens, assist.getAttribute("aria-pressed") === "true", s, shot);
@@ -19479,7 +19612,7 @@ body.point-live .wrap #lineLive:not([hidden]) ~ #speedPanel {visibility:hidden}
       close.setAttribute("aria-label", recap?.count > 1 ? "跳过全部集锦" : recap ? "跳过" : "返回");
       elapsedRecap = 0;
       currentRate = recap?.speed ?? 1;
-      clock = recap && replayClock(recap, [focus.start, recap.reply, call?.near ? clip.flightEnd : null].filter(Number.isFinite));
+      clock = recap && replayClock(recap, [...recap.contacts, call?.near ? clip.flightEnd : null].filter(Number.isFinite));
       d.classList.toggle("match-recap", !!recap);
       close.textContent = recap ? "跳过" : "返回";
       bindDrill(get2("#practice37"), drill);
@@ -19548,7 +19681,7 @@ body.point-live .wrap #lineLive:not([hidden]) ~ #speedPanel {visibility:hidden}
         if (!clip?.list.length || !Number.isFinite(clip.duration) || clip.duration <= 0) continue;
         const focus = moment ? clip.list[moment.focus] : clip.list.at(-1);
         if (!focus || clip.list.some((s) => !s.frames.length)) continue;
-        const window2 = matchReplayWindow(clip, moment);
+        const window2 = reelWindow(clip, moment, queue.at(-1)?.window);
         if (window2.end > window2.start) queue.push({ stage, clip, moment, focus, window: window2 });
       }
       function show(i) {
@@ -19562,8 +19695,7 @@ body.point-live .wrap #lineLive:not([hidden]) ~ #speedPanel {visibility:hidden}
             index: i,
             count: queue.length,
             previous: i ? () => show(i - 1) : null,
-            next: i + 1 < queue.length ? () => show(i + 1) : null,
-            reply: moment ? clip.list[moment.through]?.start : void 0
+            next: i + 1 < queue.length ? () => show(i + 1) : null
           }
         });
       }

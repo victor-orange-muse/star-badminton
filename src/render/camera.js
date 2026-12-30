@@ -1,4 +1,5 @@
 import { COURT, motionConfig } from "../game/config/defaults.js";
+import { baselineAnchor, clearCrop, cropAt, finishWeight, planClear } from "./broadcastLens.js";
 import { trajectoryPoint } from "../game/physics/trajectory.js";
 import { impactOf, recoilAt } from "../impact.js";
 import { clamp, sstep } from "../game/math.js";
@@ -290,7 +291,7 @@ function updateCamera3(dt = 1 / 60) {
 // picking matrix, and limit movement against the actual projected subjects.
 let push = 0, pan = 0;
 function directMatch(camera, dt) {
-  const { state, scenario, ground, timeNow } = gameState;
+  const { state, scenario, stateTimer, pointHold } = gameState;
   const ended = state === "pointEnd" || state === "over";
   if (!view3.liveLens || !view3.matchLens || reducedMotion || scenario ||
       (!ended && state !== "rally") || !ball.visible) {
@@ -300,37 +301,32 @@ function directMatch(camera, dt) {
   _pv ??= new THREE.Vector3();
   _pv.set(ball.x, ball.z, ball.y).project(camera);
   const x = _pv.x, y = _pv.y;
-  const age = ended && ground ? timeNow - ground.start : 0;
-  // Fixed rear master between contacts. The high-clear safety frame and
-  // optional impact impulse are applied separately. Never cut a live serve.
-  if (view3.broadcast && !ended) {
+  // Stay on the rear master through contact. The end of a point has a
+  // separate, time-based shot, with no carry-over into the next serve.
+  if (ended || view3.broadcast) {
     push = pan = 0;
+    if (ended) {
+      const weight = finishWeight(pointHold, stateTimer);
+      if (weight > 0) finishFrame(camera, x, y, weight, view3.broadcast && view3.nearLine);
+    }
     return;
   }
   const nearNet = 1 - sstep(2.2, 4.8, Math.max(player.y, -cpu.y));
-  const finish = sstep(0, 0.46, age) * (1 - sstep(0.58, 1, age));
-  const review = view3.broadcast && view3.nearLine;
-  const demand = ended ? finish * (review ? 0.27 : 0.18) : (0.018 + nearNet * 0.074) * (1 - sstep(0.42, 0.70, y));
-  const alpha = 1 - Math.exp(-dt * (ended ? 11 : 4.6));
+  const demand = (0.018 + nearNet * 0.074) * (1 - sstep(0.42, 0.70, y));
+  const alpha = 1 - Math.exp(-dt * 4.6);
   push += (demand - push) * alpha;
-  const direction = ended ? x * finish * (review ? 0.4 : 0.28) : (player.x + cpu.x) * 0.009;
+  const direction = (player.x + cpu.x) * 0.009;
   pan += (clamp(direction, -0.095, 0.095) - pan) * alpha;
-  if (ended && age > 0.8) {
-    push = Math.min(push, 0.17 * (1 - sstep(0.8, 1.04, age)));
-    pan = clamp(pan, -push, push);
-  }
   const feet = _pv.set(player.x, 0, player.y).project(camera).y;
   const head = _pv.set(cpu.x, 2.1 + jumpHeightOf(cpu), cpu.y).project(camera).y;
-  const shift = ended ? clamp(y * finish * 0.22, -0.14, 0.12) : 0;
   const scale = Math.max(1, Math.min(1 + push,
     (0.93 - Math.abs(pan)) / Math.max(0.01, Math.abs(x)),
-    (0.83 + shift) / Math.max(0.01, head, y),
-    (0.92 - shift) / Math.max(0.01, -feet, -y)));
+    0.83 / Math.max(0.01, head, y),
+    0.92 / Math.max(0.01, -feet, -y)));
   const m = camera.projectionMatrix.elements;
   m[0] *= scale;
   m[5] *= scale;
   m[8] += clamp(pan, -Math.max(0, 0.93 - x * scale), Math.max(0, 0.93 + x * scale));
-  m[9] += clamp(shift, Math.min(0, scale * Math.max(head, y) - 0.83), Math.max(0, scale * Math.min(feet, y) + 0.92));
 }
 
 // Fit the shuttle and both players into the usable vertical span. The offset
@@ -370,21 +366,68 @@ function fitTrackedShuttle(camera, dt) {
   camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert();
 }
 
-// Widen the lens only as a clear approaches the top edge. Anchor the near
-// baseline in screen space so the player and the touch target stay in place.
+// Hold the landing, not the later skid. Keep space for both players and
+// their follow-through, on either side of the baseline and on narrow screens.
+function finishFrame(camera, x, y, weight, line) {
+  const m = camera.projectionMatrix.elements;
+  let left = x, right = x, bottom = y, top = y;
+  for (const actor of [player, cpu]) {
+    const h = 2.12 + jumpHeightOf(actor);
+    for (let i = 0; i < 2; i++) {
+      const p = _pv.set(actor.x, i * h, actor.y).applyMatrix4(camera.matrixWorldInverse);
+      const margin = 0.43 * m[0] / Math.max(0.1, -p.z);
+      p.applyMatrix4(camera.projectionMatrix);
+      left = Math.min(left, p.x - margin);
+      right = Math.max(right, p.x + margin);
+      bottom = Math.min(bottom, p.y);
+      top = Math.max(top, p.y);
+    }
+  }
+  const scale = Math.max(1, Math.min(1 + weight * (line ? 0.29 : 0.20),
+    1.86 / (right - left), 1.72 / (top - bottom)));
+  const panX = weight * clamp(x * (line ? 0.44 : 0.32), -0.17, 0.17);
+  const panY = weight * clamp(y * 0.28, -0.17, 0.14);
+  m[0] *= scale;
+  m[5] *= scale;
+  m[8] += clamp(panX, right * scale - Math.max(0.93, right), left * scale - Math.min(-0.93, left));
+  m[9] += clamp(panY, top * scale - Math.max(0.81, top), bottom * scale - Math.min(-0.91, bottom));
+}
+
+let flight, planned, plannedW, plannedH, plannedTheme, plannedCeiling;
+function masterCeiling() {
+  const base = view3.theme === "A" ? 0.78 : clamp(1 - 128 / view3.H, 0.54, 0.75);
+  // Practice has another row under the scoreboard. Read its size only when
+  // planning a new flight or resizing, never on each simulated frame.
+  const tip = gameState.scenario && document.getElementById("serveTip");
+  if (!tip?.textContent || !tip.offsetHeight) return base;
+  return Math.min(base, Math.max(0.28, 1 - 2 * (tip.offsetTop + tip.offsetHeight + 10) / view3.H));
+}
 function frameHighShuttle(camera) {
   _pv ??= new THREE.Vector3();
   const y = _pv.set(ball.x, ball.z, ball.y).project(camera).y;
-  const ceiling = view3.theme === "A" ? 0.78 : 0.56;
-  const excess = y - ceiling;
-  if (excess <= -0.14) return;
-  const ease = excess < 0.14 ? (excess + 0.14) ** 2 / 0.56 : excess;
-  const anchor = 0.74;
-  const scale = 1 - ease / (y + anchor);
+  const shot = gameState.shot;
+  const master = view3.matchLens && view3.broadcast && view3.liveLens;
+  let crop;
+  if (master && shot?.path && shot.dur > 0) {
+    if (shot !== flight || view3.W !== plannedW || view3.H !== plannedH || view3.theme !== plannedTheme) {
+      flight = shot;
+      plannedW = view3.W;
+      plannedH = view3.H;
+      plannedTheme = view3.theme;
+      plannedCeiling = masterCeiling();
+      planned = planClear(shot, plannedCeiling, p => _pv.set(p.x, p.z, p.y).project(camera).y);
+    }
+    // Preserve the exact instantaneous safety bound between samples.
+    const floor = y > plannedCeiling ? (y - plannedCeiling) / (y + baselineAnchor) : 0;
+    crop = Math.max(floor, cropAt(planned, shot.t * shot.dur));
+  } else {
+    crop = clearCrop(y, view3.theme === "A" ? 0.78 : 0.56);
+  }
+  if (!crop) return;
   const m = camera.projectionMatrix.elements;
-  m[0] *= scale;
-  m[5] *= scale;
-  m[9] = (1 - scale) * anchor;
+  m[0] *= 1 - crop;
+  m[5] *= 1 - crop;
+  m[9] = crop * baselineAnchor;
 }
 var _pv = null;
 function proj(x, y, z) {

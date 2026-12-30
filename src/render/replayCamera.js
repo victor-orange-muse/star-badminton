@@ -13,7 +13,8 @@ function frame(camera, left, right, bottom, top, padding) {
   camera.projectionMatrixInverse.copy(projection).invert();
 }
 
-function setup(camera, angle, clip, directed = false) {
+function setup(camera, angle, clip, cut = null) {
+  const directed = !!cut;
   const across = camera.aspect >= 1;
   camera.near = tracked.has(angle) ? 0.8 : 0.1;
   camera.up.set(0, 1, 0);
@@ -23,7 +24,21 @@ function setup(camera, angle, clip, directed = false) {
   } else if (angle === "rear") camera.position.set(0, 6.25, 21.8);
   else if (angle === "side") camera.position.set(15, 4.4, 0);
   else if (angle === "reverse") camera.position.set(0, 7.4, -15.8);
-  else if (angle === "left" || angle === "right") camera.position.set(angle === "left" ? -4.5 : 4.5, 1.65, 10.8);
+  else if (cut?.high) {
+    // See the apex against the court and stands. On a tall display, run
+    // the two baselines along the longer screen dimension.
+    if (across) camera.position.set(9.8, 17.5, cut.alternate ? 6 : 2.2);
+    else camera.position.set(cut.alternate ? 7 : 4, 11, 14);
+    camera.near = 12;
+  } else if (cut?.alternate) {
+    // Keep the side of the action axis while changing elevation and depth.
+    if (angle === "court") camera.position.set(8.8, 4.1, 5.9);
+    else if (angle === "net") camera.position.set(7.6, 2.05, 3.05);
+    else if (angle === "save") camera.position.set(-9.2, 2.25, 4.4);
+    else if (angle === "follow") camera.position.set(8.8, 5.2, 6.7);
+    else camera.position.set(angle === "left" ? -6.1 : 6.1, 3.5, 10.8);
+    camera.near = 3.1;
+  } else if (angle === "left" || angle === "right") camera.position.set(angle === "left" ? -4.5 : 4.5, 1.65, 10.8);
   else if (angle === "save") {
     camera.position.set(-9.1, 1.28, 2.15);
     camera.near = 3.1;
@@ -117,12 +132,13 @@ function groundCamera(camera, shuttle, track) {
 // Unlike the manual tracking lens, the camera stays locked until the next cut.
 function composeShot(camera, clip, cut, height) {
   const { angle, at, end } = cut;
-  setup(camera, angle, clip, true);
+  setup(camera, angle, clip, cut);
   let left = Infinity, right = -Infinity, bottom = Infinity, top = -Infinity;
   const point = new THREE.Vector3();
   const halfFov = Math.tan(camera.fov * Math.PI / 360);
   function include(x, y, z, radius) {
     point.set(x, y, z).applyMatrix4(camera.matrixWorldInverse);
+    if (cut.high) camera.near = Math.min(camera.near, -point.z - radius - 0.5);
     const scale = -1 / (point.z * halfFov);
     left = Math.min(left, (point.x - radius) * scale / camera.aspect);
     right = Math.max(right, (point.x + radius) * scale / camera.aspect);

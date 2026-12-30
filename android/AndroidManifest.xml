@@ -2,7 +2,7 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     package="io.github.victororangemuse.starbadminton"
     android:versionCode="15"
-    android:versionName="1.0.0-preview.15-atmosphere">
+    android:versionName="1.0.0-preview.15-broadcast-lenses">
     <uses-sdk android:minSdkVersion="26" android:targetSdkVersion="36" />
     <uses-permission android:name="android.permission.VIBRATE" />
     <queries><intent><action android:name="android.intent.action.TTS_SERVICE" /></intent></queries>

@@ -3,7 +3,7 @@ import { lineReview, drawReview } from "../../render/lineReview.js";
 import { advanceReplay, replayClock } from "../../render/replayTime.js";
 import { startReplaySound, endReplaySound, replayContact, replayReaction } from "../../audio/sound.js";
 import { reducedMotion } from "../../render/state.js";
-import { directReplay, matchReplayWindow, replayShot } from "../../render/replayDirector.js";
+import { directReplay, reelWindow, replayShot } from "../../render/replayDirector.js";
 import { recordContact, recordPose, renderReplay } from "../../render/replay.js";
 import { onMatchEvent } from "../../game/events.js";
 import { COURT, speedKmhOf } from "../../game/config/defaults.js";
@@ -221,12 +221,11 @@ const replay37 = (() => {
       if (summary.textContent !== caption) summary.textContent = caption;
       const shot = angle === "auto" ? replayShot(cuts, pos) : null;
       const lens = shot?.angle ?? angle;
-      if (onAir.dataset.lens !== lens) {
-        onAir.dataset.lens = lens;
-        onAir.textContent = labels[lens];
-      }
+      const name = shot?.high ? "高位斜拍" : labels[lens];
+      if (onAir.dataset.lens !== lens) onAir.dataset.lens = lens;
+      if (onAir.textContent !== name) onAir.textContent = name;
       if (recap && !hold) {
-        const tag = labels[lens] + "　" + currentRate.toFixed(2) + " ×";
+        const tag = name + "　" + currentRate.toFixed(2) + " ×";
         if (airLens.textContent !== tag) airLens.textContent = tag;
       }
       const mark = renderReplay(ctx, last, pos, v, a, b, lens, assist.getAttribute("aria-pressed") === "true", s, shot);
@@ -530,7 +529,7 @@ const replay37 = (() => {
     close.setAttribute("aria-label", recap?.count > 1 ? "跳过全部集锦" : recap ? "跳过" : "返回");
     elapsedRecap = 0;
     currentRate = recap?.speed ?? 1;
-    clock = recap && replayClock(recap, [focus.start, recap.reply, call?.near ? clip.flightEnd : null]
+    clock = recap && replayClock(recap, [...recap.contacts, call?.near ? clip.flightEnd : null]
       .filter(Number.isFinite));
     d.classList.toggle("match-recap", !!recap);
     close.textContent = recap ? "跳过" : "返回";
@@ -602,7 +601,7 @@ const replay37 = (() => {
       if (!clip?.list.length || !Number.isFinite(clip.duration) || clip.duration <= 0) continue;
       const focus = moment ? clip.list[moment.focus] : clip.list.at(-1);
       if (!focus || clip.list.some(s => !s.frames.length)) continue;
-      const window = matchReplayWindow(clip, moment);
+      const window = reelWindow(clip, moment, queue.at(-1)?.window);
       if (window.end > window.start) queue.push({ stage, clip, moment, focus, window });
     }
     function show(i) {
@@ -614,7 +613,6 @@ const replay37 = (() => {
           ...window, index: i, count: queue.length,
           previous: i ? () => show(i - 1) : null,
           next: i + 1 < queue.length ? () => show(i + 1) : null,
-          reply: moment ? clip.list[moment.through]?.start : undefined,
         },
       });
     }

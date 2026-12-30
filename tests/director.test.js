@@ -119,4 +119,62 @@ test("导播逐帧检查网前、杀球、高远落线和接杀，双人构图�
   assert.ok(result.checked > 300);
   assert.deepEqual(result.lenses, ["court", "follow", "line", "net"]);
   assert.deepEqual(result.failures, []);
+
+  const live = await p.evaluate(() => {
+    const a = audit, g = __gameTest, state = a.gameState, cam = a.view3.camera3;
+    g.start();
+    g.camPreset("match");
+    g.setPaused(false);
+    g.scenario("deep-clear");
+    g.step(0.65);
+    a.updateCamera3();
+    const tip = document.querySelector("#serveTip");
+    const apex = new THREE.Vector3(a.ball.x, a.ball.z, a.ball.y).project(cam);
+    const gap = (1 - apex.y) * a.view3.H / 2 - tip.offsetTop - tip.offsetHeight;
+    // Feed the same high arc without the training overlay to check match framing.
+    g.scenario("deep-clear");
+    state.scenario = null;
+    tip.textContent = "";
+    const projection = () => cam.projectionMatrix.elements.slice();
+    let top = -1, delta = 0, prev;
+    for (let i = 0; i < 480 && state.state === "rally" && state.shot.t < 0.99; i++) {
+      g.step(1 / 120);
+      a.updateCamera3(1 / 120);
+      const y = new THREE.Vector3(a.ball.x, a.ball.z, a.ball.y).project(cam).y;
+      const zoom = projection()[5];
+      top = Math.max(top, y);
+      if (prev) delta = Math.max(delta, Math.abs(zoom - prev));
+      prev = zoom;
+    }
+    g.start();
+    g.forceServe(5, 6, "you");
+    a.draw();
+    const base = projection();
+    g.serve("flick");
+    a.cpu.tried = true;
+    const shot = state.shot, end = shot.path.at(-1);
+    end.x = shot.toX = 2.58;
+    end.y = shot.toY = -5;
+    shot.fault = null;
+    shot.t = 0.9999;
+    g.step(1.05);
+    a.draw();
+    const held = projection();
+    g.setPaused(true);
+    for (let i = 0; i < 12; i++) a.updateCamera3(1 / 30);
+    const paused = projection();
+    g.setPaused(false);
+    a.draw();
+    document.querySelector("#skipBreak").click();
+    g.step(0.05);
+    a.draw();
+    return { gap, top, delta, base, held, paused, after: projection() };
+  });
+  assert.ok(live.gap > 8);
+  assert.ok(live.top > 0.6 && live.top <= 0.673);
+  assert.ok(live.delta < 0.037);
+  assert.ok(live.held[5] > live.base[5] * 1.15);
+  assert.deepEqual(live.held, live.paused);
+  assert.deepEqual(live.after, live.base);
+  assert.deepEqual(errors, []);
 });
