@@ -1,6 +1,17 @@
-# 星星羽毛球 Star Badminton
+# 星星羽毛球 · Star Badminton
 
-一套 Three.js 球场和比赛逻辑，支持浏览器、Android、Windows 和 macOS。单机和训练可以离线玩，两人对战只需要同一 Wi-Fi 或热点。
+网前轻放，后场重杀。七分一局的 3D 羽毛球游戏，支持电脑键盘和手机触屏。
+
+**[下载官网和游戏](https://github.com/victor-orange-muse/star-badminton/archive/refs/heads/gh-pages.zip)**　·　[实机演示](website/assets/rally.mp4)　·　[手机预览](docs/website-mobile.jpg)　·　[操作指南](#玩法)
+
+<picture>
+  <source media="(max-width: 600px)" srcset="docs/website-mobile.jpg">
+  <img src="docs/website-desktop.jpg" alt="星星羽毛球官网，戴红头带的星星球员在蓝色球场上起跳扣杀" width="100%">
+</picture>
+
+解压后打开 `index.html`，点「立即开打」进入大厅。可以挑战五档星云 AI、练习六种专项来球，或从八强一路打到巡回赛决赛。单机内容支持离线游玩。
+
+安卓和电脑客户端还能在同一个 Wi-Fi 或热点下[邀请好友对战](#好友对战)。[官网源码](website/) · [预览与打包](docs/website.md)
 
 ## V41.0 快速开始
 
@@ -15,6 +26,9 @@ npm start
 | 想做什么 | 在已安装依赖的项目中运行 | 成品或行为 |
 | --- | --- | --- |
 | 生成离线网页 | `npm run build` | 同时更新 `index.html` 和 `dist/index.html` |
+| 预览[游戏官网](docs/website.md) | `npm run site` | [本机官网](http://127.0.0.1:4173/)，带实机演示和离线下载 |
+| 打包静态官网 | `npm run build:site` | `dist/site/` 和 `dist/StarBadminton-Site.zip` |
+| 验证官网 | `npm run test:site` | 检查手机与电脑布局、演示片段、离线试玩和下载 |
 | 打开独立桌面窗口 | `npm run desktop` | 构建并启动当前平台的应用 |
 | 打包电脑客户端 | `npm run build:desktop` | Windows 生成便携 ZIP，macOS 生成 DMG |
 | 在 Mac 上打 Windows 包 | `npm run build:desktop -- --platform=win32 --arch=x64` | `dist/StarBadminton-Windows-x64.zip` |

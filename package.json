@@ -9,6 +9,9 @@
   "scripts": {
     "dev": "vite --host 127.0.0.1",
     "start": "node scripts/start.mjs",
+    "site": "npm run build:site && vite preview --outDir dist/site --host 127.0.0.1 --port 4173 --strictPort",
+    "build:site": "npm run build && node scripts/site.mjs",
+    "test:site": "npm run build:site && node --test --test-concurrency=1 tests/website/*.test.js",
     "typecheck": "tsc --noEmit",
     "build": "npm run typecheck && vite build",
     "build:android": "npm run build && node scripts/android.mjs",
