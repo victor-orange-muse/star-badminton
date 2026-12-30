@@ -109,7 +109,8 @@ test("终场及战报使用同一份五段集锦，暂停、切后台、前后�
     const id = s=>document.getElementById(s);
     const renderer = audit.view3.renderer3, render = renderer.render;
     renderer.render = ()=>{};
-    const seen=[], held = new Set();
+    const seen=[], held = new Set(), second = new Set();
+    let lastProgress = 0, wipePaused = false;
     const progress=()=>Number(id("recapProgress").style.transform.slice(7,-1));
     stepReplay(8000);
     const afterStall=progress();
@@ -123,16 +124,28 @@ test("终场及战报使用同一份五段集锦，暂停、切后台、前后�
       const title=id("point37").querySelector("strong").textContent;
       if(seen.at(-1)!==title)seen.push(title);
       if(/得分$/.test(id("airLens").textContent))held.add(title);
+      if (id("airLens").textContent.startsWith("2/2")) second.add(title);
+      if (!wipePaused && !id("replayWipe").hidden) {
+        const frame = id("replayWipe").style.transform;
+        id("reelPause").click();
+        if (stepReplay(1000) || id("replayWipe").style.transform !== frame) throw Error("暂停后转场继续");
+        id("reelPause").click();
+        wipePaused = true;
+      }
+      if (progress() + 1e-6 < lastProgress) throw Error("二次慢放进度倒退");
+      lastProgress = progress();
       stepReplay();
     }
     renderer.render = render;
-    return { seen, held:held.size, afterStall, background, open:id("point37").open, pending:stepReplay() };
+    return { seen, second:second.size, wipePaused, held:held.size, afterStall, background, open:id("point37").open, pending:stepReplay() };
   });
   assert.ok(result.afterStall>0 && result.afterStall<0.02);
   assert.equal(result.background, result.afterStall);
   assert.equal(new Set(result.seen).size,5);
   assert.equal(result.seen.length,5);
   assert.equal(result.held,5);
+  assert.equal(result.second,4);
+  assert.ok(result.wipePaused);
   assert.equal(result.open,false);
   assert.equal(result.pending,0);
   assert.equal(await p.locator("#pointStrip .reel-pick").count(),5);
@@ -151,6 +164,15 @@ test("终场及战报使用同一份五段集锦，暂停、切后台、前后�
   await p.tap("#pointStrip .featured");
   await p.tap("#lastReplay");
   assert.equal(await p.inputValue("#point37 input"),"0");
+  await p.tap("#more37");
+  await p.tap("#twoAngles37");
+  assert.match(await p.textContent("#airLens"), /^1\/2/);
+  await p.evaluate(() => {
+    for (let i=0; i<120 && !document.getElementById("airLens").textContent.startsWith("2/2"); i++) stepReplay();
+  });
+  assert.match(await p.textContent("#airLens"), /^2\/2/);
+  await p.tap("#reelPause");
+  assert.equal(await p.evaluate(()=>stepReplay(5000)),0);
   await p.tap("#close37");
   await p.tap("#againBtn");
   assert.ok(await p.evaluate(()=>document.getElementById("matchReel").hidden));

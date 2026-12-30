@@ -176,7 +176,10 @@ function tryPlayerHit(key, charge, opts) {
   if (gameState.shot?.fault === "net") return false;
   if (typeof opts === "boolean") opts = { zMode: opts ? "short" : "long" }; // 兼容旧调用
   opts = opts || {};
-  var contact = evaluateContact(player, true);
+  const near = !gameState.lan || opts.side !== "cpu";
+  const actor = near ? player : cpu, opponent = near ? cpu : player;
+  const sideY = near ? ball.y : -ball.y;
+  var contact = evaluateContact(actor, near);
   if (ball.z > contact.wing34.ceiling38) return false;
   const quickPush36 = opts.plan?.type === "push" && !opts.plan.far && !opts.plan.block;
   // A prepared far block meets the cork as it crosses to our side.
@@ -210,14 +213,14 @@ function tryPlayerHit(key, charge, opts) {
    快照只在 0.45s 内有效，提前按键（球还远）不拍快照，按接触瞬间判。 */
   var snap = null;
   var judgeContact = snap ? snap.contact : contact;
-  var judgeActor = snap ? { x: snap.px, y: snap.py } : player;
+  var judgeActor = snap ? { x: snap.px, y: snap.py } : actor;
   if (opts.plan?.dynamic) {
-    const intent = chooseDynamic(contact, player, cpu, gameState.shot, opts.plan.direction);
+    const intent = chooseDynamic(contact, actor, opponent, gameState.shot, opts.plan.direction);
     key = intent.key;
     opts.ctx = intent.ctx;
     opts.plan.x = intent.x;
   }
-  var lane0 = opts.plan ? Math.sign(opts.plan.x) : currentDirLane();
+  var lane0 = opts.plan ? Math.sign(opts.plan.x) : opts.lane ?? currentDirLane();
   const modern = opts.plan?.modern;
   const manual = modern && !opts.plan.dynamic;
   // Manual shots classify the contact for quality only. Only the automatic
@@ -264,18 +267,18 @@ function tryPlayerHit(key, charge, opts) {
   var reach = playerReachFor(contact, gameState.shot && gameState.shot.type); // 侧身椭圆判定：身前1.50/两侧约1.86/身后约1.77m；接短发身前补到1.85m封顶1.95m
   var reachable =
     contact.dxy <= reach &&
-    ball.y > -0.05 &&
+    sideY > -0.05 &&
     ball.z >= 0.05 &&
-    ball.z <= effReachOf(player) + reachTolOf(player, gameState.shot && gameState.shot.type);
+    ball.z <= effReachOf(actor) + reachTolOf(actor, gameState.shot && gameState.shot.type);
   if (
     !reachable &&
     contact.dxy <= reach + TUNING.lunge &&
-    ball.y > -0.05 &&
+    sideY > -0.05 &&
     ball.z >= 0.05 &&
-    ball.z <= effReachOf(player) + reachTolOf(player, gameState.shot && gameState.shot.type)
+    ball.z <= effReachOf(actor) + reachTolOf(actor, gameState.shot && gameState.shot.type)
   ) {
     // 扑救伸拍+0.10m，只做伸拍动画，绝不瞬移角色位置
-    player.lunge = 0.3;
+    actor.lunge = 0.3;
     reachable = true;
   }
   if (!reachable) {
@@ -296,13 +299,13 @@ function tryPlayerHit(key, charge, opts) {
   }
   gameState.pendingHit = null;
   contact = judgeContact; // 质量/手位与球种判定同源（快照或接触瞬间）
-  player.swing = 1;
-  player.swingKind = type;
+  actor.swing = 1;
+  actor.swingKind = type;
   gameState.rally++;
   var lane = lane0; // 击球前一瞬间采样并锁定
   if (resolved.crossNet && lane === 0) lane = ball.x > 0 ? -1 : 1; // 勾对角已由方向选定；没选方向不自动勾（挡远网默认直线）
   var intercept = resolved.intercept;
-  var c = computeShot("you", type, contact, lane, charge || 0, {
+  var c = computeShot(near ? "you" : "cpu", type, contact, lane, charge || 0, {
     plan: opts.plan,
     intercept: intercept,
     reason: (contact.hand === "反手" ? "反手·" : "") + resolved.reason,
@@ -316,25 +319,26 @@ function tryPlayerHit(key, charge, opts) {
     block: !!resolved.block,
     farBlock: !!resolved.farBlock,
     netModel: resolved.netModel || null,
-    oppBaseDepth: Math.abs(cpu.y),
-    contactDepth: clamp(Math.abs(player.y) - (contact.rel || 0), 0, 6.7),
+    oppBaseDepth: Math.abs(opponent.y),
+    contactDepth: clamp(Math.abs(actor.y) - (contact.rel || 0), 0, 6.7),
     incomingType: gameState.shot ? gameState.shot.type : null,
   });
-  player.recover = player.recoverTotal = c.recover;
-  var s = launchComputed("you", c, ball.x, ball.y, ball.z, contact);
+  actor.recover = actor.recoverTotal = c.recover;
+  var s = launchComputed(near ? "you" : "cpu", c, ball.x, ball.y, ball.z, contact);
   if (opts.plan) {
     if (s.review33) s.review33.preview = opts.plan.preview33;
     report26(opts.plan, s);
   }
   sfxHit(s);
+  if (gameState.lan) return true;
   /* 播报只报质量分级，不报球种名/降级原因（原因留测试面板） */
   if (contact.quality === "perfect") {
     if (type !== "smash") showBanner("完美！", "#ffd23f");
     burst(ball.x, ball.y, ball.z, "#ffd23f", 26, 140);
   } else
     addFloat(
-      player.x,
-      player.y,
+      actor.x,
+      actor.y,
       2.25,
       qualityGrade(contact.quality),
       qualityColor(contact.quality),

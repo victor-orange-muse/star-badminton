@@ -20,7 +20,7 @@ import { movementAxis27, shotInput } from "../input/axis.js";
    起跳是双方博弈：跳起来重杀威胁最大，但平高/高远/吊球照样能打，
    对手猜杀下蹲就被吊/平高打身后；代价是落地硬直按球种算。 */
 function moveSpeedOf(a) {
-  return a === player ? motionConfig.params.playerSpeed : aiSpeedNow();
+  return a === player || gameState.lan ? motionConfig.params.playerSpeed : aiSpeedNow();
 } // 移速属性：腾空速度的绑定源
 function planted374(a) {
   return a.brace374 && a.plant373 > 0 && gameState.timeNow - a.strikeTime30 < a.brace374.hold;
@@ -481,7 +481,7 @@ function moveActor(a, tx, ty, maxSpeed, dt, isPlayer) {
   }
   a.vx += dvx;
   a.vy += dvy;
-  var hardCap = (isPlayer ? motionConfig.params.playerSpeed : aiSpeedNow()) * hopMultOf(a); // 常速封顶5.4+跳跃加速×1.56≈8.4（弹速保持削速前），双方同
+  var hardCap = (isPlayer || gameState.lan ? motionConfig.params.playerSpeed : aiSpeedNow()) * hopMultOf(a); // 常速封顶5.4+跳跃加速×1.56≈8.4（弹速保持削速前），双方同
   var spdNow = Math.sqrt(a.vx * a.vx + a.vy * a.vy);
   if (spdNow > hardCap) {
     // 超速衰减不瞬钳：boost结束时速度平滑落回常速，无1帧硬切
@@ -490,7 +490,7 @@ function moveActor(a, tx, ty, maxSpeed, dt, isPlayer) {
     a.vy *= decayed / spdNow;
     spdNow = decayed;
   }
-  var balThresh = (isPlayer ? motionConfig.params.playerSpeed : motionConfig.params.aiSpeed) * 1.02; // 只有超常速(方向跳加速)才晃重心，常速跑不扣
+  var balThresh = (isPlayer || gameState.lan ? motionConfig.params.playerSpeed : motionConfig.params.aiSpeed) * 1.02; // 只有超常速(方向跳加速)才晃重心，常速跑不扣
   if (spdNow > balThresh)
     a.balance = Math.max(0.45, (a.balance === undefined ? 1 : a.balance) - dt * (spdNow - balThresh) * 0.16); // 连跳重心晃
   else if ((a.jumpT === undefined || a.jumpT < 0) && (a.hopBoostT || 0) <= 0)

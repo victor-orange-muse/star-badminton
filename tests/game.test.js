@@ -791,7 +791,8 @@ test("大厅设置、三六键、战绩与暂停菜单在离线重启后保持�
   const errors = [];
   p.on("pageerror", (e) => errors.push(e.message));
   p.setDefaultTimeout(6000);
-  await p.goto(new URL("../index.html?legacyControls=1", import.meta.url).href);
+  // Cold WebGL startup may exceed the interaction timeout during parallel browser tests.
+  await p.goto(new URL("../index.html?legacyControls=1", import.meta.url).href, { timeout: 15000 });
   for (const [width, height] of [[320, 568], [390, 844], [568, 320], [844, 390]]) {
     await p.setViewportSize({ width, height });
     assert.equal(await p.locator("#menuOverlay").evaluate((m) =>
@@ -799,7 +800,8 @@ test("大厅设置、三六键、战绩与暂停菜单在离线重启后保持�
       m.querySelector("#startBtn").getBoundingClientRect().bottom < m.querySelector("nav").getBoundingClientRect().top
     ), true);
   }
-  assert.equal(await p.locator(".mode-dock button:disabled").count(), 1);
+  assert.equal(await p.locator(".mode-dock button:disabled").count(), 0);
+  assert.equal(await p.locator("#openLan").isEnabled(), true);
   await p.tap("#openSettings");
   await p.tap('[data-scheme="6"]');
   await p.tap("#footBtn");

@@ -1,3 +1,4 @@
+import { lineReview } from "./lineReview.js";
 import { COURT } from "../game/config/defaults.js";
 
 // Replay frames store [time, court depth, height, speed, player depths..., x, player x...].
@@ -27,6 +28,24 @@ function actionAngle(shot) {
   return "follow";
 }
 
+// Keep the attack and its immediate block together, even when the highlight
+// was tagged on the defender's contact. Use a low angle for a diving reply.
+function exchangeStart(list, index) {
+  const focus = list[index];
+  let key = index;
+  const previous = list[key - 1];
+  if ((previous?.smash || previous?.type === "netKill") && !focus.netFault &&
+      !focus.smash && focus.type !== "netKill" && focus.start - previous.start < 0.55) key--;
+  return key;
+}
+
+function exchangeAngle(list, key) {
+  const hit = list[key], reply = list[key + 1];
+  if ((hit.smash || hit.type === "netKill") && reply && reply.start - hit.start < 0.55 &&
+      !reply.netFault && (reply.diving || reply.z < 0.55)) return "save";
+  return actionAngle(hit);
+}
+
 // Move the cut into open flight. Never cut through the wind-up, contact or
 // first part of a response, even if several exchanges are very close together.
 function leadIn(list, index, latest = Infinity) {
@@ -44,16 +63,17 @@ export function replayCuts(clip, focus = clip.list.at(-1), window = null) {
   const start = window?.start ?? 0, end = window?.end ?? clip.duration;
   const speed = window?.speed ?? 1;
   const hold = Math.max(0.65, 1.15 * speed);
-  let key = Math.max(0, list.indexOf(focus));
-  const previous = list[key - 1];
-  if (previous?.smash && !focus.netFault && !focus.smash && focus.start - previous.start < 0.55) key--;
+  const key = exchangeStart(list, Math.max(0, list.indexOf(focus)));
+  const angle = exchangeAngle(list, key);
 
   // Build a continuous wide opening, then hold the key exchange through the
   // reply. A short recap starts on the action lens rather than a flash of rear.
   const at = leadIn(list, key, end - hold);
   const cuts = [];
   if (at - start >= hold && end - at >= hold) cuts.push({ at: start, angle: "rear" });
-  cuts.push({ at: cuts.length ? at : start, angle: actionAngle(list[key]) });
+  const action = { at: cuts.length ? at : start, angle };
+  if (window?.alternate) action.alternate = true;
+  cuts.push(action);
 
   // When watching a full rally from the start, show earlier attacks too.
   // Leave a full wide shot between separate attacks.
@@ -67,7 +87,7 @@ export function replayCuts(clip, focus = clip.list.at(-1), window = null) {
       if (out - list[i + 1].start < 0.85) continue;
       const back = out - 0.4;
       if (back - hit < hold) continue;
-      cuts.push({ at: hit, angle: "court" }, { at: back, angle: "rear" });
+      cuts.push({ at: hit, angle: exchangeAngle(list, i) }, { at: back, angle: "rear" });
     }
     cuts.push(main);
   }
@@ -94,18 +114,26 @@ export function replayCuts(clip, focus = clip.list.at(-1), window = null) {
 // shot once, without chasing the shuttle or depending on the last viewed frame.
 export function directReplay(clip, focus, window, reducedMotion) {
   const cuts = reducedMotion ? [{ at: window?.start ?? 0, angle: "rear" }] : replayCuts(clip, focus, window);
-  return cuts.map((cut, i) => ({
-    ...cut,
-    end: cuts[i + 1]?.at ?? window?.end ?? clip.duration,
-    recap: !!window,
-  }));
+  return cuts.map((cut, i) => {
+    const end = cuts[i + 1]?.at ?? window?.end ?? clip.duration;
+    const shot = { ...cut, end, recap: !!window };
+    // Inspect only this shot's recorded arc. A later lift must never affect
+    // an earlier angle, even when the viewer seeks backwards.
+    if (cut.angle === "follow" && clip.list.some(s =>
+      s.frames.some(f => f[0] >= cut.at && f[0] <= end && f[2] >= 4.8))) shot.high = true;
+    return shot;
+  });
 }
 
 // Include the approach and the response, then stop before unrelated play.
 export function matchReplayWindow(clip, moment) {
   const focus = moment ? clip.list[moment.focus] : clip.list.at(-1);
-  const next = moment && clip.list[moment.through + 1];
-  const lead = moment?.label === "多拍相持" ? clip.list[Math.max(0, moment.focus - 2)] : focus;
+  let through = moment?.through;
+  if (through != null && clip.list[through + 1] && exchangeStart(clip.list, through + 1) === through)
+    through++;
+  const next = moment && clip.list[through + 1];
+  const lead = moment?.label === "多拍相持" ? clip.list[Math.max(0, moment.focus - 2)]
+    : moment ? clip.list[exchangeStart(clip.list, moment.focus)] : focus;
   const approach = Math.max(0, lead.start - (moment ? 0.65 : 1.25));
   // Include the serve on a short exchange. If a finish is only one response
   // away, show it instead of cutting on the wind-up of that response.
@@ -115,6 +143,53 @@ export function matchReplayWindow(clip, moment) {
   const end = next && !finish ? Math.min(clip.duration, next.start) : clip.duration;
   const speed = Math.min(1, Math.max(0.25, (end - start) / 4.8));
   return { start, end, speed };
+}
+
+// Decide when the reel is built. Navigating back to a clip must reproduce
+// its exact camera, with no playback counters or random cuts.
+export function reelWindow(clip, moment, previous) {
+  const key = exchangeStart(clip.list, moment?.focus ?? clip.list.length - 1);
+  const angle = exchangeAngle(clip.list, key);
+  const alternate = previous?.angle === angle && !previous.alternate;
+  const window = matchReplayWindow(clip, moment);
+  const contacts = [clip.list[key].start];
+  const reply = clip.list[key + 1];
+  if (reply && exchangeStart(clip.list, key + 1) === key) contacts.push(reply.start);
+  const last = moment && clip.list[moment.through]?.start;
+  if (last != null && !contacts.includes(last)) contacts.push(last);
+  return { ...window, angle, alternate, contacts };
+}
+
+// The second look is part of the same highlight. It never consumes a slot
+// in the archive and cannot reach into a later, unrelated point.
+export function secondLook(clip, moment, window, reduced) {
+  if (reduced || !moment || !clip.poses?.length) return null;
+  const { list, flightEnd } = clip;
+  let hit = list[moment.focus];
+  if (window.end >= flightEnd && lineReview(clip)?.near) {
+    const start = Math.max(window.start, flightEnd - 0.22);
+    const end = Math.min(window.end, flightEnd + 0.21);
+    if (end - start >= 0.24) return {
+      start, end, speed: (end - start) / 1.92, contacts: [flightEnd],
+      shot: { angle: "line", at: start, end, recap: true, name: "落线特写" },
+    };
+  }
+  if (!hit || hit.type.startsWith("serve") || moment.score < 35) return null;
+  const reply = list[moment.focus + 1];
+  const rescue = reply && reply.start < window.end && (reply.diving || reply.z < 0.55);
+  if (rescue && (hit.smash || hit.type === "netKill")) hit = reply;
+  else if (moment.label === "多拍相持" || moment.label === "网前斗球") hit = list[moment.through];
+  if (!hit?.hitter || hit.netFault || hit.start < window.start || hit.start >= window.end) return null;
+  const save = hit.diving || hit.z < 0.55;
+  const net = hit.type === "net" || hit.type === "netKill";
+  const start = Math.max(window.start, hit.start - (hit.smash ? 0.33 : 0.25));
+  const end = Math.min(window.end, hit.frames.at(-1)[0], hit.start + (save ? 0.24 : 0.17));
+  if (end - start < 0.22 || hit.start - start < 0.09 || end - hit.start < 0.04) return null;
+  const name = save ? "低位救球" : net ? "网前触拍" : hit.smash ? "杀球触拍" : "击球特写";
+  return {
+    start, end, speed: (end - start) / (save ? 2.12 : 1.92), contacts: [hit.start],
+    shot: { angle: save ? "save" : net ? "net" : "court", at: start, end, recap: true, hit, name },
+  };
 }
 
 export function replayShot(cuts, time) {

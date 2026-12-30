@@ -1,9 +1,10 @@
 import { createPointArchive, drills, relatedDrill } from "../result/pointArchive.js";
+import { findHighlight, supportingMoment } from "../result/highlights.js";
 import { lineReview, drawReview } from "../../render/lineReview.js";
 import { advanceReplay, replayClock } from "../../render/replayTime.js";
 import { startReplaySound, endReplaySound, replayContact, replayReaction } from "../../audio/sound.js";
 import { reducedMotion } from "../../render/state.js";
-import { directReplay, matchReplayWindow, replayShot } from "../../render/replayDirector.js";
+import { directReplay, reelWindow, replayShot, secondLook } from "../../render/replayDirector.js";
 import { recordContact, recordPose, renderReplay } from "../../render/replay.js";
 import { onMatchEvent } from "../../game/events.js";
 import { COURT, speedKmhOf } from "../../game/config/defaults.js";
@@ -167,6 +168,11 @@ const replay37 = (() => {
   const reviewButton = get("#reviewLine37"), review = get("#lineReplay"), airLens = get("#airLens");
   const reelControls = get("#reelControls"), reelPrev = get("#reelPrev"), reelNext = get("#reelNext");
   const reelPause = get("#reelPause"), reelCount = get("#reelCount"), summary = get("summary");
+  const wipe = get("#replayWipe");
+  const twoAngles = document.createElement("button");
+  twoAngles.type = "button";
+  twoAngles.id = "twoAngles37";
+  twoAngles.textContent = "双机回放";
   let recap = null, call, elapsedRecap, clock, currentRate, firstCue, hold = 0;
   let raf = 0,
     stamp,
@@ -183,7 +189,8 @@ const replay37 = (() => {
   function paint(t) {
     pos = clamp(t, 0, last.duration);
     if (recap) {
-      const fraction = clamp((pos - recap.start) / (recap.end - recap.start), 0, 1);
+      const u = clamp((pos - recap.start) / (recap.end - recap.start), 0, 1);
+      const fraction = recap.insert ? 0.72 + 0.28 * u : recap.second ? 0.72 * u : u;
       progress.style.transform = "scaleX(" + (recap.index + fraction) / recap.count + ")";
     } else bar.value = pos;
     let i = 0;
@@ -218,15 +225,17 @@ const replay37 = (() => {
         ? label + "　触地 " + Math.round(v(3)) + " km/h　位移 " +
           Math.round(Math.hypot(ground.x - v(6), ground.y - v(1)) * 100) + " cm"
         : label + "　初速 " + Math.round(s.speed) + " km/h";
-      if (summary.textContent !== caption) summary.textContent = caption;
+      const contact = recap?.insert && recap.shot.hit;
+      const info = contact ? (contact.hitter === "you" ? "我方" : "对手") +
+        "　击球高度 " + contact.frames[0][2].toFixed(2) + " m　" + Math.round(contact.speed) + " km/h" : caption;
+      if (summary.textContent !== info) summary.textContent = info;
       const shot = angle === "auto" ? replayShot(cuts, pos) : null;
       const lens = shot?.angle ?? angle;
-      if (onAir.dataset.lens !== lens) {
-        onAir.dataset.lens = lens;
-        onAir.textContent = labels[lens];
-      }
+      const name = shot?.name ?? (shot?.high ? "高位斜拍" : labels[lens]);
+      if (onAir.dataset.lens !== lens) onAir.dataset.lens = lens;
+      if (onAir.textContent !== name) onAir.textContent = name;
       if (recap && !hold) {
-        const tag = labels[lens] + "　" + currentRate.toFixed(2) + " ×";
+        const tag = (recap.insert ? "2/2　" : recap.second ? "1/2　" : "") + name + "　" + currentRate.toFixed(2) + " ×";
         if (airLens.textContent !== tag) airLens.textContent = tag;
       }
       const mark = renderReplay(ctx, last, pos, v, a, b, lens, assist.getAttribute("aria-pressed") === "true", s, shot);
@@ -337,6 +346,20 @@ const replay37 = (() => {
     if (document.hidden) endReplaySound();
     else if (raf && !hold && angle !== "chart") startReplaySound();
   });
+  // Swap sources only while the wipe covers the court. Keep a single clock
+  // and animation callback so pause, visibility and navigation apply to both.
+  function secondPass() {
+    const second = recap.second;
+    recap = { ...recap, ...second, second: null, insert: true };
+    cuts = [second.shot];
+    clock = replayClock(second, second.contacts);
+    elapsedRecap = 0;
+    currentRate = second.speed;
+    firstCue = true;
+    hold = 0;
+    paint(second.start);
+    endReplaySound();
+  }
   function tick(now) {
     if (!d.open) return stop();
     if (document.hidden) {
@@ -346,8 +369,24 @@ const replay37 = (() => {
     const delta = Math.max(0, now - stamp) * 0.001;
     stamp = now;
     if (hold > 0) {
-      hold -= Math.min(delta, 0.1);
-      if (hold > 0) raf = requestAnimationFrame(tick);
+      hold = Math.max(0, hold - Math.min(delta, 0.08));
+      if (recap.second || !wipe.hidden) {
+        if (hold <= 0.32) {
+          wipe.hidden = false;
+          const x = hold >= 0.16 ? -clamp((hold - 0.16) / 0.16, 0, 1) : clamp((0.08 - hold) / 0.08, 0, 1);
+          wipe.style.transform = "translateX(" + (100 * x) + "%)";
+          if (recap.second && hold <= 0.16) {
+            const left = hold;
+            secondPass();
+            hold = left;
+          }
+        }
+        if (hold <= 0) {
+          wipe.hidden = true;
+          startReplaySound();
+        }
+        raf = requestAnimationFrame(tick);
+      } else if (hold > 0) raf = requestAnimationFrame(tick);
       else if (recap.next) recap.next();
       else closeReplay();
       return;
@@ -374,8 +413,8 @@ const replay37 = (() => {
       if (!recap) return stop();
       // Let the final frame reach the display before changing clips or closing.
       hold = call?.near && pos >= last.flightEnd ? 0.72 : 0.42;
-      airLens.textContent = pos >= last.flightEnd
-        ? (last.winner === "you" ? "我方得分" : "对手得分") : "精彩回合";
+      airLens.textContent = recap.insert && recap.shot.hit ? recap.shot.name :
+        pos >= last.flightEnd ? (last.winner === "you" ? "我方得分" : "对手得分") : "精彩回合";
     }
     raf = requestAnimationFrame(tick);
   }
@@ -405,7 +444,7 @@ const replay37 = (() => {
       if (e.repeat) return;
       if (e.key === "ArrowLeft") recap.previous?.();
       else if (e.key === "ArrowRight") recap.next?.();
-      else if (e.key === " " && recap.count > 1) reelPause.click();
+      else if (e.key === " " && !reelControls.hidden) reelPause.click();
       else if (e.key === "Enter" && reelControls.contains(e.target)) e.target.click();
       else closeReplay();
       return;
@@ -509,6 +548,22 @@ const replay37 = (() => {
     last = clip;
     recap = recapWindow;
     call = lineReview(clip);
+    twoAngles.remove();
+    twoAngles.onclick = null;
+    if (clip && !recap && !reducedMotion && clip.list.length && !gameState.scenario) {
+      const moment = findHighlight(clip) ?? supportingMoment(clip);
+      if (moment) {
+        const window = reelWindow(clip, moment);
+        const second = secondLook(clip, moment, window, false);
+        if (second) {
+          lenses.append(twoAngles);
+          twoAngles.onclick = () => openClip(clip, moment.label, {
+            view: "auto", focus: clip.list[moment.focus],
+            recapWindow: { ...window, second, index: 0, count: 1 },
+          });
+        }
+      }
+    }
     review.hidden = true;
     reviewButton.hidden = !call;
     if (call && (!recap || call.near)) {
@@ -520,8 +575,9 @@ const replay37 = (() => {
       review.alt = canvas.getAttribute("aria-label");
     }
     hold = 0;
+    wipe.hidden = true;
     airLens.hidden = !recap;
-    reelControls.hidden = !recap || recap.count < 2;
+    reelControls.hidden = !recap || (recap.count < 2 && !recap.second);
     if (recap) {
       reelCount.textContent = (recap.index + 1) + " / " + recap.count;
       reelPrev.disabled = !recap.previous;
@@ -530,12 +586,25 @@ const replay37 = (() => {
     close.setAttribute("aria-label", recap?.count > 1 ? "跳过全部集锦" : recap ? "跳过" : "返回");
     elapsedRecap = 0;
     currentRate = recap?.speed ?? 1;
-    clock = recap && replayClock(recap, [focus.start, recap.reply, call?.near ? clip.flightEnd : null]
+    clock = recap && replayClock(recap, [...recap.contacts, call?.near ? clip.flightEnd : null]
       .filter(Number.isFinite));
     d.classList.toggle("match-recap", !!recap);
     close.textContent = recap ? "跳过" : "返回";
     bindDrill(get("#practice37"), drill);
     cuts = clip ? directReplay(clip, focus, recap, reducedMotion) : [];
+    if (recap?.second) {
+      const shot = recap.second.shot;
+      if (shot.hit) {
+        const primary = replayShot(cuts, shot.hit.start).angle;
+        shot.axis = primary === "save" || primary === "left" ? -1 : 1;
+      }
+      // First establish the two players and the outcome. Reserve the tight
+      // sideline view for the second pass on a reviewed call.
+      if (cuts.at(-1).angle === "line" && recap.second.shot.angle === "line") {
+        cuts.pop();
+        cuts.at(-1).end = recap.end;
+      }
+    }
     const start = recap?.start ?? (fromStart || view === "chart" ? 0 : Math.max(0, (focus?.start || 0) - 0.65));
     get("strong").textContent = title;
     d.setAttribute("aria-label", title);
@@ -589,7 +658,7 @@ const replay37 = (() => {
     const clips = archive.reel();
     const final = archive.get(selectedPoint)?.clip;
     if (!archive.featured() && final && (!clips.length || (clips.length === 1 && clips[0].clip === final))) {
-      return playReel([{ clip: final, stage: "赛点回放　" + you + " ∶ " + cpu }]);
+      return playReel([{ clip: final, moment: clips[0]?.moment, stage: "赛点回放　" + you + " ∶ " + cpu }]);
     }
     playReel(clips);
   }
@@ -602,7 +671,7 @@ const replay37 = (() => {
       if (!clip?.list.length || !Number.isFinite(clip.duration) || clip.duration <= 0) continue;
       const focus = moment ? clip.list[moment.focus] : clip.list.at(-1);
       if (!focus || clip.list.some(s => !s.frames.length)) continue;
-      const window = matchReplayWindow(clip, moment);
+      const window = reelWindow(clip, moment, queue.at(-1)?.window);
       if (window.end > window.start) queue.push({ stage, clip, moment, focus, window });
     }
     function show(i) {
@@ -612,9 +681,9 @@ const replay37 = (() => {
         view: "auto", focus,
         recapWindow: {
           ...window, index: i, count: queue.length,
+          second: secondLook(clip, moment, window, reducedMotion),
           previous: i ? () => show(i - 1) : null,
           next: i + 1 < queue.length ? () => show(i + 1) : null,
-          reply: moment ? clip.list[moment.through]?.start : undefined,
         },
       });
     }

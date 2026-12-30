@@ -13,7 +13,7 @@ export function initPause(clearMovement) {
   hot.onclick = () => hot.setAttribute("aria-expanded", String(hot.getAttribute("aria-expanded") !== "true"));
   document.addEventListener("visibilitychange", () => {
     if (
-      document.hidden &&
+      !gameState.lan && document.hidden &&
       !gameState.paused &&
       !document.querySelector("dialog[open]") &&
       ["serveWait", "rally", "pointEnd"].includes(gameState.state)

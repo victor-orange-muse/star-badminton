@@ -28,7 +28,7 @@ try {
         '--manifest',"$PSScriptRoot\AndroidManifest.xml",'-A',"$work\assets","$work\res.zip")
     Invoke-BuildTool javac @('-J-Duser.language=en','-encoding','UTF-8','-source','8','-target','8',
         '-bootclasspath',"$tools\core-lambda-stubs.jar;$platform",
-        '-d',"$work\classes","$PSScriptRoot\src\GameActivity.java")
+        '-d',"$work\classes","$PSScriptRoot\src\GameActivity.java","$PSScriptRoot\src\LanServer.java")
     Invoke-BuildTool jar @('cf',"$work\classes.jar",'-C',"$work\classes",'.')
     Invoke-BuildTool java @('-cp',"$tools\lib\d8.jar",'com.android.tools.r8.D8','--release',
         '--min-api','26','--lib',$platform,'--output',"$work\dex","$work\classes.jar")

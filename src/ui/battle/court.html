@@ -6,8 +6,12 @@
 <div id="airIntro" hidden aria-live="polite"><small id="airStage"></small><div><b id="airHome"></b><i>VS</i><b id="airAway"></b></div></div>
 <canvas id="lineLive" class="line-card" width="980" height="416" hidden role="img"></canvas>
 <div id="pointSlate" role="status" hidden>
-  <small id="airPhase"></small><div class="point-body"><b id="pointTitle"></b><span id="pointDetail"></span></div>
+  <small id="airPhase"></small><div class="point-body"><b id="pointTitle"></b><span id="pointDetail"><span id="pointContext"></span><span id="pointRuling"></span></span></div>
   <strong id="pointScore"></strong>
+  <button type="button" id="skipBreak" hidden aria-label="提前进入下一分">
+    <svg width="18" height="18" viewBox="0 0 20 20" aria-hidden="true"><path fill="currentColor" d="M3 4v12l8-6zM11 4v12l8-6z"/></svg>
+    <i aria-hidden="true"></i>
+  </button>
 </div>
 <div id="contactTag" aria-hidden="true" hidden></div>
 <div class="banner" id="banner"></div>
