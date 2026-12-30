@@ -1,4 +1,6 @@
 * text=auto eol=lf
 *.rar binary
+*.icns binary
+*.ico binary
 index.html linguist-generated=true
 src/vendor/* linguist-vendored=true

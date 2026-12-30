@@ -1,10 +1,50 @@
-# 星星羽毛球 Star Badminton
+# 星星羽毛球 · Star Badminton
 
-轻量小程序羽毛球对打 demo：真实藏在球路和 AI 里，呈现轻松，三秒上手，一局几分钟。
+网前轻放，后场重杀。七分一局的 3D 羽毛球游戏，支持电脑键盘和手机触屏。
 
-## 好友对战 · 局域网测试版
+**[下载官网和游戏](https://github.com/victor-orange-muse/star-badminton/archive/refs/heads/gh-pages.zip)**　·　[实机演示](website/assets/rally.mp4)　·　[手机预览](docs/website-mobile.jpg)　·　[操作指南](#玩法)
 
-安卓 APP 创建房间，好友接入同一 Wi-Fi 或房主热点，扫码用浏览器加入。双方点准备，先到 7 分获胜。联机使用独立三键控制。手机实测状态和限制见[测试步骤](docs/LAN-TEST.md)与[开发交接](docs/LAN-HANDOFF.md)。
+<picture>
+  <source media="(max-width: 600px)" srcset="docs/website-mobile.jpg">
+  <img src="docs/website-desktop.jpg" alt="星星羽毛球官网，戴红头带的星星球员在蓝色球场上起跳扣杀" width="100%">
+</picture>
+
+解压后打开 `index.html`，点「立即开打」进入大厅。可以挑战五档星云 AI、练习六种专项来球，或从八强一路打到巡回赛决赛。单机内容支持离线游玩。
+
+安卓和电脑客户端还能在同一个 Wi-Fi 或热点下[邀请好友对战](#好友对战)。[官网源码](website/) · [预览与打包](docs/website.md)
+
+## V41.0 快速开始
+
+直接试玩可以双击仓库根目录的 `index.html`，无需安装开发工具。开发建议用 Node.js 24，自带 npm。在仓库根目录执行一条命令即可启动。
+
+```sh
+npm start
+```
+
+首次运行会按锁文件安装依赖，之后启动本机开发服务并打开浏览器。用 `npm start -- --no-open` 可关闭自动打开。已有依赖时也可运行 `npm run dev`。日常开发、网页构建、电脑打包和 `npm test` 都无需 Java 或 Android SDK。
+
+| 想做什么 | 在已安装依赖的项目中运行 | 成品或行为 |
+| --- | --- | --- |
+| 生成离线网页 | `npm run build` | 同时更新 `index.html` 和 `dist/index.html` |
+| 预览[游戏官网](docs/website.md) | `npm run site` | [本机官网](http://127.0.0.1:4173/)，带实机演示和离线下载 |
+| 打包静态官网 | `npm run build:site` | `dist/site/` 和 `dist/StarBadminton-Site.zip` |
+| 验证官网 | `npm run test:site` | 检查手机与电脑布局、演示片段、离线试玩和下载 |
+| 打开独立桌面窗口 | `npm run desktop` | 构建并启动当前平台的应用 |
+| 打包电脑客户端 | `npm run build:desktop` | Windows 生成便携 ZIP，macOS 生成 DMG |
+| 在 Mac 上打 Windows 包 | `npm run build:desktop -- --platform=win32 --arch=x64` | `dist/StarBadminton-Windows-x64.zip` |
+| 打包安卓预览版 | `npm run build:android` | `dist/StarBadminton-Preview.apk`，需 [JDK 和 SDK](android/README.md) |
+| 检查单机、浏览器和电脑联机 | `npm test` | 首次测试需要可用的 Chromium 浏览器 |
+| 同时验证安卓房间服务 | `npm run test:all` | 额外需要 JDK 17，无需 Android SDK |
+
+只想拿安装包，可以在仓库的 Actions 中手动运行 [Star Badminton · 手动打包](.github/workflows/package.yml)，在任务产物中下载 Android-Web、Windows 或 macOS。配置进入默认分支后会出现运行按钮，普通提交不会触发。云端只使用临时预览签名。[打包说明、常见问题与验收](docs/build.md)
+
+## 好友对战
+
+1. 安装安卓或电脑客户端的玩家点「好友对战 → 创建房间」。如有多个地址，选双方连接的局域网。
+2. 好友连同一个 Wi-Fi 或热点，用手机相机扫码，或在电脑浏览器打开房主复制的完整网址。加入方无需安装客户端。普通浏览器打开的离线版能进行单机游戏，建房需要客户端。
+3. 双方点「准备」，倒数后先到 7 分者获胜。联机时用 WASD 跑位，J 长发或后场，K 短发或网前，L 进攻。手机用摇杆和屏幕按键。
+
+一个房间保留一个客机席位。掉线后保留原标签页，约 20 秒内可自动重连。退出房间后旧网址失效。只在可信网络使用，房间网址和二维码仅分享给对手。详见[实机测试](docs/LAN-TEST.md)。
 
 ## 玩法
 
@@ -35,10 +75,6 @@
 ## 局面
 
 拉吊拉开、优劣转换。不到位只在被动/受迫明显出现，主动失误多攻边出界。重杀跳杀有硬直，点杀几乎不掉重心。斗网按接触高、离网远近、贴网程度分绿黄红区，含滚网。
-
-## 运行
-
-双击 index.html 即可浏览器运行。正式版计划迁移微信/抖音/TapTap 小游戏。
 
 ## 协作
 
@@ -74,7 +110,7 @@
 - **裁判报分**按发球方在前的顺序播报，画面上仍固定我方在前。需要开启比赛音效并安装本地中文语音。暂停、离开和下一次发球时会停止播报。
 - **击球震动**需要设备支持。系统开启「减少动态效果」时，游戏会暂停运镜、看台动作和震动，关闭后恢复原来的设置。
 
-安卓包可通过 `pwsh -NoProfile -File android/build.ps1` 构建，继续使用本机预览签名。浏览器测试覆盖比赛流程、报分和震动接口。实际音量、震感与中文语音可用性取决于安卓设备。
+已有 Windows 预览签名可继续用 `pwsh -NoProfile -File android/build.ps1`。浏览器测试覆盖比赛流程、报分和震动接口。实际音量、震感与中文语音可用性取决于安卓设备。
 
 ## 巡回赛
 
@@ -98,8 +134,6 @@ V37.4（2026-12-21）：人体运动系统阶段，支撑脚/弓步/鱼跃/侧�
 
 ## 模块化开发
 
-本分支基于 V37.4。玩家可以直接双击根目录的 index.html，单文件自带 Three.js 和离线训练脚本。
-
-开发时修改 src/，根目录 index.html 由构建生成。建议使用 Node.js 22.12+ 或 24，首次运行 npm ci，再用 npm run dev 开发。提交前运行 npm test，并将更新后的 index.html 与源码一起提交。
+开发时改 `src/`，球路、AI、动作、训练和界面由各端共享。平台接口和房间消息使用严格 TypeScript，已有游戏代码继续使用 JavaScript。根目录 `index.html` 由 Vite 生成，单文件自带 Three.js 和离线训练脚本。提交前运行 `npm test`，将重建后的网页与源码一起提交。
 
 [架构、协作与复测记录](docs/architecture.md)

@@ -1,3 +1,4 @@
+#battleScreen svg,
 #hot,
 .themePicker {
   display: none;
@@ -45,6 +46,24 @@
   }
   body .hud #courtHome {
     right: 90px;
+  }
+  body .wrap #battleScreen {
+    top: 20px;
+    right: 276px;
+    width: 37px;
+    height: 35px;
+    border-radius: 9px;
+    padding: 0;
+    cursor: pointer;
+  }
+  body .wrap #battleScreen svg { display: block; margin: auto; }
+  body .wrap #battleScreen span { display: none; }
+  body.A .wrap #battleScreen { top: 24px; border-radius: 4px; }
+  body.B .wrap #battleScreen { top: 64px; right: 24px; }
+  @media (max-width: 1010px) {
+    body.B .wrap #battleScreen { right: 140px; }
+    body:not(.B) .wrap #openView span { display: none; }
+    body:not(.B) .wrap #battleScreen { right: 216px; }
   }
   #hot {
     bottom: 16px;

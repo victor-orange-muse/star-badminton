@@ -1,12 +1,11 @@
 import {test} from "node:test";
 import assert from "node:assert/strict";
-import {chromium} from "playwright";
+import { launchBrowser } from "./support/browser.js";
 import pace from "../tools/pace395.cjs";
 import motion from "../tools/transition395.cjs";
 
 test("过渡球与反手的实战骨架、持拍镜像及平高追球速度", {timeout:90000}, async()=>{
-  const browser=await chromium.launch({executablePath:process.env.EDGE_PATH,
-    channel:process.env.EDGE_PATH?undefined:"chrome",args:["--enable-unsafe-swiftshader","--mute-audio"]});
+  const browser=await launchBrowser();
   try{
     const p=await browser.newPage(),errors=[];
     p.on("pageerror",e=>errors.push(e.message));

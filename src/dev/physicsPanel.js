@@ -8,7 +8,7 @@ import { measureTrajectory, trajectoryPoint } from "../game/physics/trajectory.j
 import { cpu, gameState, input } from "../game/state.js";
 import { arrows26 } from "../input/axis.js";
 import { clear26, data26 } from "../input/shotPad.js";
-import { frameClock } from "../platform/clock.js";
+import { frameClock } from "../platform/clock.ts";
 import { box35 } from "../ui/battle/drills.js";
 import { dlg34 } from "../ui/battle/lessons.js";
 import { reviewDlg33 } from "../ui/battle/review.js";

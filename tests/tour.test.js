@@ -1,7 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { existsSync } from "node:fs";
-import { chromium } from "playwright";
+import { launchBrowser } from "./support/browser.js";
 import { awards } from "../src/ui/lobby/ceremony.js";
 import { field, finishRound, newTour, placement, validTour } from "../src/game/tour.js";
 
@@ -46,13 +45,7 @@ test("拒绝损坏的签表、未决比分和残缺的续赛记录", () => {
 });
 
 test("离线巡回赛逐分续赛、晋级夺冠、淘汰与普通单打隔离", { timeout: 90000 }, async t => {
-  const browser = await chromium.launch({
-    executablePath: process.env.EDGE_PATH || [
-      "C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe",
-      "C:/Program Files/Google/Chrome/Application/chrome.exe",
-    ].find(existsSync),
-    args: ["--enable-unsafe-swiftshader", "--mute-audio"],
-  });
+  const browser = await launchBrowser();
   t.after(() => browser.close());
   const p = await browser.newPage({
     viewport: { width: 844, height: 390 }, isMobile: true, hasTouch: true, offline: true,

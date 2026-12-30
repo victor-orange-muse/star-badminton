@@ -1,7 +1,20 @@
+interface CourtOutput {
+  hasVoice(): boolean;
+  hasMotor(): boolean;
+  score(first: number, second: number): void;
+  stopCall(): void;
+  pulse(ms: number): void;
+  pulseImpact?(ms: number, amplitude: number): void;
+}
+
+declare global {
+  interface Window { StarCourt?: CourtOutput }
+}
+
 // Use only on-device voices. No audio requests during offline play.
 const native = window.StarCourt;
 const synth = window.speechSynthesis;
-let voice;
+let voice: SpeechSynthesisVoice | undefined;
 function selectVoice() {
   voice = synth?.getVoices().find(v => v.localService && /^zh[-_](CN|Hans)(?:[-_]|$)/i.test(v.lang));
 }
@@ -12,16 +25,16 @@ export function canAnnounce() {
   return !!native?.hasVoice() || !!voice;
 }
 
-let speaking = null;
+let speaking: SpeechSynthesisUtterance | CourtOutput | null = null;
 export function stopCall() {
   if (!speaking) return;
   const active = speaking;
   speaking = null;
-  if (active === native) native.stopCall();
+  if (native && active === native) native.stopCall();
   else synth?.cancel();
 }
 
-export function callScore(first, second) {
+export function callScore(first: number, second: number) {
   stopCall();
   if (native?.hasVoice()) {
     native.score(first, second);
@@ -40,7 +53,7 @@ export function callScore(first, second) {
 }
 
 export const canPulse = native ? native.hasMotor() : !!navigator.vibrate && matchMedia("(pointer:coarse)").matches;
-export function pulse(ms, amplitude) {
+export function pulse(ms: number, amplitude: number) {
   if (!canPulse || document.hidden) return;
   if (native?.pulseImpact) native.pulseImpact(ms, amplitude);
   else if (native) native.pulse(ms);

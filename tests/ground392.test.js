@@ -1,15 +1,10 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { existsSync } from "node:fs";
-import { chromium } from "playwright";
+import { launchBrowser } from "./support/browser.js";
 import audit from "../tools/ground392.cjs";
 
 test("实战松键、折返与上网切换时渲染鞋底和骨盆保持连续", {timeout:90000}, async () => {
-  const executablePath = process.env.EDGE_PATH || [
-    "C:/Program Files/Google/Chrome/Application/chrome.exe",
-    "C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe"
-  ].find(existsSync);
-  const browser = await chromium.launch({executablePath, args:["--enable-unsafe-swiftshader","--mute-audio"]});
+  const browser = await launchBrowser();
   try {
     for (const [hz,scenario] of [[60,"deep-clear"],[60,"short-high"],[30,"deep-clear"]]) {
       const page = await browser.newPage();

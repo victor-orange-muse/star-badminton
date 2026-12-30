@@ -1,7 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { existsSync } from "node:fs";
-import { chromium } from "playwright";
+import { launchBrowser } from "./support/browser.js";
 import { directReplay, matchReplayWindow, replayAngle } from "../src/render/replayDirector.js";
 
 function rally(times) {
@@ -34,13 +33,7 @@ test("长回合避开击球切镜，局中接杀不闪回全场，也不带入�
 });
 
 test("导播逐帧检查网前、杀球、高远落线和接杀，双人构图稳定，返回导播能复原", { timeout: 60000 }, async t => {
-  const browser = await chromium.launch({
-    executablePath: process.env.EDGE_PATH || [
-      "C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe",
-      "C:/Program Files/Google/Chrome/Application/chrome.exe",
-    ].find(existsSync),
-    args: ["--enable-unsafe-swiftshader", "--mute-audio"],
-  });
+  const browser = await launchBrowser();
   t.after(() => browser.close());
   const p = await browser.newPage({
     viewport: { width: 844, height: 390 }, isMobile: true, hasTouch: true, offline: true,

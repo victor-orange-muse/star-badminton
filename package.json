@@ -1,21 +1,38 @@
 {
   "name": "star-badminton",
-  "version": "37.4.0",
+  "version": "41.0.0",
   "private": true,
   "type": "module",
+  "engines": {
+    "node": "^22.18.0 || >=24.0.0"
+  },
   "scripts": {
     "dev": "vite --host 127.0.0.1",
-    "build": "vite build",
-    "test": "npm run build && node --test tests/*.test.js",
+    "start": "node scripts/start.mjs",
+    "site": "npm run build:site && vite preview --outDir dist/site --host 127.0.0.1 --port 4173 --strictPort",
+    "build:site": "npm run build && node scripts/site.mjs",
+    "test:site": "npm run build:site && node --test --test-concurrency=1 tests/website/*.test.js",
+    "typecheck": "tsc --noEmit",
+    "build": "npm run typecheck && vite build",
+    "build:android": "npm run build && node scripts/android.mjs",
+    "build:desktop": "npm run build && node scripts/desktop.mjs",
+    "desktop": "npm run build:desktop -- --run",
+    "test": "npm run build && node scripts/test.mjs",
+    "test:lan": "npm run build && node scripts/test.mjs lan",
+    "test:desktop": "node --test tests/desktop/app.test.js",
+    "test:android": "npm run build && node scripts/test.mjs android",
+    "test:all": "npm run build && node scripts/test.mjs all",
     "check:motion": "node check374.cjs",
     "audit:motion": "node audit374.cjs"
   },
   "devDependencies": {
     "jsqr": "^1.4.0",
-    "playwright": "1.58.2",
-    "vite": "7.3.0"
+    "playwright": "1.65.2",
+    "typescript": "5.9.3",
+    "vite": "7.3.8"
   },
   "dependencies": {
-    "qrcode-generator": "^2.0.4"
+    "qrcode-generator": "^2.0.4",
+    "ws": "8.23.4"
   }
 }

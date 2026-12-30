@@ -4,3 +4,13 @@ dist/
 test-results/
 *.log
 audit374-result.json
+.DS_Store
+*.jks
+*.keystore
+*.p12
+*.dpapi
+*.apk
+*.idsig
+*.dmg
+.env
+.env.*

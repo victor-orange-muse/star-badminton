@@ -1,7 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { existsSync } from "node:fs";
-import { chromium } from "playwright";
+import { launchBrowser } from "./support/browser.js";
 import { createAudience, createFootwork } from "../src/audio/reactions.js";
 
 test("看台只回应实际回球，连续救球有间隔，下一次发球重置走势", () => {
@@ -44,11 +43,7 @@ test("鞋底声按真实位移、反向急停和落地触发，跳帧、瞬移�
 });
 
 test("断网实战只解码一次，静音、暂停、后台、重开和训练都及时停止球馆声", {timeout:60000}, async t => {
-  const executablePath = process.env.EDGE_PATH || [
-    "C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe",
-    "C:/Program Files/Google/Chrome/Application/chrome.exe",
-  ].find(existsSync);
-  const browser = await chromium.launch({executablePath,args:["--enable-unsafe-swiftshader","--mute-audio"]});
+  const browser = await launchBrowser();
   t.after(() => browser.close());
   const page = await browser.newPage({viewport:{width:844,height:390},isMobile:true,hasTouch:true,offline:true});
   const errors = [];

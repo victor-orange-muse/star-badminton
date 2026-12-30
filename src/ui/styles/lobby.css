@@ -73,7 +73,10 @@ body:has(#menuOverlay:not([hidden])) { overflow: hidden; }
 }
 #menuOverlay .lobby-bar button {border-radius:50%;background:#0c183799;}
 #menuOverlay #openSettings {border-radius:30px;padding-inline:15px;}
-.lobby-bar button svg, .mode-dock svg {
+:is(#lobbyScreen,#battleScreen)[hidden],
+:is(#lobbyScreen,#battleScreen)[aria-pressed=true] .expand,
+:is(#lobbyScreen,#battleScreen)[aria-pressed=false] .shrink {display:none;}
+.lobby-bar button svg, .mode-dock svg, #battleScreen svg {
   width:21px; height:21px;
   flex:none; stroke:currentColor; fill:none;
   stroke-linecap:round;stroke-linejoin:round;stroke-width:1.8;

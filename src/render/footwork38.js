@@ -25,6 +25,16 @@ const ease=(dt,tau)=>1-Math.exp(-dt/tau);
 const limit=(x,max)=>clamp(x,-max,max);
 const sideOf=i=>i===0?-1:1;
 
+// Keep angles continuous through the +/- pi seam. A shoe can finish a
+// rear crossover just past the seam while its next target is just before it.
+export const turnBy=(from,to)=>Math.atan2(Math.sin(to-from),Math.cos(to-from));
+
+export function rearFootYaw(previousHip,hip,shoe) {
+  // Turn with the hips before opening the toe. Choosing the shortest
+  // path to the final stance alone can send the two legs opposite ways.
+  return previousHip+limit(turnBy(previousHip,hip),.60)+limit(turnBy(hip,shoe),.48);
+}
+
 function startSwing(g,i,seconds,x,z,yaw,height,kind) {
   const f=g.feet[i];
   f.swing={
@@ -102,7 +112,7 @@ function brake(g,i) {
     // A stable, open stop is a valid ready stance. Do not take another
     // corrective step solely to match the idle animation's shoe angle.
     const open=g.phrase?.stop!=null && !g.moving && !g.crossPlant;
-    if(Math.hypot(dx,dz)<(open?.285:.155) && Math.abs(f.yaw-rest.angle)<(open?.82:.44)) return;
+    if(Math.hypot(dx,dz)<(open?.285:.155) && Math.abs(turnBy(f.yaw,rest.angle))<(open?.82:.44)) return;
   }
   const sec=clamp(.102+.12*Math.hypot(dx,dz),.12,.245);
   startSwing(g,i,sec,rest.x,rest.z,rest.angle,f.height>.065?.018:.048,"settle");
@@ -214,7 +224,7 @@ function advanceFeet(g,dt,active) {
       }
       const behind=k.kind==="cross"?-.07*arc*arc:0;
       const z=lerp(k.fromZ,k.z,w)+t0*k.vz+t1*k.dz-over*g.vz-behind;
-      f.yaw=lerp(k.yaw,k.angle,w);
+      f.yaw=k.yaw+turnBy(k.yaw,k.angle)*w;
       const edgeLift=k.kind==="reach" || k.kind==="gather"?lateral:0;
       f.height=k.h*(1-w)+k.height*arc*lerp(1+.42*(1-arc)**4,1+.65*(1-arc)**4,edgeLift);
       f.pitch=lerp(k.pitch,.075,w)+(k.kind==="catch"?0:k.kind==="settle"?.065:.235)*arc*arc;
@@ -336,11 +346,15 @@ export function gait38(m,a,time,state,run,sign,mirror,scale,airborne,lunge,split
     transfer:free?0:(1-lunge)*g.shift,airborne,dt};
 }
 
-export function placeFoot38(ctx,foot,side,yaw,speed,threat,lead,lunge,air){
+export function placeFoot38(ctx,foot,side,yaw,speed,threat,lead,lunge,air,flight){
   const {g,free}=ctx,i=side<0?0:1;
   let toeYaw=yaw+side*(.15+.12*threat)*(1-lunge);
   let pitch=lerp(.19-.09*threat,lead?-.065:.47,lunge);
   pitch=lerp(pitch,.34,air);
+  if(flight){
+    toeYaw+=turnBy(toeYaw,flight.yaw)*flight.weight;
+    pitch+=flight.pitch;
+  }
   if(ctx.service) pitch=lerp(pitch,.035,ctx.service);
   let f=g.feet[i];
   if(!f || free) {
@@ -359,9 +373,13 @@ export function placeFoot38(ctx,foot,side,yaw,speed,threat,lead,lunge,air){
       const clearance=.047*sstep(.42,2.4,dist/dt);
       const lift=Math.max(foot.y-.078,clearance);
       foot.y=.078+prev.h+clamp(lift-prev.h,-2.15*dt,1.85*dt);
-      const delta=toeYaw-prev.yaw;
-      toeYaw=prev.yaw+limit(Math.atan2(Math.sin(delta),Math.cos(delta)),dt*12);
-      pitch=prev.pitch+limit(pitch-prev.pitch,dt*5);
+    }
+    // A scissor kick changes the target, not the ankle's angular speed.
+    // Store the visible pose so the first landing sample inherits it.
+    if(free && prev && g.prevTime!=null) {
+      const dt=g.time-g.prevTime;
+      toeYaw=prev.yaw+limit(turnBy(prev.yaw,toeYaw),dt*(ctx.airborne?13:12));
+      pitch=prev.pitch+limit(pitch-prev.pitch,dt*(ctx.airborne?6:5));
     }
     const d=lever(Math.max(0,pitch));
     f=g.feet[i]={prev,x:g.x+(foot.x+Math.sin(toeYaw)*d)*g.sx,

@@ -6,10 +6,13 @@
     <div>
       <strong id="lanStatus" role="status"></strong>
       <p id="lanHelp"></p>
-      <code id="lanUrl"></code>
+      <div id="lanInvite" hidden>
+        <code id="lanUrl"></code>
+        <button id="lanCopy" aria-live="polite">复制网址</button>
+      </div>
       <select id="lanIp" hidden aria-label="选择本机网络地址"></select>
       <div id="lanPeers" hidden></div>
-      <button class="lan-primary" id="lanCreate">创建房间</button>
+      <button class="lan-primary" id="lanCreate" hidden>创建房间</button>
       <button class="lan-primary" id="lanReady" hidden>准备</button>
     </div>
   </div>

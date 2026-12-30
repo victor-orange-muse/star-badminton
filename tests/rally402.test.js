@@ -1,10 +1,10 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { chromium } from "playwright";
+import { launchBrowser } from "./support/browser.js";
 import audit from "../tools/ground392.cjs";
 
 async function game(t,dynamic=false) {
-  const browser=await chromium.launch({channel:"chrome",args:["--mute-audio","--enable-unsafe-swiftshader"]});
+  const browser=await launchBrowser();
   t.after(()=>browser.close());
   const p=await browser.newPage({offline:true});
   const errors=[];

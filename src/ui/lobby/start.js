@@ -13,7 +13,7 @@ import { ball, gameState, input, player } from "../../game/state.js";
 import { resetPointers } from "../../input/controls.js";
 import { clear26, resetTouchStep } from "../../input/shotPad.js";
 import { arrows26 } from "../../input/axis.js";
-import { initBattleScreen, enterBattleScreen, leaveBattleScreen } from "../../platform/battleScreen.js";
+import { initBattleScreen, enterBattleScreen, leaveBattleScreen } from "../../platform/battleScreen.ts";
 import { initPause } from "../battle/pause.js";
 import { setCamOpen } from "../settings/camera.js";
 

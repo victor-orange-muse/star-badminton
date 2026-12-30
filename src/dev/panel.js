@@ -4,7 +4,7 @@ import { SCENARIOS, launchScenario } from "./scenarios.js";
 import { paramString, runStats, runStatsChunked } from "./stats.js";
 import { DEFAULTS, SLIDERS, motionConfig } from "../game/config/defaults.js";
 import { gameState } from "../game/state.js";
-import { copyText } from "../platform/browser.js";
+import { copyText } from "../platform/browser.ts";
 import { el } from "../ui/components/elements.js";
 import { syncCamUI } from "../ui/settings/camera.js";
 

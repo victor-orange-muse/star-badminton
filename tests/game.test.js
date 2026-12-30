@@ -1,8 +1,7 @@
 import { pathToFileURL } from "node:url";
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { existsSync } from "node:fs";
-import { chromium } from "playwright";
+import { launchBrowser } from "./support/browser.js";
 import { createServer } from "vite";
 import { measureTrajectory, trajectoryPoint } from "../src/game/physics/trajectory.js";
 import { createPointArchive, relatedDrill } from "../src/ui/result/pointArchive.js";
@@ -33,15 +32,9 @@ test("低球触网后落回原半场", () => {
   assert.ok(last.y >= 0);
 });
 
-const executablePath =
-  process.env.EDGE_PATH ||
-  [
-    "C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe",
-    "C:/Program Files/Google/Chrome/Application/chrome.exe",
-  ].find(existsSync);
 
 test("每拍初速在飞行中保持，出界保留落点颜色和原判分，球体增强仅用于第三人称飞行", async (t) => {
-  const browser = await chromium.launch({ executablePath, args: ["--enable-unsafe-swiftshader"] });
+  const browser = await launchBrowser();
   t.after(() => browser.close());
   const p = await browser.newPage({ viewport: { width: 844, height: 390 }, hasTouch: true, isMobile: true });
   await p.addInitScript(() => (window.__installMotionAudit = (a) => (window.audit = a)));
@@ -118,7 +111,7 @@ test("每拍初速在飞行中保持，出界保留落点颜色和原判分，�
 });
 
 test("离线单文件与 Vite 开发版行为一致", { timeout: 60000 }, async (t) => {
-  const browser = await chromium.launch({ executablePath, args: ["--enable-unsafe-swiftshader"] });
+  const browser = await launchBrowser();
   t.after(() => browser.close());
   const server = await createServer({ server: { host: "127.0.0.1", port: 0 }, logLevel: "error" });
   t.after(() => server.close());
@@ -701,7 +694,7 @@ test("按最后一次实际击球推荐同类训练，内存不足时不会串�
 });
 
 test("逐分慢放、同类训练与返回战报保留所选分，重开清空旧记录", { timeout: 45000 }, async (t) => {
-  const browser = await chromium.launch({ executablePath, args: ["--enable-unsafe-swiftshader"] });
+  const browser = await launchBrowser();
   t.after(() => browser.close());
   const p = await browser.newPage({ viewport: { width: 844, height: 390 }, offline: true, hasTouch: true, isMobile: true });
   const errors = [];
@@ -785,7 +778,7 @@ test("逐分慢放、同类训练与返回战报保留所选分，重开清空�
 });
 
 test("大厅设置、三六键、战绩与暂停菜单在离线重启后保持一致", { timeout: 55000 }, async (t) => {
-  const browser = await chromium.launch({ executablePath, args: ["--enable-unsafe-swiftshader"] });
+  const browser = await launchBrowser();
   t.after(() => browser.close());
   const p = await browser.newPage({ viewport: { width: 844, height: 390 }, offline: true, isMobile: true, hasTouch: true });
   const errors = [];
@@ -885,7 +878,7 @@ test("现代长短按独立于深浅，回中抗抖，动感依旧自动选球",
 });
 
 test("现代模式实战选边、接杀三键、低点进攻和分开保存辅助跑位", { timeout: 60000 }, async (t) => {
-  const browser = await chromium.launch({ executablePath, args: ["--enable-unsafe-swiftshader"] });
+  const browser = await launchBrowser();
   t.after(() => browser.close());
   const p = await browser.newPage({ viewport: { width: 844, height: 390 }, offline: true, isMobile: true, hasTouch: true });
   const errors = [];
@@ -1028,7 +1021,7 @@ test("动感模式按对手的移动和站位选空当，拖动可指定方向",
 });
 
 test("动感模式一键发接、自动步法、手动接管、回中与单拍输入隔离", { timeout: 60000 }, async (t) => {
-  const browser = await chromium.launch({ executablePath, args: ["--enable-unsafe-swiftshader"] });
+  const browser = await launchBrowser();
   t.after(() => browser.close());
   const p = await browser.newPage({ viewport: { width: 844, height: 390 }, offline: true, isMobile: true, hasTouch: true });
   p.setDefaultTimeout(7000);
@@ -1170,7 +1163,7 @@ test("经典触屏选向左右对称，保留小幅精调与边线可达性", as
 });
 
 test("经典手机滑动在三种横屏下可选两侧，旧版只限训练，高远改幅不改变轻点与压线", { timeout: 70000 }, async (t) => {
-  const browser = await chromium.launch({ executablePath, args: ["--enable-unsafe-swiftshader"] });
+  const browser = await launchBrowser();
   t.after(() => browser.close());
   const p = await browser.newPage({ isMobile: true, hasTouch: true, offline: true, viewport: { width: 844, height: 390 } });
   const errors = [];
@@ -1271,7 +1264,7 @@ test("经典手机滑动在三种横屏下可选两侧，旧版只限训练，�
 });
 
 test("键盘选向：现代独立方向键，经典和动感保留 WASD 选向", { timeout: 60000 }, async (t) => {
-  const browser = await chromium.launch({ executablePath, args: ["--enable-unsafe-swiftshader"] });
+  const browser = await launchBrowser();
   t.after(() => browser.close());
   const p = await browser.newPage({ viewport: { width: 1280, height: 720 }, offline: true });
   const errors = [];
@@ -1387,7 +1380,7 @@ test("键盘选向：现代独立方向键，经典和动感保留 WASD 选向",
 });
 
 test("经典手动六键、发球区、真实落点、手动起跳及偏好保存", { timeout: 70000 }, async (t) => {
-  const browser = await chromium.launch({ executablePath, args: ["--enable-unsafe-swiftshader"] });
+  const browser = await launchBrowser();
   t.after(() => browser.close());
   const p = await browser.newPage({ viewport: { width: 844, height: 390 }, offline: true, isMobile: true, hasTouch: true });
   const errors = [];

@@ -11,7 +11,7 @@ import { returnHome } from "../ui/lobby/start.js";
 import { applyCamPreset, syncCamUI } from "../ui/settings/camera.js";
 import { resize } from "../render/scene.js";
 import { actorView, flightView, decodeFlight, opposite, rotate } from "./view.js";
-import { bindControls, clearDirection, direction } from "./controls.js";
+import { bindControls, clearDirection, direction } from "./controls.ts";
 
 const get = id => document.getElementById(id);
 let game;

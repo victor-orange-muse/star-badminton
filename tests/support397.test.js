@@ -1,7 +1,6 @@
 import {test} from "node:test";
 import assert from "node:assert/strict";
-import {existsSync} from "node:fs";
-import {chromium} from "playwright";
+import { launchBrowser } from "./support/browser.js";
 import audit from "../tools/ground392.cjs";
 import transitions from "../tools/transition395.cjs";
 import {laneWidth,openLane,brakeTravel} from "../src/render/support397.js";
@@ -17,11 +16,7 @@ test("下肢承重区分前后跨度和侧向宽度，制动有上限",()=>{
 });
 
 test("实战后场双脚承重不并线，左右手、临时转反手不丢触球", {timeout:120000},async()=>{
- const executablePath=process.env.EDGE_PATH||[
-  "C:/Program Files/Google/Chrome/Application/chrome.exe",
-  "C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe"
- ].find(existsSync);
- const browser=await chromium.launch({executablePath,args:["--enable-unsafe-swiftshader","--mute-audio"]});
+ const browser=await launchBrowser();
  try{
   const page=await browser.newPage({offline:true});
   const errors=[];
@@ -35,6 +30,15 @@ test("实战后场双脚承重不并线，左右手、临时转反手不丢触�
    for(const {name,lead,metrics:m} of clips){
     const info=name+" "+hz+" "+mirror;
     assert.ok(m[lead].miss<.012,info+" miss="+m[lead].miss);
+    for(const [i,f] of m.entries()){
+      const label=info+" frame="+(i-lead);
+      assert.ok(f.gazeStep*hz<780,label+" gaze step="+f.gazeStep);
+      assert.ok(f.neckTurn<82,label+" head vs chest="+f.neckTurn);
+      assert.ok(f.guideSpeed<11,label+" free hand="+f.guideSpeed);
+      // In the Studio model the face extends about 11 cm from its centre.
+      assert.ok(f.forearmGap>.155,label+" forearm vs face="+f.forearmGap);
+      assert.ok(f.shaftGap>.137,label+" racket vs face="+f.shaftGap);
+    }
     if(!["反手过渡","后场反手","反手高远","临时变反手","头顶临时变反手","正手低点","正手过渡"].includes(name))continue;
     const width=Math.min(...m.slice(lead,lead+Math.floor(.10*hz)+1).map(q=>q.width));
     assert.ok(width>.18,info+" width="+width);

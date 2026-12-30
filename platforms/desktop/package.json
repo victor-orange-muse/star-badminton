@@ -1,0 +1,11 @@
+{
+  "name": "star-badminton-desktop-tools",
+  "private": true,
+  "type": "module",
+  "config": { "electron": "45.8.3" },
+  "devDependencies": {
+    "@electron/asar": "4.3.4",
+    "@electron/packager": "20.3.1",
+    "fflate": "0.8.2"
+  }
+}

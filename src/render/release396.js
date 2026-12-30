@@ -24,11 +24,14 @@ export function release396(p,at,follow,age,lead,commit,track,forecourt,type,brac
   const ready=net?Math.max(track,forecourt*sstep(.30,.11,lead)*
     sstep(1.85,1.25,Math.hypot(at.x,at.z))):p.load;
   const weight=follow ? 1-unload : Math.max(sstep(.10,.86,ready),commit);
-  const wind=follow?0:commit*sstep(.10,.050,lead)*(1-sstep(.046,.001,lead));
+  // Finish loading a high backhand before the last 30 ms. The forearm
+  // then extends while the racket head is still trailing the hand.
+  const uncoil=p.deep ? sstep(.065,.029,lead) : sstep(.046,.001,lead);
+  const wind=follow?0:commit*sstep(.10,.050,lead)*(1-uncoil);
   const power=net?.16:type==="push"?.48:type==="drive"?.60:1;
   // While waiting, show the same strings for every intention. A low,
   // delayed contact can keep tracking downwards without a false swing.
-  const hold=follow?0:1-commit*sstep(p.deep?.064:.052,.002,lead);
+  const hold=follow?0:1-commit*(p.deep?sstep(.10,.034,lead):sstep(.052,.002,lead));
   const strength=weight*(follow?1-sstep(1.53,2.05,at.y)*(p.deep?0:1):1);
   return {p,at,side,net,follow,age,power,hold,wind,send,unload,
     strength,reach:p.wide*strength,track};
@@ -51,7 +54,24 @@ function shaft396(delta,arm,pitch,side) {
     .addScaledVector(tangent,side*Math.sqrt(Math.max(0,sin*sin-v*v))).normalize();
 }
 
-export function grip396(c,sh,limb,racket,pole) {
+// A steep lunge can put an otherwise valid grip behind the cheek.
+// Turn the grip around the shoulder-to-cork line, toward a low forward
+// hand. This keeps both the arm span and the string centre unchanged.
+function presentGrip(rod,delta,tip,rig,front) {
+  if(front<=0)return;
+  const grip=tip.clone().addScaledVector(rod,-.6);
+  const amount=sstep(.48,.26,grip.distanceTo(rig.head.p))*sstep(0,.32,front);
+  if(!amount)return;
+  const axis=delta.clone().normalize();
+  const target=V(0,.9,-1.1).applyQuaternion(rig.collar.q);
+  target.addScaledVector(axis,-target.dot(axis));
+  if(target.lengthSq()<.001)return;
+  const angle=Math.atan2(axis.dot(rod.clone().cross(target)),rod.dot(target));
+  rod.applyAxisAngle(axis,angle*amount);
+}
+
+export function grip396(c,sh,limb,racket,pole,rig) {
+  const rib=rig.collar.q;
   const {p,net,side,hold,wind,power,strength:w,send}=c;
   if(!w)return;
   const goal=limb.hand.position;
@@ -74,7 +94,16 @@ export function grip396(c,sh,limb,racket,pole) {
   // Preserve the incoming handle height through a late net push.
   // The player can still turn the strings immediately at the cork.
   const elevation=lerp(pitch,-.055-.14*p.low,c.fromNet||0);
-  const rod=shaft396(delta,arm,elevation,side);
+  let rod=shaft396(delta,arm,elevation,side);
+  // A body shot can run the shaft across the face. Lower the grip on
+  // the contact circle only if the original shaft would crowd the head.
+  if(!net && !p.deep && d<.72){
+    const toFace=tip.clone().sub(rig.head.p);
+    toFace.addScaledVector(rod,-clamp(toFace.dot(rod),0,.60));
+    const drop=sstep(.72,.47,d)*sstep(.34,.20,toFace.length())*(1-(c.fromNet||0));
+    if(drop)rod=shaft396(delta,arm,lerp(elevation,.79,drop),side);
+  }
+  if(!p.deep)presentGrip(rod,delta,tip,rig,c.at.z);
   const grip=tip.addScaledVector(rod,-.6).sub(sh).clampLength(.13,.669).add(sh);
   // Turn about the shaft independently of pitch. Projecting the upward
   // normal keeps a reachable net shot open even on the opposite wing.
@@ -90,7 +119,8 @@ export function grip396(c,sh,limb,racket,pole) {
   if(p.deep && !c.follow) {
     // Backhand: elbow leads, forearm coils, racket falls behind the hand.
     // Rotate through an arc so the shaft never lerps through zero.
-    const load=sh.clone().add(V(.38,.06,-.30));
+    const load=sh.clone().add(c.edge ? V(.38,.06,-.30)
+      : V(-.19,.065,.42).applyQuaternion(rib));
     // The old wind-up pointed toward the net while the new swing
     // trailed behind. Blending both crossed the long arc at -65 ms.
     const trail=c.base397 ? V(.30,-.55,-.78).normalize():V(.22,-.49,.84).normalize();
@@ -123,7 +153,7 @@ export function grip396(c,sh,limb,racket,pole) {
   racket.quaternion.slerp(frame,w);
   limb.hand.quaternion.premultiply(racket.quaternion.clone().multiply(prev.invert()));
   const guide=p.deep?V(.20,.22+.42*wind,-.82):
-    V(-.21,-.58,-.29).addScaledVector(rod,-.84);
+    V(-.62,-.86,-.29).applyQuaternion(rib);
   pole.lerp(guide,w);
   limb.roll39=lerp(limb.roll39,side*power*(.93*send-.66*wind)+axial,w);
 }

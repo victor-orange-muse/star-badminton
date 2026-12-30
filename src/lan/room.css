@@ -21,7 +21,9 @@
 #lanRoom p {color:#c4d6eb; font-size:14px; margin:7px 0}
 #lanRoom code {display:block; overflow-wrap:anywhere; color:#ffe484; user-select:text; font-size:14px}
 #lanPeers {margin-top:10px}
-#lanQr {width:min(46vh,195px); height:auto; border-radius:8px; image-rendering:pixelated}
+#lanRoom #lanCopy {margin-top:8px; min-height:36px; padding:6px 13px}
+/* The court's canvas aspect ratio must never stretch a QR code. */
+#lanQr {flex:none; width:min(46vh,45vw,195px); height:auto; aspect-ratio:1; border-radius:8px; image-rendering:pixelated}
 .lan-body>div {min-width:0; flex:1}
 @media (orientation:portrait) { .lan-body {flex-direction:column} }
 body.lan-playing .wrap>:not(.stage), body.lan-playing #stage>:not(canvas#game):not(canvas#fx) {display:none!important}

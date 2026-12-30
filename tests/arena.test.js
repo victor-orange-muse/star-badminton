@@ -1,19 +1,9 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { existsSync } from "node:fs";
-import { chromium } from "playwright";
+import { launchBrowser } from "./support/browser.js";
 
 test("球馆随主题切换，计分牌刷新，慢放独立控制看台", { timeout: 45000 }, async (t) => {
-  const executablePath =
-    process.env.EDGE_PATH ||
-    [
-      "C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe",
-      "C:/Program Files/Google/Chrome/Application/chrome.exe",
-    ].find(existsSync);
-  const browser = await chromium.launch({
-    executablePath,
-    args: ["--enable-unsafe-swiftshader", "--mute-audio"],
-  });
+  const browser = await launchBrowser();
   t.after(() => browser.close());
   const page = await browser.newPage({ viewport: { width: 1280, height: 720 }, offline: true });
   const errors = [];

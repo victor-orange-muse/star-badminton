@@ -40,6 +40,7 @@ function sampleTransition({mirror=false,hz=100,capture=false,extra=false,stance=
     m.gait=m.lastCoil=m.splitShot=m.anchor374=m.net393=null;
     m.rig.time=undefined;
     const lead=Math.round(.42*hz);
+    let previousFace,previousFree;
     for(let j=-lead;j<=Math.round(.42*hz);j++) {
       const t=j/hz,hit=t>=0,shot=hit?ret:feed;
       shot.t=(hit?t:1+t)/shot.dur;
@@ -71,8 +72,23 @@ function sampleTransition({mirror=false,hz=100,capture=false,extra=false,stance=
         const p=m.rig.pelvis;
         const lateral=new THREE.Vector3(1,0,0).applyQuaternion(p.q).setY(0).normalize();
         const width=other.ankle.p.clone().sub(arm.ankle.p).dot(lateral);
+        // Measure the visible head and hand, including mirrored body scale.
+        // Position alone misses a head that swivels in place at contact.
+        const forward=node=>new THREE.Vector3(0,0,1).transformDirection(node.matrixWorld);
+        const faceDir=forward(m.head),head=pos(m.head),free=pos(other.palm.node);
+        const handPos=pos(arm.palm.node),elbow=pos(arm.fore.node);
+        const spacing=(a,b)=>new THREE.Line3(a,b)
+          .closestPointToPoint(head,true,new THREE.Vector3()).distanceTo(head);
+        const movement={
+          gazeStep:previousFace?faceDir.angleTo(previousFace)*deg:0,
+          neckTurn:faceDir.angleTo(forward(m.rig.collar.node))*deg,
+          guideSpeed:previousFree?previousFree.distanceTo(free)*hz:0,
+          forearmGap:spacing(elbow,handPos),shaftGap:spacing(handPos,tip)
+        };
+        previousFace=faceDir;
+        previousFree=free;
         Object.assign(metrics.at(-1),{width,feetLocal:m.rig.sides.map(l=>l.ankle.p.toArray()),
-          pelvis:p.p.toArray(),shoulder:arm.upper.p.toArray(),grip:arm.palm.p.toArray()});
+          pelvis:p.p.toArray(),shoulder:arm.upper.p.toArray(),grip:arm.palm.p.toArray(),...movement});
       }
       if(capture){
         const f=[0,y];
