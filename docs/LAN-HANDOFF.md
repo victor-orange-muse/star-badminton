@@ -5,7 +5,7 @@
 ## 版本与协作
 
 - 原仓库 `D:\StarBadminton\star-badminton` 保持在 `feature/preview15-broadcast-stories`。检查时只有未跟踪的 `docs/HANDOFF.md`，保留在原目录。独立工作树为 `D:\my_own_game\.lan\star-badminton`。两处共享 Git 历史，修改和构建产物分开。
-- 远端主线 `ca69c13` 已包含动作分支 `motion/backhand-rally-402` 的 `d1426ae` 和 `integration/preview15-motion401` 的 `17f791d`。本地额外保留 `36f6938`、`e404753`、`2862afe` 的分间氛围、运镜、关键分特写和慢放。当前无推送或主线合并。
+- 远端主线 `ca69c13` 已包含动作分支 `motion/backhand-rally-402` 的 `d1426ae` 和 `integration/preview15-motion401` 的 `17f791d`。本地额外保留 `36f6938`、`e404753`、`2862afe` 的分间氛围、运镜、关键分特写和慢放。联机成果单独同步到 GitHub 的 feature/lan-multiplayer 分支，未合并主线。
 - 后续协作先检查 `git worktree list`、`git status -sb` 和双方提交。涉及动作时优先核对 `actions.js`、`movement.js`、`update.js` 和 `launch.js`，保留对方的骨架和步伐更新。根目录 `index.html` 由构建生成，整合源码后重建。不要直接合并两个生成文件。
 
 ## LAN 01–09 进度
@@ -51,5 +51,6 @@ pwsh -NoProfile -File .\android\build.ps1
 - 最终整套回归 106 项通过，失败 0 项，跳过 0 项，耗时约 202 秒。随包 regression.log 记录该轮并行测试。该轮房主 7∶1，约 57.3 FPS、29.5 Hz，客机七个分间延迟读数依次为 9、10、16、9、10、27、11 ms。room.png、host.png、guest.png、final.png 分别为房间、房主、客机、终场截图，图中回环二维码已失效。
 - 双 Edge 独立联测一次房主 7∶1，客机 1∶7。逐分核对及终场再次输入未见重复得分或比分偏差。房主页面计得约 60 FPS，活跃状态流约 30.3 Hz，客机分间七个延迟样本 8–11 ms。频率统计跳过超过 500 ms 的掉线区间，含即时事件。首次未优化联测延迟样本为 22–26 ms。另一次并行回归中测得 52.6 FPS、29.4 Hz、分间延迟样本 9–47 ms。负载会改变读数，不能据此承诺手机表现。
 - 交付 APK 的 SHA-256 为 `1594CF8B9AD119C05A8D2E588B88C5C66C0507EF373C4310966B032DED50C4B8`。后续自行重建时签名及打包时间可能变化。
-- APK 已通过对齐和 v2/v3 签名验证。已检查包名、入口、DEX 中的服务和桥接类，包内 HTML 与构建文件 SHA-256 相同。ADB 两次扫描均无连接设备，尚未在安卓安装或实测手机网络。
+- APK 已通过对齐和 v2/v3 签名验证。已检查包名、入口、DEX 中的服务和桥接类，包内 HTML 与构建文件 SHA-256 相同。构建时 ADB 两次扫描均无连接设备。
+- 2026-12-30，玩家反馈首次线下联机测试成功。尚未记录两端机型、浏览器、联网方式、终局比分或延迟，暂不标记具体场景通过。
 - 下一步优先完成 [实机表](LAN-TEST.md)。若热点不通，先核对网卡名称、地址与热点客户端隔离，再判断服务是否成功绑定。记录 WebView 与 Safari 版本、帧耗、连续十局丢包和来回延迟分布。随后增加高速接杀、滚网、边线、恢复超时和锁屏场景，按真机结果调整时钟估计与预测。
