@@ -127,18 +127,40 @@ function groundCamera(camera, shuttle, track) {
   camera.updateMatrixWorld();
 }
 
+// A long lens locked to the actual contact, with room for the racket's
+// follow-through. Frame the hitting player and the cork, not the full flight.
+function contactCamera(camera, cut) {
+  const { hit } = cut;
+  const f = hit.frames[0];
+  const home = hit.hitter === "you";
+  const x = f[home ? 7 : 8], z = f[home ? 4 : 5];
+  const side = cut.axis ?? 1;
+  const low = cut.angle === "save", net = cut.angle === "net";
+  const cx = (x + f[6]) * 0.5, cz = (z + f[1]) * 0.5;
+  const cy = low ? Math.max(0.59, f[2]) : (f[2] + 1.32) * 0.5;
+  camera.up.set(0, 1, 0);
+  camera.position.set(cx + side * 6.5, low ? 0.68 : net ? 1.86 : 2.18,
+    cz + (home ? -1 : 1) * (net ? 0.65 : low ? 2.25 : 4.6));
+  camera.near = 4.3;
+  camera.lookAt(cx, cy, cz);
+  camera.zoom = 1;
+  camera.updateProjectionMatrix();
+  camera.updateMatrixWorld();
+}
+
 // Compose an entire broadcast shot in one pass. Project both athletes and
 // the real flight, including the two samples bracketing each edit boundary.
 // Unlike the manual tracking lens, the camera stays locked until the next cut.
 function composeShot(camera, clip, cut, height) {
   const { angle, at, end } = cut;
-  setup(camera, angle, clip, cut);
+  if (cut.hit) contactCamera(camera, cut);
+  else setup(camera, angle, clip, cut);
   let left = Infinity, right = -Infinity, bottom = Infinity, top = -Infinity;
   const point = new THREE.Vector3();
   const halfFov = Math.tan(camera.fov * Math.PI / 360);
   function include(x, y, z, radius) {
     point.set(x, y, z).applyMatrix4(camera.matrixWorldInverse);
-    if (cut.high) camera.near = Math.min(camera.near, -point.z - radius - 0.5);
+    if (cut.high || cut.hit) camera.near = Math.min(camera.near, -point.z - radius - 0.5);
     const scale = -1 / (point.z * halfFov);
     left = Math.min(left, (point.x - radius) * scale / camera.aspect);
     right = Math.max(right, (point.x + radius) * scale / camera.aspect);
@@ -146,6 +168,11 @@ function composeShot(camera, clip, cut, height) {
     top = Math.max(top, (point.y + radius) * scale);
   }
   const detail = angle === "line";
+  const hitter = cut.hit?.hitter === "you" ? 0 : 1;
+  if (cut.hit) {
+    const f = cut.hit.frames[0];
+    include(f[6], f[2], f[1], 0.38);
+  }
   if (angle === "rear") {
     for (const x of [-3.1, 3.1]) for (const z of [-6.7, 6.7]) include(x, 0, z, 0.12);
   }
@@ -154,6 +181,14 @@ function composeShot(camera, clip, cut, height) {
     for (let i = 0; i < frames.length; i++) {
       if (frames[i + 1]?.[0] < at || frames[i - 1]?.[0] > end) continue;
       const f = frames[i];
+      if (cut.hit) {
+        // Include the approach and recovery, even when contact falls between
+        // recorded poses. Keep the fast outgoing shuttle free to exit the frame.
+        const x = f[7 + hitter], z = f[4 + hitter], low = angle === "save";
+        include(x, low ? 0.58 : 1.42, z, 0.58);
+        include(x, low ? 1.4 : cut.hit.jumping ? 2.14 : 1.72, z, 0.36);
+        continue;
+      }
       include(f[6], f[2], f[1], detail ? 0.11 : 0.24);
       if (detail) continue;
       for (const side of [0, 1]) {
@@ -163,7 +198,7 @@ function composeShot(camera, clip, cut, height) {
       }
     }
   }
-  if (clip.ground && end >= clip.flightEnd) {
+  if (!cut.hit && clip.ground && end >= clip.flightEnd) {
     for (const f of clip.ground.frames) include(f.x, f.h, f.y, detail ? 0.16 : 0.24);
   }
   if (detail) {

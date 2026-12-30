@@ -1,3 +1,4 @@
+import { pointPortrait, servePortrait } from "../../render/portrait.js";
 import { onMatchEvent } from "../../game/events.js";
 import { drawReview, lineReview } from "../../render/lineReview.js";
 import { replay37 } from "./replay.js";
@@ -19,6 +20,20 @@ const audience = createAudience(WIN_SCORE);
 let crowdLevel = 0.8;
 let openingUntil = 0;
 let introKey = "";
+let story, serve, serveAt, skipPortrait = false;
+
+function directBreak() {
+  const { state, serveInfo, timeNow, stateTimer } = gameState;
+  if (state === "serveWait" && serve !== serveInfo) {
+    serve = serveInfo;
+    serveAt = timeNow;
+  }
+  if (gameState.scenario || skipPortrait || reducedMotion || !view3.broadcast ||
+      !view3.liveLens || !view3.matchLens || !settings.dynamicBreaks) return null;
+  if (state === "serveWait") return servePortrait(gameState, timeNow - serveAt, WIN_SCORE);
+  if (state === "pointEnd" || state === "over") return pointPortrait(story, stateTimer);
+  return null;
+}
 
 function airServe() {
   const { state, paused, scenario, scoreYou, scoreCpu, timeNow, server } = gameState;
@@ -103,6 +118,7 @@ function option(id, label, fallback, apply) {
 }
 
 function hidePoint(keepCall = false) {
+  story = null;
   pointAt = -1;
   pendingCall = null;
   wave = null;
@@ -127,6 +143,7 @@ function hit({ hitter, type }) {
   if (!s) return;
   if (type.startsWith("serve")) {
     reset();
+    skipPortrait = false;
     const previous = report.points.at(-1);
     if (!previous || previous.you !== gameState.scoreYou || previous.cpu !== gameState.scoreCpu) carry = 0;
   }
@@ -164,6 +181,8 @@ function point(score) {
   const m = pointMoment(WIN_SCORE, report.points, score, finish, audience.point(score), call, !settings.dynamicBreaks);
   // The match clock owns the break. Never change the rally, scoring or the next serve.
   gameState.pointHold = m.hold;
+  story = { ...m, winner, fault: score.fault };
+  skipPortrait = false;
   carry = m.saving || m.swing ? 1 : m.run >= 3 || m.reaction === "cheer" ? 0.65 : carry * 0.25;
   syncVenue();
   const first = home ? you : cpu, second = home ? cpu : you;
@@ -211,6 +230,7 @@ export function initLive(matchReport) {
     if (pointAt < 0 || gameState.paused || gameState.scenario || get("skipBreak").hidden ||
         !["pointEnd","over"].includes(gameState.state) || gameState.stateTimer <= 0) return;
     // Let the normal transition fire once on the next simulation step.
+    skipPortrait = true;
     gameState.stateTimer = Math.min(gameState.stateTimer, 0.001);
     pendingCall = null;
     get("skipBreak").hidden = true;
@@ -256,6 +276,8 @@ export function initLive(matchReport) {
   get("battlePause").addEventListener("click", () => { pendingCall = null; stopCall(); });
   checkOutput();
   onMatchEvent("match:start", () => {
+    skipPortrait = false;
+    serve = null;
     openingUntil = gameState.timeNow + 2.4;
     introKey = "";
     reset();
@@ -280,7 +302,9 @@ export function updateLive() {
   venue?.move(player, opponent, timeNow);
   airServe();
   const live = !scenario && state !== "menu";
-  get("lineLive").hidden = !(live && !paused && view3.broadcast && view3.nearLine &&
+  view3.portrait = directBreak();
+  document.body.classList.toggle("broadcast-portrait", !!view3.portrait);
+  get("lineLive").hidden = !(live && !view3.portrait && !paused && view3.broadcast && view3.nearLine &&
     pointAt >= 0 && timeNow - pointAt >= 0.08 && (state === "pointEnd" || state === "over"));
   const rally = live && state === "rally";
   if (state === "over" && lastState !== "over" && live) get("serveTip").textContent = "";

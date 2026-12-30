@@ -3635,6 +3635,7 @@ body:has(#battleMenu.viewing) :is(#contactTag,#pointSlate) { visibility:hidden; 
   background:linear-gradient(111deg,#081729fa,#0f3146f7); border-left:4px solid var(--accent);
   border-radius:4px; overflow:hidden; font:700 16px/1.3 system-ui; text-align:center;
 }
+body.broadcast-portrait :is(#speedPanel,#contactTag,#serveTip,#chipDuel,#feedback) {visibility:hidden}
 #airIntro.decider {--accent:#ffda69;width:min(64%,240px)}
 #airStage {
   display:block; padding:5px 10px; font-size:11px; letter-spacing:.09em; color:var(--accent);
@@ -3654,7 +3655,14 @@ body:has(#battleMenu.viewing) :is(#contactTag,#pointSlate) { visibility:hidden; 
 #lineReplay {right:2.5%;top:32%;width:min(40vw,360px,63vh);z-index:1}
 #lineLive.on-left, #lineReplay.on-left {left:2.5%;right:auto}
 #point37 #lenses37 {max-height:63dvh;overflow:auto}
-#point37 #angles #lenses37 #reviewLine37, .report #matchReel {background:#164646;color:#89ffe3}
+#point37 #angles #lenses37 :is(#reviewLine37,#twoAngles37), .report #matchReel {background:#164646;color:#89ffe3}
+#point37 #replayWipe:not([hidden]) {
+  position:absolute;inset:0;z-index:2;pointer-events:none;
+  display:flex;align-items:center;justify-content:center;gap:16px;
+  background:linear-gradient(112deg,#00d1c0 6%,#062447 6.1%,#06152a 56%,#123d62 93%,#f5bd4d 93.1%);
+  font:italic 900 clamp(23px,6vh,62px)/1 system-ui;letter-spacing:.04em;color:#fff;
+}
+#replayWipe small {color:#6bf8e2;font:800 .5em system-ui;letter-spacing:.18em}
 #airLens {
   right:max(16px,env(safe-area-inset-right));bottom:max(16px,env(safe-area-inset-bottom));
   padding:6px 11px;font:700 clamp(11px,2vh,16px) system-ui;font-variant-numeric:tabular-nums;
@@ -3672,6 +3680,7 @@ body:has(#battleMenu.viewing) :is(#contactTag,#pointSlate) { visibility:hidden; 
   height:44px; padding-inline:3px; border-radius:22px; background:#081a2ef2;
   border:1px solid #a7dce353; font:750 13px system-ui; font-variant-numeric:tabular-nums;
 }
+#point37 #reelControls:has(#reelPrev:disabled):has(#reelNext:disabled) :is(#reelPrev,#reelNext,#reelCount) {display:none}
 #point37 #reelControls button {
   width:38px;height:38px;min-width:0;padding:0; border:none; border-radius:20px; background:transparent;
   font:700 24px/1 system-ui; touch-action:manipulation;
@@ -4082,6 +4091,7 @@ body.point-live .wrap #lineLive:not([hidden]) ~ #speedPanel {visibility:hidden}
   </div>
 </div>
 <div id="airLens" hidden></div>
+<div id="replayWipe" hidden aria-hidden="true"><b>STAR OPEN</b><small>REPLAY</small></div>
 <div id="reelControls" role="group" aria-label="集锦控制" hidden>
   <button id="reelPrev" aria-label="上一段" title="上一段（←）">‹</button>
   <b id="reelCount" aria-live="polite"></b>
@@ -4465,8 +4475,8 @@ body.point-live .wrap #lineLive:not([hidden]) ~ #speedPanel {visibility:hidden}
     }
     reset2();
     function hit2(shot, contact, time, you, cpu2, carry2 = 0) {
-      const serve = shot.type.startsWith("serve");
-      if (serve) reset2();
+      const serve2 = shot.type.startsWith("serve");
+      if (serve2) reset2();
       const key2 = Math.max(you, cpu2) === winScore - 1;
       const attack = shot.type === "smash" || shot.type === "netKill";
       const defended = last === "smash" || last === "netKill";
@@ -4481,7 +4491,7 @@ body.point-live .wrap #lineLive:not([hidden]) ~ #speedPanel {visibility:hidden}
       if (scramble || counter) rescues++;
       pressure = Math.min(1, Math.max(0, strokes2 - 2) * 0.057 + carry2 * Math.min(1, (strokes2 - 1) / 3) * 0.13 + attacks * 0.074 + rescues * 0.13 + returns * 0.042 + (key2 ? you === cpu2 ? 0.16 : 0.11 : you === cpu2 && you >= 3 ? 0.055 : 0));
       let reaction = null;
-      if (time - lastGasp > 1.75 && !serve) {
+      if (time - lastGasp > 1.75 && !serve2) {
         if (scramble) reaction = dive ? "gasp" : "catch";
         else if (counter && attacks >= 2) reaction = "surprise";
         else if (defended && returns === 2) reaction = "catch";
@@ -4493,7 +4503,7 @@ body.point-live .wrap #lineLive:not([hidden]) ~ #speedPanel {visibility:hidden}
           nextRise = Math.max(nextRise, strokes2 + 9);
         }
       }
-      return { serve, pressure, reaction };
+      return { serve: serve2, pressure, reaction };
     }
     function point2({ you, cpu: cpu2, fault }) {
       const final = Math.max(you, cpu2) === winScore;
@@ -10282,11 +10292,11 @@ body.point-live .wrap #lineLive:not([hidden]) ~ #speedPanel {visibility:hidden}
     const delta2 = pitch - base;
     return base + clamp$1((delta2 - clamp$1(delta2, -11, 8)) * 0.53, -17, 16);
   }
-  function trackCue(camera, first) {
+  function trackCue(camera2, first) {
     view3.shuttleCue = null;
     if (gameState.state !== "rally" || !ball.visible || gameState.shot?.hitter !== "cpu") return;
     _pv ?? (_pv = new THREE.Vector3());
-    const v = _pv.set(ball.x, ball.z, ball.y).project(camera);
+    const v = _pv.set(ball.x, ball.z, ball.y).project(camera2);
     const dx = ball.x - player.x;
     if (first && ball.y > player.y) {
       view3.shuttleCue = { behind: true, dx: Math.abs(dx) < 0.18 ? 0 : Math.sign(dx), dy: 1 };
@@ -10295,14 +10305,14 @@ body.point-live .wrap #lineLive:not([hidden]) ~ #speedPanel {visibility:hidden}
     const top = !view3.theme && Math.abs(v.x) < 0.5 ? 0.56 : 0.83;
     if (Math.abs(v.x) <= 0.95 && v.y <= top && v.y >= -0.88 && Math.abs(v.z) <= 1) return;
     if (Math.abs(v.z) > 1 || !Number.isFinite(v.x + v.y)) {
-      view3.shuttleCue = { behind: false, dx: Math.sign(dx), dy: Math.sign(camera.position.y - ball.z) };
+      view3.shuttleCue = { behind: false, dx: Math.sign(dx), dy: Math.sign(camera2.position.y - ball.z) };
     } else {
       const size = Math.max(Math.abs(v.x), Math.abs(v.y));
       view3.shuttleCue = { behind: false, dx: v.x / size, dy: -v.y / size };
     }
   }
   function updateTrackingCamera(dt2) {
-    const mode = view3.followMode, camera = view3.camera3;
+    const mode = view3.followMode, camera2 = view3.camera3;
     const eye = mode === "first";
     const side2 = mode === "side";
     const snap = lastMode !== mode || lastScenario !== gameState.scenarioCount || gameState.state === "serveWait" || gameState.state === "menu";
@@ -10325,18 +10335,18 @@ body.point-live .wrap #lineLive:not([hidden]) ~ #speedPanel {visibility:hidden}
     gazeYaw = snap ? gaze.yaw : gazeYaw + (gaze.yaw - gazeYaw) * damping;
     azimuth += gazeYaw;
     const pitch = elevation * Math.PI / 180;
-    camera.position.set(x, y, z);
-    camera.lookAt(x + Math.sin(azimuth), y + Math.tan(pitch), z - Math.cos(azimuth));
-    camera.aspect = view3.W / Math.max(1, view3.H);
-    camera.fov = (eye ? 78 : side2 ? 46 : 55) + clamp$1(1.45 - camera.aspect, 0, 0.8) * (eye ? 15 : 23);
-    camera.updateProjectionMatrix();
-    camera.updateMatrixWorld();
+    camera2.position.set(x, y, z);
+    camera2.lookAt(x + Math.sin(azimuth), y + Math.tan(pitch), z - Math.cos(azimuth));
+    camera2.aspect = view3.W / Math.max(1, view3.H);
+    camera2.fov = (eye ? 78 : side2 ? 46 : 55) + clamp$1(1.45 - camera2.aspect, 0, 0.8) * (eye ? 15 : 23);
+    camera2.updateProjectionMatrix();
+    camera2.updateMatrixWorld();
     if (snap) {
       lensScale = 1;
       lensOffset = 0;
     }
-    if (!eye && !reducedMotion) fitTrackedShuttle(camera, dt2);
-    trackCue(camera, eye);
+    if (!eye && !reducedMotion) fitTrackedShuttle(camera2, dt2);
+    trackCue(camera2, eye);
     lastMode = mode;
   }
   function updateCamera3(dt2 = 1 / 60) {
@@ -10385,7 +10395,7 @@ body.point-live .wrap #lineLive:not([hidden]) ~ #speedPanel {visibility:hidden}
     if (reducedMotion && view3.frameClears) trackCue(view3.camera3, false);
   }
   let push = 0, pan = 0;
-  function directMatch(camera, dt2) {
+  function directMatch(camera2, dt2) {
     const { state, scenario, stateTimer, pointHold } = gameState;
     const ended = state === "pointEnd" || state === "over";
     if (!view3.liveLens || !view3.matchLens || reducedMotion || scenario || !ended && state !== "rally" || !ball.visible) {
@@ -10393,13 +10403,13 @@ body.point-live .wrap #lineLive:not([hidden]) ~ #speedPanel {visibility:hidden}
       return;
     }
     _pv ?? (_pv = new THREE.Vector3());
-    _pv.set(ball.x, ball.z, ball.y).project(camera);
+    _pv.set(ball.x, ball.z, ball.y).project(camera2);
     const x = _pv.x, y = _pv.y;
     if (ended || view3.broadcast) {
       push = pan = 0;
       if (ended) {
         const weight = finishWeight(pointHold, stateTimer);
-        if (weight > 0) finishFrame(camera, x, y, weight, view3.broadcast && view3.nearLine);
+        if (weight > 0) finishFrame(camera2, x, y, weight, view3.broadcast && view3.nearLine);
       }
       return;
     }
@@ -10409,22 +10419,22 @@ body.point-live .wrap #lineLive:not([hidden]) ~ #speedPanel {visibility:hidden}
     push += (demand - push) * alpha;
     const direction2 = (player.x + cpu.x) * 9e-3;
     pan += (clamp$1(direction2, -0.095, 0.095) - pan) * alpha;
-    const feet = _pv.set(player.x, 0, player.y).project(camera).y;
-    const head2 = _pv.set(cpu.x, 2.1 + jumpHeightOf(cpu), cpu.y).project(camera).y;
+    const feet = _pv.set(player.x, 0, player.y).project(camera2).y;
+    const head2 = _pv.set(cpu.x, 2.1 + jumpHeightOf(cpu), cpu.y).project(camera2).y;
     const scale2 = Math.max(1, Math.min(
       1 + push,
       (0.93 - Math.abs(pan)) / Math.max(0.01, Math.abs(x)),
       0.83 / Math.max(0.01, head2, y),
       0.92 / Math.max(0.01, -feet, -y)
     ));
-    const m = camera.projectionMatrix.elements;
+    const m = camera2.projectionMatrix.elements;
     m[0] *= scale2;
     m[5] *= scale2;
     m[8] += clamp$1(pan, -Math.max(0, 0.93 - x * scale2), Math.max(0, 0.93 + x * scale2));
   }
-  function fitTrackedShuttle(camera, dt2) {
+  function fitTrackedShuttle(camera2, dt2) {
     _pv ?? (_pv = new THREE.Vector3());
-    const v = _pv.set(ball.x, ball.z, ball.y).project(camera);
+    const v = _pv.set(ball.x, ball.z, ball.y).project(camera2);
     const active = ball.visible && gameState.state === "rally" && Math.abs(v.z) <= 1;
     const top = view3.theme ? 0.77 : 0.54;
     const bottom = -0.8;
@@ -10432,8 +10442,8 @@ body.point-live .wrap #lineLive:not([hidden]) ~ #speedPanel {visibility:hidden}
     const release = 1 - Math.exp(-dt2 * 9);
     if (active) {
       const sx = v.x, sy = v.y;
-      const feet = _pv.set(player.x, 0, player.y).project(camera).y;
-      const head2 = _pv.set(cpu.x, 1.8 + jumpHeightOf(cpu), cpu.y).project(camera).y;
+      const feet = _pv.set(player.x, 0, player.y).project(camera2).y;
+      const head2 = _pv.set(cpu.x, 1.8 + jumpHeightOf(cpu), cpu.y).project(camera2).y;
       const high = Math.max(sy, head2, 0.48);
       const low = Math.min(sy, feet, -0.6);
       const span2 = Math.max((high - low) / (top - bottom), Math.abs(sx) / 0.9);
@@ -10446,21 +10456,21 @@ body.point-live .wrap #lineLive:not([hidden]) ~ #speedPanel {visibility:hidden}
     }
     lensScale = scale2;
     lensOffset = offset;
-    const m = camera.projectionMatrix.elements;
+    const m = camera2.projectionMatrix.elements;
     m[0] *= scale2;
     m[5] *= scale2;
     m[9] = offset;
-    camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert();
+    camera2.projectionMatrixInverse.copy(camera2.projectionMatrix).invert();
   }
-  function finishFrame(camera, x, y, weight, line) {
-    const m = camera.projectionMatrix.elements;
+  function finishFrame(camera2, x, y, weight, line) {
+    const m = camera2.projectionMatrix.elements;
     let left = x, right = x, bottom = y, top = y;
     for (const actor of [player, cpu]) {
       const h = 2.12 + jumpHeightOf(actor);
       for (let i = 0; i < 2; i++) {
-        const p = _pv.set(actor.x, i * h, actor.y).applyMatrix4(camera.matrixWorldInverse);
+        const p = _pv.set(actor.x, i * h, actor.y).applyMatrix4(camera2.matrixWorldInverse);
         const margin2 = 0.43 * m[0] / Math.max(0.1, -p.z);
-        p.applyMatrix4(camera.projectionMatrix);
+        p.applyMatrix4(camera2.projectionMatrix);
         left = Math.min(left, p.x - margin2);
         right = Math.max(right, p.x + margin2);
         bottom = Math.min(bottom, p.y);
@@ -10486,9 +10496,9 @@ body.point-live .wrap #lineLive:not([hidden]) ~ #speedPanel {visibility:hidden}
     if (!tip?.textContent || !tip.offsetHeight) return base;
     return Math.min(base, Math.max(0.28, 1 - 2 * (tip.offsetTop + tip.offsetHeight + 10) / view3.H));
   }
-  function frameHighShuttle(camera) {
+  function frameHighShuttle(camera2) {
     _pv ?? (_pv = new THREE.Vector3());
-    const y = _pv.set(ball.x, ball.z, ball.y).project(camera).y;
+    const y = _pv.set(ball.x, ball.z, ball.y).project(camera2).y;
     const shot = gameState.shot;
     const master2 = view3.matchLens && view3.broadcast && view3.liveLens;
     let crop;
@@ -10499,7 +10509,7 @@ body.point-live .wrap #lineLive:not([hidden]) ~ #speedPanel {visibility:hidden}
         plannedH = view3.H;
         plannedTheme = view3.theme;
         plannedCeiling = masterCeiling();
-        planned = planClear(shot, plannedCeiling, (p) => _pv.set(p.x, p.z, p.y).project(camera).y);
+        planned = planClear(shot, plannedCeiling, (p) => _pv.set(p.x, p.z, p.y).project(camera2).y);
       }
       const floor = y > plannedCeiling ? (y - plannedCeiling) / (y + baselineAnchor) : 0;
       crop = Math.max(floor, cropAt(planned, shot.t * shot.dur));
@@ -10507,7 +10517,7 @@ body.point-live .wrap #lineLive:not([hidden]) ~ #speedPanel {visibility:hidden}
       crop = clearCrop(y, view3.theme === "A" ? 0.78 : 0.56);
     }
     if (!crop) return;
-    const m = camera.projectionMatrix.elements;
+    const m = camera2.projectionMatrix.elements;
     m[0] *= 1 - crop;
     m[5] *= 1 - crop;
     m[9] = crop * baselineAnchor;
@@ -13699,12 +13709,12 @@ body.point-live .wrap #lineLive:not([hidden]) ~ #speedPanel {visibility:hidden}
     shadow.scale.set((0.045 + 0.058 * Math.hypot(p.nx, p.ny)) / 0.28, 0.19, 1);
     shadow.material.opacity = 0.42 / (1 + 9 * p.z);
   }
-  function pixelsPerMeter(camera, position2, height) {
-    const m = camera.matrixWorldInverse.elements;
+  function pixelsPerMeter(camera2, position2, height) {
+    const m = camera2.matrixWorldInverse.elements;
     const depth = -(m[2] * position2.x + m[6] * position2.y + m[10] * position2.z + m[14]);
-    const lens = camera.projectionMatrix.elements;
-    const focalLength = height * Math.max(lens[5], lens[0] * camera.aspect) / 2;
-    return focalLength / Math.max(camera.near, depth);
+    const lens = camera2.projectionMatrix.elements;
+    const focalLength = height * Math.max(lens[5], lens[0] * camera2.aspect) / 2;
+    return focalLength / Math.max(camera2.near, depth);
   }
   const units = (metres) => metres * MESH_DIAMETER / SKIRT_DIAMETER;
   function makeShuttle3(count = 12) {
@@ -15171,6 +15181,41 @@ body.point-live .wrap #lineLive:not([hidden]) ~ #speedPanel {visibility:hidden}
     if (last != null && !contacts.includes(last)) contacts.push(last);
     return { ...window2, angle, alternate, contacts };
   }
+  function secondLook(clip, moment, window2, reduced) {
+    if (reduced || !moment || !clip.poses?.length) return null;
+    const { list, flightEnd } = clip;
+    let hit2 = list[moment.focus];
+    if (window2.end >= flightEnd && lineReview(clip)?.near) {
+      const start2 = Math.max(window2.start, flightEnd - 0.22);
+      const end2 = Math.min(window2.end, flightEnd + 0.21);
+      if (end2 - start2 >= 0.24) return {
+        start: start2,
+        end: end2,
+        speed: (end2 - start2) / 1.92,
+        contacts: [flightEnd],
+        shot: { angle: "line", at: start2, end: end2, recap: true, name: "落线特写" }
+      };
+    }
+    if (!hit2 || hit2.type.startsWith("serve") || moment.score < 35) return null;
+    const reply = list[moment.focus + 1];
+    const rescue = reply && reply.start < window2.end && (reply.diving || reply.z < 0.55);
+    if (rescue && (hit2.smash || hit2.type === "netKill")) hit2 = reply;
+    else if (moment.label === "多拍相持" || moment.label === "网前斗球") hit2 = list[moment.through];
+    if (!hit2?.hitter || hit2.netFault || hit2.start < window2.start || hit2.start >= window2.end) return null;
+    const save = hit2.diving || hit2.z < 0.55;
+    const net = hit2.type === "net" || hit2.type === "netKill";
+    const start = Math.max(window2.start, hit2.start - (hit2.smash ? 0.33 : 0.25));
+    const end = Math.min(window2.end, hit2.frames.at(-1)[0], hit2.start + (save ? 0.24 : 0.17));
+    if (end - start < 0.22 || hit2.start - start < 0.09 || end - hit2.start < 0.04) return null;
+    const name = save ? "低位救球" : net ? "网前触拍" : hit2.smash ? "杀球触拍" : "击球特写";
+    return {
+      start,
+      end,
+      speed: (end - start) / (save ? 2.12 : 1.92),
+      contacts: [hit2.start],
+      shot: { angle: save ? "save" : net ? "net" : "court", at: start, end, recap: true, hit: hit2, name }
+    };
+  }
   function replayShot(cuts, time) {
     let i = cuts.length - 1;
     while (i > 0 && time < cuts[i].at) i--;
@@ -16325,9 +16370,9 @@ body.point-live .wrap #lineLive:not([hidden]) ~ #speedPanel {visibility:hidden}
     [90, 0.34946, 0.2968, 0.43631, 0.39421, -0.01568, 0.91888, -0.3875, 0.47586, 0.66075, -0.43223, -60],
     [240, 669e-5, -0.05468, 0.55971, -0.42862, -0.6019, 0.67379, 0.42554, -0.37074, -0.44616, 0.69456, -28]
   ];
-  const V$4 = (x, y, z) => new THREE.Vector3(x, y, z);
+  const V$5 = (x, y, z) => new THREE.Vector3(x, y, z);
   const Q$2 = () => new THREE.Quaternion();
-  const up$1 = () => V$4(0, 1, 0);
+  const up$1 = () => V$5(0, 1, 0);
   const rad$1 = Math.PI / 180;
   function frame383(shaft, lateral2, roll) {
     const y = shaft.clone().normalize();
@@ -16339,7 +16384,7 @@ body.point-live .wrap #lineLive:not([hidden]) ~ #speedPanel {visibility:hidden}
     while (i < clip.length - 1 && clip[i][0] < ms) i++;
     const a = clip[i - 1], b = clip[i];
     const u = clamp$1((ms - a[0]) / (b[0] - a[0]), 0, 1);
-    const vec = (k) => V$4().fromArray(a, k).lerp(V$4().fromArray(b, k), u);
+    const vec = (k) => V$5().fromArray(a, k).lerp(V$5().fromArray(b, k), u);
     return { hand: vec(1), pole: vec(4), q: Q$2().fromArray(a, 7).normalize().slerp(Q$2().fromArray(b, 7).normalize(), u), twist: lerp(a[11], b[11], u) * rad$1 };
   }
   function chain383(shoulder, point2, shaft, back, age) {
@@ -16354,14 +16399,14 @@ body.point-live .wrap #lineLive:not([hidden]) ~ #speedPanel {visibility:hidden}
       Math.min(fore + bat2, d + upper - 2e-4)
     );
     const along2 = clamp$1((d * d + upper ** 2 - span2 ** 2) / (2 * d), -upper, upper);
-    const pole = V$4(back ? 0.78 : -0.55, -0.38, -0.94);
+    const pole = V$5(back ? 0.78 : -0.55, -0.38, -0.94);
     pole.addScaledVector(n, -pole.dot(n)).normalize();
     const elbow = n.clone().multiplyScalar(along2).addScaledVector(pole, Math.sqrt(Math.max(0, upper ** 2 - along2 ** 2)));
     const line = point2.clone().sub(shoulder).sub(elbow);
     const len = line.length();
     line.normalize();
     const c = clamp$1((len * len + bat2 * bat2 - fore * fore) / (2 * bat2 * len), -1, 1);
-    const lateral2 = V$4(back ? -0.85 : 0.85, 0.22, -0.28);
+    const lateral2 = V$5(back ? -0.85 : 0.85, 0.22, -0.28);
     lateral2.addScaledVector(line, -lateral2.dot(line)).normalize();
     const rod = line.multiplyScalar(c).addScaledVector(lateral2, Math.sqrt(1 - c * c));
     const w = sstep(0.72, 0.91, d) * sstep(1.56, 1.95, point2.y) * (1 - sstep(0.03, 0.1, age));
@@ -16371,12 +16416,12 @@ body.point-live .wrap #lineLive:not([hidden]) ~ #speedPanel {visibility:hidden}
       const flex = lerp(63, 12, sstep(0.91, 1.18, d)) * rad$1;
       const arm2 = 2 * upper * Math.cos(0.5 * flex);
       const cosine = clamp$1((d * d + bat2 * bat2 - arm2 * arm2) / (2 * d * bat2), -1, 1);
-      const plane = V$4(0.94, 0.08, 0.21);
+      const plane = V$5(0.94, 0.08, 0.21);
       plane.addScaledVector(n, -plane.dot(n)).normalize();
       const highRod = n.clone().multiplyScalar(cosine).addScaledVector(plane, Math.sqrt(1 - cosine * cosine));
       shaft.lerp(highRod, extend).normalize();
       const grip = reach2.addScaledVector(shaft, -bat2);
-      const out = V$4(-0.54, -0.1, -0.88);
+      const out = V$5(-0.54, -0.1, -0.88);
       out.addScaledVector(grip, -out.dot(grip) / grip.lengthSq()).normalize();
       const rise2 = Math.sqrt(Math.max(0, upper ** 2 - 0.25 * grip.lengthSq()));
       elbow.lerp(grip.multiplyScalar(0.5).addScaledVector(out, rise2), extend);
@@ -16385,7 +16430,7 @@ body.point-live .wrap #lineLive:not([hidden]) ~ #speedPanel {visibility:hidden}
   }
   function aim384(type, lane, depth) {
     const rise2 = { smash: -0.26, netKill: -0.36, clear: 0.42, lift: 0.52, net: 0.29, drop: -0.06 };
-    return V$4(clamp$1(lane / Math.max(1, depth), -0.68, 0.68), rise2[type] ?? 0.09, 1).normalize();
+    return V$5(clamp$1(lane / Math.max(1, depth), -0.68, 0.68), rise2[type] ?? 0.09, 1).normalize();
   }
   function lowAxis384(axis, dir, d, type, lane, depth, weight) {
     if (d < 0.09 || d >= 1.27) return;
@@ -16401,13 +16446,13 @@ body.point-live .wrap #lineLive:not([hidden]) ~ #speedPanel {visibility:hidden}
   }
   function service385(sh, point2, waiting, age, flick, lane) {
     const carry2 = waiting ? 0 : sstep(0, flick ? 0.125 : 0.085, age);
-    const tip = point2.clone().add(waiting ? V$4(0, -0.026, -0.102) : V$4(0.055, flick ? 0.3 : 0.095, flick ? 0.325 : 0.17).multiplyScalar(carry2));
-    const normal = V$4(lane, 0.24 + carry2 * (flick ? 0.58 : 0.23), 1);
+    const tip = point2.clone().add(waiting ? V$5(0, -0.026, -0.102) : V$5(0.055, flick ? 0.3 : 0.095, flick ? 0.325 : 0.17).multiplyScalar(carry2));
+    const normal = V$5(lane, 0.24 + carry2 * (flick ? 0.58 : 0.23), 1);
     const down = 0.155 - (flick ? 0.195 : 0.075) * carry2;
-    const rod = V$4(0.92, -down, -0.92 * lane + down * normal.y).normalize();
+    const rod = V$5(0.92, -down, -0.92 * lane + down * normal.y).normalize();
     const hand = tip.clone().addScaledVector(rod, -0.6).sub(sh).clampLength(0.14, 0.653).add(sh);
     rod.subVectors(tip, hand).normalize();
-    return { hand, pole: V$4(-1, 0.015, -0.21), q: frame383(rod, rod.clone().cross(normal), 0) };
+    return { hand, pole: V$5(-1, 0.015, -0.21), q: frame383(rod, rod.clone().cross(normal), 0) };
   }
   function compact385(sh, tip, bend, normal, guide2) {
     const line = tip.clone().sub(sh);
@@ -16430,10 +16475,10 @@ body.point-live .wrap #lineLive:not([hidden]) ~ #speedPanel {visibility:hidden}
   }
   function net385(sh, point2, age, follow2, track) {
     const tip = point2.clone();
-    if (follow2) tip.add(V$4(0, 0.054, 0.095).multiplyScalar(sstep(0, 0.089, age)));
-    else tip.add(V$4(0, 0.035 * (1 - track), -0.085));
-    const bend = V$4(1 - 2 * sstep(-0.47, -0.87, point2.x), 0.18, 0);
-    return compact385(sh, tip, bend, V$4(0, 0.72, 1), V$4(-0.65, -0.8, -0.46));
+    if (follow2) tip.add(V$5(0, 0.054, 0.095).multiplyScalar(sstep(0, 0.089, age)));
+    else tip.add(V$5(0, 0.035 * (1 - track), -0.085));
+    const bend = V$5(1 - 2 * sstep(-0.47, -0.87, point2.x), 0.18, 0);
+    return compact385(sh, tip, bend, V$5(0, 0.72, 1), V$5(-0.65, -0.8, -0.46));
   }
   function stroke383({
     hand,
@@ -16461,14 +16506,14 @@ body.point-live .wrap #lineLive:not([hidden]) ~ #speedPanel {visibility:hidden}
     shortLoad = 0
   }) {
     const q = racket.quaternion;
-    const neutral = frame383(V$4(-0.24, 0.62, 0.74), V$4(-1, 0, 0), -78 * rad$1);
-    const guardRod = V$4(0.68, -0.55, 0.21).normalize();
-    const block = frame383(guardRod, guardRod.clone().cross(V$4(0, 0.24, 1)), 0);
+    const neutral = frame383(V$5(-0.24, 0.62, 0.74), V$5(-1, 0, 0), -78 * rad$1);
+    const guardRod = V$5(0.68, -0.55, 0.21).normalize();
+    const block = frame383(guardRod, guardRod.clone().cross(V$5(0, 0.24, 1)), 0);
     q.copy(neutral).slerp(block, guard);
     let twist = 0;
     if (!follow2) {
-      hand.lerp(sh.clone().add(V$4(0.035, -0.345, 0.36)), guard);
-      pole.lerp(V$4(-0.64, -0.34, -0.93), guard);
+      hand.lerp(sh.clone().add(V$5(0.035, -0.345, 0.36)), guard);
+      pole.lerp(V$5(-0.64, -0.34, -0.93), guard);
       if (stored) {
         const arm2 = stored.arm(-1);
         const orient2 = frame383(stored.rod, stored.lateral, stored.roll);
@@ -16476,33 +16521,33 @@ body.point-live .wrap #lineLive:not([hidden]) ~ #speedPanel {visibility:hidden}
         hand.lerp(sh.clone().add(arm2.offset), load);
         pole.lerp(arm2.pole, load);
         q.slerp(orient2, load);
-        const draw2 = V$4(0.31, 0.935, -0.21).normalize();
-        const face = draw2.clone().cross(V$4(0.16, 0.07, 1));
+        const draw2 = V$5(0.31, 0.935, -0.21).normalize();
+        const face = draw2.clone().cross(V$5(0.16, 0.07, 1));
         const w = load * stored.raise;
-        hand.lerp(sh.clone().add(V$4(-0.265, 0.208, -0.284)), w);
-        pole.lerp(V$4(-0.84, -0.64, -0.68), w);
+        hand.lerp(sh.clone().add(V$5(-0.265, 0.208, -0.284)), w);
+        pole.lerp(V$5(-0.84, -0.64, -0.68), w);
         q.slerp(frame383(draw2, face, 0), w);
         const lag = attackLoad * (1 - back);
-        hand.lerp(sh.clone().add(V$4(-0.267, 0.235, -0.239)), lag);
-        pole.lerp(V$4(-0.285, 0.815, 0.78), lag);
-        const trail2 = V$4(-0.105, -0.965, -0.24).normalize();
-        q.slerp(frame383(trail2, trail2.clone().cross(V$4(1, 0, 0)), 0), lag);
+        hand.lerp(sh.clone().add(V$5(-0.267, 0.235, -0.239)), lag);
+        pole.lerp(V$5(-0.285, 0.815, 0.78), lag);
+        const trail2 = V$5(-0.105, -0.965, -0.24).normalize();
+        q.slerp(frame383(trail2, trail2.clone().cross(V$5(1, 0, 0)), 0), lag);
         twist = -0.44 * lag;
       }
       if (stored && !back && release > 0) {
         const w = ready2 * release;
         hand.lerp(hit2, w * (1.28 - 0.28 * w));
-        const right = axis.clone().cross(V$4(0, 0, 1));
-        const square = frame383(axis, right.lengthSq() > 1e-3 ? right : V$4(1, 0, 0), 0);
+        const right = axis.clone().cross(V$5(0, 0, 1));
+        const square = frame383(axis, right.lengthSq() > 1e-3 ? right : V$5(1, 0, 0), 0);
         const snap = sample383(smash, -Math.max(0, lead) * 1e3 * (1.52 - 0.25 * sstep(0, 0.018, lead)));
         snap.q.premultiply(square.clone().multiply(sample383(smash, 0).q.invert()));
         const rod = up$1().applyQuaternion(snap.q);
         const aligned = Q$2().setFromUnitVectors(axis.clone().normalize(), rod).multiply(square);
-        const inward = frame383(rod, rod.clone().cross(V$4(1, 0, 0)), 0);
+        const inward = frame383(rod, rod.clone().cross(V$5(1, 0, 0)), 0);
         snap.q.copy(aligned).slerp(inward, sstep(1e-3, 0.024, lead));
         const out = sstep(0.054, 0.024, lead) * sstep(2e-3, 0.019, lead) * ready2 * attackLoad;
         hand.x -= 0.064 * out;
-        pole.lerp(V$4(-0.94, 0.13, 0.65), out);
+        pole.lerp(V$5(-0.94, 0.13, 0.65), out);
         const arc2 = ready2 * sstep(0.041, 0.016, lead);
         q.slerp(snap.q, arc2);
         twist = lerp(twist, snap.twist, arc2);
@@ -16517,19 +16562,19 @@ body.point-live .wrap #lineLive:not([hidden]) ~ #speedPanel {visibility:hidden}
     }
     const aim = aim384(type, lane, depth);
     const across = axis.clone().cross(aim);
-    const contact = frame383(axis, across.lengthSq() > 0.01 ? across : V$4(-1, 0, 0), 0);
+    const contact = frame383(axis, across.lengthSq() > 0.01 ? across : V$5(-1, 0, 0), 0);
     if (strike > 0) {
       const w = follow2 ? follow2 * (1 - sstep(0.08, 0.25, age)) : strike * (1 - ready2);
       const compact = type === "net" ? 0.24 : type === "push" ? 0.52 : type === "lift" ? 1 : 0.43;
       const carry2 = follow2 ? sstep(0, 0.085, age) * (1 - 0.45 * lunge) * compact : 0;
-      hand.lerp(hit2.clone().add(V$4(0, 0.07, 0.1).multiplyScalar(carry2)), w);
+      hand.lerp(hit2.clone().add(V$5(0, 0.07, 0.1).multiplyScalar(carry2)), w);
       const flick = follow2 ? carry2 : -shortLoad * 0.62;
       const hinge2 = axis.clone().cross(aim);
       if (hinge2.lengthSq() > 1e-3)
         contact.premultiply(Q$2().setFromAxisAngle(hinge2.normalize(), flick * 0.48));
       q.slerp(contact, w);
       twist += flick * 0.38;
-      pole.lerp(V$4(back ? -0.35 : -0.72, -0.65, -0.42), w);
+      pole.lerp(V$5(back ? -0.35 : -0.72, -0.65, -0.42), w);
     }
     if (follow2 && high > 0) {
       const clip = back ? backhand : smash;
@@ -16549,8 +16594,8 @@ body.point-live .wrap #lineLive:not([hidden]) ~ #speedPanel {visibility:hidden}
       frame2.hand.add(sh).addScaledVector(hit2.clone().sub(sh).sub(ref.hand), adapt2);
       if (back) {
         const fold = sstep(0.055, 0.14, age);
-        frame2.hand.lerp(sh.clone().add(V$4(-0.2, 0.02, 0.46)), fold);
-        frame2.q.slerp(frame383(V$4(-0.68, -0.34, 0.64), V$4(-1, 0, 0), -0.48), fold);
+        frame2.hand.lerp(sh.clone().add(V$5(-0.2, 0.02, 0.46)), fold);
+        frame2.q.slerp(frame383(V$5(-0.68, -0.34, 0.64), V$5(-1, 0, 0), -0.48), fold);
       }
       hand.lerp(frame2.hand, weight);
       q.slerp(frame2.q, weight);
@@ -16576,7 +16621,7 @@ body.point-live .wrap #lineLive:not([hidden]) ~ #speedPanel {visibility:hidden}
     limb.hand.quaternion.copy(racket.quaternion).premultiply(Q$2().setFromUnitVectors(rod, palm));
     return wrist;
   }
-  const V$3 = (...p) => new THREE.Vector3(...p);
+  const V$4 = (...p) => new THREE.Vector3(...p);
   function release396(p, at, follow2, age, lead, commit, track, forecourt, type, brace) {
     if (!p || !p.load) return null;
     const net = !p.deep && (follow2 ? type === "net" : forecourt > 0.01);
@@ -16614,7 +16659,7 @@ body.point-live .wrap #lineLive:not([hidden]) ~ #speedPanel {visibility:hidden}
     const n = delta2.clone().divideScalar(d);
     const cos = clamp$1((d * d + 0.36 - arm2 * arm2) / (1.2 * d), -1, 1);
     const sin = Math.sqrt(Math.max(0, 1 - cos * cos));
-    const tangent = V$3(n.z, 0, -n.x);
+    const tangent = V$4(n.z, 0, -n.x);
     if (tangent.lengthSq() < 1e-7) tangent.set(1, 0, 0);
     tangent.normalize();
     const rise2 = n.clone().cross(tangent);
@@ -16638,33 +16683,33 @@ body.point-live .wrap #lineLive:not([hidden]) ~ #speedPanel {visibility:hidden}
     const elevation2 = lerp(pitch, -0.055 - 0.14 * p.low, c.fromNet || 0);
     const rod = shaft396(delta2, arm2, elevation2, side2);
     const grip = tip.addScaledVector(rod, -0.6).sub(sh).clampLength(0.13, 0.669).add(sh);
-    const normal = net ? V$3(0, 1, 0.14) : V$3(0, 0.16 + (c.power > 0.8 ? 0.25 : 0), 1);
+    const normal = net ? V$4(0, 1, 0.14) : V$4(0, 0.16 + (c.power > 0.8 ? 0.25 : 0), 1);
     const across = rod.clone().cross(normal);
     if (across.lengthSq() < 1e-4) across.set(1, 0, 0);
     const frame2 = frame383(rod, across, side2 * (send * power * 0.55 - wind * 0.32));
     const arcBase = c.base397 || (c.edge ? { w: 0.52 * w, high: true } : null);
     const contact = arcBase ? frame2.clone() : null;
     if (p.deep && !c.follow) {
-      const load = sh.clone().add(V$3(0.38, 0.06, -0.3));
-      const trail2 = c.base397 ? V$3(0.3, -0.55, -0.78).normalize() : V$3(0.22, -0.49, 0.84).normalize();
-      const drop = frame383(trail2, V$3(-1, 0, 0), 0.25);
-      const prep = frame383(V$3(0.2, 0.88, 0.37), V$3(-1, 0, 0), 0.34);
+      const load = sh.clone().add(V$4(0.38, 0.06, -0.3));
+      const trail2 = c.base397 ? V$4(0.3, -0.55, -0.78).normalize() : V$4(0.22, -0.49, 0.84).normalize();
+      const drop = frame383(trail2, V$4(-1, 0, 0), 0.25);
+      const prep = frame383(V$4(0.2, 0.88, 0.37), V$4(-1, 0, 0), 0.34);
       grip.lerp(load, hold);
       frame2.slerp(prep, hold).slerp(drop, c.base397 ? 0.43 * wind : wind);
     } else if (!net && !c.follow) {
-      grip.addScaledVector(V$3(-0.08 * side2, -0.038, -0.055), wind);
-      frame2.premultiply(new THREE.Quaternion().setFromAxisAngle(V$3(1, 0, 0), 0.4 * wind));
+      grip.addScaledVector(V$4(-0.08 * side2, -0.038, -0.055), wind);
+      frame2.premultiply(new THREE.Quaternion().setFromAxisAngle(V$4(1, 0, 0), 0.4 * wind));
     }
     let axial = 0;
     if (arcBase && (c.follow || c.commit > 0 && c.leadTime > 0)) {
       const b = arcBase, dt2 = 100 * (c.follow ? c.age : -c.leadTime);
       const drive = b.w * power * (c.follow ? 1 - sstep(4, 14, dt2) : c.commit);
-      const tangent = V$3(b.high ? -0.57 : 0, b.high ? 0.45 : 0.56, 1);
+      const tangent = V$4(b.high ? -0.57 : 0, b.high ? 0.45 : 0.56, 1);
       const axis = rod.clone().cross(tangent);
       if (axis.lengthSq() > 0.01 && drive) {
         const a = whipArc(dt2, b.high, !p.back);
         contact.premultiply(new THREE.Quaternion().setFromAxisAngle(axis.normalize(), a.angle));
-        contact.multiply(new THREE.Quaternion().setFromAxisAngle(V$3(0, 1, 0), a.twist));
+        contact.multiply(new THREE.Quaternion().setFromAxisAngle(V$4(0, 1, 0), a.twist));
         frame2.slerp(contact, drive);
         axial = a.twist * drive * 0.8;
       }
@@ -16673,11 +16718,11 @@ body.point-live .wrap #lineLive:not([hidden]) ~ #speedPanel {visibility:hidden}
     goal.lerp(grip, w);
     racket.quaternion.slerp(frame2, w);
     limb.hand.quaternion.premultiply(racket.quaternion.clone().multiply(prev.invert()));
-    const guide2 = p.deep ? V$3(0.2, 0.22 + 0.42 * wind, -0.82) : V$3(-0.21, -0.58, -0.29).addScaledVector(rod, -0.84);
+    const guide2 = p.deep ? V$4(0.2, 0.22 + 0.42 * wind, -0.82) : V$4(-0.21, -0.58, -0.29).addScaledVector(rod, -0.84);
     pole.lerp(guide2, w);
     limb.roll39 = lerp(limb.roll39, side2 * power * (0.93 * send - 0.66 * wind) + axial, w);
   }
-  const V$2 = (...v) => new THREE.Vector3(...v);
+  const V$3 = (...v) => new THREE.Vector3(...v);
   function reach395(at, hand, court, amount, age, follow2, speed) {
     const span2 = Math.hypot(at.x, at.z);
     const deep = hand === "反手" && court > 2.55;
@@ -16722,21 +16767,21 @@ body.point-live .wrap #lineLive:not([hidden]) ~ #speedPanel {visibility:hidden}
       take.y -= 0.08;
       if (p.deep) {
         const send = commit * sstep(0.074, 2e-3, lead);
-        take.copy(sh).add(V$2(0.32, 0.04 - 0.09 * lag, -0.23));
+        take.copy(sh).add(V$3(0.32, 0.04 - 0.09 * lag, -0.23));
         take.lerp(sh.clone().addScaledVector(u, 0.62), send);
         const theta = 0.65 * lag;
-        const cock = V$2(0.12, Math.cos(theta), Math.sin(theta)).normalize();
+        const cock = V$3(0.12, Math.cos(theta), Math.sin(theta)).normalize();
         cock.lerp(u, send).normalize();
-        racket.quaternion.slerp(frame383(cock, V$2(-1, 0, 0), 0.56 * (1 - send)), w);
+        racket.quaternion.slerp(frame383(cock, V$3(-1, 0, 0), 0.56 * (1 - send)), w);
       }
       take.z -= 0.13 * lag;
       hand.lerp(take, w * (p.deep ? 1 : 1 - commit * sstep(0.05, 0, lead)));
     } else {
-      hand.addScaledVector(V$2(0.075 * side2, 0.085, depth), w * snap * power);
+      hand.addScaledVector(V$3(0.075 * side2, 0.085, depth), w * snap * power);
       racket.rotateY(side2 * w * power * snap * 0.63);
     }
     const extend = p.deep ? follow2 ? 1 : commit * sstep(0.09, 0.02, lead) : 0;
-    pole.lerp(p.deep ? V$2(0.28, 0.61 - 0.37 * extend, -1) : V$2(0.35 * side2, -0.88, -0.47), w);
+    pole.lerp(p.deep ? V$3(0.28, 0.61 - 0.37 * extend, -1) : V$3(0.35 * side2, -0.88, -0.47), w);
     racket.position.copy(hand);
     return lerp(roll, side2 * (snap * power * 0.92 - 0.38 * lag), w);
   }
@@ -16759,9 +16804,9 @@ body.point-live .wrap #lineLive:not([hidden]) ~ #speedPanel {visibility:hidden}
     if (age > 0.048 && r.previous) q.copy(r.previous.clone().rotateTowards(q, 22 * r.dt));
     r.q.copy(q);
   }
-  const V$1 = (...v) => new THREE.Vector3(...v);
+  const V$2 = (...v) => new THREE.Vector3(...v);
   const Q$1 = () => new THREE.Quaternion();
-  const vertical = () => V$1(0, 1, 0);
+  const vertical = () => V$2(0, 1, 0);
   const rotation = (x, y, z) => Q$1().setFromRotationMatrix(new THREE.Matrix4().makeBasis(x, y, z));
   const perpendicular = (v, n) => v.addScaledVector(n, -v.dot(n));
   const LEG = 0.44, ARM = 0.335;
@@ -16772,7 +16817,7 @@ body.point-live .wrap #lineLive:not([hidden]) ~ #speedPanel {visibility:hidden}
       node.name = name;
       node.position.set(x, y, z);
       if (parent) parent.node.add(node);
-      const b = { node, parent, index: bones.length, p: V$1(), q: Q$1() };
+      const b = { node, parent, index: bones.length, p: V$2(), q: Q$1() };
       bones.push(node);
       return b;
     }
@@ -16822,8 +16867,8 @@ body.point-live .wrap #lineLive:not([hidden]) ~ #speedPanel {visibility:hidden}
     }
   }
   function lineUp(dir, heading) {
-    const x = perpendicular(V$1(1, 0, 0).applyQuaternion(heading), dir);
-    if (x.lengthSq() < 1e-4) x.crossVectors(dir, V$1(0, 0, 1));
+    const x = perpendicular(V$2(1, 0, 0).applyQuaternion(heading), dir);
+    if (x.lengthSq() < 1e-4) x.crossVectors(dir, V$2(0, 0, 1));
     x.normalize();
     return rotation(x, dir, x.clone().cross(dir));
   }
@@ -16836,7 +16881,7 @@ body.point-live .wrap #lineLive:not([hidden]) ~ #speedPanel {visibility:hidden}
     const prev = chain.previous ? perpendicular(chain.previous.clone(), axis) : null;
     if (next.lengthSq() < 1e-7) {
       if (prev?.lengthSq() > 0.01) next.copy(prev);
-      else next.crossVectors(axis, Math.abs(axis.x) < 0.8 ? V$1(1, 0, 0) : vertical());
+      else next.crossVectors(axis, Math.abs(axis.x) < 0.8 ? V$2(1, 0, 0) : vertical());
     }
     next.normalize();
     if (prev?.lengthSq() > 5e-3) {
@@ -16894,7 +16939,7 @@ body.point-live .wrap #lineLive:not([hidden]) ~ #speedPanel {visibility:hidden}
     const local2 = upperDir.applyQuaternion(rib.clone().invert()).normalize();
     const lift = sstep(-0.67, 0.78, local2.y);
     const roll = clamp$1(local2.z, -1, 1);
-    const sideAxis = V$1(side2, 0, 0).applyQuaternion(rib);
+    const sideAxis = V$2(side2, 0, 0).applyQuaternion(rib);
     const neutralQ = Q$1().setFromUnitVectors(sideAxis, socketDir).multiply(rib);
     const slack = 0.67 - aim.clone().addScaledVector(socketDir, -0.195).length();
     const room2 = sstep(1e-3, 0.046, slack);
@@ -16989,7 +17034,7 @@ body.point-live .wrap #lineLive:not([hidden]) ~ #speedPanel {visibility:hidden}
     const rate2 = continuous && !strike ? drive > 0 || reach2 > 0.4 ? 32 : 13 : 0;
     const hips = m.shorts.quaternion.clone();
     const roll = 0.068 * transfer + 0.045 * direction2.x * lunge;
-    hips.multiply(Q$1().setFromAxisAngle(V$1(0, 0, 1), roll));
+    hips.multiply(Q$1().setFromAxisAngle(V$2(0, 0, 1), roll));
     hips.copy(limitTurn(r.pelvis, hips, dt2, rate2));
     const weight = m.shorts.position.clone().addScaledVector(direction2, 0.058 * lunge * (1 - stretch));
     const base397 = releasePose?.base397;
@@ -17023,7 +17068,7 @@ body.point-live .wrap #lineLive:not([hidden]) ~ #speedPanel {visibility:hidden}
     const axis = mid.clone().sub(root2).normalize();
     const rib = limitTurn(r.collar, lineUp(axis, m.torso.quaternion), dt2, rate2);
     const bow = 0.086 * windUp - 0.052 * across;
-    const lower = hips.clone().slerp(rib, 0.49).multiply(Q$1().setFromAxisAngle(V$1(1, 0, 0), bow));
+    const lower = hips.clone().slerp(rib, 0.49).multiply(Q$1().setFromAxisAngle(V$2(1, 0, 0), bow));
     turn(r.waist, limitTurn(r.waist, lower, dt2, rate2));
     const chestBase = socket(r.waist, r.chest);
     const thorax = lineUp(mid.clone().sub(chestBase).normalize(), rib);
@@ -17033,18 +17078,18 @@ body.point-live .wrap #lineLive:not([hidden]) ~ #speedPanel {visibility:hidden}
     turn(r.collar, rib);
     const look = m.head.quaternion.clone();
     const neckDir = m.head.position.clone().sub(socket(r.collar, r.neck)).normalize();
-    turn(r.neck, lineUp(neckDir, look).multiply(Q$1().setFromAxisAngle(V$1(1, 0, 0), -0.22)));
+    turn(r.neck, lineUp(neckDir, look).multiply(Q$1().setFromAxisAngle(V$2(1, 0, 0), -0.22)));
     turn(r.head, look);
     m.head.position.copy(r.head.p);
     for (let i = 0; i < 2; i++) {
       const chain = r.sides[i], l = m.limbs[i], s = chain.side;
       const hip = socket(r.pelvis, chain.thigh);
       const knee = l.knee.position.clone().sub(hip);
-      const heading = V$1(0.28 * s, 0, 1).applyQuaternion(hips);
+      const heading = V$2(0.28 * s, 0, 1).applyQuaternion(hips);
       knee.addScaledVector(heading, 0.035 * (1 - air));
       if (base397) {
         const axis2 = l.ankleGoal.clone().sub(hip).normalize();
-        const toe = perpendicular(V$1(0, 0, 1).applyQuaternion(l.shoe.quaternion), axis2);
+        const toe = perpendicular(V$2(0, 0, 1).applyQuaternion(l.shoe.quaternion), axis2);
         const thigh = perpendicular(heading, axis2);
         if (toe.lengthSq() > 5e-3 && thigh.lengthSq() > 5e-3) {
           const angle = Math.atan2(axis2.dot(toe.clone().cross(thigh)), toe.dot(thigh));
@@ -17068,18 +17113,18 @@ body.point-live .wrap #lineLive:not([hidden]) ~ #speedPanel {visibility:hidden}
       const base = r.collar.p;
       const socketDir = sockets[i].clone().sub(center).normalize();
       if (s > 0) {
-        const balance = base.clone().add(V$1(0.53, -0.1, -0.23).applyQuaternion(hips)).addScaledVector(direction2, -0.24);
+        const balance = base.clone().add(V$2(0.53, -0.1, -0.23).applyQuaternion(hips)).addScaledVector(direction2, -0.24);
         goal2.lerp(balance, 0.86 * lunge * (1 - service));
-        const wing2 = base.clone().add(V$1(0.67, -0.31, -0.27).applyQuaternion(hips)).addScaledVector(direction2, -0.14);
-        if (stretch) wing2.lerp(base.clone().add(V$1(0.33, -0.13, -0.07).applyQuaternion(hips)).addScaledVector(direction2, -0.65), stretch);
+        const wing2 = base.clone().add(V$2(0.67, -0.31, -0.27).applyQuaternion(hips)).addScaledVector(direction2, -0.14);
+        if (stretch) wing2.lerp(base.clone().add(V$2(0.33, -0.13, -0.07).applyQuaternion(hips)).addScaledVector(direction2, -0.65), stretch);
         const counter = releasePose?.reach || 0;
         if (counter) {
           wing2.addScaledVector(direction2, -counter * 0.055 * (1 - releasePose.send));
           wing2.y += 0.085 * counter * (1 - releasePose.send);
         }
         goal2.lerp(wing2, Math.max(lunge, net, stretch, counter) * (1 - service));
-        goal2.lerp(base.clone().add(V$1(0.38, -0.07, 0.46).applyQuaternion(rib)), guard * 0.46);
-        goal2.addScaledVector(V$1(0.04, 0.035, 0.078).applyQuaternion(hips), windUp * guide2);
+        goal2.lerp(base.clone().add(V$2(0.38, -0.07, 0.46).applyQuaternion(rib)), guard * 0.46);
+        goal2.addScaledVector(V$2(0.04, 0.035, 0.078).applyQuaternion(hips), windUp * guide2);
         goal2.addScaledVector(travel, -0.082);
       } else {
         goal2.addScaledVector(travel, 0.044 * opening);
@@ -17132,7 +17177,7 @@ body.point-live .wrap #lineLive:not([hidden]) ~ #speedPanel {visibility:hidden}
         }
       }
       if (s > 0 && !service)
-        pole.addScaledVector(V$1(0.22, -0.75, 0.12).applyQuaternion(rib), 0.09 + 0.075 * across + 0.12 * lunge);
+        pole.addScaledVector(V$2(0.22, -0.75, 0.12).applyQuaternion(rib), 0.09 + 0.075 * across + 0.12 * lunge);
       chain.upper.fast = s < 0 && (drive > 0 || strike || !continuous && reach2 > 0);
       hinge(chain.upper, chain.fore, sh, goal2, pole, ARM, dt2, l.roll39, rate2 ? 42 : 0);
       turn(chain.wrist, chain.fore.q);
@@ -17272,11 +17317,11 @@ body.point-live .wrap #lineLive:not([hidden]) ~ #speedPanel {visibility:hidden}
       part.position.set(0, y, z).applyQuaternion(shoe.quaternion).add(ankle);
     }
   }
-  const V = (...v) => new THREE.Vector3(...v);
+  const V$1 = (...v) => new THREE.Vector3(...v);
   const Q = () => new THREE.Quaternion();
   const orient = (yaw, lean = 0, roll = 0) => Q().setFromEuler(new THREE.Euler(lean, yaw, roll, "YXZ"));
   const arc = (t) => Math.sin(Math.PI * t) ** 2;
-  const local = (p, a, c) => V((p.x - a.x) * c.sign * c.mirror, p.z, (p.y - a.y) * c.sign).multiplyScalar(1 / c.scale);
+  const local = (p, a, c) => V$1((p.x - a.x) * c.sign * c.mirror, p.z, (p.y - a.y) * c.sign).multiplyScalar(1 / c.scale);
   function begin(m, a, c) {
     const { time, left, shot, reading: reading2, speed } = c;
     if (!reading2 || shot.type !== "clear" || !shot.path?.length || !shot.pred || left > 0.32 || left < 0.12 || speed > 1.6 || a.y < 3.8 || !m.gait || time - m.rig.time > 0.08) return;
@@ -17294,8 +17339,8 @@ body.point-live .wrap #lineLive:not([hidden]) ~ #speedPanel {visibility:hidden}
       hand: l.palm.q.clone(),
       lift: Math.max(0, m.gait.feet[i]?.height || 0)
     }));
-    const slot = V(clamp$1(at.x * 0.77 + 0.16, 0.58, 0.92), 0, clamp$1(at.z * 0.55, -0.69, -0.3));
-    const support2 = V(0.14, 0, 0.13);
+    const slot = V$1(clamp$1(at.x * 0.77 + 0.16, 0.58, 0.92), 0, clamp$1(at.z * 0.55, -0.69, -0.3));
+    const support2 = V$1(0.14, 0, 0.13);
     openLane(slot, support2, -1, 2.59, 0.32);
     const start = time, land2 = start + left + 0.045;
     return {
@@ -17328,9 +17373,9 @@ body.point-live .wrap #lineLive:not([hidden]) ~ #speedPanel {visibility:hidden}
     const angle = bat2 ? 2.4 : 1.12 + 0.84 * sstep(0.25, 0.91, u) * (1 - recover2);
     const pitch = bat2 ? 0.16 * swing : 0.35 * sstep(0.26, 0.83, u) * (1 - recover2);
     const dest = (bat2 ? s.slot : s.support).clone().add(offset);
-    if (!bat2) dest.addScaledVector(V(Math.sin(angle), 0, Math.cos(angle)), -0.145 * Math.cos(pitch));
+    if (!bat2) dest.addScaledVector(V$1(Math.sin(angle), 0, Math.cos(angle)), -0.145 * Math.cos(pitch));
     const foot = prev.ankle.clone().lerp(dest, plant);
-    foot.lerp(V(bat2 ? -0.406 : 0.405, 0, bat2 ? 0.107 : -0.108), liftOff);
+    foot.lerp(V$1(bat2 ? -0.406 : 0.405, 0, bat2 ? 0.107 : -0.108), liftOff);
     if (bat2) {
       foot.x += 0.12 * rise2 + 0.03 * arc(retract);
       foot.z += 0.28 * rise2 - 0.145 * arc(retract);
@@ -17346,31 +17391,31 @@ body.point-live .wrap #lineLive:not([hidden]) ~ #speedPanel {visibility:hidden}
     l.bearing = lift < 3e-3 && swing < 1e-3;
     l.load = weight;
     adoptFoot(g, i, foot, o.y, o.x, lift);
-    const heading = V(0, 0, 1).applyQuaternion(hips);
-    const outward = V(bat2 ? -1 : 1, 0, 0).applyQuaternion(hips);
-    const knee = V(0, 0, 1).applyQuaternion(rot).lerp(heading, 0.33).addScaledVector(outward, 0.7 * arc(recover2));
+    const heading = V$1(0, 0, 1).applyQuaternion(hips);
+    const outward = V$1(bat2 ? -1 : 1, 0, 0).applyQuaternion(hips);
+    const knee = V$1(0, 0, 1).applyQuaternion(rot).lerp(heading, 0.33).addScaledVector(outward, 0.7 * arc(recover2));
     l.knee.position.copy(center).lerp(foot, 0.5).addScaledVector(knee, 0.35);
   }
   function arm(s, at, reach2, recover2, age, hit2, sh, l, racket, pole) {
     const delta2 = at.clone().sub(sh), d = Math.max(1e-3, delta2.length()), axis = delta2.divideScalar(d);
     const along2 = clamp$1((d * d + 0.63 ** 2 - 0.6 ** 2) / (2 * d), -0.63, 0.63);
-    const radial = V(-0.18, -1, 0.45);
+    const radial = V$1(-0.18, -1, 0.45);
     radial.addScaledVector(axis, -axis.dot(radial)).normalize();
     const grip = sh.clone().addScaledVector(axis, along2).addScaledVector(radial, Math.sqrt(Math.max(0, 0.63 ** 2 - along2 ** 2)));
     const rod = at.clone().sub(grip).normalize();
-    const across = rod.clone().cross(V(0, 0.4, 1)).normalize();
+    const across = rod.clone().cross(V$1(0, 0.4, 1)).normalize();
     const face = frame383(rod, across, 0);
     const wind = hit2 ? 0 : 1;
     const whip = whipArc(hit2 ? 100 * age : -0.65, false, false);
     const carry2 = hit2 ? sstep(0, 0.11, age) : 0;
-    const normal = rod.clone().cross(V(0, 0.56, 1)).normalize();
-    face.premultiply(Q().setFromAxisAngle(normal, whip.angle * (hit2 ? 0.78 : 1))).multiply(Q().setFromAxisAngle(V(0, 1, 0), whip.twist));
-    grip.addScaledVector(axis, -0.021 * wind).add(V(0.056, 0.145, 0.075).multiplyScalar(carry2));
-    const prep = sh.clone().add(V(0.3, -0.045, -0.43));
-    l.hand.position.copy(s.old[0].palm).lerp(prep, sstep(0, 0.54, s.progress)).lerp(grip, reach2).lerp(sh.clone().add(V(-0.11, -0.16, 0.32)), recover2).addScaledVector(V(0.17, -0.1, 0.15), arc(recover2));
-    pole.copy(s.old[0].pole).sub(s.old[0].sh).lerp(V(0.21, -0.32, 0.08), sstep(0, 0.75, s.progress)).lerp(V(-0.16, -0.4, -0.13), recover2);
-    const guard = frame383(V(0.32, 0.87, -0.25), V(-1, 0, 0), 0.12);
-    const ready2 = frame383(V(0.02, 0.48, 0.88), V(-1, 0, 0), 0.2);
+    const normal = rod.clone().cross(V$1(0, 0.56, 1)).normalize();
+    face.premultiply(Q().setFromAxisAngle(normal, whip.angle * (hit2 ? 0.78 : 1))).multiply(Q().setFromAxisAngle(V$1(0, 1, 0), whip.twist));
+    grip.addScaledVector(axis, -0.021 * wind).add(V$1(0.056, 0.145, 0.075).multiplyScalar(carry2));
+    const prep = sh.clone().add(V$1(0.3, -0.045, -0.43));
+    l.hand.position.copy(s.old[0].palm).lerp(prep, sstep(0, 0.54, s.progress)).lerp(grip, reach2).lerp(sh.clone().add(V$1(-0.11, -0.16, 0.32)), recover2).addScaledVector(V$1(0.17, -0.1, 0.15), arc(recover2));
+    pole.copy(s.old[0].pole).sub(s.old[0].sh).lerp(V$1(0.21, -0.32, 0.08), sstep(0, 0.75, s.progress)).lerp(V$1(-0.16, -0.4, -0.13), recover2);
+    const guard = frame383(V$1(0.32, 0.87, -0.25), V$1(-1, 0, 0), 0.12);
+    const ready2 = frame383(V$1(0.02, 0.48, 0.88), V$1(-1, 0, 0), 0.2);
     racket.quaternion.copy(s.grip).slerp(guard, sstep(0, 0.52, s.progress)).slerp(face, reach2).slerp(ready2, recover2);
     l.hand.quaternion.copy(racket.quaternion);
     l.roll39 = whip.twist * 0.8 * reach2 * (1 - recover2);
@@ -17404,7 +17449,7 @@ body.point-live .wrap #lineLive:not([hidden]) ~ #speedPanel {visibility:hidden}
     const reach2 = hit2 ? 1 : sstep(0.42, 1, u);
     const weight = 1 - recover2;
     s.phase = hit2 ? age < 0.03 ? "contact" : age < 0.09 ? "brake" : "return" : u < 0.23 ? "open" : u < 1 ? "cross" : "reach";
-    const offset = V((s.x - a.x) * mirror * sign / scale2, 0, (s.y - a.y) * sign / scale2);
+    const offset = V$1((s.x - a.x) * mirror * sign / scale2, 0, (s.y - a.y) * sign / scale2);
     const at = hit2 ? local(s.impact, a, c) : s.at.clone().add(offset);
     if (!hit2) {
       const live = local(ball2, a, c);
@@ -17422,7 +17467,7 @@ body.point-live .wrap #lineLive:not([hidden]) ~ #speedPanel {visibility:hidden}
     const hips = s.hips.clone().slerp(orient(yaw, 0.1 * load, 0.04 * load), blend);
     const lean = 0.11 + (0.18 + 0.17 * clamp$1(1.4 - at.y, 0, 1)) * load + 0.09 * spring;
     const rib = s.chest.clone().slerp(orient(ribs, lean), blend);
-    const center = s.center.clone().lerp(V(0.33 * load + brake2, 0.79 - 0.106 * load - 0.055 * spring - 0.075 * arc(u), -0.23 * load - brake2), blend);
+    const center = s.center.clone().lerp(V$1(0.33 * load + brake2, 0.79 - 0.106 * load - 0.055 * spring - 0.075 * arc(u), -0.23 * load - brake2), blend);
     center.addScaledVector(offset, weight);
     m.bodyG.position.y = 0;
     m.bodyG.scale.set(mirror * scale2, scale2, scale2);
@@ -17431,17 +17476,17 @@ body.point-live .wrap #lineLive:not([hidden]) ~ #speedPanel {visibility:hidden}
     m.shorts.position.copy(center);
     m.shorts.quaternion.copy(hips);
     m.torso.quaternion.copy(rib);
-    const collar = center.clone().add(V(0, 0.48, 0).applyQuaternion(rib));
+    const collar = center.clone().add(V$1(0, 0.48, 0).applyQuaternion(rib));
     m.head.quaternion.copy(s.head).slerp(orient(ribs * 0.85, 0.17 * load), blend);
-    m.head.position.copy(collar).add(V(0, 0.19, 0).applyQuaternion(m.head.quaternion));
+    m.head.position.copy(collar).add(V$1(0, 0.19, 0).applyQuaternion(m.head.quaternion));
     for (const [i, l] of m.limbs.entries()) {
       step$1(m, g, i, s, u, hit2 ? clamp$1((age - 0.055) / 0.275, 0, 1) : 0, hips, center, offset);
-      const sh = collar.clone().add(V(l.side * 0.195, 0, 0).applyQuaternion(rib));
+      const sh = collar.clone().add(V$1(l.side * 0.195, 0, 0).applyQuaternion(rib));
       l.joint.position.copy(s.old[i].sh).lerp(sh, blend);
-      l.elbow.position.copy(l.joint.position).add(V(l.side * 0.25, -0.19, 0.08).applyQuaternion(rib));
-      l.hand.position.copy(s.old[i].palm).lerp(sh.clone().add(i ? V(0.325, -0.21, -0.355).applyQuaternion(rib) : V(0.22, -0.08, -0.26)), blend);
+      l.elbow.position.copy(l.joint.position).add(V$1(l.side * 0.25, -0.19, 0.08).applyQuaternion(rib));
+      l.hand.position.copy(s.old[i].palm).lerp(sh.clone().add(i ? V$1(0.325, -0.21, -0.355).applyQuaternion(rib) : V$1(0.22, -0.08, -0.26)), blend);
       if (i) {
-        l.hand.position.lerp(sh.clone().add(V(0.14, -0.33, 0.2)), recover2).addScaledVector(V(-0.16, 0, -0.22), arc(recover2));
+        l.hand.position.lerp(sh.clone().add(V$1(0.14, -0.33, 0.2)), recover2).addScaledVector(V$1(-0.16, 0, -0.22), arc(recover2));
         l.hand.quaternion.copy(s.old[i].hand).slerp(rib, blend);
         l.roll39 = 0;
       }
@@ -17461,8 +17506,8 @@ body.point-live .wrap #lineLive:not([hidden]) ~ #speedPanel {visibility:hidden}
       reach: reach2,
       drive: 0,
       lunge: 0,
-      direction: V(0, 0, 1),
-      travel: V(0, 0, 0),
+      direction: V$1(0, 0, 1),
+      travel: V$1(0, 0, 0),
       guard: 0,
       opening: 0,
       continuous: true,
@@ -18723,58 +18768,58 @@ body.point-live .wrap #lineLive:not([hidden]) ~ #speedPanel {visibility:hidden}
     }
   }
   const tracked = /* @__PURE__ */ new Set(["follow", "left", "right", "net", "court", "line", "save"]);
-  function frame$1(camera, left, right, bottom, top, padding) {
+  function frame$1(camera2, left, right, bottom, top, padding) {
     const zoom = Math.min(1.84 / (right - left), (2 - padding.top - padding.bottom) / (top - bottom));
-    camera.zoom = zoom;
-    camera.updateProjectionMatrix();
-    const projection = camera.projectionMatrix;
+    camera2.zoom = zoom;
+    camera2.updateProjectionMatrix();
+    const projection = camera2.projectionMatrix;
     projection.elements[8] = zoom * (left + right) / 2;
     projection.elements[9] = (zoom * (bottom + top) + padding.top - padding.bottom) / 2;
-    camera.projectionMatrixInverse.copy(projection).invert();
+    camera2.projectionMatrixInverse.copy(projection).invert();
   }
-  function setup(camera, angle, clip, cut = null) {
+  function setup(camera2, angle, clip, cut = null) {
     const directed = !!cut;
-    const across = camera.aspect >= 1;
-    camera.near = tracked.has(angle) ? 0.8 : 0.1;
-    camera.up.set(0, 1, 0);
+    const across = camera2.aspect >= 1;
+    camera2.near = tracked.has(angle) ? 0.8 : 0.1;
+    camera2.up.set(0, 1, 0);
     if (angle === "top") {
-      camera.position.set(0, 26, 0);
-      camera.up.set(across ? -1 : 0, 0, across ? 0 : -1);
-    } else if (angle === "rear") camera.position.set(0, 6.25, 21.8);
-    else if (angle === "side") camera.position.set(15, 4.4, 0);
-    else if (angle === "reverse") camera.position.set(0, 7.4, -15.8);
+      camera2.position.set(0, 26, 0);
+      camera2.up.set(across ? -1 : 0, 0, across ? 0 : -1);
+    } else if (angle === "rear") camera2.position.set(0, 6.25, 21.8);
+    else if (angle === "side") camera2.position.set(15, 4.4, 0);
+    else if (angle === "reverse") camera2.position.set(0, 7.4, -15.8);
     else if (cut?.high) {
-      if (across) camera.position.set(9.8, 17.5, cut.alternate ? 6 : 2.2);
-      else camera.position.set(cut.alternate ? 7 : 4, 11, 14);
-      camera.near = 12;
+      if (across) camera2.position.set(9.8, 17.5, cut.alternate ? 6 : 2.2);
+      else camera2.position.set(cut.alternate ? 7 : 4, 11, 14);
+      camera2.near = 12;
     } else if (cut?.alternate) {
-      if (angle === "court") camera.position.set(8.8, 4.1, 5.9);
-      else if (angle === "net") camera.position.set(7.6, 2.05, 3.05);
-      else if (angle === "save") camera.position.set(-9.2, 2.25, 4.4);
-      else if (angle === "follow") camera.position.set(8.8, 5.2, 6.7);
-      else camera.position.set(angle === "left" ? -6.1 : 6.1, 3.5, 10.8);
-      camera.near = 3.1;
-    } else if (angle === "left" || angle === "right") camera.position.set(angle === "left" ? -4.5 : 4.5, 1.65, 10.8);
+      if (angle === "court") camera2.position.set(8.8, 4.1, 5.9);
+      else if (angle === "net") camera2.position.set(7.6, 2.05, 3.05);
+      else if (angle === "save") camera2.position.set(-9.2, 2.25, 4.4);
+      else if (angle === "follow") camera2.position.set(8.8, 5.2, 6.7);
+      else camera2.position.set(angle === "left" ? -6.1 : 6.1, 3.5, 10.8);
+      camera2.near = 3.1;
+    } else if (angle === "left" || angle === "right") camera2.position.set(angle === "left" ? -4.5 : 4.5, 1.65, 10.8);
     else if (angle === "save") {
-      camera.position.set(-9.1, 1.28, 2.15);
-      camera.near = 3.1;
+      camera2.position.set(-9.1, 1.28, 2.15);
+      camera2.near = 3.1;
     } else if (angle === "court") {
-      camera.position.set(9.4, directed ? 2.45 : 1.5, directed ? 2.55 : 3.4);
-      camera.near = 3.2;
-    } else if (angle === "net") camera.position.set(7.25, directed ? 3.1 : 2.18, directed ? 1.55 : 0.38);
-    else if (angle === "line") camera.position.set(...landingView(clip).position);
-    else camera.position.set(7.1, 2.9, 3.8);
-    camera.lookAt(0, angle === "top" ? 0 : 1.4, 0);
-    camera.zoom = 1;
-    camera.updateProjectionMatrix();
-    camera.updateMatrixWorld();
+      camera2.position.set(9.4, directed ? 2.45 : 1.5, directed ? 2.55 : 3.4);
+      camera2.near = 3.2;
+    } else if (angle === "net") camera2.position.set(7.25, directed ? 3.1 : 2.18, directed ? 1.55 : 0.38);
+    else if (angle === "line") camera2.position.set(...landingView(clip).position);
+    else camera2.position.set(7.1, 2.9, 3.8);
+    camera2.lookAt(0, angle === "top" ? 0 : 1.4, 0);
+    camera2.zoom = 1;
+    camera2.updateProjectionMatrix();
+    camera2.updateMatrixWorld();
   }
-  function prepare(camera, clip, angle) {
-    setup(camera, angle, clip);
+  function prepare(camera2, clip, angle) {
+    setup(camera2, angle, clip);
     const samples = [];
     const point2 = new THREE.Vector3();
     function include(t, x, y, z) {
-      point2.set(x, y, z).project(camera);
+      point2.set(x, y, z).project(camera2);
       samples.push({ t, x: point2.x, y: point2.y });
     }
     const tracking = tracked.has(angle);
@@ -18816,40 +18861,67 @@ body.point-live .wrap #lineLive:not([hidden]) ~ #speedPanel {visibility:hidden}
     if (tracking) samples.sort((a, b) => a.t - b.t);
     return samples;
   }
-  function groundCamera(camera, shuttle, track) {
+  function groundCamera(camera2, shuttle, track) {
     const { frames, ux, uy } = track;
     const first = frames[0], last = frames.at(-1);
     const span2 = Math.hypot(last.x - first.x, last.y - first.y);
-    const distance = Math.max(1.22, (span2 + 0.38) / (0.58 * camera.aspect));
+    const distance = Math.max(1.22, (span2 + 0.38) / (0.58 * camera2.aspect));
     const centerX = (first.x + last.x) / 2, centerZ = (first.y + last.y) / 2;
     const dx = shuttle.position.x - centerX, dz = shuttle.position.z - centerZ;
     const follow2 = Math.max(0, 1 - (span2 * 0.5 + 0.08) / (Math.hypot(dx, dz) || 1));
     const x = centerX + dx * follow2, z = centerZ + dz * follow2;
     const height = Math.max(0.105, shuttle.position.y - distance * 0.14);
-    camera.position.set(x + uy * distance, height + distance * 0.27, z - ux * distance);
-    camera.near = distance * 0.65;
-    camera.up.set(0, 1, 0);
-    camera.lookAt(x, height, z);
-    camera.zoom = 1;
-    camera.updateProjectionMatrix();
-    camera.updateMatrixWorld();
+    camera2.position.set(x + uy * distance, height + distance * 0.27, z - ux * distance);
+    camera2.near = distance * 0.65;
+    camera2.up.set(0, 1, 0);
+    camera2.lookAt(x, height, z);
+    camera2.zoom = 1;
+    camera2.updateProjectionMatrix();
+    camera2.updateMatrixWorld();
   }
-  function composeShot(camera, clip, cut, height) {
+  function contactCamera(camera2, cut) {
+    const { hit: hit2 } = cut;
+    const f = hit2.frames[0];
+    const home = hit2.hitter === "you";
+    const x = f[home ? 7 : 8], z = f[home ? 4 : 5];
+    const side2 = cut.axis ?? 1;
+    const low = cut.angle === "save", net = cut.angle === "net";
+    const cx = (x + f[6]) * 0.5, cz = (z + f[1]) * 0.5;
+    const cy = low ? Math.max(0.59, f[2]) : (f[2] + 1.32) * 0.5;
+    camera2.up.set(0, 1, 0);
+    camera2.position.set(
+      cx + side2 * 6.5,
+      low ? 0.68 : net ? 1.86 : 2.18,
+      cz + (home ? -1 : 1) * (net ? 0.65 : low ? 2.25 : 4.6)
+    );
+    camera2.near = 4.3;
+    camera2.lookAt(cx, cy, cz);
+    camera2.zoom = 1;
+    camera2.updateProjectionMatrix();
+    camera2.updateMatrixWorld();
+  }
+  function composeShot(camera2, clip, cut, height) {
     const { angle, at, end } = cut;
-    setup(camera, angle, clip, cut);
+    if (cut.hit) contactCamera(camera2, cut);
+    else setup(camera2, angle, clip, cut);
     let left = Infinity, right = -Infinity, bottom = Infinity, top = -Infinity;
     const point2 = new THREE.Vector3();
-    const halfFov = Math.tan(camera.fov * Math.PI / 360);
+    const halfFov = Math.tan(camera2.fov * Math.PI / 360);
     function include(x, y, z, radius) {
-      point2.set(x, y, z).applyMatrix4(camera.matrixWorldInverse);
-      if (cut.high) camera.near = Math.min(camera.near, -point2.z - radius - 0.5);
+      point2.set(x, y, z).applyMatrix4(camera2.matrixWorldInverse);
+      if (cut.high || cut.hit) camera2.near = Math.min(camera2.near, -point2.z - radius - 0.5);
       const scale2 = -1 / (point2.z * halfFov);
-      left = Math.min(left, (point2.x - radius) * scale2 / camera.aspect);
-      right = Math.max(right, (point2.x + radius) * scale2 / camera.aspect);
+      left = Math.min(left, (point2.x - radius) * scale2 / camera2.aspect);
+      right = Math.max(right, (point2.x + radius) * scale2 / camera2.aspect);
       bottom = Math.min(bottom, (point2.y - radius) * scale2);
       top = Math.max(top, (point2.y + radius) * scale2);
     }
     const detail = angle === "line";
+    const hitter2 = cut.hit?.hitter === "you" ? 0 : 1;
+    if (cut.hit) {
+      const f = cut.hit.frames[0];
+      include(f[6], f[2], f[1], 0.38);
+    }
     if (angle === "rear") {
       for (const x of [-3.1, 3.1]) for (const z of [-6.7, 6.7]) include(x, 0, z, 0.12);
     }
@@ -18858,6 +18930,12 @@ body.point-live .wrap #lineLive:not([hidden]) ~ #speedPanel {visibility:hidden}
       for (let i = 0; i < frames.length; i++) {
         if (frames[i + 1]?.[0] < at || frames[i - 1]?.[0] > end) continue;
         const f = frames[i];
+        if (cut.hit) {
+          const x = f[7 + hitter2], z = f[4 + hitter2], low = angle === "save";
+          include(x, low ? 0.58 : 1.42, z, 0.58);
+          include(x, low ? 1.4 : cut.hit.jumping ? 2.14 : 1.72, z, 0.36);
+          continue;
+        }
         include(f[6], f[2], f[1], detail ? 0.11 : 0.24);
         if (detail) continue;
         for (const side2 of [0, 1]) {
@@ -18867,7 +18945,7 @@ body.point-live .wrap #lineLive:not([hidden]) ~ #speedPanel {visibility:hidden}
         }
       }
     }
-    if (clip.ground && end >= clip.flightEnd) {
+    if (!cut.hit && clip.ground && end >= clip.flightEnd) {
       for (const f of clip.ground.frames) include(f.x, f.h, f.y, detail ? 0.16 : 0.24);
     }
     if (detail) {
@@ -18876,10 +18954,10 @@ body.point-live .wrap #lineLive:not([hidden]) ~ #speedPanel {visibility:hidden}
     }
     const compact = height <= 480;
     const padding = {
-      top: Math.min(0.36, (cut.recap ? 118 : compact ? 96 : camera.aspect < 1 ? 190 : 146) / height),
+      top: Math.min(0.36, (cut.recap ? 118 : compact ? 96 : camera2.aspect < 1 ? 190 : 146) / height),
       bottom: Math.min(0.42, (cut.recap ? 94 : compact ? 122 : 202) / height)
     };
-    frame$1(camera, left, right, bottom, top, padding);
+    frame$1(camera2, left, right, bottom, top, padding);
   }
   const step = 0.16;
   function trackingPlan(points, duration, angle, aspect) {
@@ -18904,40 +18982,40 @@ body.point-live .wrap #lineLive:not([hidden]) ~ #speedPanel {visibility:hidden}
     }
     return plan;
   }
-  function trackAt(camera, plan, t, padding) {
+  function trackAt(camera2, plan, t, padding) {
     const i = Math.floor(t / step), u = t / step - i;
     const a = (1 - u) ** 3 / 6, d = u ** 3 / 6;
     const b = (4 - 6 * u * u + 3 * u ** 3) / 6;
     const c = 1 - a - b - d;
     const bound = (j) => a * plan[i][j] + b * plan[i + 1][j] + c * plan[i + 2][j] + d * plan[i + 3][j];
-    frame$1(camera, bound(0), bound(1), bound(2), bound(3), padding);
+    frame$1(camera2, bound(0), bound(1), bound(2), bound(3), padding);
   }
   function positionReplayCamera(r, clip, angle, t, canvas2, cut = null) {
-    const { camera } = r;
+    const { camera: camera2 } = r;
     const height = Math.max(1, canvas2.clientHeight);
     const aspect = canvas2.clientWidth / height || 1;
-    const changed = camera.aspect !== aspect || r.height !== height || r.angle !== angle || r.clip !== clip || r.cut !== cut;
+    const changed = camera2.aspect !== aspect || r.height !== height || r.angle !== angle || r.clip !== clip || r.cut !== cut;
     if (angle === "ground" && clip.ground) {
-      camera.aspect = aspect;
+      camera2.aspect = aspect;
       r.angle = angle;
       r.cut = null;
-      groundCamera(camera, r.shuttle, clip.ground);
+      groundCamera(camera2, r.shuttle, clip.ground);
       return;
     }
     if (changed) {
-      camera.aspect = aspect;
+      camera2.aspect = aspect;
       r.angle = angle;
       r.clip = clip;
       r.height = height;
       r.cut = cut;
       r.tracking = null;
-      if (cut) return composeShot(camera, clip, cut, height);
+      if (cut) return composeShot(camera2, clip, cut, height);
       const compact = height <= 480;
       r.padding = {
         top: Math.min(0.34, (compact ? 92 : canvas2.clientWidth <= 650 ? 186 : 142) / height),
         bottom: Math.min(0.42, (compact ? 128 : 202) / height)
       };
-      const points = prepare(camera, clip, angle);
+      const points = prepare(camera2, clip, angle);
       if (tracked.has(angle)) {
         r.tracking = trackingPlan(points, clip.duration, angle, aspect);
       } else {
@@ -18948,10 +19026,10 @@ body.point-live .wrap #lineLive:not([hidden]) ~ #speedPanel {visibility:hidden}
           bottom = Math.min(bottom, p.y);
           top = Math.max(top, p.y);
         }
-        frame$1(camera, left - 0.035 / aspect, right + 0.035 / aspect, bottom - 0.045, top + 0.045, r.padding);
+        frame$1(camera2, left - 0.035 / aspect, right + 0.035 / aspect, bottom - 0.045, top + 0.045, r.padding);
       }
     }
-    if (r.tracking) trackAt(camera, r.tracking, t, r.padding);
+    if (r.tracking) trackAt(camera2, r.tracking, t, r.padding);
   }
   let actors, replay;
   function collect(roots) {
@@ -19141,7 +19219,7 @@ body.point-live .wrap #lineLive:not([hidden]) ~ #speedPanel {visibility:hidden}
   function renderReplay(ctx, clip, t, v, a, b, angle, assist, shot, cut) {
     const poses2 = clip.poses;
     const r = replay ?? (replay = makeReplay());
-    const { scene, camera, roots, shuttle, shadow } = r;
+    const { scene, camera: camera2, roots, shuttle, shadow } = r;
     scene.background.copy(view3.scene3.background);
     scene.fog.color.copy(scene.background);
     r.crowd.visible = r.stands.visible = view3.theme !== "C" && angle !== "side" && angle !== "top";
@@ -19176,19 +19254,19 @@ body.point-live .wrap #lineLive:not([hidden]) ~ #speedPanel {visibility:hidden}
       approachFloor(shuttle, shadow);
     }
     positionReplayCamera(r, clip, angle, t, ctx.canvas, cut);
-    r.crowd.rotation.y = r.stands.rotation.y = camera.position.z < 0 ? Math.PI : 0;
+    r.crowd.rotation.y = r.stands.rotation.y = camera2.position.z < 0 ? Math.PI : 0;
     const renderer = view3.renderer3;
     r.key.castShadow = view3.shadowOn;
-    renderer.render(scene, camera);
+    renderer.render(scene, camera2);
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.drawImage(renderer.domElement, 0, 0, ctx.canvas.width, ctx.canvas.height);
     if (assist && !grounded) {
-      const scale2 = pixelsPerMeter(camera, shuttle.position, ctx.canvas.clientHeight);
+      const scale2 = pixelsPerMeter(camera2, shuttle.position, ctx.canvas.clientHeight);
       drawTrail(ctx, r, shot, t, SKIRT_DIAMETER * scale2);
     }
     if (grounded) {
       const first = clip.ground.frames[0];
-      return r.v.set(first.x, first.h, first.y).project(camera).x;
+      return r.v.set(first.x, first.h, first.y).project(camera2).x;
     }
   }
   const replay37 = (() => {
@@ -19303,6 +19381,11 @@ body.point-live .wrap #lineLive:not([hidden]) ~ #speedPanel {visibility:hidden}
     const reviewButton = get2("#reviewLine37"), review = get2("#lineReplay"), airLens = get2("#airLens");
     const reelControls = get2("#reelControls"), reelPrev = get2("#reelPrev"), reelNext = get2("#reelNext");
     const reelPause = get2("#reelPause"), reelCount = get2("#reelCount"), summary = get2("summary");
+    const wipe = get2("#replayWipe");
+    const twoAngles = document.createElement("button");
+    twoAngles.type = "button";
+    twoAngles.id = "twoAngles37";
+    twoAngles.textContent = "双机回放";
     let recap = null, call, elapsedRecap, clock, currentRate, firstCue, hold = 0;
     let raf = 0, stamp, pos, index, top;
     function stop() {
@@ -19315,7 +19398,8 @@ body.point-live .wrap #lineLive:not([hidden]) ~ #speedPanel {visibility:hidden}
     function paint(t) {
       pos = clamp$1(t, 0, last.duration);
       if (recap) {
-        const fraction = clamp$1((pos - recap.start) / (recap.end - recap.start), 0, 1);
+        const u2 = clamp$1((pos - recap.start) / (recap.end - recap.start), 0, 1);
+        const fraction = recap.insert ? 0.72 + 0.28 * u2 : recap.second ? 0.72 * u2 : u2;
         progress.style.transform = "scaleX(" + (recap.index + fraction) / recap.count + ")";
       } else bar.value = pos;
       let i = 0;
@@ -19339,14 +19423,16 @@ body.point-live .wrap #lineLive:not([hidden]) ~ #speedPanel {visibility:hidden}
       if (angle !== "chart") {
         const label = recap && s.type.startsWith("serve") ? (s.hitter === "you" ? "我方" : "对手") + (s.type === "serveShort" ? "短发球" : "长发球") : s.name;
         const caption = ground ? label + "　触地 " + Math.round(v(3)) + " km/h　位移 " + Math.round(Math.hypot(ground.x - v(6), ground.y - v(1)) * 100) + " cm" : label + "　初速 " + Math.round(s.speed) + " km/h";
-        if (summary.textContent !== caption) summary.textContent = caption;
+        const contact = recap?.insert && recap.shot.hit;
+        const info = contact ? (contact.hitter === "you" ? "我方" : "对手") + "　击球高度 " + contact.frames[0][2].toFixed(2) + " m　" + Math.round(contact.speed) + " km/h" : caption;
+        if (summary.textContent !== info) summary.textContent = info;
         const shot = angle === "auto" ? replayShot(cuts, pos) : null;
         const lens = shot?.angle ?? angle;
-        const name = shot?.high ? "高位斜拍" : labels[lens];
+        const name = shot?.name ?? (shot?.high ? "高位斜拍" : labels[lens]);
         if (onAir.dataset.lens !== lens) onAir.dataset.lens = lens;
         if (onAir.textContent !== name) onAir.textContent = name;
         if (recap && !hold) {
-          const tag = name + "　" + currentRate.toFixed(2) + " ×";
+          const tag = (recap.insert ? "2/2　" : recap.second ? "1/2　" : "") + name + "　" + currentRate.toFixed(2) + " ×";
           if (airLens.textContent !== tag) airLens.textContent = tag;
         }
         const mark = renderReplay(ctx, last, pos, v, a, b, lens, assist.getAttribute("aria-pressed") === "true", s, shot);
@@ -19415,6 +19501,18 @@ body.point-live .wrap #lineLive:not([hidden]) ~ #speedPanel {visibility:hidden}
       if (document.hidden) endReplaySound();
       else if (raf && !hold && angle !== "chart") startReplaySound();
     });
+    function secondPass() {
+      const second = recap.second;
+      recap = { ...recap, ...second, second: null, insert: true };
+      cuts = [second.shot];
+      clock = replayClock(second, second.contacts);
+      elapsedRecap = 0;
+      currentRate = second.speed;
+      firstCue = true;
+      hold = 0;
+      paint(second.start);
+      endReplaySound();
+    }
     function tick(now) {
       if (!d.open) return stop();
       if (document.hidden) {
@@ -19424,8 +19522,24 @@ body.point-live .wrap #lineLive:not([hidden]) ~ #speedPanel {visibility:hidden}
       const delta2 = Math.max(0, now - stamp) * 1e-3;
       stamp = now;
       if (hold > 0) {
-        hold -= Math.min(delta2, 0.1);
-        if (hold > 0) raf = requestAnimationFrame(tick);
+        hold = Math.max(0, hold - Math.min(delta2, 0.08));
+        if (recap.second || !wipe.hidden) {
+          if (hold <= 0.32) {
+            wipe.hidden = false;
+            const x = hold >= 0.16 ? -clamp$1((hold - 0.16) / 0.16, 0, 1) : clamp$1((0.08 - hold) / 0.08, 0, 1);
+            wipe.style.transform = "translateX(" + 100 * x + "%)";
+            if (recap.second && hold <= 0.16) {
+              const left = hold;
+              secondPass();
+              hold = left;
+            }
+          }
+          if (hold <= 0) {
+            wipe.hidden = true;
+            startReplaySound();
+          }
+          raf = requestAnimationFrame(tick);
+        } else if (hold > 0) raf = requestAnimationFrame(tick);
         else if (recap.next) recap.next();
         else closeReplay();
         return;
@@ -19457,7 +19571,7 @@ body.point-live .wrap #lineLive:not([hidden]) ~ #speedPanel {visibility:hidden}
       if (pos >= end) {
         if (!recap) return stop();
         hold = call?.near && pos >= last.flightEnd ? 0.72 : 0.42;
-        airLens.textContent = pos >= last.flightEnd ? last.winner === "you" ? "我方得分" : "对手得分" : "精彩回合";
+        airLens.textContent = recap.insert && recap.shot.hit ? recap.shot.name : pos >= last.flightEnd ? last.winner === "you" ? "我方得分" : "对手得分" : "精彩回合";
       }
       raf = requestAnimationFrame(tick);
     }
@@ -19487,7 +19601,7 @@ body.point-live .wrap #lineLive:not([hidden]) ~ #speedPanel {visibility:hidden}
         if (e.repeat) return;
         if (e.key === "ArrowLeft") recap.previous?.();
         else if (e.key === "ArrowRight") recap.next?.();
-        else if (e.key === " " && recap.count > 1) reelPause.click();
+        else if (e.key === " " && !reelControls.hidden) reelPause.click();
         else if (e.key === "Enter" && reelControls.contains(e.target)) e.target.click();
         else closeReplay();
         return;
@@ -19591,6 +19705,23 @@ body.point-live .wrap #lineLive:not([hidden]) ~ #speedPanel {visibility:hidden}
       last = clip;
       recap = recapWindow;
       call = lineReview(clip);
+      twoAngles.remove();
+      twoAngles.onclick = null;
+      if (clip && !recap && !reducedMotion && clip.list.length && !gameState.scenario) {
+        const moment = findHighlight(clip) ?? supportingMoment(clip);
+        if (moment) {
+          const window2 = reelWindow(clip, moment);
+          const second = secondLook(clip, moment, window2, false);
+          if (second) {
+            lenses.append(twoAngles);
+            twoAngles.onclick = () => openClip(clip, moment.label, {
+              view: "auto",
+              focus: clip.list[moment.focus],
+              recapWindow: { ...window2, second, index: 0, count: 1 }
+            });
+          }
+        }
+      }
       review.hidden = true;
       reviewButton.hidden = !call;
       if (call && (!recap || call.near)) {
@@ -19602,8 +19733,9 @@ body.point-live .wrap #lineLive:not([hidden]) ~ #speedPanel {visibility:hidden}
         review.alt = canvas2.getAttribute("aria-label");
       }
       hold = 0;
+      wipe.hidden = true;
       airLens.hidden = !recap;
-      reelControls.hidden = !recap || recap.count < 2;
+      reelControls.hidden = !recap || recap.count < 2 && !recap.second;
       if (recap) {
         reelCount.textContent = recap.index + 1 + " / " + recap.count;
         reelPrev.disabled = !recap.previous;
@@ -19617,6 +19749,17 @@ body.point-live .wrap #lineLive:not([hidden]) ~ #speedPanel {visibility:hidden}
       close.textContent = recap ? "跳过" : "返回";
       bindDrill(get2("#practice37"), drill);
       cuts = clip ? directReplay(clip, focus, recap, reducedMotion) : [];
+      if (recap?.second) {
+        const shot = recap.second.shot;
+        if (shot.hit) {
+          const primary = replayShot(cuts, shot.hit.start).angle;
+          shot.axis = primary === "save" || primary === "left" ? -1 : 1;
+        }
+        if (cuts.at(-1).angle === "line" && recap.second.shot.angle === "line") {
+          cuts.pop();
+          cuts.at(-1).end = recap.end;
+        }
+      }
       const start = recap?.start ?? (fromStart || view === "chart" ? 0 : Math.max(0, (focus?.start || 0) - 0.65));
       get2("strong").textContent = title;
       d.setAttribute("aria-label", title);
@@ -19670,7 +19813,7 @@ body.point-live .wrap #lineLive:not([hidden]) ~ #speedPanel {visibility:hidden}
       const clips = archive.reel();
       const final = archive.get(selectedPoint)?.clip;
       if (!archive.featured() && final && (!clips.length || clips.length === 1 && clips[0].clip === final)) {
-        return playReel([{ clip: final, stage: "赛点回放　" + you + " ∶ " + cpu2 }]);
+        return playReel([{ clip: final, moment: clips[0]?.moment, stage: "赛点回放　" + you + " ∶ " + cpu2 }]);
       }
       playReel(clips);
     }
@@ -19694,6 +19837,7 @@ body.point-live .wrap #lineLive:not([hidden]) ~ #speedPanel {visibility:hidden}
             ...window2,
             index: i,
             count: queue.length,
+            second: secondLook(clip, moment, window2, reducedMotion),
             previous: i ? () => show(i - 1) : null,
             next: i + 1 < queue.length ? () => show(i + 1) : null
           }
@@ -20979,7 +21123,7 @@ body.point-live .wrap #lineLive:not([hidden]) ~ #speedPanel {visibility:hidden}
     srv.swing = 1;
     srv.swingKind = type;
     srv.recover = srv.recoverTotal = def.recover;
-    const serve = launchComputed(
+    const serve2 = launchComputed(
       gameState.server,
       c,
       srv.x + 0.22,
@@ -20987,7 +21131,7 @@ body.point-live .wrap #lineLive:not([hidden]) ~ #speedPanel {visibility:hidden}
       1.15,
       null
     );
-    sfxHit(serve);
+    sfxHit(serve2);
     updateHud();
   }
   function endPoint(winner, reason) {
@@ -21204,11 +21348,11 @@ body.point-live .wrap #lineLive:not([hidden]) ~ #speedPanel {visibility:hidden}
     function begin2(token, e) {
       if (!shotInput.dynamic || shotInput.held26 || gameState.paused || gameState.state !== "serveWait" && !(gameState.state === "rally" && gameState.shot?.hitter === "cpu")) return;
       ensureAudio();
-      const serve = gameState.state === "serveWait" && gameState.server === "you";
+      const serve2 = gameState.state === "serveWait" && gameState.server === "you";
       shotInput.held26 = {
         token,
         btn: button,
-        serve,
+        serve: serve2,
         source: gameState.shot,
         startX: e?.clientX,
         startY: e?.clientY,
@@ -23266,11 +23410,11 @@ body.point-live .wrap #lineLive:not([hidden]) ~ #speedPanel {visibility:hidden}
   function canvasToCourt(clientX, clientY) {
     var r = canvas.getBoundingClientRect();
     var px = (clientX - r.left) / r.width * view3.W, py = (clientY - r.top) / r.height * view3.H;
-    const camera = view3.camera3;
-    if (!camera) return null;
-    const direction2 = new THREE.Vector3(2 * px / view3.W - 1, 1 - 2 * py / view3.H, 0.5).unproject(camera).sub(camera.position);
+    const camera2 = view3.camera3;
+    if (!camera2) return null;
+    const direction2 = new THREE.Vector3(2 * px / view3.W - 1, 1 - 2 * py / view3.H, 0.5).unproject(camera2).sub(camera2.position);
     if (direction2.y >= -1e-6) return null;
-    const hit2 = direction2.multiplyScalar(-camera.position.y / direction2.y).add(camera.position);
+    const hit2 = direction2.multiplyScalar(-camera2.position.y / direction2.y).add(camera2.position);
     return { x: clamp$1(hit2.x, -3, 3), y: clamp$1(hit2.z, 0.3, 6.9) };
   }
   var KEY_DIRS = { a: "left", d: "right", w: "up", s: "down" };
@@ -23495,6 +23639,126 @@ body.point-live .wrap #lineLive:not([hidden]) ~ #speedPanel {visibility:hidden}
       }
     };
   }
+  function pointPortrait(story2, remaining) {
+    if (!story2 || remaining <= 2e-3) return null;
+    const { winner, fault, final, comeback, saving, near, hold, count, level } = story2;
+    const loser = winner === "you" ? "cpu" : "you";
+    const age = hold - remaining;
+    const start = near ? 1.09 : final ? 0.38 : fault ? 0.22 : 0.34;
+    if (age < start || hold - start < 0.56) return null;
+    if (!fault && !final && !saving && !level && count <= 1) return null;
+    const both = final && hold - start >= 1.7;
+    const split = !both ? hold : comeback ? start + 0.76 : hold - 0.68;
+    const second = age >= split;
+    const disappointed = both ? second !== comeback : !!fault && !saving && !final;
+    const from = second ? split : start, until = second ? hold : split;
+    return {
+      side: disappointed ? loser : winner,
+      mood: disappointed ? "regret" : comeback ? "comeback" : final ? "victory" : saving ? "save" : "point",
+      t: clamp$1((age - from) / (until - from), 0, 1)
+    };
+  }
+  function servePortrait(state, elapsed, goal) {
+    if (state.state !== "serveWait" || !state.serveInfo || Math.max(state.scoreYou, state.scoreCpu) !== goal - 1)
+      return null;
+    const cpu2 = state.server === "cpu";
+    const span2 = cpu2 ? 0.52 : 0.92;
+    if (elapsed < 0 || elapsed >= span2 || cpu2 && state.stateTimer < 0.45) return null;
+    return { side: state.server, mood: "focus", t: elapsed / span2 };
+  }
+  const V = (...args) => new THREE.Vector3(...args);
+  let camera;
+  function gesture$1(m, { mood, t }, restore2) {
+    function save(node) {
+      restore2.push([node, node.position.clone(), node.quaternion.clone(), node.scale.clone()]);
+    }
+    const regret = mood === "regret", focus = mood === "focus";
+    const big = mood === "victory" || mood === "comeback";
+    const lift = sstep(0, 0.36, t);
+    const relax = sstep(0.45, 0.96, t);
+    save(m.head);
+    if (focus) {
+      m.head.rotation.x += 0.19 - 0.25 * sstep(0.18, 0.72, t);
+      return;
+    }
+    m.head.rotation.x = regret ? 0.12 + 0.42 * lift - 0.15 * relax : (big ? -0.25 : -0.11) * lift + 0.18 * relax;
+    m.head.rotation.y = regret ? 0.16 * Math.sin(2 * Math.PI * t) : 0.16 * lift;
+    m.head.rotation.z = regret ? -0.08 * lift : 0.04 * (lift - relax);
+    const l = m.limbs[1], chain = m.rig.sides[1];
+    const shoulder = m.studio ? chain.upper.p : l.upper.position.clone().multiplyScalar(2).sub(l.fore.position.clone().multiplyScalar(2).sub(l.hand.position));
+    const pull = sstep(0.25, 0.58, t);
+    const rise2 = 0.22 + (big ? 0.67 : 0.39) * lift - 0.22 * pull - 0.14 * relax;
+    const upper = regret ? V(0.14, -1, 0.08) : V(0.42, -1 + rise2, 0.75 - 0.44 * pull);
+    const fore = regret ? V(-0.1, -0.94, 0.34) : V(-0.24, 0.28 + rise2, 0.48 - 0.28 * lift);
+    const elbow = shoulder.clone().addScaledVector(upper.normalize(), 0.335);
+    const hand = elbow.clone().addScaledVector(fore.normalize(), 0.335);
+    save(l.hand);
+    l.hand.position.copy(hand);
+    l.hand.quaternion.setFromUnitVectors(V(0, 1, 0), fore);
+    if (m.studio) {
+      const parent = chain.scap.q.clone().invert();
+      const q = new THREE.Quaternion().setFromUnitVectors(V(0, -1, 0), upper);
+      save(chain.upper.node);
+      save(chain.fore.node);
+      chain.upper.node.quaternion.copy(parent.multiply(q));
+      chain.fore.node.quaternion.copy(q.invert().multiply(
+        new THREE.Quaternion().setFromUnitVectors(V(0, -1, 0), fore)
+      ));
+    } else {
+      let link2 = function(node, a, b, lo, hi) {
+        save(node);
+        node.position.lerpVectors(a, b, (lo + hi) / 2);
+        node.scale.y = (hi - lo) * a.distanceTo(b) + 0.024;
+        node.quaternion.setFromUnitVectors(V(0, 1, 0), b.clone().sub(a).normalize());
+      };
+      link2(l.upper, shoulder, elbow, 0, 1);
+      link2(l.sleeve, shoulder, elbow, 0, 0.53);
+      link2(l.fore, elbow, hand, 0, 1);
+      link2(l.wrist, elbow, hand, 0.72, 0.94);
+    }
+  }
+  function renderPortrait(view, shot) {
+    const m = shot.side === "you" ? view.starYou : view.starCpu;
+    const undo = [];
+    camera ?? (camera = new THREE.PerspectiveCamera(30, 1, 0.1, 90));
+    const focus = shot.mood === "focus";
+    const big = shot.mood === "comeback" || shot.mood === "victory";
+    const drift = sstep(0, 1, shot.t);
+    const sign = shot.side === "you" ? -1 : 1;
+    const target2 = m.head.getWorldPosition(V());
+    target2.y -= focus ? 0.32 : 0.195;
+    const distance = 3.9;
+    const ordinary = shot.mood === "point";
+    const pan2 = (focus ? -0.78 : shot.mood === "regret" ? -0.43 : ordinary ? 0.76 : shot.mood === "comeback" ? 0.57 - 0.17 * drift : 0.48) * Math.sign(m.bodyG.scale.x);
+    camera.aspect = view.W / view.H;
+    const height = Math.max(1.08 / camera.aspect, (focus ? 1.54 : ordinary ? 1.65 : 1.24) - drift * (big ? 0.12 : 0.07));
+    camera.fov = Math.atan(height / (2 * distance)) * 360 / Math.PI;
+    camera.near = distance - 1.02;
+    camera.position.set(
+      target2.x + sign * Math.sin(pan2) * distance,
+      target2.y + (big ? -0.21 : focus ? 0.26 : 0.11),
+      target2.z + sign * Math.cos(pan2) * distance
+    );
+    camera.lookAt(target2);
+    camera.setViewOffset(view.W, view.H, Math.round(view.W * (camera.aspect > 1.2 ? 0.07 : 0) * (focus ? 1 : -1)), 0, view.W, view.H);
+    camera.updateProjectionMatrix();
+    const { crowdMesh, standMesh } = view.arena;
+    const seats = standMesh.rotation.y, crowd = crowdMesh.rotation.y;
+    try {
+      if (sign < 0) standMesh.rotation.y = crowdMesh.rotation.y = Math.PI;
+      gesture$1(m, shot, undo);
+      view.renderer3.render(view.scene3, camera);
+    } finally {
+      standMesh.rotation.y = seats;
+      crowdMesh.rotation.y = crowd;
+      for (const [node, p, q, s] of undo) {
+        node.position.copy(p);
+        node.quaternion.copy(q);
+        node.scale.copy(s);
+      }
+      m.root.updateMatrixWorld(true);
+    }
+  }
   function scoreStory(points, { winner, you, cpu: cpu2 }, goal) {
     const home = winner === "you";
     const own = home ? you : cpu2, other = home ? cpu2 : you;
@@ -23571,8 +23835,8 @@ body.point-live .wrap #lineLive:not([hidden]) ~ #speedPanel {visibility:hidden}
     return { reset: reset2, hit: hit2, finish: finish2 };
   }
   function pointMoment(goal, points, score2, rally, base, line, compact) {
-    const story = scoreStory(points, score2, goal);
-    const { final, decider, saving, level, swing, run, tied, comeback } = story;
+    const story2 = scoreStory(points, score2, goal);
+    const { final, decider, saving, level, swing, run, tied, comeback } = story2;
     const { count, dives, blocks, counter, replies, last, seconds, server } = rally;
     const { fault, winner } = score2;
     const near = !!line?.near;
@@ -23593,10 +23857,10 @@ body.point-live .wrap #lineLive:not([hidden]) ~ #speedPanel {visibility:hidden}
     if (final) hold = count <= 2 && !near && !comeback ? standard : epic || comeback ? 3.12 : long || rescue || Math.min(score2.you, score2.cpu) === goal - 1 ? 2.75 : 2.16;
     if (compact) hold = standard;
     const ruling = fault ? (winner === "you" ? "对手" : "我方") + (fault === "net" ? "下网" : "出界") : near && line.painted ? "压线得分" : last === "smash" ? "杀球得分" : last === "netKill" ? "网前扑杀" : "界内落地";
-    const note = final && story.saved ? "挽救 " + story.saved + " 个赛点" : blocks >= 2 ? "接住 " + blocks + " 次扣杀" : turn2 ? "防守反击" : dives ? "鱼跃救险" : long ? "多拍攻防" : !saving && (tied || swing || level || final) && run >= 3 ? "连得 " + run + " 分" : !final && server && server !== winner ? "换发球" : "";
+    const note = final && story2.saved ? "挽救 " + story2.saved + " 个赛点" : blocks >= 2 ? "接住 " + blocks + " 次扣杀" : turn2 ? "防守反击" : dives ? "鱼跃救险" : long ? "多拍攻防" : !saving && (tied || swing || level || final) && run >= 3 ? "连得 " + run + " 分" : !final && server && server !== winner ? "换发球" : "";
     const delay = near ? 0.23 : fault && final ? 0.17 : 0.095;
     return {
-      ...story,
+      ...story2,
       ruling,
       note,
       count,
@@ -23911,6 +24175,18 @@ body.point-live .wrap #lineLive:not([hidden]) ~ #speedPanel {visibility:hidden}
   let crowdLevel = 0.8;
   let openingUntil = 0;
   let introKey = "";
+  let story, serve, serveAt, skipPortrait = false;
+  function directBreak() {
+    const { state, serveInfo, timeNow, stateTimer } = gameState;
+    if (state === "serveWait" && serve !== serveInfo) {
+      serve = serveInfo;
+      serveAt = timeNow;
+    }
+    if (gameState.scenario || skipPortrait || reducedMotion || !view3.broadcast || !view3.liveLens || !view3.matchLens || !settings.dynamicBreaks) return null;
+    if (state === "serveWait") return servePortrait(gameState, timeNow - serveAt, WIN_SCORE);
+    if (state === "pointEnd" || state === "over") return pointPortrait(story, stateTimer);
+    return null;
+  }
   function airServe() {
     const { state, paused, scenario, scoreYou, scoreCpu, timeNow, server } = gameState;
     const card = get$4("airIntro");
@@ -23989,6 +24265,7 @@ body.point-live .wrap #lineLive:not([hidden]) ~ #speedPanel {visibility:hidden}
     sync();
   }
   function hidePoint(keepCall = false) {
+    story = null;
     pointAt = -1;
     pendingCall = null;
     wave = null;
@@ -24011,6 +24288,7 @@ body.point-live .wrap #lineLive:not([hidden]) ~ #speedPanel {visibility:hidden}
     if (!s) return;
     if (type.startsWith("serve")) {
       reset();
+      skipPortrait = false;
       const previous2 = report$1.points.at(-1);
       if (!previous2 || previous2.you !== gameState.scoreYou || previous2.cpu !== gameState.scoreCpu) carry = 0;
     }
@@ -24052,6 +24330,8 @@ body.point-live .wrap #lineLive:not([hidden]) ~ #speedPanel {visibility:hidden}
     const finish2 = rallyLog.finish(winner, gameState.timeNow);
     const m = pointMoment(WIN_SCORE, report$1.points, score2, finish2, audience.point(score2), call, !settings.dynamicBreaks);
     gameState.pointHold = m.hold;
+    story = { ...m, winner, fault: score2.fault };
+    skipPortrait = false;
     carry = m.saving || m.swing ? 1 : m.run >= 3 || m.reaction === "cheer" ? 0.65 : carry * 0.25;
     syncVenue();
     const first = home ? you : cpu2, second = home ? cpu2 : you;
@@ -24095,6 +24375,7 @@ body.point-live .wrap #lineLive:not([hidden]) ~ #speedPanel {visibility:hidden}
     });
     get$4("skipBreak").onclick = () => {
       if (pointAt < 0 || gameState.paused || gameState.scenario || get$4("skipBreak").hidden || !["pointEnd", "over"].includes(gameState.state) || gameState.stateTimer <= 0) return;
+      skipPortrait = true;
       gameState.stateTimer = Math.min(gameState.stateTimer, 1e-3);
       pendingCall = null;
       get$4("skipBreak").hidden = true;
@@ -24153,6 +24434,8 @@ body.point-live .wrap #lineLive:not([hidden]) ~ #speedPanel {visibility:hidden}
     });
     checkOutput();
     onMatchEvent("match:start", () => {
+      skipPortrait = false;
+      serve = null;
       openingUntil = gameState.timeNow + 2.4;
       introKey = "";
       reset();
@@ -24185,7 +24468,9 @@ body.point-live .wrap #lineLive:not([hidden]) ~ #speedPanel {visibility:hidden}
     venue?.move(player, cpu, timeNow);
     airServe();
     const live = !scenario && state !== "menu";
-    get$4("lineLive").hidden = !(live && !paused && view3.broadcast && view3.nearLine && pointAt >= 0 && timeNow - pointAt >= 0.08 && (state === "pointEnd" || state === "over"));
+    view3.portrait = directBreak();
+    document.body.classList.toggle("broadcast-portrait", !!view3.portrait);
+    get$4("lineLive").hidden = !(live && !view3.portrait && !paused && view3.broadcast && view3.nearLine && pointAt >= 0 && timeNow - pointAt >= 0.08 && (state === "pointEnd" || state === "over"));
     const rally = live && state === "rally";
     if (state === "over" && lastState !== "over" && live) get$4("serveTip").textContent = "";
     if (!live || state === "serveWait") {
@@ -25391,10 +25676,12 @@ body.point-live .wrap #lineLive:not([hidden]) ~ #speedPanel {visibility:hidden}
       sp.scale.set(ss, ss, 1);
     }
     drawHands();
-    view3.renderer3.render(view3.scene3, view3.camera3);
+    if (view3.portrait) renderPortrait(view3, view3.portrait);
+    else view3.renderer3.render(view3.scene3, view3.camera3);
     frameTiming.drawCalls = view3.renderer3.info.render.calls;
     frameTiming.triangles = view3.renderer3.info.render.triangles;
-    drawFxOverlay();
+    if (view3.portrait) view3.fxCtx?.clearRect(0, 0, view3.W, view3.H);
+    else drawFxOverlay();
   }
   var footBtn = document.getElementById("footBtn");
   var soundBtn = document.getElementById("soundBtn");

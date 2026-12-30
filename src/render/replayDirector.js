@@ -1,3 +1,4 @@
+import { lineReview } from "./lineReview.js";
 import { COURT } from "../game/config/defaults.js";
 
 // Replay frames store [time, court depth, height, speed, player depths..., x, player x...].
@@ -157,6 +158,38 @@ export function reelWindow(clip, moment, previous) {
   const last = moment && clip.list[moment.through]?.start;
   if (last != null && !contacts.includes(last)) contacts.push(last);
   return { ...window, angle, alternate, contacts };
+}
+
+// The second look is part of the same highlight. It never consumes a slot
+// in the archive and cannot reach into a later, unrelated point.
+export function secondLook(clip, moment, window, reduced) {
+  if (reduced || !moment || !clip.poses?.length) return null;
+  const { list, flightEnd } = clip;
+  let hit = list[moment.focus];
+  if (window.end >= flightEnd && lineReview(clip)?.near) {
+    const start = Math.max(window.start, flightEnd - 0.22);
+    const end = Math.min(window.end, flightEnd + 0.21);
+    if (end - start >= 0.24) return {
+      start, end, speed: (end - start) / 1.92, contacts: [flightEnd],
+      shot: { angle: "line", at: start, end, recap: true, name: "落线特写" },
+    };
+  }
+  if (!hit || hit.type.startsWith("serve") || moment.score < 35) return null;
+  const reply = list[moment.focus + 1];
+  const rescue = reply && reply.start < window.end && (reply.diving || reply.z < 0.55);
+  if (rescue && (hit.smash || hit.type === "netKill")) hit = reply;
+  else if (moment.label === "多拍相持" || moment.label === "网前斗球") hit = list[moment.through];
+  if (!hit?.hitter || hit.netFault || hit.start < window.start || hit.start >= window.end) return null;
+  const save = hit.diving || hit.z < 0.55;
+  const net = hit.type === "net" || hit.type === "netKill";
+  const start = Math.max(window.start, hit.start - (hit.smash ? 0.33 : 0.25));
+  const end = Math.min(window.end, hit.frames.at(-1)[0], hit.start + (save ? 0.24 : 0.17));
+  if (end - start < 0.22 || hit.start - start < 0.09 || end - hit.start < 0.04) return null;
+  const name = save ? "低位救球" : net ? "网前触拍" : hit.smash ? "杀球触拍" : "击球特写";
+  return {
+    start, end, speed: (end - start) / (save ? 2.12 : 1.92), contacts: [hit.start],
+    shot: { angle: save ? "save" : net ? "net" : "court", at: start, end, recap: true, hit, name },
+  };
 }
 
 export function replayShot(cuts, time) {

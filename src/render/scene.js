@@ -9,6 +9,7 @@ import { trajectoryPoint } from "../game/physics/trajectory.js";
 import { ball, cpu, gameState, player, trail } from "../game/state.js";
 import { refresh26 } from "../input/shotPad.js";
 import { updateLive } from "../ui/battle/live.js";
+import { renderPortrait } from "./portrait.js";
 import { updateCamera3 } from "./camera.js";
 import { animateStar3, makeStar3 } from "./character.js";
 import { buildLighting, drawScoreBoard3 } from "./arena.js";
@@ -253,10 +254,12 @@ function draw() {
     sp.scale.set(ss, ss, 1);
   }
   drawHands();
-  view3.renderer3.render(view3.scene3, view3.camera3);
+  if (view3.portrait) renderPortrait(view3, view3.portrait);
+  else view3.renderer3.render(view3.scene3, view3.camera3);
   frameTiming.drawCalls = view3.renderer3.info.render.calls;
   frameTiming.triangles = view3.renderer3.info.render.triangles;
-  drawFxOverlay();
+  if (view3.portrait) view3.fxCtx?.clearRect(0, 0, view3.W, view3.H);
+  else drawFxOverlay();
 }
 
 export { draw, resize };
